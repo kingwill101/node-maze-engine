@@ -15,7 +15,48 @@ enum ScenePrimitive {
   wedge,
 }
 
-enum SceneMaterialKind { unlit, physicallyBased, sprite, shader, fmat }
+enum SceneMaterialKind {
+  unlit,
+  physicallyBased,
+  sprite,
+  shadowCatcher,
+  shader,
+  fmat,
+}
+
+enum SceneAlphaMode { opaque, mask, blend }
+
+enum SceneSpriteBlendMode { alpha, additive }
+
+enum SceneShadowCatcherMode { live, baked }
+
+/// A portable texture slot. Exactly one of [asset] and [renderTarget] may be
+/// set. The backend resolves assets asynchronously and render targets live.
+class SceneTexture3d {
+  SceneTexture3d({
+    this.asset,
+    this.renderTarget,
+    this.texCoord = 0,
+    Vector2? offset,
+    Vector2? scale,
+    this.rotation = 0,
+  }) : offset = offset ?? Vector2.zero(),
+       scale = scale ?? Vector2.all(1) {
+    if (asset != null && renderTarget != null) {
+      throw ArgumentError('A texture cannot name both asset and render target');
+    }
+    if (texCoord < 0 || texCoord > 1) {
+      throw ArgumentError.value(texCoord, 'texCoord', 'must be 0 or 1');
+    }
+  }
+
+  String? asset;
+  String? renderTarget;
+  int texCoord;
+  Vector2 offset;
+  Vector2 scale;
+  double rotation;
+}
 
 enum SceneTextDirection { ambient, leftToRight, rightToLeft }
 
@@ -96,8 +137,42 @@ class SceneMaterial3d {
     this.roughness = 1,
     this.emissive = 0,
     this.opacity = 1,
+    this.alphaMode = SceneAlphaMode.opaque,
+    this.alphaCutoff = .5,
+    this.vertexColorWeight = 1,
+    this.normalScale = 1,
+    this.occlusionStrength = 1,
+    this.specular = 1,
+    this.ior = 1.5,
+    this.clearcoat = 0,
+    this.clearcoatRoughness = 0,
+    this.sheenColor = '#000000',
+    this.sheenRoughness = 0,
+    this.transmission = 0,
+    this.diffuseTransmission = 0,
+    this.thickness = 0,
+    this.attenuationDistance = double.infinity,
+    this.attenuationColor = '#ffffff',
+    this.dispersion = 0,
+    this.iridescence = 0,
+    this.iridescenceIor = 1.3,
+    this.iridescenceThicknessMinimum = 100,
+    this.iridescenceThicknessMaximum = 400,
+    this.anisotropy = 0,
+    this.anisotropyRotation = 0,
+    this.spriteBlendMode = SceneSpriteBlendMode.alpha,
+    this.softDepthFade = 0,
+    this.cameraNearFade = 0,
+    this.shadowCatcherMode = SceneShadowCatcherMode.live,
+    this.shadowIntensity = .8,
+    this.ambientOcclusionStrength = .5,
+    this.shadowSoftness = 0,
+    this.shadowFadeStart = 0,
+    this.shadowFadeEnd = 0,
+    Map<String, SceneTexture3d>? textures,
     Map<String, Object?>? parameters,
-  }) : parameters = parameters ?? <String, Object?>{};
+  }) : textures = textures ?? <String, SceneTexture3d>{},
+       parameters = parameters ?? <String, Object?>{};
 
   SceneMaterialKind kind;
   String color;
@@ -106,6 +181,39 @@ class SceneMaterial3d {
   double roughness;
   double emissive;
   double opacity;
+  SceneAlphaMode alphaMode;
+  double alphaCutoff;
+  double vertexColorWeight;
+  double normalScale;
+  double occlusionStrength;
+  double specular;
+  double ior;
+  double clearcoat;
+  double clearcoatRoughness;
+  String sheenColor;
+  double sheenRoughness;
+  double transmission;
+  double diffuseTransmission;
+  double thickness;
+  double attenuationDistance;
+  String attenuationColor;
+  double dispersion;
+  double iridescence;
+  double iridescenceIor;
+  double iridescenceThicknessMinimum;
+  double iridescenceThicknessMaximum;
+  double anisotropy;
+  double anisotropyRotation;
+  SceneSpriteBlendMode spriteBlendMode;
+  double softDepthFade;
+  double cameraNearFade;
+  SceneShadowCatcherMode shadowCatcherMode;
+  double shadowIntensity;
+  double ambientOcclusionStrength;
+  double shadowSoftness;
+  double shadowFadeStart;
+  double shadowFadeEnd;
+  final Map<String, SceneTexture3d> textures;
   final Map<String, Object?> parameters;
 }
 

@@ -794,10 +794,8 @@ class _MazeGameViewState extends State<MazeGameView> {
   final SphereGeometry detailGeometry = SphereGeometry(radius: .12);
   final SphereGeometry scriptSphereGeometry = SphereGeometry(radius: 1);
   final CuboidGeometry scriptBoxGeometry = CuboidGeometry(vm.Vector3.all(1));
-  late final FlutterSceneAdapter ecsSceneAdapter = FlutterSceneAdapter(
-    materialResolver: (material, mesh) =>
-        _scriptMaterial(material?.color ?? mesh.material),
-  );
+  late final SceneTextureRegistry sceneTextureRegistry;
+  late final FlutterSceneAdapter ecsSceneAdapter;
   final CuboidGeometry floorGeometry = CuboidGeometry(vm.Vector3(1, .08, 1));
   final CuboidGeometry runeGeometry = CuboidGeometry(vm.Vector3(.12, .3, .12));
   final TorusGeometry portalGeometry = TorusGeometry(
@@ -839,6 +837,11 @@ class _MazeGameViewState extends State<MazeGameView> {
   @override
   void initState() {
     super.initState();
+    sceneTextureRegistry = SceneTextureRegistry()
+      ..addListener(_onSceneTextureReady);
+    ecsSceneAdapter = FlutterSceneAdapter(
+      textureRegistry: sceneTextureRegistry,
+    );
     levelIndex = widget.initialLevelIndex;
     game = MazeGame(level: widget.campaign.levels[levelIndex]);
     activeCameraMode = game.level.cameraMode;
@@ -846,6 +849,10 @@ class _MazeGameViewState extends State<MazeGameView> {
     _loadGhostBehavior();
     _loadSceneMaterials();
     if (widget.game.id == 'moonfall_courier') audio.startMoonfallAmbience();
+  }
+
+  void _onSceneTextureReady() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadGhostBehavior() async {
@@ -900,6 +907,8 @@ class _MazeGameViewState extends State<MazeGameView> {
 
   @override
   void dispose() {
+    sceneTextureRegistry.removeListener(_onSceneTextureReady);
+    sceneTextureRegistry.dispose();
     audio.dispose();
     focusNode.dispose();
     super.dispose();

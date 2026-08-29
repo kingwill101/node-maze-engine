@@ -3072,12 +3072,180 @@
           ]
         },
         {
+          "name": "SceneTextureOptions",
+          "description": "Texture asset or live render target plus glTF-style UV transform.",
+          "fields": [
+            {
+              "key": "asset",
+              "type": "string",
+              "description": "Texture asset path.",
+              "required": false
+            },
+            {
+              "key": "render_target",
+              "type": "string",
+              "description": "Named Scene render target sampled live.",
+              "required": false
+            },
+            {
+              "key": "tex_coord",
+              "type": "0|1",
+              "description": "UV channel index.",
+              "required": false
+            },
+            {
+              "key": "offset",
+              "type": "Vec2",
+              "description": "UV offset.",
+              "required": false
+            },
+            {
+              "key": "scale",
+              "type": "Vec2",
+              "description": "UV scale.",
+              "required": false
+            },
+            {
+              "key": "rotation",
+              "type": "number",
+              "description": "UV rotation in radians.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneMaterialTextures",
+          "description": "Named Flutter Scene material texture slots.",
+          "fields": [
+            {
+              "key": "base_color",
+              "type": "SceneTextureOptions",
+              "description": "Albedo or unlit/sprite color.",
+              "required": false
+            },
+            {
+              "key": "metallic_roughness",
+              "type": "SceneTextureOptions",
+              "description": "Blue metallic and green roughness channels.",
+              "required": false
+            },
+            {
+              "key": "normal",
+              "type": "SceneTextureOptions",
+              "description": "Tangent-space normal map.",
+              "required": false
+            },
+            {
+              "key": "emissive",
+              "type": "SceneTextureOptions",
+              "description": "Emissive color.",
+              "required": false
+            },
+            {
+              "key": "occlusion",
+              "type": "SceneTextureOptions",
+              "description": "Ambient occlusion.",
+              "required": false
+            },
+            {
+              "key": "lightmap",
+              "type": "SceneTextureOptions",
+              "description": "Baked lighting.",
+              "required": false
+            },
+            {
+              "key": "specular",
+              "type": "SceneTextureOptions",
+              "description": "Specular strength.",
+              "required": false
+            },
+            {
+              "key": "specular_color",
+              "type": "SceneTextureOptions",
+              "description": "Specular color.",
+              "required": false
+            },
+            {
+              "key": "clearcoat",
+              "type": "SceneTextureOptions",
+              "description": "Clearcoat weight.",
+              "required": false
+            },
+            {
+              "key": "clearcoat_roughness",
+              "type": "SceneTextureOptions",
+              "description": "Clearcoat roughness.",
+              "required": false
+            },
+            {
+              "key": "clearcoat_normal",
+              "type": "SceneTextureOptions",
+              "description": "Clearcoat normal.",
+              "required": false
+            },
+            {
+              "key": "sheen_color",
+              "type": "SceneTextureOptions",
+              "description": "Sheen color.",
+              "required": false
+            },
+            {
+              "key": "sheen_roughness",
+              "type": "SceneTextureOptions",
+              "description": "Sheen roughness.",
+              "required": false
+            },
+            {
+              "key": "transmission",
+              "type": "SceneTextureOptions",
+              "description": "Specular transmission.",
+              "required": false
+            },
+            {
+              "key": "diffuse_transmission",
+              "type": "SceneTextureOptions",
+              "description": "Diffuse transmission.",
+              "required": false
+            },
+            {
+              "key": "diffuse_transmission_color",
+              "type": "SceneTextureOptions",
+              "description": "Diffuse transmission color.",
+              "required": false
+            },
+            {
+              "key": "thickness",
+              "type": "SceneTextureOptions",
+              "description": "Volume thickness.",
+              "required": false
+            },
+            {
+              "key": "iridescence",
+              "type": "SceneTextureOptions",
+              "description": "Iridescence weight.",
+              "required": false
+            },
+            {
+              "key": "iridescence_thickness",
+              "type": "SceneTextureOptions",
+              "description": "Iridescent film thickness.",
+              "required": false
+            },
+            {
+              "key": "anisotropy",
+              "type": "SceneTextureOptions",
+              "description": "Anisotropy strength and direction.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneMaterialOptions",
-          "description": "Portable material values realized by the renderer.",
+          "description": "Portable unlit, PBR, sprite, shadow-catcher, or custom material.",
           "fields": [
             {
               "key": "kind",
-              "type": "\"unlit\"|\"standard\"",
+              "type": "\"unlit\"|\"pbr\"|\"physically_based\"|\"sprite\"|\"shadow_catcher\"|\"shader\"|\"fmat\"",
               "description": "Shading model.",
               "required": false
             },
@@ -3103,6 +3271,210 @@
               "key": "emissive",
               "type": "number",
               "description": "Emission strength.",
+              "required": false
+            },
+            {
+              "key": "opacity",
+              "type": "number",
+              "description": "Surface opacity.",
+              "required": false
+            },
+            {
+              "key": "alpha_mode",
+              "type": "\"opaque\"|\"mask\"|\"blend\"",
+              "description": "Alpha rendering mode.",
+              "required": false
+            },
+            {
+              "key": "alpha_cutoff",
+              "type": "number",
+              "description": "Mask cutoff.",
+              "required": false
+            },
+            {
+              "key": "vertex_color_weight",
+              "type": "number",
+              "description": "Vertex-color influence.",
+              "required": false
+            },
+            {
+              "key": "normal_scale",
+              "type": "number",
+              "description": "Normal-map strength.",
+              "required": false
+            },
+            {
+              "key": "occlusion_strength",
+              "type": "number",
+              "description": "Occlusion-map strength.",
+              "required": false
+            },
+            {
+              "key": "specular",
+              "type": "number",
+              "description": "Dielectric specular strength.",
+              "required": false
+            },
+            {
+              "key": "ior",
+              "type": "number",
+              "description": "Index of refraction.",
+              "required": false
+            },
+            {
+              "key": "clearcoat",
+              "type": "number",
+              "description": "Clearcoat layer weight.",
+              "required": false
+            },
+            {
+              "key": "clearcoat_roughness",
+              "type": "number",
+              "description": "Clearcoat roughness.",
+              "required": false
+            },
+            {
+              "key": "sheen_color",
+              "type": "string",
+              "description": "Sheen color.",
+              "required": false
+            },
+            {
+              "key": "sheen_roughness",
+              "type": "number",
+              "description": "Sheen roughness.",
+              "required": false
+            },
+            {
+              "key": "transmission",
+              "type": "number",
+              "description": "Specular transmission.",
+              "required": false
+            },
+            {
+              "key": "diffuse_transmission",
+              "type": "number",
+              "description": "Diffuse transmission.",
+              "required": false
+            },
+            {
+              "key": "thickness",
+              "type": "number",
+              "description": "Volume thickness.",
+              "required": false
+            },
+            {
+              "key": "attenuation_distance",
+              "type": "number",
+              "description": "Volume attenuation distance.",
+              "required": false
+            },
+            {
+              "key": "attenuation_color",
+              "type": "string",
+              "description": "Volume attenuation color.",
+              "required": false
+            },
+            {
+              "key": "dispersion",
+              "type": "number",
+              "description": "Chromatic dispersion strength.",
+              "required": false
+            },
+            {
+              "key": "iridescence",
+              "type": "number",
+              "description": "Iridescence strength.",
+              "required": false
+            },
+            {
+              "key": "iridescence_ior",
+              "type": "number",
+              "description": "Iridescent film IOR.",
+              "required": false
+            },
+            {
+              "key": "iridescence_thickness_minimum",
+              "type": "number",
+              "description": "Minimum film thickness.",
+              "required": false
+            },
+            {
+              "key": "iridescence_thickness_maximum",
+              "type": "number",
+              "description": "Maximum film thickness.",
+              "required": false
+            },
+            {
+              "key": "anisotropy",
+              "type": "number",
+              "description": "Anisotropic response.",
+              "required": false
+            },
+            {
+              "key": "anisotropy_rotation",
+              "type": "number",
+              "description": "Anisotropy direction in radians.",
+              "required": false
+            },
+            {
+              "key": "sprite_blend_mode",
+              "type": "\"alpha\"|\"additive\"",
+              "description": "Sprite compositing mode.",
+              "required": false
+            },
+            {
+              "key": "soft_depth_fade",
+              "type": "number",
+              "description": "Soft-particle intersection fade.",
+              "required": false
+            },
+            {
+              "key": "camera_near_fade",
+              "type": "number",
+              "description": "Near-camera sprite fade.",
+              "required": false
+            },
+            {
+              "key": "shadow_catcher_mode",
+              "type": "\"live\"|\"baked\"",
+              "description": "Shadow catcher evaluation mode.",
+              "required": false
+            },
+            {
+              "key": "shadow_intensity",
+              "type": "number",
+              "description": "Caught shadow strength.",
+              "required": false
+            },
+            {
+              "key": "ao_strength",
+              "type": "number",
+              "description": "Caught ambient occlusion strength.",
+              "required": false
+            },
+            {
+              "key": "shadow_softness",
+              "type": "number",
+              "description": "Baked shadow blur.",
+              "required": false
+            },
+            {
+              "key": "shadow_fade_start",
+              "type": "number",
+              "description": "Radial fade start.",
+              "required": false
+            },
+            {
+              "key": "shadow_fade_end",
+              "type": "number",
+              "description": "Radial fade end.",
+              "required": false
+            },
+            {
+              "key": "textures",
+              "type": "SceneMaterialTextures",
+              "description": "Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.",
               "required": false
             }
           ]

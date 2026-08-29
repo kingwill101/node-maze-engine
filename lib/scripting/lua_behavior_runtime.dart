@@ -956,6 +956,55 @@ class LuaBehaviorRuntime {
           roughness: _mapNumber(data, 'roughness', 1),
           emissive: _mapNumber(data, 'emissive', 0),
           opacity: _mapNumber(data, 'opacity', 1),
+          alphaMode: _sceneAlphaMode(data['alpha_mode']?.toString()),
+          alphaCutoff: _mapNumber(data, 'alpha_cutoff', .5),
+          vertexColorWeight: _mapNumber(data, 'vertex_color_weight', 1),
+          normalScale: _mapNumber(data, 'normal_scale', 1),
+          occlusionStrength: _mapNumber(data, 'occlusion_strength', 1),
+          specular: _mapNumber(data, 'specular', 1),
+          ior: _mapNumber(data, 'ior', 1.5),
+          clearcoat: _mapNumber(data, 'clearcoat', 0),
+          clearcoatRoughness: _mapNumber(data, 'clearcoat_roughness', 0),
+          sheenColor: data['sheen_color']?.toString() ?? '#000000',
+          sheenRoughness: _mapNumber(data, 'sheen_roughness', 0),
+          transmission: _mapNumber(data, 'transmission', 0),
+          diffuseTransmission: _mapNumber(data, 'diffuse_transmission', 0),
+          thickness: _mapNumber(data, 'thickness', 0),
+          attenuationDistance: _mapNumber(
+            data,
+            'attenuation_distance',
+            double.infinity,
+          ),
+          attenuationColor: data['attenuation_color']?.toString() ?? '#ffffff',
+          dispersion: _mapNumber(data, 'dispersion', 0),
+          iridescence: _mapNumber(data, 'iridescence', 0),
+          iridescenceIor: _mapNumber(data, 'iridescence_ior', 1.3),
+          iridescenceThicknessMinimum: _mapNumber(
+            data,
+            'iridescence_thickness_minimum',
+            100,
+          ),
+          iridescenceThicknessMaximum: _mapNumber(
+            data,
+            'iridescence_thickness_maximum',
+            400,
+          ),
+          anisotropy: _mapNumber(data, 'anisotropy', 0),
+          anisotropyRotation: _mapNumber(data, 'anisotropy_rotation', 0),
+          spriteBlendMode: _sceneSpriteBlendMode(
+            data['sprite_blend_mode']?.toString(),
+          ),
+          softDepthFade: _mapNumber(data, 'soft_depth_fade', 0),
+          cameraNearFade: _mapNumber(data, 'camera_near_fade', 0),
+          shadowCatcherMode: _sceneShadowCatcherMode(
+            data['shadow_catcher_mode']?.toString(),
+          ),
+          shadowIntensity: _mapNumber(data, 'shadow_intensity', .8),
+          ambientOcclusionStrength: _mapNumber(data, 'ao_strength', .5),
+          shadowSoftness: _mapNumber(data, 'shadow_softness', 0),
+          shadowFadeStart: _mapNumber(data, 'shadow_fade_start', 0),
+          shadowFadeEnd: _mapNumber(data, 'shadow_fade_end', 0),
+          textures: _sceneTextures(data['textures']),
           parameters: _stringObjectMap(data['parameters']),
         ),
       );
@@ -2611,10 +2660,43 @@ end
   SceneMaterialKind _sceneMaterialKind(String? value) => switch (value) {
     'pbr' || 'physically_based' => SceneMaterialKind.physicallyBased,
     'sprite' => SceneMaterialKind.sprite,
+    'shadow_catcher' => SceneMaterialKind.shadowCatcher,
     'shader' => SceneMaterialKind.shader,
     'fmat' => SceneMaterialKind.fmat,
     _ => SceneMaterialKind.unlit,
   };
+
+  SceneAlphaMode _sceneAlphaMode(String? value) => switch (value) {
+    'mask' => SceneAlphaMode.mask,
+    'blend' => SceneAlphaMode.blend,
+    _ => SceneAlphaMode.opaque,
+  };
+
+  SceneSpriteBlendMode _sceneSpriteBlendMode(String? value) =>
+      value == 'additive'
+      ? SceneSpriteBlendMode.additive
+      : SceneSpriteBlendMode.alpha;
+
+  SceneShadowCatcherMode _sceneShadowCatcherMode(String? value) =>
+      value == 'baked'
+      ? SceneShadowCatcherMode.baked
+      : SceneShadowCatcherMode.live;
+
+  Map<String, SceneTexture3d> _sceneTextures(Object? value) {
+    final textures = <String, SceneTexture3d>{};
+    for (final entry in _stringObjectMap(value).entries) {
+      final data = _stringObjectMap(entry.value);
+      textures[entry.key] = SceneTexture3d(
+        asset: data['asset']?.toString(),
+        renderTarget: data['render_target']?.toString(),
+        texCoord: _mapNumber(data, 'tex_coord', 0).toInt(),
+        offset: _vector2(data['offset'], Vector2.zero()),
+        scale: _vector2(data['scale'], Vector2.all(1)),
+        rotation: _mapNumber(data, 'rotation', 0),
+      );
+    }
+    return textures;
+  }
 
   SceneLightKind _sceneLightKind(String? value) => switch (value) {
     'directional' => SceneLightKind.directional,

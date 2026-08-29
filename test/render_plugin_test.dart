@@ -19,7 +19,20 @@ void main() {
       final actor = app.context.world.create([
         LocalTransform(translation: Vector3(4, 5, 6)),
         SceneMesh3d(primitive: ScenePrimitive.capsule, height: 2),
-        SceneMaterial3d(color: '#44ccff', metallic: .8),
+        SceneMaterial3d(
+          color: '#44ccff',
+          metallic: .8,
+          clearcoat: .7,
+          transmission: .25,
+          textures: {
+            'base_color': SceneTexture3d(
+              asset: 'assets/textures/test.png',
+              texCoord: 1,
+              offset: Vector2(.2, .3),
+              scale: Vector2(2, 2),
+            ),
+          },
+        ),
         SceneLight3d(kind: SceneLightKind.point, intensity: 3),
         SceneParticle3d(rate: 20, modules: ['gravity', 'trails']),
         SceneMeshParticle3d(
@@ -91,6 +104,13 @@ void main() {
       expect(extracted.transform.getTranslation(), Vector3(4, 5, 6));
       expect(extracted.mesh?.primitive, ScenePrimitive.capsule);
       expect(extracted.material?.metallic, .8);
+      expect(extracted.material?.clearcoat, .7);
+      expect(extracted.material?.transmission, .25);
+      expect(extracted.material?.textures['base_color']?.texCoord, 1);
+      expect(
+        extracted.material?.textures['base_color']?.offset,
+        Vector2(.2, .3),
+      );
       expect(extracted.light?.intensity, 3);
       expect(extracted.particle?.modules, ['gravity', 'trails']);
       expect(extracted.meshParticle?.geometries, [

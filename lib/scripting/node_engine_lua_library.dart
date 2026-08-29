@@ -645,12 +645,148 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'SceneTextureOptions',
+      description:
+          'Texture asset or live render target plus glTF-style UV transform.',
+      fields: [
+        FieldDoc(
+          key: 'asset',
+          type: 'string',
+          description: 'Texture asset path.',
+        ),
+        FieldDoc(
+          key: 'render_target',
+          type: 'string',
+          description: 'Named Scene render target sampled live.',
+        ),
+        FieldDoc(
+          key: 'tex_coord',
+          type: '0|1',
+          description: 'UV channel index.',
+        ),
+        FieldDoc(key: 'offset', type: 'Vec2', description: 'UV offset.'),
+        FieldDoc(key: 'scale', type: 'Vec2', description: 'UV scale.'),
+        FieldDoc(
+          key: 'rotation',
+          type: 'number',
+          description: 'UV rotation in radians.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneMaterialTextures',
+      description: 'Named Flutter Scene material texture slots.',
+      fields: [
+        FieldDoc(
+          key: 'base_color',
+          type: 'SceneTextureOptions',
+          description: 'Albedo or unlit/sprite color.',
+        ),
+        FieldDoc(
+          key: 'metallic_roughness',
+          type: 'SceneTextureOptions',
+          description: 'Blue metallic and green roughness channels.',
+        ),
+        FieldDoc(
+          key: 'normal',
+          type: 'SceneTextureOptions',
+          description: 'Tangent-space normal map.',
+        ),
+        FieldDoc(
+          key: 'emissive',
+          type: 'SceneTextureOptions',
+          description: 'Emissive color.',
+        ),
+        FieldDoc(
+          key: 'occlusion',
+          type: 'SceneTextureOptions',
+          description: 'Ambient occlusion.',
+        ),
+        FieldDoc(
+          key: 'lightmap',
+          type: 'SceneTextureOptions',
+          description: 'Baked lighting.',
+        ),
+        FieldDoc(
+          key: 'specular',
+          type: 'SceneTextureOptions',
+          description: 'Specular strength.',
+        ),
+        FieldDoc(
+          key: 'specular_color',
+          type: 'SceneTextureOptions',
+          description: 'Specular color.',
+        ),
+        FieldDoc(
+          key: 'clearcoat',
+          type: 'SceneTextureOptions',
+          description: 'Clearcoat weight.',
+        ),
+        FieldDoc(
+          key: 'clearcoat_roughness',
+          type: 'SceneTextureOptions',
+          description: 'Clearcoat roughness.',
+        ),
+        FieldDoc(
+          key: 'clearcoat_normal',
+          type: 'SceneTextureOptions',
+          description: 'Clearcoat normal.',
+        ),
+        FieldDoc(
+          key: 'sheen_color',
+          type: 'SceneTextureOptions',
+          description: 'Sheen color.',
+        ),
+        FieldDoc(
+          key: 'sheen_roughness',
+          type: 'SceneTextureOptions',
+          description: 'Sheen roughness.',
+        ),
+        FieldDoc(
+          key: 'transmission',
+          type: 'SceneTextureOptions',
+          description: 'Specular transmission.',
+        ),
+        FieldDoc(
+          key: 'diffuse_transmission',
+          type: 'SceneTextureOptions',
+          description: 'Diffuse transmission.',
+        ),
+        FieldDoc(
+          key: 'diffuse_transmission_color',
+          type: 'SceneTextureOptions',
+          description: 'Diffuse transmission color.',
+        ),
+        FieldDoc(
+          key: 'thickness',
+          type: 'SceneTextureOptions',
+          description: 'Volume thickness.',
+        ),
+        FieldDoc(
+          key: 'iridescence',
+          type: 'SceneTextureOptions',
+          description: 'Iridescence weight.',
+        ),
+        FieldDoc(
+          key: 'iridescence_thickness',
+          type: 'SceneTextureOptions',
+          description: 'Iridescent film thickness.',
+        ),
+        FieldDoc(
+          key: 'anisotropy',
+          type: 'SceneTextureOptions',
+          description: 'Anisotropy strength and direction.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneMaterialOptions',
-      description: 'Portable material values realized by the renderer.',
+      description:
+          'Portable unlit, PBR, sprite, shadow-catcher, or custom material.',
       fields: [
         FieldDoc(
           key: 'kind',
-          type: '"unlit"|"standard"',
+          type: '"unlit"|"pbr"|"physically_based"|"sprite"|"shadow_catcher"|"shader"|"fmat"',
           description: 'Shading model.',
         ),
         FieldDoc(
@@ -672,6 +808,176 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'emissive',
           type: 'number',
           description: 'Emission strength.',
+        ),
+        FieldDoc(
+          key: 'opacity',
+          type: 'number',
+          description: 'Surface opacity.',
+        ),
+        FieldDoc(
+          key: 'alpha_mode',
+          type: '"opaque"|"mask"|"blend"',
+          description: 'Alpha rendering mode.',
+        ),
+        FieldDoc(
+          key: 'alpha_cutoff',
+          type: 'number',
+          description: 'Mask cutoff.',
+        ),
+        FieldDoc(
+          key: 'vertex_color_weight',
+          type: 'number',
+          description: 'Vertex-color influence.',
+        ),
+        FieldDoc(
+          key: 'normal_scale',
+          type: 'number',
+          description: 'Normal-map strength.',
+        ),
+        FieldDoc(
+          key: 'occlusion_strength',
+          type: 'number',
+          description: 'Occlusion-map strength.',
+        ),
+        FieldDoc(
+          key: 'specular',
+          type: 'number',
+          description: 'Dielectric specular strength.',
+        ),
+        FieldDoc(
+          key: 'ior',
+          type: 'number',
+          description: 'Index of refraction.',
+        ),
+        FieldDoc(
+          key: 'clearcoat',
+          type: 'number',
+          description: 'Clearcoat layer weight.',
+        ),
+        FieldDoc(
+          key: 'clearcoat_roughness',
+          type: 'number',
+          description: 'Clearcoat roughness.',
+        ),
+        FieldDoc(
+          key: 'sheen_color',
+          type: 'string',
+          description: 'Sheen color.',
+        ),
+        FieldDoc(
+          key: 'sheen_roughness',
+          type: 'number',
+          description: 'Sheen roughness.',
+        ),
+        FieldDoc(
+          key: 'transmission',
+          type: 'number',
+          description: 'Specular transmission.',
+        ),
+        FieldDoc(
+          key: 'diffuse_transmission',
+          type: 'number',
+          description: 'Diffuse transmission.',
+        ),
+        FieldDoc(
+          key: 'thickness',
+          type: 'number',
+          description: 'Volume thickness.',
+        ),
+        FieldDoc(
+          key: 'attenuation_distance',
+          type: 'number',
+          description: 'Volume attenuation distance.',
+        ),
+        FieldDoc(
+          key: 'attenuation_color',
+          type: 'string',
+          description: 'Volume attenuation color.',
+        ),
+        FieldDoc(
+          key: 'dispersion',
+          type: 'number',
+          description: 'Chromatic dispersion strength.',
+        ),
+        FieldDoc(
+          key: 'iridescence',
+          type: 'number',
+          description: 'Iridescence strength.',
+        ),
+        FieldDoc(
+          key: 'iridescence_ior',
+          type: 'number',
+          description: 'Iridescent film IOR.',
+        ),
+        FieldDoc(
+          key: 'iridescence_thickness_minimum',
+          type: 'number',
+          description: 'Minimum film thickness.',
+        ),
+        FieldDoc(
+          key: 'iridescence_thickness_maximum',
+          type: 'number',
+          description: 'Maximum film thickness.',
+        ),
+        FieldDoc(
+          key: 'anisotropy',
+          type: 'number',
+          description: 'Anisotropic response.',
+        ),
+        FieldDoc(
+          key: 'anisotropy_rotation',
+          type: 'number',
+          description: 'Anisotropy direction in radians.',
+        ),
+        FieldDoc(
+          key: 'sprite_blend_mode',
+          type: '"alpha"|"additive"',
+          description: 'Sprite compositing mode.',
+        ),
+        FieldDoc(
+          key: 'soft_depth_fade',
+          type: 'number',
+          description: 'Soft-particle intersection fade.',
+        ),
+        FieldDoc(
+          key: 'camera_near_fade',
+          type: 'number',
+          description: 'Near-camera sprite fade.',
+        ),
+        FieldDoc(
+          key: 'shadow_catcher_mode',
+          type: '"live"|"baked"',
+          description: 'Shadow catcher evaluation mode.',
+        ),
+        FieldDoc(
+          key: 'shadow_intensity',
+          type: 'number',
+          description: 'Caught shadow strength.',
+        ),
+        FieldDoc(
+          key: 'ao_strength',
+          type: 'number',
+          description: 'Caught ambient occlusion strength.',
+        ),
+        FieldDoc(
+          key: 'shadow_softness',
+          type: 'number',
+          description: 'Baked shadow blur.',
+        ),
+        FieldDoc(
+          key: 'shadow_fade_start',
+          type: 'number',
+          description: 'Radial fade start.',
+        ),
+        FieldDoc(
+          key: 'shadow_fade_end',
+          type: 'number',
+          description: 'Radial fade end.',
+        ),
+        FieldDoc(
+          key: 'textures',
+          type: 'SceneMaterialTextures',
+          description: 'Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.',
         ),
       ],
     ),

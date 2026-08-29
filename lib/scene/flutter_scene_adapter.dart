@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -66,22 +67,51 @@ class SceneSplatRegistry extends ChangeNotifier {
       });
 }
 
+/// Async texture cache used by portable [SceneTexture3d] asset references.
+class SceneTextureRegistry extends ChangeNotifier {
+  final Map<String, TextureSource> _assets = {};
+  final Map<String, Future<TextureSource>> _loading = {};
+
+  TextureSource? resolve(String asset) => _assets[asset];
+
+  void register(String asset, TextureSource texture) {
+    _assets[asset] = texture;
+    notifyListeners();
+  }
+
+  Future<TextureSource> loadAsset(String asset) =>
+      _loading.putIfAbsent(asset, () async {
+        try {
+          final texture = await loadTexture(asset);
+          _assets[asset] = texture;
+          notifyListeners();
+          return texture;
+        } finally {
+          _loading.remove(asset);
+        }
+      });
+}
+
 /// Flutter Scene realization backend for extracted ECS scene components.
 ///
 /// Geometry objects are cached once per adapter. Construct this only after
 /// Flutter GPU has been enabled and the Flutter binding has initialized.
 class FlutterSceneAdapter {
   FlutterSceneAdapter({
-    required this.materialResolver,
+    this.materialResolver,
     this.semanticActionHandler,
     this.widgetRegistry,
     this.splatRegistry,
+    this.textureRegistry,
   });
 
-  final SceneMaterialResolver materialResolver;
+  /// Optional custom material hook. When absent, portable material components
+  /// are realized with Flutter Scene's built-in material classes.
+  final SceneMaterialResolver? materialResolver;
   final SceneSemanticActionHandler? semanticActionHandler;
   final SceneWidgetRegistry? widgetRegistry;
   final SceneSplatRegistry? splatRegistry;
+  final SceneTextureRegistry? textureRegistry;
   final CuboidGeometry _box = CuboidGeometry(Vector3.all(1));
   final SphereGeometry _sphere = SphereGeometry(radius: .5);
   final IcosphereGeometry _icosphere = IcosphereGeometry(radius: .5);
@@ -151,6 +181,7 @@ class FlutterSceneAdapter {
   final Map<Entity, _HighlightComponent> _highlights = {};
   final Map<String, ({int signature, RenderTexture texture, int request})>
   _renderTargets = {};
+  final Map<int, Material> _materials = {};
   int _autoExposureResetRevision = -1;
 
   Widget mesh({
@@ -164,7 +195,7 @@ class FlutterSceneAdapter {
     key: ValueKey<String>('ecs-scene-mesh-${entity.id}'),
     name: 'ecs-scene-mesh-${entity.id}',
     geometry: geometry(mesh.primitive),
-    material: materialResolver(material, mesh),
+    material: _resolveMaterial(material, mesh),
     position: position,
     transform: transform,
     scale: Vector3(mesh.width, mesh.height, mesh.depth),
@@ -775,6 +806,251 @@ class FlutterSceneAdapter {
     return engine;
   }
 
+  Material _resolveMaterial(SceneMaterial3d? material, SceneMesh3d mesh) {
+    final custom = materialResolver;
+    if (custom != null) return custom(material, mesh);
+    final spec = material ?? SceneMaterial3d(color: mesh.material);
+    final resolvedTextures = <String, TextureSource?>{
+      for (final entry in spec.textures.entries)
+        entry.key: _resolveTexture(entry.value),
+    };
+    final signature = Object.hashAll([
+      spec.kind,
+      spec.color,
+      spec.metallic,
+      spec.roughness,
+      spec.emissive,
+      spec.opacity,
+      spec.alphaMode,
+      spec.alphaCutoff,
+      spec.vertexColorWeight,
+      spec.normalScale,
+      spec.occlusionStrength,
+      spec.specular,
+      spec.ior,
+      spec.clearcoat,
+      spec.clearcoatRoughness,
+      spec.sheenColor,
+      spec.sheenRoughness,
+      spec.transmission,
+      spec.diffuseTransmission,
+      spec.thickness,
+      spec.attenuationDistance,
+      spec.attenuationColor,
+      spec.dispersion,
+      spec.iridescence,
+      spec.iridescenceIor,
+      spec.iridescenceThicknessMinimum,
+      spec.iridescenceThicknessMaximum,
+      spec.anisotropy,
+      spec.anisotropyRotation,
+      spec.spriteBlendMode,
+      spec.softDepthFade,
+      spec.cameraNearFade,
+      spec.shadowCatcherMode,
+      spec.shadowIntensity,
+      spec.ambientOcclusionStrength,
+      spec.shadowSoftness,
+      spec.shadowFadeStart,
+      spec.shadowFadeEnd,
+      for (final entry in spec.textures.entries) ...[
+        entry.key,
+        entry.value.asset,
+        entry.value.renderTarget,
+        entry.value.texCoord,
+        entry.value.offset.x,
+        entry.value.offset.y,
+        entry.value.scale.x,
+        entry.value.scale.y,
+        entry.value.rotation,
+        identityHashCode(resolvedTextures[entry.key]),
+      ],
+    ]);
+    return _materials.putIfAbsent(
+      signature,
+      () => _createBuiltInMaterial(spec, resolvedTextures),
+    );
+  }
+
+  TextureSource? _resolveTexture(SceneTexture3d texture) {
+    final target = texture.renderTarget;
+    if (target != null) return _renderTargets[target]?.texture;
+    final asset = texture.asset;
+    final registry = textureRegistry;
+    if (asset == null || registry == null) return null;
+    final resolved = registry.resolve(asset);
+    if (resolved == null) {
+      unawaited(registry.loadAsset(asset).then<void>((_) {}, onError: (_) {}));
+    }
+    return resolved;
+  }
+
+  Material _createBuiltInMaterial(
+    SceneMaterial3d spec,
+    Map<String, TextureSource?> textures,
+  ) {
+    final color = _linearColor4(spec.color)..a *= spec.opacity;
+    switch (spec.kind) {
+      case SceneMaterialKind.physicallyBased:
+        final result = PhysicallyBasedMaterial(
+          baseColorTexture: textures['base_color'],
+          metallicRoughnessTexture: textures['metallic_roughness'],
+          normalTexture: textures['normal'],
+          emissiveTexture: textures['emissive'],
+          occlusionTexture: textures['occlusion'],
+        );
+        result
+          ..baseColorFactor = color
+          ..metallicFactor = spec.metallic
+          ..roughnessFactor = spec.roughness
+          ..emissiveFactor = Vector4.all(spec.emissive)
+          ..vertexColorWeight = spec.vertexColorWeight
+          ..normalScale = spec.normalScale
+          ..occlusionStrength = spec.occlusionStrength
+          ..alphaMode = _alphaMode(spec.alphaMode)
+          ..alphaCutoff = spec.alphaCutoff
+          ..specular = spec.specular
+          ..ior = spec.ior
+          ..clearcoat = spec.clearcoat
+          ..clearcoatRoughness = spec.clearcoatRoughness
+          ..sheenColor = _linearColor4(spec.sheenColor)
+          ..sheenRoughness = spec.sheenRoughness
+          ..transmission = spec.transmission
+          ..diffuseTransmission = spec.diffuseTransmission
+          ..thickness = spec.thickness
+          ..attenuationDistance = spec.attenuationDistance
+          ..attenuationColor = _linearColor4(spec.attenuationColor)
+          ..dispersion = spec.dispersion
+          ..iridescence = spec.iridescence
+          ..iridescenceIor = spec.iridescenceIor
+          ..iridescenceThicknessMinimum = spec.iridescenceThicknessMinimum
+          ..iridescenceThicknessMaximum = spec.iridescenceThicknessMaximum
+          ..anisotropy = spec.anisotropy
+          ..anisotropyRotation = spec.anisotropyRotation
+          ..lightmapTexture = textures['lightmap']
+          ..specularTexture = textures['specular']
+          ..specularColorTexture = textures['specular_color']
+          ..clearcoatTexture = textures['clearcoat']
+          ..clearcoatRoughnessTexture = textures['clearcoat_roughness']
+          ..clearcoatNormalTexture = textures['clearcoat_normal']
+          ..sheenColorTexture = textures['sheen_color']
+          ..sheenRoughnessTexture = textures['sheen_roughness']
+          ..transmissionTexture = textures['transmission']
+          ..diffuseTransmissionTexture = textures['diffuse_transmission']
+          ..diffuseTransmissionColorTexture =
+              textures['diffuse_transmission_color']
+          ..thicknessTexture = textures['thickness']
+          ..iridescenceTexture = textures['iridescence']
+          ..iridescenceThicknessTexture = textures['iridescence_thickness']
+          ..anisotropyTexture = textures['anisotropy'];
+        _applyTextureTransforms(result, spec);
+        return result;
+      case SceneMaterialKind.sprite:
+        return SpriteMaterial(colorTexture: textures['base_color'])
+          ..tint = color
+          ..blendMode = spec.spriteBlendMode == SceneSpriteBlendMode.additive
+              ? SpriteBlendMode.additive
+              : SpriteBlendMode.alpha
+          ..softDepthFade = spec.softDepthFade
+          ..cameraNearFade = spec.cameraNearFade;
+      case SceneMaterialKind.shadowCatcher:
+        return ShadowCatcherMaterial(
+          shadowColor: _uiColor(spec.color),
+          shadowIntensity: spec.shadowIntensity,
+          aoStrength: spec.ambientOcclusionStrength,
+          softness: spec.shadowSoftness,
+          fadeStart: spec.shadowFadeStart,
+          fadeEnd: spec.shadowFadeEnd,
+          mode: spec.shadowCatcherMode == SceneShadowCatcherMode.baked
+              ? ShadowCatcherMode.baked
+              : ShadowCatcherMode.live,
+        );
+      case SceneMaterialKind.unlit:
+      case SceneMaterialKind.shader:
+      case SceneMaterialKind.fmat:
+        final texture = spec.textures['base_color'];
+        final result = UnlitMaterial(colorTexture: textures['base_color'])
+          ..baseColorFactor = color
+          ..vertexColorWeight = spec.vertexColorWeight
+          ..alphaMode = _alphaMode(spec.alphaMode);
+        if (texture != null) {
+          result
+            ..baseColorTextureTexCoord = texture.texCoord
+            ..baseColorTextureTransform = _textureTransform(texture);
+        }
+        return result;
+    }
+  }
+
+  void _applyTextureTransforms(
+    PhysicallyBasedMaterial material,
+    SceneMaterial3d spec,
+  ) {
+    void apply(
+      String name,
+      void Function(TextureTransform) transform,
+      void Function(int) texCoord,
+    ) {
+      final slot = spec.textures[name];
+      if (slot == null) return;
+      transform(_textureTransform(slot));
+      texCoord(slot.texCoord);
+    }
+
+    apply(
+      'base_color',
+      (v) => material.baseColorTextureTransform = v,
+      (v) => material.baseColorTextureTexCoord = v,
+    );
+    apply(
+      'metallic_roughness',
+      (v) => material.metallicRoughnessTextureTransform = v,
+      (v) => material.metallicRoughnessTextureTexCoord = v,
+    );
+    apply(
+      'normal',
+      (v) => material.normalTextureTransform = v,
+      (v) => material.normalTextureTexCoord = v,
+    );
+    apply(
+      'emissive',
+      (v) => material.emissiveTextureTransform = v,
+      (v) => material.emissiveTextureTexCoord = v,
+    );
+    apply(
+      'occlusion',
+      (v) => material.occlusionTextureTransform = v,
+      (v) => material.occlusionTextureTexCoord = v,
+    );
+    apply(
+      'lightmap',
+      (v) => material.lightmapTextureTransform = v,
+      (v) => material.lightmapTextureTexCoord = v,
+    );
+  }
+
+  static TextureTransform _textureTransform(SceneTexture3d texture) =>
+      TextureTransform(
+        offset: texture.offset.clone(),
+        scale: texture.scale.clone(),
+        rotation: texture.rotation,
+      );
+
+  static AlphaMode _alphaMode(SceneAlphaMode value) => switch (value) {
+    SceneAlphaMode.opaque => AlphaMode.opaque,
+    SceneAlphaMode.mask => AlphaMode.mask,
+    SceneAlphaMode.blend => AlphaMode.blend,
+  };
+
+  static ui.Color _uiColor(String source) {
+    final normalized = source.replaceFirst('#', '');
+    final value = int.tryParse(
+      normalized.length == 6 ? 'ff$normalized' : normalized,
+      radix: 16,
+    );
+    return ui.Color(value ?? 0xff000000);
+  }
+
   Geometry geometry(ScenePrimitive primitive) => switch (primitive) {
     ScenePrimitive.box => _box,
     ScenePrimitive.sphere => _sphere,
@@ -908,7 +1184,7 @@ class FlutterSceneAdapter {
         geometries: [
           for (final primitive in spec.geometries) geometry(primitive),
         ],
-        material: materialResolver(material, meshSpec),
+        material: _resolveMaterial(material, meshSpec),
         facing: spec.facing == SceneMeshParticleFacing.velocityAligned
             ? MeshParticleFacing.velocityAligned
             : MeshParticleFacing.tumble,
@@ -986,7 +1262,7 @@ class FlutterSceneAdapter {
     if (cached == null || cached.signature != signature) {
       final mesh = InstancedMesh(
         geometry: geometry(spec.mesh.primitive),
-        material: materialResolver(material, spec.mesh),
+        material: _resolveMaterial(material, spec.mesh),
         cullInstances: spec.cullInstances,
         sortTransparentInstances: spec.sortTransparentInstances,
       );
@@ -1066,7 +1342,7 @@ class FlutterSceneAdapter {
     var cached = _lods[entity];
     if (cached == null || cached.signature != signature) {
       final meshSpec = SceneMesh3d(primitive: spec.levels.first.primitive);
-      final resolvedMaterial = materialResolver(material, meshSpec);
+      final resolvedMaterial = _resolveMaterial(material, meshSpec);
       final component = LodComponent(
         [
           for (final level in spec.levels)
@@ -1121,7 +1397,7 @@ class FlutterSceneAdapter {
         signature: signature,
         revision: -1,
         geometry: geometry,
-        material: materialResolver(material, meshSpec),
+        material: _resolveMaterial(material, meshSpec),
       );
       _billboards[entity] = cached;
     }
@@ -1243,7 +1519,7 @@ class FlutterSceneAdapter {
         signature: signature,
         revision: spec.revision,
         geometry: geometry,
-        material: materialResolver(material, meshSpec),
+        material: _resolveMaterial(material, meshSpec),
       );
       _sweptGeometries[entity] = cached;
     } else if (cached.revision != spec.revision) {
@@ -1341,7 +1617,7 @@ class FlutterSceneAdapter {
       key: ValueKey<String>('ecs-line-segments-${entity.id}'),
       name: 'ecs-line-segments-${entity.id}',
       geometry: retained.geometry,
-      material: materialResolver(
+      material: _resolveMaterial(
         material,
         SceneMesh3d(primitive: ScenePrimitive.plane),
       ),

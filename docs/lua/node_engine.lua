@@ -114,14 +114,82 @@
 ---@field filter_quality? "inherit"|"none"|"low"|"medium"|"high" # Screen composition sampling quality.
 ---@field culling_planes? SceneCullingPlane[] # Additional portal/horizon culling planes.
 
----@class SceneMaterialOptions
----Portable material values realized by the renderer.
+---@class SceneTextureOptions
+---Texture asset or live render target plus glTF-style UV transform.
 ---
----@field kind? "unlit"|"standard" # Shading model.
+---@field asset? string # Texture asset path.
+---@field render_target? string # Named Scene render target sampled live.
+---@field tex_coord? 0|1 # UV channel index.
+---@field offset? Vec2 # UV offset.
+---@field scale? Vec2 # UV scale.
+---@field rotation? number # UV rotation in radians.
+
+---@class SceneMaterialTextures
+---Named Flutter Scene material texture slots.
+---
+---@field base_color? SceneTextureOptions # Albedo or unlit/sprite color.
+---@field metallic_roughness? SceneTextureOptions # Blue metallic and green roughness channels.
+---@field normal? SceneTextureOptions # Tangent-space normal map.
+---@field emissive? SceneTextureOptions # Emissive color.
+---@field occlusion? SceneTextureOptions # Ambient occlusion.
+---@field lightmap? SceneTextureOptions # Baked lighting.
+---@field specular? SceneTextureOptions # Specular strength.
+---@field specular_color? SceneTextureOptions # Specular color.
+---@field clearcoat? SceneTextureOptions # Clearcoat weight.
+---@field clearcoat_roughness? SceneTextureOptions # Clearcoat roughness.
+---@field clearcoat_normal? SceneTextureOptions # Clearcoat normal.
+---@field sheen_color? SceneTextureOptions # Sheen color.
+---@field sheen_roughness? SceneTextureOptions # Sheen roughness.
+---@field transmission? SceneTextureOptions # Specular transmission.
+---@field diffuse_transmission? SceneTextureOptions # Diffuse transmission.
+---@field diffuse_transmission_color? SceneTextureOptions # Diffuse transmission color.
+---@field thickness? SceneTextureOptions # Volume thickness.
+---@field iridescence? SceneTextureOptions # Iridescence weight.
+---@field iridescence_thickness? SceneTextureOptions # Iridescent film thickness.
+---@field anisotropy? SceneTextureOptions # Anisotropy strength and direction.
+
+---@class SceneMaterialOptions
+---Portable unlit, PBR, sprite, shadow-catcher, or custom material.
+---
+---@field kind? "unlit"|"pbr"|"physically_based"|"sprite"|"shadow_catcher"|"shader"|"fmat" # Shading model.
 ---@field color? integer # ARGB color value.
 ---@field metallic? number # Metallic response from 0 to 1.
 ---@field roughness? number # Surface roughness from 0 to 1.
 ---@field emissive? number # Emission strength.
+---@field opacity? number # Surface opacity.
+---@field alpha_mode? "opaque"|"mask"|"blend" # Alpha rendering mode.
+---@field alpha_cutoff? number # Mask cutoff.
+---@field vertex_color_weight? number # Vertex-color influence.
+---@field normal_scale? number # Normal-map strength.
+---@field occlusion_strength? number # Occlusion-map strength.
+---@field specular? number # Dielectric specular strength.
+---@field ior? number # Index of refraction.
+---@field clearcoat? number # Clearcoat layer weight.
+---@field clearcoat_roughness? number # Clearcoat roughness.
+---@field sheen_color? string # Sheen color.
+---@field sheen_roughness? number # Sheen roughness.
+---@field transmission? number # Specular transmission.
+---@field diffuse_transmission? number # Diffuse transmission.
+---@field thickness? number # Volume thickness.
+---@field attenuation_distance? number # Volume attenuation distance.
+---@field attenuation_color? string # Volume attenuation color.
+---@field dispersion? number # Chromatic dispersion strength.
+---@field iridescence? number # Iridescence strength.
+---@field iridescence_ior? number # Iridescent film IOR.
+---@field iridescence_thickness_minimum? number # Minimum film thickness.
+---@field iridescence_thickness_maximum? number # Maximum film thickness.
+---@field anisotropy? number # Anisotropic response.
+---@field anisotropy_rotation? number # Anisotropy direction in radians.
+---@field sprite_blend_mode? "alpha"|"additive" # Sprite compositing mode.
+---@field soft_depth_fade? number # Soft-particle intersection fade.
+---@field camera_near_fade? number # Near-camera sprite fade.
+---@field shadow_catcher_mode? "live"|"baked" # Shadow catcher evaluation mode.
+---@field shadow_intensity? number # Caught shadow strength.
+---@field ao_strength? number # Caught ambient occlusion strength.
+---@field shadow_softness? number # Baked shadow blur.
+---@field shadow_fade_start? number # Radial fade start.
+---@field shadow_fade_end? number # Radial fade end.
+---@field textures? SceneMaterialTextures # Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.
 
 ---@class SceneLightOptions
 ---Portable light definition realized by Flutter Scene.

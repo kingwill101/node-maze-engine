@@ -20,6 +20,9 @@ void main() {
     final metadata = lua.renderLuaApiJson();
 
     expect(annotations, contains('---@class SceneMeshOptions'));
+    expect(annotations, contains('---@class SceneTextureOptions'));
+    expect(annotations, contains('---@class SceneMaterialTextures'));
+    expect(annotations, contains('---@field textures? SceneMaterialTextures'));
     expect(annotations, contains('---@param options SceneMeshOptions'));
     expect(annotations, contains('function scene_set_mesh'));
     expect(annotations, contains('function Scene.mesh(entity, options)'));
@@ -756,7 +759,20 @@ void main() {
         })
         Scene.material(entity, {
           kind = 'pbr', color = '#44ccff', metallic = 0.7,
-          roughness = 0.2, parameters = { glow = 3 },
+          roughness = 0.2, opacity = 0.8, alpha_mode = 'blend',
+          normal_scale = 0.65, clearcoat = 0.9,
+          clearcoat_roughness = 0.15, transmission = 0.4,
+          thickness = 0.25, dispersion = 0.3,
+          iridescence = 0.75, anisotropy = 0.6,
+          sprite_blend_mode = 'additive', soft_depth_fade = 0.5,
+          textures = {
+            base_color = {
+              asset = 'assets/textures/hero.png', tex_coord = 1,
+              offset = { 0.25, 0.5 }, scale = { 2, 3 }, rotation = 0.2,
+            },
+            emissive = { render_target = 'magic_portal' },
+          },
+          parameters = { glow = 3 },
         })
         Scene.camera(entity, { active = true, fov = 0.9, near = 0.1, far = 900 })
         Scene.model(entity, {
@@ -843,6 +859,20 @@ void main() {
     expect(material.kind, SceneMaterialKind.physicallyBased);
     expect(material.color, '#44ccff');
     expect(material.metallic, .7);
+    expect(material.opacity, .8);
+    expect(material.alphaMode, SceneAlphaMode.blend);
+    expect(material.normalScale, .65);
+    expect(material.clearcoat, .9);
+    expect(material.transmission, .4);
+    expect(material.dispersion, .3);
+    expect(material.iridescence, .75);
+    expect(material.anisotropy, .6);
+    expect(material.spriteBlendMode, SceneSpriteBlendMode.additive);
+    expect(material.textures['base_color']?.asset, 'assets/textures/hero.png');
+    expect(material.textures['base_color']?.texCoord, 1);
+    expect(material.textures['base_color']?.offset, Vector2(.25, .5));
+    expect(material.textures['base_color']?.scale, Vector2(2, 3));
+    expect(material.textures['emissive']?.renderTarget, 'magic_portal');
     expect(material.parameters['glow'], 3);
     expect(engine.world.get<SceneCamera3d>(entity).fovRadians, .9);
     expect(engine.world.get<SceneAsset3d>(entity).animation, 'run');
