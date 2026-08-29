@@ -20,26 +20,46 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
   void registerFunctions(LibraryRegistrationContext context) {
     final builder = BuiltinFunctionBuilder(context);
     for (final entry in bindings.entries) {
+      final documentation = docs[entry.key] ?? _fallback(entry.key);
       context.define(
         entry.key,
-        builder.create((arguments) {
-          final result = entry.value(arguments);
-          // BuiltinFunction treats a Dart List as multiple Lua return values.
-          // Engine collections instead represent one Lua table, matching the
-          // behavior of LuaLike.expose used by older engine versions.
-          if (result is List || result is Map) {
-            return Value.wrap(result);
-          }
-          return result;
-        }),
+        _functionDescriptor(
+          documentation,
+          builder.create((arguments) {
+            final result = entry.value(arguments);
+            // BuiltinFunction treats a Dart List as multiple Lua return values.
+            // Engine collections instead represent one Lua table, matching the
+            // behavior of LuaLike.expose used by older engine versions.
+            if (result is List || result is Map) {
+              return Value.wrap(result);
+            }
+            return result;
+          }),
+        ),
       );
-      context.describe(entry.key, docs[entry.key] ?? _fallback(entry.key));
     }
     for (final table in tables) {
-      context.describeTable(table.name, table);
+      context.define(
+        table.name,
+        TableDescriptor(
+          name: table.name,
+          description: table.description,
+          fields: table.fields,
+          version: table.version,
+          operators: table.operators,
+        ),
+      );
     }
     for (final alias in aliases) {
-      context.describeAlias(alias.name, alias);
+      context.define(
+        alias.name,
+        AliasDescriptor(
+          name: alias.name,
+          type: alias.type,
+          description: alias.description,
+          variants: alias.variants,
+        ),
+      );
     }
   }
 
@@ -3277,14 +3297,37 @@ class NodeEngineFacadeLibrary extends NodeEngineDocumentedLibrary {
     for (final entry in functions.entries) {
       context.define(
         entry.key,
-        builder.create(
-          (arguments) => _tableResult(entry.value.callback(arguments)),
+        _functionDescriptor(
+          entry.value.doc,
+          builder.create(
+            (arguments) => _tableResult(entry.value.callback(arguments)),
+          ),
         ),
       );
-      context.describe(entry.key, entry.value.doc);
     }
   }
 
   static Object? _tableResult(Object? result) =>
       result is List || result is Map ? Value.wrap(result) : result;
 }
+
+FunctionDescriptor _functionDescriptor(FunctionDoc doc, Object rawValue) =>
+    FunctionDescriptor(
+      summary: doc.summary,
+      params: doc.params,
+      category: doc.category,
+      returns: doc.returns,
+      returnType: doc.returnType,
+      example: doc.example,
+      deprecated: doc.deprecated,
+      deprecatedReason: doc.deprecatedReason,
+      async: doc.async,
+      nodiscard: doc.nodiscard,
+      scope: doc.scope,
+      generics: doc.generics,
+      overloads: doc.overloads,
+      see: doc.see,
+      source: doc.source,
+      version: doc.version,
+      rawValue: rawValue,
+    );
