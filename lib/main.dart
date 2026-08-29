@@ -802,6 +802,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   final CuboidGeometry scriptBoxGeometry = CuboidGeometry(vm.Vector3.all(1));
   late final SceneTextureRegistry sceneTextureRegistry;
   late final SceneEnvironmentRegistry sceneEnvironmentRegistry;
+  late final SceneShaderMaterialRegistry sceneShaderMaterialRegistry;
   late final FlutterSceneAdapter ecsSceneAdapter;
   late final SceneCustomEffectsBackend sceneCustomEffectsBackend;
   late final Scene renderScene;
@@ -850,9 +851,12 @@ class _MazeGameViewState extends State<MazeGameView> {
       ..addListener(_onSceneTextureReady);
     sceneEnvironmentRegistry = SceneEnvironmentRegistry()
       ..addListener(_onSceneTextureReady);
+    sceneShaderMaterialRegistry = SceneShaderMaterialRegistry()
+      ..addListener(_onSceneTextureReady);
     ecsSceneAdapter = FlutterSceneAdapter(
       textureRegistry: sceneTextureRegistry,
       environmentRegistry: sceneEnvironmentRegistry,
+      shaderMaterialRegistry: sceneShaderMaterialRegistry,
     );
     renderScene = Scene();
     sceneCustomEffectsBackend = ecsSceneAdapter.customEffectsBackend(
@@ -968,6 +972,8 @@ class _MazeGameViewState extends State<MazeGameView> {
     sceneTextureRegistry.dispose();
     sceneEnvironmentRegistry.removeListener(_onSceneTextureReady);
     sceneEnvironmentRegistry.dispose();
+    sceneShaderMaterialRegistry.removeListener(_onSceneTextureReady);
+    sceneShaderMaterialRegistry.dispose();
     audio.dispose();
     focusNode.dispose();
     super.dispose();

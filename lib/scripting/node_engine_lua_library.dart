@@ -1517,6 +1517,41 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           type: 'SceneMaterialTextures',
           description: 'Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.',
         ),
+        FieldDoc(
+          key: 'asset',
+          type: 'string',
+          description: 'Shader bundle name or FMAT asset path.',
+        ),
+        FieldDoc(
+          key: 'shader_entry',
+          type: 'string',
+          description: 'Fragment entry for a shader-bundle material.',
+        ),
+        FieldDoc(
+          key: 'shader_package',
+          type: 'string',
+          description: 'Optional package containing the shader bundle.',
+        ),
+        FieldDoc(
+          key: 'use_environment',
+          type: 'boolean',
+          description: 'Bind standard image-based-lighting textures.',
+        ),
+        FieldDoc(
+          key: 'is_opaque',
+          type: 'boolean',
+          description: 'Select opaque or translucent render scheduling.',
+        ),
+        FieldDoc(
+          key: 'scene_inputs',
+          type: 'ShaderMaterialSceneInput[]',
+          description: 'Depth or accumulated scene-color inputs.',
+        ),
+        FieldDoc(
+          key: 'uniform_blocks',
+          type: 'table<string, number[]>',
+          description: 'Fragment std140 uniform blocks packed from floats.',
+        ),
       ],
     ),
     TableDoc(
@@ -3968,6 +4003,11 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'ShaderMaterialSceneInput',
+      type: '"opaque_scene_color"|"filtered_scene_color"|"depth"',
+      description: 'Engine texture produced for a custom material.',
+    ),
     AliasDoc(
       name: 'PostEffectInsertion',
       type: '"before_tone_mapping"|"after_tone_mapping"',

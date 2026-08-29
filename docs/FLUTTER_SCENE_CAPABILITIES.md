@@ -15,7 +15,7 @@ dependency changes.
 | Sprite materials and billboards | Supported | alpha/additive sprites, fades, flipbooks, velocity stretching and facing modes |
 | Shadow catcher | Supported | live/baked modes, AO, softness and radial fade |
 | Texture sources | Supported | async cooked assets and live named render targets |
-| Custom shader/FMAT materials | Host extension | custom resolver and material parameter bag; typed shader schemas remain pending |
+| Custom shader/FMAT materials | Supported | asynchronous shader-bundle entries and FMAT assets; Lua/ECS controls environment binding, opacity scheduling, scene color/depth inputs, named textures, and std140 float blocks; hosts may still override resolution |
 | Directional, point, spot and area lights | Supported | portable light components and shadows |
 | Procedural skies | Supported | gradient and physical atmosphere sources |
 | Sky image-based lighting | Supported | manual, interval and continuous time-sliced rebaking, explicit Lua invalidation |

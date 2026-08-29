@@ -113,6 +113,68 @@ class SceneTextureRegistry extends ChangeNotifier {
       });
 }
 
+/// Async shader-bundle and FMAT cache used by portable custom materials.
+class SceneShaderMaterialRegistry extends ChangeNotifier {
+  final Map<String, scene_gpu.Shader> _shaders = {};
+  final Map<String, Future<scene_gpu.Shader>> _shaderLoads = {};
+  final Map<String, PreprocessedMaterial> _fmat = {};
+  final Map<String, Future<PreprocessedMaterial>> _fmatLoads = {};
+
+  String _shaderKey(String bundle, String entry, String? package) =>
+      '${package ?? ''}:$bundle:$entry';
+
+  scene_gpu.Shader? resolveShader(
+    String bundle,
+    String entry,
+    String? package,
+  ) => _shaders[_shaderKey(bundle, entry, package)];
+
+  Future<scene_gpu.Shader> loadShader(
+    String bundle,
+    String entry,
+    String? package,
+  ) {
+    final cacheKey = _shaderKey(bundle, entry, package);
+    final ready = _shaders[cacheKey];
+    if (ready != null) return Future.value(ready);
+    return _shaderLoads.putIfAbsent(cacheKey, () async {
+      try {
+        final key = await scene_gpu.resolveShaderBundleKey(
+          bundle,
+          package: package,
+        );
+        final library = await scene_gpu.loadShaderLibraryAsync(key);
+        final shader = library?[entry];
+        if (shader == null) {
+          throw StateError('Shader $entry is missing from $bundle');
+        }
+        _shaders[cacheKey] = shader;
+        notifyListeners();
+        return shader;
+      } finally {
+        _shaderLoads.remove(cacheKey);
+      }
+    });
+  }
+
+  PreprocessedMaterial? resolveFmat(String asset) => _fmat[asset];
+
+  Future<PreprocessedMaterial> loadFmat(String asset) {
+    final ready = _fmat[asset];
+    if (ready != null) return Future.value(ready);
+    return _fmatLoads.putIfAbsent(asset, () async {
+      try {
+        final material = await loadFmatMaterial(asset);
+        _fmat[asset] = material;
+        notifyListeners();
+        return material;
+      } finally {
+        _fmatLoads.remove(asset);
+      }
+    });
+  }
+}
+
 /// Shared async cache for equirectangular HDR/EXR/LDR and pre-baked KTX2 IBL.
 class SceneEnvironmentRegistry extends ChangeNotifier
     implements SceneEnvironmentAssetBackend {
@@ -198,6 +260,7 @@ class FlutterSceneAdapter {
     this.splatRegistry,
     this.textureRegistry,
     this.environmentRegistry,
+    this.shaderMaterialRegistry,
   });
 
   /// Optional custom material hook. When absent, portable material components
@@ -208,6 +271,7 @@ class FlutterSceneAdapter {
   final SceneSplatRegistry? splatRegistry;
   final SceneTextureRegistry? textureRegistry;
   final SceneEnvironmentRegistry? environmentRegistry;
+  final SceneShaderMaterialRegistry? shaderMaterialRegistry;
   late final SceneResourceBackend _resourceBackend =
       _FlutterSceneResourceBackend();
   final CuboidGeometry _box = CuboidGeometry(Vector3.all(1));
@@ -271,6 +335,7 @@ class FlutterSceneAdapter {
   final Map<Entity, ({int signature, WidgetComponent component})>
   _widgetSurfaces = {};
   final Map<Entity, ({String asset, SplatComponent component})> _splats = {};
+  final Map<int, ShaderMaterial> _shaderMaterials = {};
   final Map<
     Entity,
     ({int revision, double normalOffset, LineSegmentsGeometry geometry})
@@ -1173,6 +1238,7 @@ class FlutterSceneAdapter {
       for (final entry in spec.textures.entries)
         entry.key: _resolveTexture(entry.value),
     };
+    final customMaterial = _resolveCustomMaterial(spec);
     final signature = Object.hashAll([
       spec.kind,
       spec.color,
@@ -1212,6 +1278,17 @@ class FlutterSceneAdapter {
       spec.shadowSoftness,
       spec.shadowFadeStart,
       spec.shadowFadeEnd,
+      spec.asset,
+      spec.shaderEntry,
+      spec.shaderPackage,
+      spec.useEnvironment,
+      spec.isOpaque,
+      ...spec.sceneInputs,
+      for (final entry in spec.uniformBlocks.entries) ...[
+        entry.key,
+        ...entry.value,
+      ],
+      identityHashCode(customMaterial),
       for (final entry in spec.textures.entries) ...[
         entry.key,
         entry.value.asset,
@@ -1227,8 +1304,69 @@ class FlutterSceneAdapter {
     ]);
     return _materials.putIfAbsent(
       signature,
-      () => _createBuiltInMaterial(spec, resolvedTextures),
+      () => customMaterial ?? _createBuiltInMaterial(spec, resolvedTextures),
     );
+  }
+
+  Material? _resolveCustomMaterial(SceneMaterial3d spec) {
+    final registry = shaderMaterialRegistry;
+    final asset = spec.asset;
+    if (registry == null || asset == null || asset.isEmpty) return null;
+    if (spec.kind == SceneMaterialKind.fmat) {
+      final material = registry.resolveFmat(asset);
+      if (material == null) {
+        unawaited(registry.loadFmat(asset).then<void>((_) {}, onError: (_) {}));
+      }
+      return material;
+    }
+    if (spec.kind != SceneMaterialKind.shader) return null;
+    final entry = spec.shaderEntry;
+    if (entry == null || entry.isEmpty) return null;
+    final shader = registry.resolveShader(asset, entry, spec.shaderPackage);
+    if (shader == null) {
+      unawaited(
+        registry
+            .loadShader(asset, entry, spec.shaderPackage)
+            .then<void>((_) {}, onError: (_) {}),
+      );
+      return null;
+    }
+    final key = Object.hashAll([
+      identityHashCode(shader),
+      spec.useEnvironment,
+      spec.isOpaque,
+      ...spec.sceneInputs,
+      for (final entry in spec.uniformBlocks.entries) ...[
+        entry.key,
+        ...entry.value,
+      ],
+      for (final entry in spec.textures.entries) ...[
+        entry.key,
+        identityHashCode(_resolveTexture(entry.value)),
+      ],
+    ]);
+    return _shaderMaterials.putIfAbsent(key, () {
+      final material = ShaderMaterial(
+        fragmentShader: shader,
+        useEnvironment: spec.useEnvironment,
+        isOpaqueOverride: spec.isOpaque,
+        sceneInputs: {
+          if (spec.sceneInputs.contains('opaque_scene_color'))
+            RenderInput.opaqueSceneColor,
+          if (spec.sceneInputs.contains('filtered_scene_color'))
+            RenderInput.filteredSceneColor,
+          if (spec.sceneInputs.contains('depth')) RenderInput.depth,
+        },
+      );
+      for (final entry in spec.uniformBlocks.entries) {
+        material.setUniformBlockFromFloats(entry.key, entry.value);
+      }
+      for (final entry in spec.textures.entries) {
+        final texture = _resolveTexture(entry.value);
+        if (texture != null) material.setTexture(entry.key, texture);
+      }
+      return material;
+    });
   }
 
   TextureSource? _resolveTexture(SceneTexture3d texture) {

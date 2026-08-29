@@ -173,9 +173,17 @@ class SceneMaterial3d {
     this.shadowSoftness = 0,
     this.shadowFadeStart = 0,
     this.shadowFadeEnd = 0,
+    this.shaderEntry,
+    this.shaderPackage,
+    this.useEnvironment = false,
+    this.isOpaque = true,
+    Set<String>? sceneInputs,
+    Map<String, List<double>>? uniformBlocks,
     Map<String, SceneTexture3d>? textures,
     Map<String, Object?>? parameters,
-  }) : textures = textures ?? <String, SceneTexture3d>{},
+  }) : sceneInputs = sceneInputs ?? <String>{},
+       uniformBlocks = uniformBlocks ?? <String, List<double>>{},
+       textures = textures ?? <String, SceneTexture3d>{},
        parameters = parameters ?? <String, Object?>{};
 
   SceneMaterialKind kind;
@@ -217,6 +225,12 @@ class SceneMaterial3d {
   double shadowSoftness;
   double shadowFadeStart;
   double shadowFadeEnd;
+  String? shaderEntry;
+  String? shaderPackage;
+  bool useEnvironment;
+  bool isOpaque;
+  final Set<String> sceneInputs;
+  final Map<String, List<double>> uniformBlocks;
   final Map<String, SceneTexture3d> textures;
   final Map<String, Object?> parameters;
 }

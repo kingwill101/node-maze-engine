@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias ShaderMaterialSceneInput "opaque_scene_color"|"filtered_scene_color"|"depth" Engine texture produced for a custom material.
+
 ---@alias PostEffectInsertion "before_tone_mapping"|"after_tone_mapping" Post-effect color-chain insertion point.
 
 ---@alias CustomRenderStage "after_scene"|"before_tone_mapping"|"after_tone_mapping"|"after_anti_aliasing" Stable custom-pass pipeline anchor.
@@ -295,6 +297,13 @@
 ---@field shadow_fade_start? number # Radial fade start.
 ---@field shadow_fade_end? number # Radial fade end.
 ---@field textures? SceneMaterialTextures # Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.
+---@field asset? string # Shader bundle name or FMAT asset path.
+---@field shader_entry? string # Fragment entry for a shader-bundle material.
+---@field shader_package? string # Optional package containing the shader bundle.
+---@field use_environment? boolean # Bind standard image-based-lighting textures.
+---@field is_opaque? boolean # Select opaque or translucent render scheduling.
+---@field scene_inputs? ShaderMaterialSceneInput[] # Depth or accumulated scene-color inputs.
+---@field uniform_blocks? table<string|number[]> # Fragment std140 uniform blocks packed from floats.
 
 ---@class SceneLightOptions
 ---Portable light definition realized by Flutter Scene.

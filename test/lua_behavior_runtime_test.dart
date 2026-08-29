@@ -94,6 +94,7 @@ void main() {
     expect(annotations, contains('---@class CustomRenderPassOptions'));
     expect(annotations, contains('---@alias CustomRenderStage'));
     expect(annotations, contains('function RenderEffects.custom_pass('));
+    expect(annotations, contains('---@alias ShaderMaterialSceneInput'));
     expect(annotations, contains('---@class SceneRenderViewOptions'));
     expect(annotations, contains('function Scene.request_render_target('));
     expect(annotations, contains('---@class SceneColorGradingOptions'));
@@ -1371,6 +1372,41 @@ void main() {
     expect(environment.depthOfFieldSettings.quality, SceneDofQuality.high);
     expect(environment.autoExposureSettings.compensation, .5);
     expect(environment.autoExposureSettings.resetRevision, 1);
+  });
+
+  test('Lua authors typed shader-bundle material bindings', () async {
+    final engine = EngineContext();
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.material(entity, {
+          kind = 'shader', asset = 'arcane_materials',
+          shader_entry = 'PortalFragment', shader_package = 'node_fx',
+          use_environment = true, is_opaque = false,
+          scene_inputs = {'opaque_scene_color', 'filtered_scene_color', 'depth'},
+          uniform_blocks = { PortalInfo = {1, 2, 3, 4} },
+          textures = { noise_map = { asset = 'assets/noise.ktx2' } },
+        })
+      end
+    ''');
+
+    await lua.ready(entity);
+
+    final material = engine.world.get<SceneMaterial3d>(entity);
+    expect(material.kind, SceneMaterialKind.shader);
+    expect(material.asset, 'arcane_materials');
+    expect(material.shaderEntry, 'PortalFragment');
+    expect(material.shaderPackage, 'node_fx');
+    expect(material.useEnvironment, isTrue);
+    expect(material.isOpaque, isFalse);
+    expect(material.sceneInputs, {
+      'opaque_scene_color',
+      'filtered_scene_color',
+      'depth',
+    });
+    expect(material.uniformBlocks['PortalInfo'], [1, 2, 3, 4]);
+    expect(material.textures['noise_map']?.asset, 'assets/noise.ktx2');
   });
 
   test(

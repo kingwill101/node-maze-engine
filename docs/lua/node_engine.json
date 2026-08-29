@@ -3489,6 +3489,11 @@
       ],
       "aliases": [
         {
+          "name": "ShaderMaterialSceneInput",
+          "type": "\"opaque_scene_color\"|\"filtered_scene_color\"|\"depth\"",
+          "description": "Engine texture produced for a custom material."
+        },
+        {
           "name": "PostEffectInsertion",
           "type": "\"before_tone_mapping\"|\"after_tone_mapping\"",
           "description": "Post-effect color-chain insertion point."
@@ -4818,6 +4823,48 @@
               "key": "textures",
               "type": "SceneMaterialTextures",
               "description": "Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.",
+              "required": false
+            },
+            {
+              "key": "asset",
+              "type": "string",
+              "description": "Shader bundle name or FMAT asset path.",
+              "required": false
+            },
+            {
+              "key": "shader_entry",
+              "type": "string",
+              "description": "Fragment entry for a shader-bundle material.",
+              "required": false
+            },
+            {
+              "key": "shader_package",
+              "type": "string",
+              "description": "Optional package containing the shader bundle.",
+              "required": false
+            },
+            {
+              "key": "use_environment",
+              "type": "boolean",
+              "description": "Bind standard image-based-lighting textures.",
+              "required": false
+            },
+            {
+              "key": "is_opaque",
+              "type": "boolean",
+              "description": "Select opaque or translucent render scheduling.",
+              "required": false
+            },
+            {
+              "key": "scene_inputs",
+              "type": "ShaderMaterialSceneInput[]",
+              "description": "Depth or accumulated scene-color inputs.",
+              "required": false
+            },
+            {
+              "key": "uniform_blocks",
+              "type": "table<string, number[]>",
+              "description": "Fragment std140 uniform blocks packed from floats.",
               "required": false
             }
           ]
