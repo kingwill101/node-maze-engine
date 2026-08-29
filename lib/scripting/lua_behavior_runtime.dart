@@ -16,6 +16,7 @@ import '../physics/physics_plugin.dart';
 import '../scene/camera_plugin.dart';
 import '../scene/picking.dart';
 import '../scene/render_components.dart';
+import '../scene/render_diagnostics.dart';
 import 'node_engine_lua_library.dart';
 
 /// LuaLike bridge for Godot-style behavior callbacks.
@@ -69,6 +70,7 @@ class LuaBehaviorRuntime {
       List<DocParam> params, {
       String? returns,
       String? returnType,
+      bool async = false,
     }) => FunctionDoc(
       summary: summary,
       params: params,
@@ -76,6 +78,7 @@ class LuaBehaviorRuntime {
       returnType: returnType,
       category: 'scripting',
       nodiscard: returnType != null,
+      async: async,
     );
 
     _lua.register(
@@ -635,6 +638,49 @@ class LuaBehaviorRuntime {
               'Returns registered scene node count.',
               const [],
               returnType: 'integer',
+            ),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'RenderDiagnostics',
+        summary: 'One-frame Flutter Scene render-graph diagnostics.',
+        functions: {
+          'capture': (
+            callback: native('render_capture_graph'),
+            doc: doc(
+              'Captures the next rendered frame and returns portable metadata.',
+              [
+                DocParam(
+                  'options',
+                  'RenderGraphCaptureOptions',
+                  'Capture limits and target view.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Pass timings, dependencies, and resource metadata.',
+              returnType: 'RenderGraphCapture',
+              async: true,
+            ),
+          ),
+          'latest': (
+            callback: native('render_latest_capture'),
+            doc: doc(
+              'Returns the most recent completed capture.',
+              const [],
+              returns: 'Latest capture, or nil.',
+              returnType: 'RenderGraphCapture|nil',
+            ),
+          ),
+          'state': (
+            callback: native('render_capture_state'),
+            doc: doc(
+              'Returns capture progress, revision, and last error.',
+              const [],
+              returns: 'Current diagnostics state.',
+              returnType: 'RenderGraphCaptureState',
             ),
           ),
         },
@@ -1582,6 +1628,48 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       engine.world.get<SceneRenderView3d>(entity).requestRevision++;
       return entity.id;
+    });
+    _expose('render_capture_graph', (args) async {
+      final diagnostics = engine.resources.get<SceneRenderDiagnostics>();
+      final data = _stringObjectMap(_argument(args, 0));
+      final thumbnail = data['thumbnail_max_dimension'];
+      final keys = data['only_keys'] == null
+          ? null
+          : _stringList(data['only_keys']).toSet();
+      final capture = await diagnostics.capture(
+        SceneRenderGraphRequest(
+          viewIndex: _mapNumber(data, 'view_index', 0).round(),
+          captureImages: data['capture_images'] == true,
+          thumbnailMaxDimension: thumbnail is num
+              ? (thumbnail <= 0 ? null : thumbnail.round())
+              : 256,
+          fullResolution: data['full_resolution'] == true,
+          onlyKeys: keys,
+          timeout: Duration(
+            milliseconds: (_mapNumber(data, 'timeout_seconds', 5) * 1000)
+                .round(),
+          ),
+        ),
+      );
+      return Value.wrap(_renderGraphCaptureValue(capture));
+    });
+    _expose('render_latest_capture', (args) {
+      final capture = engine.resources
+          .maybeGet<SceneRenderDiagnostics>()
+          ?.latest;
+      return capture == null
+          ? null
+          : Value.wrap(_renderGraphCaptureValue(capture));
+    });
+    _expose('render_capture_state', (args) {
+      final diagnostics = engine.resources.maybeGet<SceneRenderDiagnostics>();
+      return Value.wrap(<String, Object?>{
+        'available': diagnostics != null,
+        'capturing': diagnostics?.capturing ?? false,
+        'revision': diagnostics?.revision ?? 0,
+        'has_capture': diagnostics?.latest != null,
+        'error': diagnostics?.lastError?.toString(),
+      });
     });
     _expose('scene_set_particles', (args) {
       final entity = _entity(args);
@@ -3714,6 +3802,43 @@ end
         'sixteenth' => SceneGiInjectionResolution.sixteenth,
         _ => SceneGiInjectionResolution.eighth,
       };
+
+  Map<String, Object?> _renderGraphCaptureValue(
+    SceneRenderGraphCapture capture,
+  ) => <String, Object?>{
+    'pixel_width': capture.pixelWidth,
+    'pixel_height': capture.pixelHeight,
+    'total_cpu_microseconds': capture.totalCpuMicroseconds,
+    'passes': [
+      for (final pass in capture.passes)
+        <String, Object?>{
+          'name': pass.name,
+          'index': pass.index,
+          'cpu_microseconds': pass.cpuMicroseconds,
+          'reads': pass.reads,
+          'writes': pass.writes,
+        },
+    ],
+    'resources': [
+      for (final resource in capture.resources)
+        <String, Object?>{
+          'key': resource.key,
+          'pass_index': resource.passIndex,
+          'debug_name': resource.debugName,
+          'width': resource.width,
+          'height': resource.height,
+          'format': resource.format,
+          'sample_count': resource.sampleCount,
+          'storage_mode': resource.storageMode,
+          'is_texture': resource.isTexture,
+          'byte_length': resource.byteLength,
+          'shader_readable': resource.shaderReadable,
+          'snapshot_failed': resource.snapshotFailed,
+          'has_snapshot': resource.hasSnapshot,
+          'has_thumbnail': resource.hasThumbnail,
+        },
+    ],
+  };
 
   void _replaceComponent<T extends Object>(Entity entity, T component) {
     if (engine.world.has<T>(entity)) engine.world.remove<T>(entity);

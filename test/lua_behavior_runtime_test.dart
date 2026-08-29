@@ -11,6 +11,7 @@ import 'package:node/engine/scene_tree.dart';
 import 'package:node/game/components.dart';
 import 'package:node/physics/physics_plugin.dart';
 import 'package:node/scene/render_components.dart';
+import 'package:node/scene/render_diagnostics.dart';
 import 'package:node/scene/render_plugin.dart';
 import 'package:node/scene/camera_plugin.dart';
 import 'package:node/scene/picking.dart';
@@ -76,6 +77,9 @@ void main() {
     expect(annotations, contains('function Scene.update_line_segments('));
     expect(annotations, contains('---@class ScenePolylineOptions'));
     expect(annotations, contains('function Scene.update_polyline('));
+    expect(annotations, contains('---@class RenderGraphCaptureOptions'));
+    expect(annotations, contains('---@class RenderGraphCapturedPass'));
+    expect(annotations, contains('function RenderDiagnostics.capture('));
     expect(annotations, contains('---@class SceneRenderViewOptions'));
     expect(annotations, contains('function Scene.request_render_target('));
     expect(annotations, contains('---@class SceneColorGradingOptions'));
@@ -94,6 +98,42 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua captures portable render graph diagnostics', () async {
+    final engine = EngineContext();
+    final backend = _FakeRenderDiagnosticsBackend();
+    engine.resources.insert(SceneRenderDiagnostics(backend));
+    final entity = engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        local capture = RenderDiagnostics.capture({
+          view_index = 2,
+          capture_images = true,
+          thumbnail_max_dimension = 96,
+          only_keys = {'sceneColor'},
+          timeout_seconds = 2,
+        })
+        entity_set_property(entity, 'captured_pass', capture.passes[1].name)
+        entity_set_property(entity, 'captured_width', capture.pixel_width)
+      end
+    ''');
+
+    await lua.ready(entity);
+
+    expect(backend.request?.viewIndex, 2);
+    expect(backend.request?.captureImages, isTrue);
+    expect(backend.request?.thumbnailMaxDimension, 96);
+    expect(backend.request?.onlyKeys, {'sceneColor'});
+    expect(backend.request?.timeout, const Duration(seconds: 2));
+    final properties = engine.world.get<ScriptProperties>(entity).values;
+    expect(properties['captured_pass'], 'opaque');
+    expect(properties['captured_width'], 1280);
+    final diagnostics = engine.resources.get<SceneRenderDiagnostics>();
+    expect(diagnostics.revision, 1);
+    expect(diagnostics.latest?.totalCpuMicroseconds, 37);
+    expect(diagnostics.capturing, isFalse);
   });
 
   test(
@@ -1431,6 +1471,45 @@ void main() {
     expect(particles['aura']!.pattern, 'orbit');
     expect(particles['flash']!.remainingSeconds, 0.4);
   });
+}
+
+class _FakeRenderDiagnosticsBackend implements SceneRenderDiagnosticsBackend {
+  SceneRenderGraphRequest? request;
+
+  @override
+  Future<SceneRenderGraphCapture> capture(
+    SceneRenderGraphRequest request,
+  ) async {
+    this.request = request;
+    return const SceneRenderGraphCapture(
+      pixelWidth: 1280,
+      pixelHeight: 720,
+      passes: [
+        SceneCapturedPass(
+          name: 'opaque',
+          index: 0,
+          cpuMicroseconds: 37,
+          reads: ['depth'],
+          writes: ['sceneColor'],
+        ),
+      ],
+      resources: [
+        SceneCapturedResource(
+          key: 'sceneColor',
+          passIndex: 0,
+          width: 1280,
+          height: 720,
+          format: 'rgba16Float',
+          sampleCount: 1,
+          isTexture: true,
+          shaderReadable: true,
+          snapshotFailed: false,
+          hasSnapshot: false,
+          hasThumbnail: true,
+        ),
+      ],
+    );
+  }
 }
 
 class _LuaPointerBackend implements ScenePointerBackend {

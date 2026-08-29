@@ -850,6 +850,53 @@
           ]
         },
         {
+          "name": "render_capture_graph",
+          "qualifiedName": "render_capture_graph",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering-diagnostics",
+          "signature": "render_capture_graph [options]",
+          "summary": "Captures portable metadata from the next rendered frame.",
+          "params": [
+            {
+              "name": "options",
+              "type": "RenderGraphCaptureOptions",
+              "description": "Capture limits and target view.",
+              "optional": true
+            }
+          ],
+          "returns": "Pass timings, dependencies, and resource metadata.",
+          "returnType": "RenderGraphCapture",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "render_latest_capture",
+          "qualifiedName": "render_latest_capture",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering-diagnostics",
+          "signature": "render_latest_capture",
+          "summary": "Returns the most recent completed render-graph capture.",
+          "params": [],
+          "returns": "Latest capture, or nil.",
+          "returnType": "RenderGraphCapture|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "render_capture_state",
+          "qualifiedName": "render_capture_state",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering-diagnostics",
+          "signature": "render_capture_state",
+          "summary": "Returns render-capture availability and progress.",
+          "params": [],
+          "returns": "Current diagnostics state.",
+          "returnType": "RenderGraphCaptureState",
+          "nodiscard": true
+        },
+        {
           "name": "scene_set_particles",
           "qualifiedName": "scene_set_particles",
           "kind": "function",
@@ -3759,6 +3806,246 @@
               "key": "culling_planes",
               "type": "SceneCullingPlane[]",
               "description": "Additional portal/horizon culling planes.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "RenderGraphCaptureOptions",
+          "description": "Limits for a one-frame Flutter Scene graph capture.",
+          "fields": [
+            {
+              "key": "view_index",
+              "type": "integer",
+              "description": "Zero-based screen render-view index.",
+              "required": false
+            },
+            {
+              "key": "capture_images",
+              "type": "boolean",
+              "description": "Whether GPU texture copies should be captured.",
+              "required": false
+            },
+            {
+              "key": "thumbnail_max_dimension",
+              "type": "integer",
+              "description": "Longest thumbnail edge; zero disables thumbnails.",
+              "required": false
+            },
+            {
+              "key": "full_resolution",
+              "type": "boolean",
+              "description": "Also retain full-resolution GPU snapshots.",
+              "required": false
+            },
+            {
+              "key": "only_keys",
+              "type": "string[]",
+              "description": "Optional resource-key image filter.",
+              "required": false
+            },
+            {
+              "key": "timeout_seconds",
+              "type": "number",
+              "description": "Failure timeout when no matching frame renders.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "RenderGraphCapturedPass",
+          "description": "One measured render-graph pass.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Pass name.",
+              "required": false
+            },
+            {
+              "key": "index",
+              "type": "integer",
+              "description": "Graph index.",
+              "required": false
+            },
+            {
+              "key": "cpu_microseconds",
+              "type": "integer",
+              "description": "CPU execution duration.",
+              "required": false
+            },
+            {
+              "key": "reads",
+              "type": "string[]",
+              "description": "Read keys.",
+              "required": false
+            },
+            {
+              "key": "writes",
+              "type": "string[]",
+              "description": "Written keys.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "RenderGraphCapturedResource",
+          "description": "Portable metadata for one captured resource write.",
+          "fields": [
+            {
+              "key": "key",
+              "type": "string",
+              "description": "Resource key.",
+              "required": false
+            },
+            {
+              "key": "pass_index",
+              "type": "integer",
+              "description": "Writer pass.",
+              "required": false
+            },
+            {
+              "key": "debug_name",
+              "type": "string",
+              "description": "Debug name.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "integer",
+              "description": "Pixel width.",
+              "required": false
+            },
+            {
+              "key": "height",
+              "type": "integer",
+              "description": "Pixel height.",
+              "required": false
+            },
+            {
+              "key": "format",
+              "type": "string",
+              "description": "Pixel format.",
+              "required": false
+            },
+            {
+              "key": "sample_count",
+              "type": "integer",
+              "description": "MSAA samples.",
+              "required": false
+            },
+            {
+              "key": "storage_mode",
+              "type": "string",
+              "description": "GPU storage mode.",
+              "required": false
+            },
+            {
+              "key": "is_texture",
+              "type": "boolean",
+              "description": "Texture flag.",
+              "required": false
+            },
+            {
+              "key": "byte_length",
+              "type": "integer",
+              "description": "Packed-data bytes.",
+              "required": false
+            },
+            {
+              "key": "shader_readable",
+              "type": "boolean",
+              "description": "Readable flag.",
+              "required": false
+            },
+            {
+              "key": "snapshot_failed",
+              "type": "boolean",
+              "description": "Copy failure.",
+              "required": false
+            },
+            {
+              "key": "has_snapshot",
+              "type": "boolean",
+              "description": "Full copy exists.",
+              "required": false
+            },
+            {
+              "key": "has_thumbnail",
+              "type": "boolean",
+              "description": "Thumbnail exists.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "RenderGraphCapture",
+          "description": "Portable product of one captured render frame.",
+          "fields": [
+            {
+              "key": "pixel_width",
+              "type": "integer",
+              "description": "View width.",
+              "required": false
+            },
+            {
+              "key": "pixel_height",
+              "type": "integer",
+              "description": "View height.",
+              "required": false
+            },
+            {
+              "key": "total_cpu_microseconds",
+              "type": "integer",
+              "description": "Sum of measured pass CPU durations.",
+              "required": false
+            },
+            {
+              "key": "passes",
+              "type": "RenderGraphCapturedPass[]",
+              "description": "Executed passes.",
+              "required": false
+            },
+            {
+              "key": "resources",
+              "type": "RenderGraphCapturedResource[]",
+              "description": "Observed resource writes.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "RenderGraphCaptureState",
+          "description": "Current render diagnostics state.",
+          "fields": [
+            {
+              "key": "available",
+              "type": "boolean",
+              "description": "Backend exists.",
+              "required": false
+            },
+            {
+              "key": "capturing",
+              "type": "boolean",
+              "description": "Capture pending.",
+              "required": false
+            },
+            {
+              "key": "revision",
+              "type": "integer",
+              "description": "Result revision.",
+              "required": false
+            },
+            {
+              "key": "has_capture",
+              "type": "boolean",
+              "description": "Result exists.",
+              "required": false
+            },
+            {
+              "key": "error",
+              "type": "string",
+              "description": "Last failure message.",
               "required": false
             }
           ]
@@ -8464,6 +8751,59 @@
           "summary": "Returns registered scene node count.",
           "params": [],
           "returnType": "integer",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "RenderDiagnostics",
+      "description": "One-frame Flutter Scene render-graph diagnostics.",
+      "functions": [
+        {
+          "name": "capture",
+          "qualifiedName": "RenderDiagnostics.capture",
+          "kind": "function",
+          "library": "RenderDiagnostics",
+          "category": "scripting",
+          "signature": "capture [options]",
+          "summary": "Captures the next rendered frame and returns portable metadata.",
+          "params": [
+            {
+              "name": "options",
+              "type": "RenderGraphCaptureOptions",
+              "description": "Capture limits and target view.",
+              "optional": true
+            }
+          ],
+          "returns": "Pass timings, dependencies, and resource metadata.",
+          "returnType": "RenderGraphCapture",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "latest",
+          "qualifiedName": "RenderDiagnostics.latest",
+          "kind": "function",
+          "library": "RenderDiagnostics",
+          "category": "scripting",
+          "signature": "latest",
+          "summary": "Returns the most recent completed capture.",
+          "params": [],
+          "returns": "Latest capture, or nil.",
+          "returnType": "RenderGraphCapture|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "state",
+          "qualifiedName": "RenderDiagnostics.state",
+          "kind": "function",
+          "library": "RenderDiagnostics",
+          "category": "scripting",
+          "signature": "state",
+          "summary": "Returns capture progress, revision, and last error.",
+          "params": [],
+          "returns": "Current diagnostics state.",
+          "returnType": "RenderGraphCaptureState",
           "nodiscard": true
         }
       ]

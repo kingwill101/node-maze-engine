@@ -317,6 +317,36 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       params: [DocParam('entity', 'integer', 'Camera entity identifier.')],
       category: 'rendering',
     ),
+    'render_capture_graph': FunctionDoc(
+      summary: 'Captures portable metadata from the next rendered frame.',
+      params: [
+        DocParam(
+          'options',
+          'RenderGraphCaptureOptions',
+          'Capture limits and target view.',
+          optional: true,
+        ),
+      ],
+      returns: 'Pass timings, dependencies, and resource metadata.',
+      returnType: 'RenderGraphCapture',
+      category: 'rendering-diagnostics',
+      async: true,
+      nodiscard: true,
+    ),
+    'render_latest_capture': FunctionDoc(
+      summary: 'Returns the most recent completed render-graph capture.',
+      returns: 'Latest capture, or nil.',
+      returnType: 'RenderGraphCapture|nil',
+      category: 'rendering-diagnostics',
+      nodiscard: true,
+    ),
+    'render_capture_state': FunctionDoc(
+      summary: 'Returns render-capture availability and progress.',
+      returns: 'Current diagnostics state.',
+      returnType: 'RenderGraphCaptureState',
+      category: 'rendering-diagnostics',
+      nodiscard: true,
+    ),
     'scene_reset_auto_exposure': FunctionDoc(
       summary: 'Clears automatic-exposure temporal adaptation.',
       params: [DocParam('entity', 'integer', 'Environment entity identifier.')],
@@ -824,6 +854,175 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'culling_planes',
           type: 'SceneCullingPlane[]',
           description: 'Additional portal/horizon culling planes.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'RenderGraphCaptureOptions',
+      description: 'Limits for a one-frame Flutter Scene graph capture.',
+      fields: [
+        FieldDoc(
+          key: 'view_index',
+          type: 'integer',
+          description: 'Zero-based screen render-view index.',
+        ),
+        FieldDoc(
+          key: 'capture_images',
+          type: 'boolean',
+          description: 'Whether GPU texture copies should be captured.',
+        ),
+        FieldDoc(
+          key: 'thumbnail_max_dimension',
+          type: 'integer',
+          description: 'Longest thumbnail edge; zero disables thumbnails.',
+        ),
+        FieldDoc(
+          key: 'full_resolution',
+          type: 'boolean',
+          description: 'Also retain full-resolution GPU snapshots.',
+        ),
+        FieldDoc(
+          key: 'only_keys',
+          type: 'string[]',
+          description: 'Optional resource-key image filter.',
+        ),
+        FieldDoc(
+          key: 'timeout_seconds',
+          type: 'number',
+          description: 'Failure timeout when no matching frame renders.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'RenderGraphCapturedPass',
+      description: 'One measured render-graph pass.',
+      fields: [
+        FieldDoc(key: 'name', type: 'string', description: 'Pass name.'),
+        FieldDoc(key: 'index', type: 'integer', description: 'Graph index.'),
+        FieldDoc(
+          key: 'cpu_microseconds',
+          type: 'integer',
+          description: 'CPU execution duration.',
+        ),
+        FieldDoc(key: 'reads', type: 'string[]', description: 'Read keys.'),
+        FieldDoc(key: 'writes', type: 'string[]', description: 'Written keys.'),
+      ],
+    ),
+    TableDoc(
+      name: 'RenderGraphCapturedResource',
+      description: 'Portable metadata for one captured resource write.',
+      fields: [
+        FieldDoc(key: 'key', type: 'string', description: 'Resource key.'),
+        FieldDoc(
+          key: 'pass_index',
+          type: 'integer',
+          description: 'Writer pass.',
+        ),
+        FieldDoc(key: 'debug_name', type: 'string', description: 'Debug name.'),
+        FieldDoc(key: 'width', type: 'integer', description: 'Pixel width.'),
+        FieldDoc(key: 'height', type: 'integer', description: 'Pixel height.'),
+        FieldDoc(key: 'format', type: 'string', description: 'Pixel format.'),
+        FieldDoc(
+          key: 'sample_count',
+          type: 'integer',
+          description: 'MSAA samples.',
+        ),
+        FieldDoc(
+          key: 'storage_mode',
+          type: 'string',
+          description: 'GPU storage mode.',
+        ),
+        FieldDoc(
+          key: 'is_texture',
+          type: 'boolean',
+          description: 'Texture flag.',
+        ),
+        FieldDoc(
+          key: 'byte_length',
+          type: 'integer',
+          description: 'Packed-data bytes.',
+        ),
+        FieldDoc(
+          key: 'shader_readable',
+          type: 'boolean',
+          description: 'Readable flag.',
+        ),
+        FieldDoc(
+          key: 'snapshot_failed',
+          type: 'boolean',
+          description: 'Copy failure.',
+        ),
+        FieldDoc(
+          key: 'has_snapshot',
+          type: 'boolean',
+          description: 'Full copy exists.',
+        ),
+        FieldDoc(
+          key: 'has_thumbnail',
+          type: 'boolean',
+          description: 'Thumbnail exists.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'RenderGraphCapture',
+      description: 'Portable product of one captured render frame.',
+      fields: [
+        FieldDoc(
+          key: 'pixel_width',
+          type: 'integer',
+          description: 'View width.',
+        ),
+        FieldDoc(
+          key: 'pixel_height',
+          type: 'integer',
+          description: 'View height.',
+        ),
+        FieldDoc(
+          key: 'total_cpu_microseconds',
+          type: 'integer',
+          description: 'Sum of measured pass CPU durations.',
+        ),
+        FieldDoc(
+          key: 'passes',
+          type: 'RenderGraphCapturedPass[]',
+          description: 'Executed passes.',
+        ),
+        FieldDoc(
+          key: 'resources',
+          type: 'RenderGraphCapturedResource[]',
+          description: 'Observed resource writes.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'RenderGraphCaptureState',
+      description: 'Current render diagnostics state.',
+      fields: [
+        FieldDoc(
+          key: 'available',
+          type: 'boolean',
+          description: 'Backend exists.',
+        ),
+        FieldDoc(
+          key: 'capturing',
+          type: 'boolean',
+          description: 'Capture pending.',
+        ),
+        FieldDoc(
+          key: 'revision',
+          type: 'integer',
+          description: 'Result revision.',
+        ),
+        FieldDoc(
+          key: 'has_capture',
+          type: 'boolean',
+          description: 'Result exists.',
+        ),
+        FieldDoc(
+          key: 'error',
+          type: 'string',
+          description: 'Last failure message.',
         ),
       ],
     ),

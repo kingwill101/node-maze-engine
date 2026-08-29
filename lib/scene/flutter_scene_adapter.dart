@@ -10,6 +10,7 @@ import 'package:vector_math/vector_math.dart';
 import '../engine/entity.dart';
 import '../audio/audio_components.dart';
 import 'render_components.dart';
+import 'render_diagnostics.dart';
 import 'render_plugin.dart';
 import 'picking.dart';
 
@@ -251,6 +252,10 @@ class FlutterSceneAdapter {
     );
     return hit == null ? null : _portableHit(hit);
   }
+
+  /// Creates the backend used by the portable render-diagnostics resource.
+  SceneRenderDiagnosticsBackend renderDiagnosticsBackend(Scene scene) =>
+      _FlutterSceneRenderDiagnosticsBackend(scene);
 
   /// Creates a multi-pointer bridge that retains Flutter Scene capture state.
   ScenePointerBackend pointerBackend(Scene scene) =>
@@ -2192,6 +2197,63 @@ class _TransformedCamera extends Camera {
 
   @override
   Matrix4 getViewMatrix() => makeViewMatrix(position, position + forward, up);
+}
+
+class _FlutterSceneRenderDiagnosticsBackend
+    implements SceneRenderDiagnosticsBackend {
+  _FlutterSceneRenderDiagnosticsBackend(this.scene);
+
+  final Scene scene;
+
+  @override
+  Future<SceneRenderGraphCapture> capture(
+    SceneRenderGraphRequest request,
+  ) async {
+    Scene.debugAllowRenderGraphCapture = true;
+    final result = await scene.captureRenderGraph(
+      viewIndex: request.viewIndex,
+      request: RenderGraphCaptureRequest(
+        captureImages: request.captureImages,
+        thumbnailMaxDim: request.thumbnailMaxDimension,
+        fullResolution: request.fullResolution,
+        onlyKeys: request.onlyKeys,
+      ),
+      timeout: request.timeout,
+    );
+    return SceneRenderGraphCapture(
+      pixelWidth: result.pixelWidth,
+      pixelHeight: result.pixelHeight,
+      passes: [
+        for (final pass in result.passes)
+          SceneCapturedPass(
+            name: pass.name,
+            index: pass.indexInGraph,
+            cpuMicroseconds: pass.cpuMicros,
+            reads: List.of(pass.reads),
+            writes: List.of(pass.writes),
+          ),
+      ],
+      resources: [
+        for (final resource in result.resources)
+          SceneCapturedResource(
+            key: resource.key,
+            passIndex: resource.passIndex,
+            debugName: resource.debugName,
+            width: resource.width,
+            height: resource.height,
+            format: resource.format?.name,
+            sampleCount: resource.sampleCount,
+            storageMode: resource.storageMode?.name,
+            isTexture: resource.isTexture,
+            byteLength: resource.byteLength,
+            shaderReadable: resource.shaderReadable,
+            snapshotFailed: resource.snapshotFailed,
+            hasSnapshot: resource.snapshot != null,
+            hasThumbnail: resource.thumbnail != null,
+          ),
+      ],
+    );
+  }
 }
 
 class _FlutterScenePointerBackend implements ScenePointerBackend {

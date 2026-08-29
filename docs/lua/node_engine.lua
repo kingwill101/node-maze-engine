@@ -154,6 +154,61 @@
 ---@field filter_quality? "inherit"|"none"|"low"|"medium"|"high" # Screen composition sampling quality.
 ---@field culling_planes? SceneCullingPlane[] # Additional portal/horizon culling planes.
 
+---@class RenderGraphCaptureOptions
+---Limits for a one-frame Flutter Scene graph capture.
+---
+---@field view_index? integer # Zero-based screen render-view index.
+---@field capture_images? boolean # Whether GPU texture copies should be captured.
+---@field thumbnail_max_dimension? integer # Longest thumbnail edge; zero disables thumbnails.
+---@field full_resolution? boolean # Also retain full-resolution GPU snapshots.
+---@field only_keys? string[] # Optional resource-key image filter.
+---@field timeout_seconds? number # Failure timeout when no matching frame renders.
+
+---@class RenderGraphCapturedPass
+---One measured render-graph pass.
+---
+---@field name? string # Pass name.
+---@field index? integer # Graph index.
+---@field cpu_microseconds? integer # CPU execution duration.
+---@field reads? string[] # Read keys.
+---@field writes? string[] # Written keys.
+
+---@class RenderGraphCapturedResource
+---Portable metadata for one captured resource write.
+---
+---@field key? string # Resource key.
+---@field pass_index? integer # Writer pass.
+---@field debug_name? string # Debug name.
+---@field width? integer # Pixel width.
+---@field height? integer # Pixel height.
+---@field format? string # Pixel format.
+---@field sample_count? integer # MSAA samples.
+---@field storage_mode? string # GPU storage mode.
+---@field is_texture? boolean # Texture flag.
+---@field byte_length? integer # Packed-data bytes.
+---@field shader_readable? boolean # Readable flag.
+---@field snapshot_failed? boolean # Copy failure.
+---@field has_snapshot? boolean # Full copy exists.
+---@field has_thumbnail? boolean # Thumbnail exists.
+
+---@class RenderGraphCapture
+---Portable product of one captured render frame.
+---
+---@field pixel_width? integer # View width.
+---@field pixel_height? integer # View height.
+---@field total_cpu_microseconds? integer # Sum of measured pass CPU durations.
+---@field passes? RenderGraphCapturedPass[] # Executed passes.
+---@field resources? RenderGraphCapturedResource[] # Observed resource writes.
+
+---@class RenderGraphCaptureState
+---Current render diagnostics state.
+---
+---@field available? boolean # Backend exists.
+---@field capturing? boolean # Capture pending.
+---@field revision? integer # Result revision.
+---@field has_capture? boolean # Result exists.
+---@field error? string # Last failure message.
+
 ---@class SceneTextureOptions
 ---Texture asset or live render target plus glTF-style UV transform.
 ---
@@ -1077,6 +1132,23 @@ function scene_set_render_view(entity, options) end
 ---Requests an update from a manual render target.
 ---@param entity integer # Camera entity identifier.
 function scene_request_render_target(entity) end
+
+---@async
+---@nodiscard
+---Captures portable metadata from the next rendered frame.
+---@param options? RenderGraphCaptureOptions # Capture limits and target view.
+---@return RenderGraphCapture # Pass timings, dependencies, and resource metadata.
+function render_capture_graph(options) end
+
+---@nodiscard
+---Returns the most recent completed render-graph capture.
+---@return RenderGraphCapture|nil # Latest capture, or nil.
+function render_latest_capture() end
+
+---@nodiscard
+---Returns render-capture availability and progress.
+---@return RenderGraphCaptureState # Current diagnostics state.
+function render_capture_state() end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_set_particles`.
@@ -2064,6 +2136,26 @@ function SceneTree.get_nodes_with_component(component) end
 ---@nodiscard
 ---Returns registered scene node count.
 function SceneTree.node_count() end
+
+---@type table
+RenderDiagnostics = RenderDiagnostics or {}
+
+---@async
+---@nodiscard
+---Captures the next rendered frame and returns portable metadata.
+---@param options? RenderGraphCaptureOptions # Capture limits and target view.
+---@return RenderGraphCapture # Pass timings, dependencies, and resource metadata.
+function RenderDiagnostics.capture(options) end
+
+---@nodiscard
+---Returns the most recent completed capture.
+---@return RenderGraphCapture|nil # Latest capture, or nil.
+function RenderDiagnostics.latest() end
+
+---@nodiscard
+---Returns capture progress, revision, and last error.
+---@return RenderGraphCaptureState # Current diagnostics state.
+function RenderDiagnostics.state() end
 
 ---@type table
 Physics = Physics or {}

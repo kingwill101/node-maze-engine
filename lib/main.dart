@@ -23,6 +23,7 @@ import 'scene/picking.dart';
 import 'scene/procedural_character.dart';
 import 'scene/render_components.dart';
 import 'scene/flutter_scene_adapter.dart';
+import 'scene/render_diagnostics.dart';
 import 'scripting/lua_game_package_loader.dart';
 
 CameraMode nextCameraMode(CameraMode active, CameraMode levelMode) {
@@ -868,6 +869,11 @@ class _MazeGameViewState extends State<MazeGameView> {
     );
     game.runtime.context.resources.insert(
       ScenePointerRuntime(ecsSceneAdapter.pointerBackend(renderScene)),
+    );
+    game.runtime.context.resources.insert(
+      SceneRenderDiagnostics(
+        ecsSceneAdapter.renderDiagnosticsBackend(renderScene),
+      ),
     );
     activeCameraMode = game.level.cameraMode;
     _snapCameraYaw();

@@ -43,7 +43,7 @@ dependency changes.
 | Scene raycast and pointer routing | Supported | triangle-level picking, layers, UV/barycentric data, independent pointer capture, hover/move/press/release/cancel/scroll ECS events, widget forwarding and Lua polling |
 | Camera controllers | Supported | scheduled, intent-driven orbit/fly/follow components with smoothing, targeting, pan, dolly, boost and Lua control |
 | Custom render passes/post effects | Pending | requires a host registry because Dart shader/pass objects are not portable data |
-| Render graph capture | Pending | diagnostics resource and Lua/editor inspection API are not yet exposed |
+| Render graph capture | Supported | metadata-first one-frame capture backend; pass timings/data flow/resource metadata, opt-in snapshots, ECS resource + async documented Lua/editor API |
 | Memory reporting/resource groups | Pending | diagnostics and deterministic GPU-resource lifetime integration remain |
 
 “Host extension” is intentional for objects that inherently contain Dart or
