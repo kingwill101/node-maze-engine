@@ -281,6 +281,11 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       params: [DocParam('entity', 'integer', 'Camera entity identifier.')],
       category: 'rendering',
     ),
+    'scene_reset_auto_exposure': FunctionDoc(
+      summary: 'Clears automatic-exposure temporal adaptation.',
+      params: [DocParam('entity', 'integer', 'Environment entity identifier.')],
+      category: 'rendering',
+    ),
     'set_timer': FunctionDoc(
       summary: 'Schedules a Lua callback after a delay.',
       params: [
@@ -1257,6 +1262,394 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'SceneFogOptions',
+      description: 'Distance, height, sky, and sunlight fog controls.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(
+          key: 'mode',
+          type: '"linear"|"exponential"|"exponential_squared"',
+          description: 'Density model.',
+        ),
+        FieldDoc(
+          key: 'color',
+          type: 'Vec3',
+          description: 'Linear RGB fog color.',
+        ),
+        FieldDoc(
+          key: 'sky_color_influence',
+          type: 'number',
+          description: 'Sky-color blend.',
+        ),
+        FieldDoc(key: 'density', type: 'number', description: 'Fog density.'),
+        FieldDoc(
+          key: 'start',
+          type: 'number',
+          description: 'Linear fog start.',
+        ),
+        FieldDoc(key: 'end', type: 'number', description: 'Linear fog end.'),
+        FieldDoc(
+          key: 'max_opacity',
+          type: 'number',
+          description: 'Opacity ceiling.',
+        ),
+        FieldDoc(
+          key: 'cutoff_distance',
+          type: 'number',
+          description: 'Far cutoff.',
+        ),
+        FieldDoc(
+          key: 'height',
+          type: 'number',
+          description: 'Height reference.',
+        ),
+        FieldDoc(
+          key: 'height_falloff',
+          type: 'number',
+          description: 'Vertical falloff.',
+        ),
+        FieldDoc(
+          key: 'sun_in_scatter',
+          type: 'number',
+          description: 'Sun scattering.',
+        ),
+        FieldDoc(
+          key: 'sun_in_scatter_exponent',
+          type: 'number',
+          description: 'Sun lobe exponent.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneAmbientOcclusionOptions',
+      description: 'Obscurance or ground-truth ambient-occlusion controls.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(
+          key: 'method',
+          type: '"obscurance"|"ground_truth"',
+          description: 'Estimator.',
+        ),
+        FieldDoc(
+          key: 'radius',
+          type: 'number',
+          description: 'World-space radius.',
+        ),
+        FieldDoc(key: 'intensity', type: 'number', description: 'Strength.'),
+        FieldDoc(key: 'power', type: 'number', description: 'Contrast power.'),
+        FieldDoc(
+          key: 'detail',
+          type: 'number',
+          description: 'Neighbour detail.',
+        ),
+        FieldDoc(
+          key: 'bias',
+          type: 'number',
+          description: 'Self-occlusion bias.',
+        ),
+        FieldDoc(
+          key: 'horizon_angle',
+          type: 'number',
+          description: 'Horizon rejection.',
+        ),
+        FieldDoc(
+          key: 'direct_light_affect',
+          type: 'number',
+          description: 'Direct-light fraction.',
+        ),
+        FieldDoc(
+          key: 'multi_bounce',
+          type: 'number',
+          description: 'Color-preserving bounce.',
+        ),
+        FieldDoc(
+          key: 'sample_count',
+          type: 'integer',
+          description: 'Obscurance samples.',
+        ),
+        FieldDoc(
+          key: 'slice_count',
+          type: 'integer',
+          description: 'Ground-truth slices.',
+        ),
+        FieldDoc(
+          key: 'steps_per_slice',
+          type: 'integer',
+          description: 'Steps per slice.',
+        ),
+        FieldDoc(
+          key: 'visibility_bitmask',
+          type: 'boolean',
+          description: 'Bitmask integration.',
+        ),
+        FieldDoc(
+          key: 'thickness',
+          type: 'number',
+          description: 'Surface thickness.',
+        ),
+        FieldDoc(
+          key: 'thickness_heuristic',
+          type: 'number',
+          description: 'Thickness heuristic.',
+        ),
+        FieldDoc(
+          key: 'bent_normals',
+          type: 'boolean',
+          description: 'Produces bent normals.',
+        ),
+        FieldDoc(
+          key: 'indirect_light',
+          type: 'number',
+          description: 'Indirect-light contribution.',
+        ),
+        FieldDoc(
+          key: 'half_resolution',
+          type: 'boolean',
+          description: 'Half-resolution pass.',
+        ),
+        FieldDoc(
+          key: 'depth_mip_chain',
+          type: 'boolean',
+          description: 'Depth mip acceleration.',
+        ),
+        FieldDoc(
+          key: 'specular_mode',
+          type: '"none"|"simple"|"bent_cone"',
+          description: 'Specular occlusion model.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneSsrOptions',
+      description: 'Screen-space reflection tracing and diagnostics.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(key: 'intensity', type: 'number', description: 'Strength.'),
+        FieldDoc(
+          key: 'max_distance',
+          type: 'number',
+          description: 'Trace distance.',
+        ),
+        FieldDoc(
+          key: 'thickness',
+          type: 'number',
+          description: 'Hit thickness.',
+        ),
+        FieldDoc(key: 'stride', type: 'number', description: 'Ray stride.'),
+        FieldDoc(
+          key: 'max_steps',
+          type: 'integer',
+          description: 'Trace step limit.',
+        ),
+        FieldDoc(key: 'blur', type: 'number', description: 'Reflection blur.'),
+        FieldDoc(
+          key: 'distance_fade_start',
+          type: 'number',
+          description: 'Fade start.',
+        ),
+        FieldDoc(
+          key: 'resolution_scale',
+          type: 'number',
+          description: 'Trace resolution.',
+        ),
+        FieldDoc(
+          key: 'debug_view',
+          type: '"composite"|"reflected_uv"|"hit_mask"|"normal"|"confidence"|"depth"',
+          description: 'Diagnostic output.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneGlobalIlluminationOptions',
+      description: 'Dynamic irradiance-grid global illumination.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(
+          key: 'volume_mode',
+          type: '"fit_scene"|"follow_camera"|"component"',
+          description: 'Volume placement.',
+        ),
+        FieldDoc(key: 'resolution', type: 'Vec3', description: 'Probe counts.'),
+        FieldDoc(key: 'extents', type: 'Vec3', description: 'World size.'),
+        FieldDoc(
+          key: 'intensity',
+          type: 'number',
+          description: 'Diffuse strength.',
+        ),
+        FieldDoc(
+          key: 'hysteresis',
+          type: 'number',
+          description: 'History persistence.',
+        ),
+        FieldDoc(
+          key: 'shadow_bias',
+          type: 'number',
+          description: 'Receiver offset.',
+        ),
+        FieldDoc(
+          key: 'visibility',
+          type: 'number',
+          description: 'Visibility strength.',
+        ),
+        FieldDoc(
+          key: 'visibility_bias',
+          type: 'number',
+          description: 'Visibility bias.',
+        ),
+        FieldDoc(
+          key: 'probe_update_budget',
+          type: 'integer',
+          description: 'Probes updated per frame; zero means all.',
+        ),
+        FieldDoc(
+          key: 'injection_resolution',
+          type: '"half"|"quarter"|"eighth"|"sixteenth"',
+          description: 'Injection buffer scale.',
+        ),
+        FieldDoc(
+          key: 'firefly_clamp',
+          type: 'number',
+          description: 'Radiance clamp.',
+        ),
+        FieldDoc(
+          key: 'emissive_boost',
+          type: 'number',
+          description: 'Emissive injection multiplier.',
+        ),
+        FieldDoc(
+          key: 'update_when_idle_only',
+          type: 'boolean',
+          description: 'Pauses during camera motion.',
+        ),
+        FieldDoc(
+          key: 'bake_only',
+          type: 'boolean',
+          description: 'Uses baked field only.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneGodRaysOptions',
+      description: 'Volumetric directional-light shaft controls.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(key: 'intensity', type: 'number', description: 'Strength.'),
+        FieldDoc(
+          key: 'density',
+          type: 'number',
+          description: 'Medium density.',
+        ),
+        FieldDoc(
+          key: 'anisotropy',
+          type: 'number',
+          description: 'Scattering anisotropy.',
+        ),
+        FieldDoc(
+          key: 'step_count',
+          type: 'integer',
+          description: 'Ray-march steps.',
+        ),
+        FieldDoc(
+          key: 'max_distance',
+          type: 'number',
+          description: 'March distance.',
+        ),
+        FieldDoc(key: 'jitter', type: 'number', description: 'Sample jitter.'),
+        FieldDoc(key: 'color', type: 'Vec3', description: 'Linear RGB tint.'),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneDepthOfFieldOptions',
+      description: 'Physical camera and bokeh depth-of-field controls.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(
+          key: 'focus_distance',
+          type: 'number',
+          description: 'Focus plane distance.',
+        ),
+        FieldDoc(
+          key: 'f_stop',
+          type: 'number',
+          description: 'Aperture f-stop.',
+        ),
+        FieldDoc(
+          key: 'focal_length',
+          type: 'number',
+          description: 'Focal length; zero derives it.',
+        ),
+        FieldDoc(
+          key: 'sensor_height',
+          type: 'number',
+          description: 'Sensor height.',
+        ),
+        FieldDoc(
+          key: 'blur_scale',
+          type: 'number',
+          description: 'Blur multiplier.',
+        ),
+        FieldDoc(
+          key: 'max_foreground_blur',
+          type: 'number',
+          description: 'Foreground blur cap.',
+        ),
+        FieldDoc(
+          key: 'max_background_blur',
+          type: 'number',
+          description: 'Background blur cap.',
+        ),
+        FieldDoc(
+          key: 'blade_count',
+          type: 'integer',
+          description: 'Aperture blades.',
+        ),
+        FieldDoc(
+          key: 'blade_rotation',
+          type: 'number',
+          description: 'Aperture rotation.',
+        ),
+        FieldDoc(
+          key: 'blade_curvature',
+          type: 'number',
+          description: 'Blade curvature.',
+        ),
+        FieldDoc(
+          key: 'quality',
+          type: '"low"|"medium"|"high"',
+          description: 'Sampling quality.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneAutoExposureOptions',
+      description: 'Automatic exposure adaptation controls.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(
+          key: 'strength',
+          type: 'number',
+          description: 'Adaptation strength.',
+        ),
+        FieldDoc(
+          key: 'compensation',
+          type: 'number',
+          description: 'Exposure compensation.',
+        ),
+        FieldDoc(key: 'min_ev', type: 'number', description: 'Minimum EV.'),
+        FieldDoc(key: 'max_ev', type: 'number', description: 'Maximum EV.'),
+        FieldDoc(
+          key: 'speed_up',
+          type: 'number',
+          description: 'Brightening speed.',
+        ),
+        FieldDoc(
+          key: 'speed_down',
+          type: 'number',
+          description: 'Darkening speed.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneEnvironmentOptions',
       description: 'Lighting, sky, and post-processing environment settings.',
       fields: [
@@ -1388,6 +1781,41 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'highlight_thickness',
           type: 'number',
           description: 'Selection-outline width in screen pixels.',
+        ),
+        FieldDoc(
+          key: 'fog_settings',
+          type: 'SceneFogOptions',
+          description: 'Detailed fog controls.',
+        ),
+        FieldDoc(
+          key: 'ambient_occlusion_settings',
+          type: 'SceneAmbientOcclusionOptions',
+          description: 'Detailed AO controls.',
+        ),
+        FieldDoc(
+          key: 'screen_space_reflections_settings',
+          type: 'SceneSsrOptions',
+          description: 'Detailed SSR controls.',
+        ),
+        FieldDoc(
+          key: 'global_illumination_settings',
+          type: 'SceneGlobalIlluminationOptions',
+          description: 'Detailed GI controls.',
+        ),
+        FieldDoc(
+          key: 'god_rays_settings',
+          type: 'SceneGodRaysOptions',
+          description: 'Detailed volumetric shaft controls.',
+        ),
+        FieldDoc(
+          key: 'depth_of_field_settings',
+          type: 'SceneDepthOfFieldOptions',
+          description: 'Detailed depth-of-field controls.',
+        ),
+        FieldDoc(
+          key: 'auto_exposure_settings',
+          type: 'SceneAutoExposureOptions',
+          description: 'Detailed automatic-exposure controls.',
         ),
       ],
     ),

@@ -151,6 +151,7 @@ class FlutterSceneAdapter {
   final Map<Entity, _HighlightComponent> _highlights = {};
   final Map<String, ({int signature, RenderTexture texture, int request})>
   _renderTargets = {};
+  int _autoExposureResetRevision = -1;
 
   Widget mesh({
     required Entity entity,
@@ -545,55 +546,183 @@ class FlutterSceneAdapter {
     return _environmentSettings(spec);
   }
 
-  EnvironmentSettings _environmentSettings(SceneEnvironment3d spec) =>
-      EnvironmentSettings(
-        toneMapping: switch (spec.toneMapping) {
-          SceneToneMapping.pbrNeutral => ToneMappingMode.pbrNeutral,
-          SceneToneMapping.aces => ToneMappingMode.aces,
-          SceneToneMapping.reinhard => ToneMappingMode.reinhard,
-          SceneToneMapping.linear => ToneMappingMode.linear,
-          SceneToneMapping.agx => ToneMappingMode.agx,
+  EnvironmentSettings _environmentSettings(
+    SceneEnvironment3d spec,
+  ) => EnvironmentSettings(
+    toneMapping: switch (spec.toneMapping) {
+      SceneToneMapping.pbrNeutral => ToneMappingMode.pbrNeutral,
+      SceneToneMapping.aces => ToneMappingMode.aces,
+      SceneToneMapping.reinhard => ToneMappingMode.reinhard,
+      SceneToneMapping.linear => ToneMappingMode.linear,
+      SceneToneMapping.agx => ToneMappingMode.agx,
+    },
+    agxWhite: spec.agxWhite,
+    agxContrast: spec.agxContrast,
+    environmentIntensity: spec.environmentIntensity,
+    exposure: spec.exposure,
+    colorGradingEnabled: spec.colorGrading,
+    brightness: spec.brightness,
+    contrast: spec.contrast,
+    saturation: spec.saturation,
+    temperature: spec.temperature,
+    tint: spec.colorTint,
+    lift: spec.lift,
+    gamma: spec.gamma,
+    gain: spec.gain,
+    bloomEnabled: spec.bloom,
+    bloomThreshold: spec.bloomThreshold,
+    bloomIntensity: spec.bloomIntensity,
+    bloomScatter: spec.bloomScatter,
+    lensFlareEnabled: spec.lensFlare,
+    lensFlareIntensity: spec.lensFlareIntensity,
+    lensFlareGhostCount: spec.lensFlareGhostCount,
+    lensFlareGhostSpacing: spec.lensFlareGhostSpacing,
+    lensFlareHaloRadius: spec.lensFlareHaloRadius,
+    lensFlareHaloIntensity: spec.lensFlareHaloIntensity,
+    lensFlareChromaticAberration: spec.lensFlareChromaticAberration,
+    vignetteEnabled: spec.vignette,
+    vignetteIntensity: spec.vignetteIntensity,
+    vignetteRadius: spec.vignetteRadius,
+    vignetteSmoothness: spec.vignetteSmoothness,
+    chromaticAberrationEnabled: spec.chromaticAberration,
+    chromaticAberrationIntensity: spec.chromaticAberrationIntensity,
+    filmGrainEnabled: spec.filmGrain,
+    filmGrainIntensity: spec.filmGrainIntensity,
+    ambientOcclusionEnabled:
+        spec.ambientOcclusion || spec.ambientOcclusionSettings.enabled,
+    ambientOcclusionMethod:
+        spec.ambientOcclusionSettings.method == SceneAoMethod.groundTruth
+        ? AmbientOcclusionMethod.groundTruth
+        : AmbientOcclusionMethod.obscurance,
+    ambientOcclusionRadius: spec.ambientOcclusionSettings.radius,
+    ambientOcclusionIntensity: spec.ambientOcclusionSettings.intensity,
+    ambientOcclusionBias: spec.ambientOcclusionSettings.bias,
+    ambientOcclusionPower: spec.ambientOcclusionSettings.power,
+    ambientOcclusionDetail: spec.ambientOcclusionSettings.detail,
+    ambientOcclusionHorizonAngle: spec.ambientOcclusionSettings.horizonAngle,
+    ambientOcclusionDirectLightAffect:
+        spec.ambientOcclusionSettings.directLightAffect,
+    ambientOcclusionMultiBounce: spec.ambientOcclusionSettings.multiBounce,
+    ambientOcclusionSampleCount: spec.ambientOcclusionSettings.sampleCount,
+    ambientOcclusionSliceCount: spec.ambientOcclusionSettings.sliceCount,
+    ambientOcclusionStepsPerSlice: spec.ambientOcclusionSettings.stepsPerSlice,
+    ambientOcclusionVisibilityBitmask:
+        spec.ambientOcclusionSettings.visibilityBitmask,
+    ambientOcclusionThickness: spec.ambientOcclusionSettings.thickness,
+    ambientOcclusionThicknessHeuristic:
+        spec.ambientOcclusionSettings.thicknessHeuristic,
+    ambientOcclusionBentNormals: spec.ambientOcclusionSettings.bentNormals,
+    ambientOcclusionIndirectLight: spec.ambientOcclusionSettings.indirectLight,
+    ambientOcclusionHalfResolution:
+        spec.ambientOcclusionSettings.halfResolution,
+    ambientOcclusionDepthMipChain: spec.ambientOcclusionSettings.depthMipChain,
+    ambientOcclusionSpecularMode:
+        switch (spec.ambientOcclusionSettings.specularMode) {
+          SceneSpecularAoMode.none => SpecularAmbientOcclusionMode.none,
+          SceneSpecularAoMode.simple => SpecularAmbientOcclusionMode.simple,
+          SceneSpecularAoMode.bentCone => SpecularAmbientOcclusionMode.bentCone,
         },
-        agxWhite: spec.agxWhite,
-        agxContrast: spec.agxContrast,
-        environmentIntensity: spec.environmentIntensity,
-        exposure: spec.exposure,
-        colorGradingEnabled: spec.colorGrading,
-        brightness: spec.brightness,
-        contrast: spec.contrast,
-        saturation: spec.saturation,
-        temperature: spec.temperature,
-        tint: spec.colorTint,
-        lift: spec.lift,
-        gamma: spec.gamma,
-        gain: spec.gain,
-        bloomEnabled: spec.bloom,
-        bloomThreshold: spec.bloomThreshold,
-        bloomIntensity: spec.bloomIntensity,
-        bloomScatter: spec.bloomScatter,
-        lensFlareEnabled: spec.lensFlare,
-        lensFlareIntensity: spec.lensFlareIntensity,
-        lensFlareGhostCount: spec.lensFlareGhostCount,
-        lensFlareGhostSpacing: spec.lensFlareGhostSpacing,
-        lensFlareHaloRadius: spec.lensFlareHaloRadius,
-        lensFlareHaloIntensity: spec.lensFlareHaloIntensity,
-        lensFlareChromaticAberration: spec.lensFlareChromaticAberration,
-        vignetteEnabled: spec.vignette,
-        vignetteIntensity: spec.vignetteIntensity,
-        vignetteRadius: spec.vignetteRadius,
-        vignetteSmoothness: spec.vignetteSmoothness,
-        chromaticAberrationEnabled: spec.chromaticAberration,
-        chromaticAberrationIntensity: spec.chromaticAberrationIntensity,
-        filmGrainEnabled: spec.filmGrain,
-        filmGrainIntensity: spec.filmGrainIntensity,
-        ambientOcclusionEnabled: spec.ambientOcclusion,
-        screenSpaceReflectionsEnabled: spec.screenSpaceReflections,
-        globalIlluminationEnabled: spec.globalIllumination,
-        fogEnabled: spec.fog,
-        godRaysEnabled: spec.godRays,
-        depthOfFieldEnabled: spec.depthOfField,
-        autoExposureEnabled: spec.autoExposure,
-      );
+    screenSpaceReflectionsEnabled:
+        spec.screenSpaceReflections ||
+        spec.screenSpaceReflectionsSettings.enabled,
+    screenSpaceReflectionsIntensity:
+        spec.screenSpaceReflectionsSettings.intensity,
+    screenSpaceReflectionsMaxDistance:
+        spec.screenSpaceReflectionsSettings.maxDistance,
+    screenSpaceReflectionsThickness:
+        spec.screenSpaceReflectionsSettings.thickness,
+    screenSpaceReflectionsStride: spec.screenSpaceReflectionsSettings.stride,
+    screenSpaceReflectionsMaxSteps:
+        spec.screenSpaceReflectionsSettings.maxSteps,
+    screenSpaceReflectionsBlur: spec.screenSpaceReflectionsSettings.blur,
+    screenSpaceReflectionsDistanceFadeStart:
+        spec.screenSpaceReflectionsSettings.distanceFadeStart,
+    screenSpaceReflectionsResolutionScale:
+        spec.screenSpaceReflectionsSettings.resolutionScale,
+    globalIlluminationEnabled:
+        spec.globalIllumination || spec.globalIlluminationSettings.enabled,
+    globalIlluminationVolumeMode:
+        switch (spec.globalIlluminationSettings.volumeMode) {
+          SceneGiVolumeMode.fitScene => IrradianceVolumeMode.fitScene,
+          SceneGiVolumeMode.followCamera => IrradianceVolumeMode.followCamera,
+          SceneGiVolumeMode.component => IrradianceVolumeMode.component,
+        },
+    globalIlluminationResolution: spec.globalIlluminationSettings.resolution,
+    globalIlluminationExtents: spec.globalIlluminationSettings.extents,
+    globalIlluminationIntensity: spec.globalIlluminationSettings.intensity,
+    globalIlluminationHysteresis: spec.globalIlluminationSettings.hysteresis,
+    globalIlluminationShadowBias: spec.globalIlluminationSettings.shadowBias,
+    globalIlluminationVisibility: spec.globalIlluminationSettings.visibility,
+    globalIlluminationVisibilityBias:
+        spec.globalIlluminationSettings.visibilityBias,
+    globalIlluminationProbeUpdateBudget:
+        spec.globalIlluminationSettings.probeUpdateBudget,
+    globalIlluminationInjectionResolution: switch (spec
+        .globalIlluminationSettings
+        .injectionResolution) {
+      SceneGiInjectionResolution.half => IrradianceInjectionResolution.half,
+      SceneGiInjectionResolution.quarter =>
+        IrradianceInjectionResolution.quarter,
+      SceneGiInjectionResolution.eighth => IrradianceInjectionResolution.eighth,
+      SceneGiInjectionResolution.sixteenth =>
+        IrradianceInjectionResolution.sixteenth,
+    },
+    globalIlluminationFireflyClamp:
+        spec.globalIlluminationSettings.fireflyClamp,
+    globalIlluminationEmissiveBoost:
+        spec.globalIlluminationSettings.emissiveBoost,
+    globalIlluminationUpdateWhenIdleOnly:
+        spec.globalIlluminationSettings.updateWhenIdleOnly,
+    globalIlluminationBakeOnly: spec.globalIlluminationSettings.bakeOnly,
+    fogEnabled: spec.fog || spec.fogSettings.enabled,
+    fogMode: switch (spec.fogSettings.mode) {
+      SceneFogMode.linear => FogMode.linear,
+      SceneFogMode.exponential => FogMode.exponential,
+      SceneFogMode.exponentialSquared => FogMode.exponentialSquared,
+    },
+    fogColor: spec.fogSettings.color,
+    fogSkyColorInfluence: spec.fogSettings.skyColorInfluence,
+    fogDensity: spec.fogSettings.density,
+    fogStart: spec.fogSettings.start,
+    fogEnd: spec.fogSettings.end,
+    fogMaxOpacity: spec.fogSettings.maxOpacity,
+    fogCutoffDistance: spec.fogSettings.cutoffDistance,
+    fogHeight: spec.fogSettings.height,
+    fogHeightFalloff: spec.fogSettings.heightFalloff,
+    fogSunInScatter: spec.fogSettings.sunInScatter,
+    fogSunInScatterExponent: spec.fogSettings.sunInScatterExponent,
+    godRaysEnabled: spec.godRays || spec.godRaysSettings.enabled,
+    godRaysIntensity: spec.godRaysSettings.intensity,
+    godRaysDensity: spec.godRaysSettings.density,
+    godRaysAnisotropy: spec.godRaysSettings.anisotropy,
+    godRaysStepCount: spec.godRaysSettings.stepCount,
+    godRaysMaxDistance: spec.godRaysSettings.maxDistance,
+    godRaysJitter: spec.godRaysSettings.jitter,
+    godRaysColor: spec.godRaysSettings.color,
+    depthOfFieldEnabled: spec.depthOfField || spec.depthOfFieldSettings.enabled,
+    depthOfFieldFocusDistance: spec.depthOfFieldSettings.focusDistance,
+    depthOfFieldFStop: spec.depthOfFieldSettings.fStop,
+    depthOfFieldFocalLength: spec.depthOfFieldSettings.focalLength,
+    depthOfFieldSensorHeight: spec.depthOfFieldSettings.sensorHeight,
+    depthOfFieldBlurScale: spec.depthOfFieldSettings.blurScale,
+    depthOfFieldMaxForegroundBlur: spec.depthOfFieldSettings.maxForegroundBlur,
+    depthOfFieldMaxBackgroundBlur: spec.depthOfFieldSettings.maxBackgroundBlur,
+    depthOfFieldBladeCount: spec.depthOfFieldSettings.bladeCount,
+    depthOfFieldBladeRotation: spec.depthOfFieldSettings.bladeRotation,
+    depthOfFieldBladeCurvature: spec.depthOfFieldSettings.bladeCurvature,
+    depthOfFieldQuality: switch (spec.depthOfFieldSettings.quality) {
+      SceneDofQuality.low => DepthOfFieldQuality.low,
+      SceneDofQuality.medium => DepthOfFieldQuality.medium,
+      SceneDofQuality.high => DepthOfFieldQuality.high,
+    },
+    autoExposureEnabled: spec.autoExposure || spec.autoExposureSettings.enabled,
+    autoExposureStrength: spec.autoExposureSettings.strength,
+    autoExposureCompensation: spec.autoExposureSettings.compensation,
+    autoExposureMinEv: spec.autoExposureSettings.minEv,
+    autoExposureMaxEv: spec.autoExposureSettings.maxEv,
+    autoExposureSpeedUp: spec.autoExposureSettings.speedUp,
+    autoExposureSpeedDown: spec.autoExposureSettings.speedDown,
+  );
 
   void configureScene(Scene scene, ExtractedScene extracted) {
     final settings = environment(extracted);
@@ -617,6 +746,19 @@ class FlutterSceneAdapter {
       ..sharpness = spec.taaSharpness
       ..objectMotion = spec.taaObjectMotion
       ..skinnedMotion = spec.taaSkinnedMotion;
+    scene.screenSpaceReflections.debugView =
+        switch (spec.screenSpaceReflectionsSettings.debugView) {
+          SceneSsrDebugView.composite => SsrDebugView.composite,
+          SceneSsrDebugView.reflectedUv => SsrDebugView.reflectedUv,
+          SceneSsrDebugView.hitMask => SsrDebugView.hitMask,
+          SceneSsrDebugView.normal => SsrDebugView.normal,
+          SceneSsrDebugView.confidence => SsrDebugView.confidence,
+          SceneSsrDebugView.depth => SsrDebugView.depth,
+        };
+    if (_autoExposureResetRevision != spec.autoExposureSettings.resetRevision) {
+      _autoExposureResetRevision = spec.autoExposureSettings.resetRevision;
+      scene.autoExposure.reset();
+    }
   }
 
   /// Configures a concrete Flutter Scene audio backend for an ECS scene root.

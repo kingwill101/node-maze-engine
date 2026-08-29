@@ -58,6 +58,9 @@ void main() {
     expect(annotations, contains('function Scene.request_render_target('));
     expect(annotations, contains('---@class SceneColorGradingOptions'));
     expect(annotations, contains('---@class SceneTaaOptions'));
+    expect(annotations, contains('---@class SceneAmbientOcclusionOptions'));
+    expect(annotations, contains('---@class SceneGlobalIlluminationOptions'));
+    expect(annotations, contains('function Scene.reset_auto_exposure('));
     expect(
       annotations,
       contains(
@@ -790,8 +793,43 @@ void main() {
             minimum_current_weight = 0.08, variance_gamma = 1.1,
             sharpness = 0.25, object_motion = true, skinned_motion = true,
           },
+          fog_settings = {
+            enabled = true, mode = 'exponential_squared',
+            color = { 0.2, 0.3, 0.4 }, density = 0.04,
+            height = 3, height_falloff = 0.25, sun_in_scatter = 0.7,
+          },
+          ambient_occlusion_settings = {
+            enabled = true, method = 'ground_truth', radius = 0.8,
+            slice_count = 5, steps_per_slice = 4,
+            visibility_bitmask = true, bent_normals = true,
+            specular_mode = 'bent_cone',
+          },
+          screen_space_reflections_settings = {
+            enabled = true, intensity = 1.2, max_distance = 40,
+            max_steps = 120, resolution_scale = 0.5,
+            debug_view = 'confidence',
+          },
+          global_illumination_settings = {
+            enabled = true, volume_mode = 'component',
+            resolution = { 20, 10, 20 }, extents = { 30, 12, 30 },
+            probe_update_budget = 64, injection_resolution = 'quarter',
+            emissive_boost = 2.5, update_when_idle_only = true,
+          },
+          god_rays_settings = {
+            enabled = true, intensity = 1.6, density = 0.7,
+            anisotropy = 0.8, step_count = 36, color = { 1, 0.8, 0.5 },
+          },
+          depth_of_field_settings = {
+            enabled = true, focus_distance = 7, f_stop = 1.8,
+            blade_count = 7, blade_curvature = 0.4, quality = 'high',
+          },
+          auto_exposure_settings = {
+            enabled = true, strength = 0.8, compensation = 0.5,
+            min_ev = -6, max_ev = 6, speed_up = 4, speed_down = 2,
+          },
           highlight_thickness = 5,
         })
+        Scene.reset_auto_exposure(entity)
       end
     ''');
 
@@ -827,6 +865,30 @@ void main() {
     expect(environment.taaJitterSequenceLength, 13);
     expect(environment.taaObjectMotion, isTrue);
     expect(environment.highlightThickness, 5);
+    expect(environment.fogSettings.mode, SceneFogMode.exponentialSquared);
+    expect(environment.fogSettings.density, .04);
+    expect(
+      environment.ambientOcclusionSettings.method,
+      SceneAoMethod.groundTruth,
+    );
+    expect(environment.ambientOcclusionSettings.bentNormals, isTrue);
+    expect(
+      environment.ambientOcclusionSettings.specularMode,
+      SceneSpecularAoMode.bentCone,
+    );
+    expect(
+      environment.screenSpaceReflectionsSettings.debugView,
+      SceneSsrDebugView.confidence,
+    );
+    expect(environment.globalIlluminationSettings.probeUpdateBudget, 64);
+    expect(
+      environment.globalIlluminationSettings.injectionResolution,
+      SceneGiInjectionResolution.quarter,
+    );
+    expect(environment.godRaysSettings.stepCount, 36);
+    expect(environment.depthOfFieldSettings.quality, SceneDofQuality.high);
+    expect(environment.autoExposureSettings.compensation, .5);
+    expect(environment.autoExposureSettings.resetRevision, 1);
   });
 
   test(

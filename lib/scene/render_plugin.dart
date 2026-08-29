@@ -511,7 +511,137 @@ class ExtractSceneSystem implements EngineSystem {
         taaObjectMotion: value.taaObjectMotion,
         taaSkinnedMotion: value.taaSkinnedMotion,
         highlightThickness: value.highlightThickness,
+        fogSettings: _fogSettings(value.fogSettings),
+        ambientOcclusionSettings: _aoSettings(value.ambientOcclusionSettings),
+        screenSpaceReflectionsSettings: _ssrSettings(
+          value.screenSpaceReflectionsSettings,
+        ),
+        globalIlluminationSettings: _giSettings(
+          value.globalIlluminationSettings,
+        ),
+        godRaysSettings: _godRaysSettings(value.godRaysSettings),
+        depthOfFieldSettings: _dofSettings(value.depthOfFieldSettings),
+        autoExposureSettings: _autoExposureSettings(value.autoExposureSettings),
       );
+
+  static SceneFogSettings3d _fogSettings(SceneFogSettings3d v) =>
+      SceneFogSettings3d(
+        enabled: v.enabled,
+        mode: v.mode,
+        color: v.color.clone(),
+        skyColorInfluence: v.skyColorInfluence,
+        density: v.density,
+        start: v.start,
+        end: v.end,
+        maxOpacity: v.maxOpacity,
+        cutoffDistance: v.cutoffDistance,
+        height: v.height,
+        heightFalloff: v.heightFalloff,
+        sunInScatter: v.sunInScatter,
+        sunInScatterExponent: v.sunInScatterExponent,
+      );
+
+  static SceneAmbientOcclusionSettings3d _aoSettings(
+    SceneAmbientOcclusionSettings3d v,
+  ) => SceneAmbientOcclusionSettings3d(
+    enabled: v.enabled,
+    method: v.method,
+    radius: v.radius,
+    intensity: v.intensity,
+    power: v.power,
+    detail: v.detail,
+    bias: v.bias,
+    horizonAngle: v.horizonAngle,
+    directLightAffect: v.directLightAffect,
+    multiBounce: v.multiBounce,
+    sampleCount: v.sampleCount,
+    sliceCount: v.sliceCount,
+    stepsPerSlice: v.stepsPerSlice,
+    indirectLight: v.indirectLight,
+    visibilityBitmask: v.visibilityBitmask,
+    thickness: v.thickness,
+    thicknessHeuristic: v.thicknessHeuristic,
+    bentNormals: v.bentNormals,
+    halfResolution: v.halfResolution,
+    depthMipChain: v.depthMipChain,
+    specularMode: v.specularMode,
+  );
+
+  static SceneScreenSpaceReflectionsSettings3d _ssrSettings(
+    SceneScreenSpaceReflectionsSettings3d v,
+  ) => SceneScreenSpaceReflectionsSettings3d(
+    enabled: v.enabled,
+    intensity: v.intensity,
+    maxDistance: v.maxDistance,
+    thickness: v.thickness,
+    stride: v.stride,
+    maxSteps: v.maxSteps,
+    blur: v.blur,
+    distanceFadeStart: v.distanceFadeStart,
+    resolutionScale: v.resolutionScale,
+    debugView: v.debugView,
+  );
+
+  static SceneGlobalIlluminationSettings3d _giSettings(
+    SceneGlobalIlluminationSettings3d v,
+  ) => SceneGlobalIlluminationSettings3d(
+    enabled: v.enabled,
+    volumeMode: v.volumeMode,
+    resolution: v.resolution.clone(),
+    extents: v.extents.clone(),
+    intensity: v.intensity,
+    hysteresis: v.hysteresis,
+    shadowBias: v.shadowBias,
+    visibility: v.visibility,
+    visibilityBias: v.visibilityBias,
+    probeUpdateBudget: v.probeUpdateBudget,
+    injectionResolution: v.injectionResolution,
+    fireflyClamp: v.fireflyClamp,
+    emissiveBoost: v.emissiveBoost,
+    updateWhenIdleOnly: v.updateWhenIdleOnly,
+    bakeOnly: v.bakeOnly,
+  );
+
+  static SceneGodRaysSettings3d _godRaysSettings(SceneGodRaysSettings3d v) =>
+      SceneGodRaysSettings3d(
+        enabled: v.enabled,
+        intensity: v.intensity,
+        density: v.density,
+        anisotropy: v.anisotropy,
+        stepCount: v.stepCount,
+        maxDistance: v.maxDistance,
+        jitter: v.jitter,
+        color: v.color.clone(),
+      );
+
+  static SceneDepthOfFieldSettings3d _dofSettings(
+    SceneDepthOfFieldSettings3d v,
+  ) => SceneDepthOfFieldSettings3d(
+    enabled: v.enabled,
+    focusDistance: v.focusDistance,
+    fStop: v.fStop,
+    focalLength: v.focalLength,
+    sensorHeight: v.sensorHeight,
+    blurScale: v.blurScale,
+    maxForegroundBlur: v.maxForegroundBlur,
+    maxBackgroundBlur: v.maxBackgroundBlur,
+    bladeCount: v.bladeCount,
+    bladeRotation: v.bladeRotation,
+    bladeCurvature: v.bladeCurvature,
+    quality: v.quality,
+  );
+
+  static SceneAutoExposureSettings3d _autoExposureSettings(
+    SceneAutoExposureSettings3d v,
+  ) => SceneAutoExposureSettings3d(
+    enabled: v.enabled,
+    strength: v.strength,
+    compensation: v.compensation,
+    minEv: v.minEv,
+    maxEv: v.maxEv,
+    speedUp: v.speedUp,
+    speedDown: v.speedDown,
+  )..resetRevision = v.resetRevision;
 
   static AudioSource3d _audioSource(AudioSource3d value) => AudioSource3d(
     asset: value.asset,

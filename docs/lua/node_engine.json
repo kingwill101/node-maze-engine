@@ -1102,6 +1102,23 @@
           "scope": "private"
         },
         {
+          "name": "scene_reset_auto_exposure",
+          "qualifiedName": "scene_reset_auto_exposure",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_reset_auto_exposure entity",
+          "summary": "Clears automatic-exposure temporal adaptation.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Environment entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
           "name": "scene_set_environment_volume",
           "qualifiedName": "scene_set_environment_volume",
           "kind": "function",
@@ -3901,6 +3918,564 @@
           ]
         },
         {
+          "name": "SceneFogOptions",
+          "description": "Distance, height, sky, and sunlight fog controls.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "mode",
+              "type": "\"linear\"|\"exponential\"|\"exponential_squared\"",
+              "description": "Density model.",
+              "required": false
+            },
+            {
+              "key": "color",
+              "type": "Vec3",
+              "description": "Linear RGB fog color.",
+              "required": false
+            },
+            {
+              "key": "sky_color_influence",
+              "type": "number",
+              "description": "Sky-color blend.",
+              "required": false
+            },
+            {
+              "key": "density",
+              "type": "number",
+              "description": "Fog density.",
+              "required": false
+            },
+            {
+              "key": "start",
+              "type": "number",
+              "description": "Linear fog start.",
+              "required": false
+            },
+            {
+              "key": "end",
+              "type": "number",
+              "description": "Linear fog end.",
+              "required": false
+            },
+            {
+              "key": "max_opacity",
+              "type": "number",
+              "description": "Opacity ceiling.",
+              "required": false
+            },
+            {
+              "key": "cutoff_distance",
+              "type": "number",
+              "description": "Far cutoff.",
+              "required": false
+            },
+            {
+              "key": "height",
+              "type": "number",
+              "description": "Height reference.",
+              "required": false
+            },
+            {
+              "key": "height_falloff",
+              "type": "number",
+              "description": "Vertical falloff.",
+              "required": false
+            },
+            {
+              "key": "sun_in_scatter",
+              "type": "number",
+              "description": "Sun scattering.",
+              "required": false
+            },
+            {
+              "key": "sun_in_scatter_exponent",
+              "type": "number",
+              "description": "Sun lobe exponent.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneAmbientOcclusionOptions",
+          "description": "Obscurance or ground-truth ambient-occlusion controls.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "method",
+              "type": "\"obscurance\"|\"ground_truth\"",
+              "description": "Estimator.",
+              "required": false
+            },
+            {
+              "key": "radius",
+              "type": "number",
+              "description": "World-space radius.",
+              "required": false
+            },
+            {
+              "key": "intensity",
+              "type": "number",
+              "description": "Strength.",
+              "required": false
+            },
+            {
+              "key": "power",
+              "type": "number",
+              "description": "Contrast power.",
+              "required": false
+            },
+            {
+              "key": "detail",
+              "type": "number",
+              "description": "Neighbour detail.",
+              "required": false
+            },
+            {
+              "key": "bias",
+              "type": "number",
+              "description": "Self-occlusion bias.",
+              "required": false
+            },
+            {
+              "key": "horizon_angle",
+              "type": "number",
+              "description": "Horizon rejection.",
+              "required": false
+            },
+            {
+              "key": "direct_light_affect",
+              "type": "number",
+              "description": "Direct-light fraction.",
+              "required": false
+            },
+            {
+              "key": "multi_bounce",
+              "type": "number",
+              "description": "Color-preserving bounce.",
+              "required": false
+            },
+            {
+              "key": "sample_count",
+              "type": "integer",
+              "description": "Obscurance samples.",
+              "required": false
+            },
+            {
+              "key": "slice_count",
+              "type": "integer",
+              "description": "Ground-truth slices.",
+              "required": false
+            },
+            {
+              "key": "steps_per_slice",
+              "type": "integer",
+              "description": "Steps per slice.",
+              "required": false
+            },
+            {
+              "key": "visibility_bitmask",
+              "type": "boolean",
+              "description": "Bitmask integration.",
+              "required": false
+            },
+            {
+              "key": "thickness",
+              "type": "number",
+              "description": "Surface thickness.",
+              "required": false
+            },
+            {
+              "key": "thickness_heuristic",
+              "type": "number",
+              "description": "Thickness heuristic.",
+              "required": false
+            },
+            {
+              "key": "bent_normals",
+              "type": "boolean",
+              "description": "Produces bent normals.",
+              "required": false
+            },
+            {
+              "key": "indirect_light",
+              "type": "number",
+              "description": "Indirect-light contribution.",
+              "required": false
+            },
+            {
+              "key": "half_resolution",
+              "type": "boolean",
+              "description": "Half-resolution pass.",
+              "required": false
+            },
+            {
+              "key": "depth_mip_chain",
+              "type": "boolean",
+              "description": "Depth mip acceleration.",
+              "required": false
+            },
+            {
+              "key": "specular_mode",
+              "type": "\"none\"|\"simple\"|\"bent_cone\"",
+              "description": "Specular occlusion model.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneSsrOptions",
+          "description": "Screen-space reflection tracing and diagnostics.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "intensity",
+              "type": "number",
+              "description": "Strength.",
+              "required": false
+            },
+            {
+              "key": "max_distance",
+              "type": "number",
+              "description": "Trace distance.",
+              "required": false
+            },
+            {
+              "key": "thickness",
+              "type": "number",
+              "description": "Hit thickness.",
+              "required": false
+            },
+            {
+              "key": "stride",
+              "type": "number",
+              "description": "Ray stride.",
+              "required": false
+            },
+            {
+              "key": "max_steps",
+              "type": "integer",
+              "description": "Trace step limit.",
+              "required": false
+            },
+            {
+              "key": "blur",
+              "type": "number",
+              "description": "Reflection blur.",
+              "required": false
+            },
+            {
+              "key": "distance_fade_start",
+              "type": "number",
+              "description": "Fade start.",
+              "required": false
+            },
+            {
+              "key": "resolution_scale",
+              "type": "number",
+              "description": "Trace resolution.",
+              "required": false
+            },
+            {
+              "key": "debug_view",
+              "type": "\"composite\"|\"reflected_uv\"|\"hit_mask\"|\"normal\"|\"confidence\"|\"depth\"",
+              "description": "Diagnostic output.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneGlobalIlluminationOptions",
+          "description": "Dynamic irradiance-grid global illumination.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "volume_mode",
+              "type": "\"fit_scene\"|\"follow_camera\"|\"component\"",
+              "description": "Volume placement.",
+              "required": false
+            },
+            {
+              "key": "resolution",
+              "type": "Vec3",
+              "description": "Probe counts.",
+              "required": false
+            },
+            {
+              "key": "extents",
+              "type": "Vec3",
+              "description": "World size.",
+              "required": false
+            },
+            {
+              "key": "intensity",
+              "type": "number",
+              "description": "Diffuse strength.",
+              "required": false
+            },
+            {
+              "key": "hysteresis",
+              "type": "number",
+              "description": "History persistence.",
+              "required": false
+            },
+            {
+              "key": "shadow_bias",
+              "type": "number",
+              "description": "Receiver offset.",
+              "required": false
+            },
+            {
+              "key": "visibility",
+              "type": "number",
+              "description": "Visibility strength.",
+              "required": false
+            },
+            {
+              "key": "visibility_bias",
+              "type": "number",
+              "description": "Visibility bias.",
+              "required": false
+            },
+            {
+              "key": "probe_update_budget",
+              "type": "integer",
+              "description": "Probes updated per frame; zero means all.",
+              "required": false
+            },
+            {
+              "key": "injection_resolution",
+              "type": "\"half\"|\"quarter\"|\"eighth\"|\"sixteenth\"",
+              "description": "Injection buffer scale.",
+              "required": false
+            },
+            {
+              "key": "firefly_clamp",
+              "type": "number",
+              "description": "Radiance clamp.",
+              "required": false
+            },
+            {
+              "key": "emissive_boost",
+              "type": "number",
+              "description": "Emissive injection multiplier.",
+              "required": false
+            },
+            {
+              "key": "update_when_idle_only",
+              "type": "boolean",
+              "description": "Pauses during camera motion.",
+              "required": false
+            },
+            {
+              "key": "bake_only",
+              "type": "boolean",
+              "description": "Uses baked field only.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneGodRaysOptions",
+          "description": "Volumetric directional-light shaft controls.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "intensity",
+              "type": "number",
+              "description": "Strength.",
+              "required": false
+            },
+            {
+              "key": "density",
+              "type": "number",
+              "description": "Medium density.",
+              "required": false
+            },
+            {
+              "key": "anisotropy",
+              "type": "number",
+              "description": "Scattering anisotropy.",
+              "required": false
+            },
+            {
+              "key": "step_count",
+              "type": "integer",
+              "description": "Ray-march steps.",
+              "required": false
+            },
+            {
+              "key": "max_distance",
+              "type": "number",
+              "description": "March distance.",
+              "required": false
+            },
+            {
+              "key": "jitter",
+              "type": "number",
+              "description": "Sample jitter.",
+              "required": false
+            },
+            {
+              "key": "color",
+              "type": "Vec3",
+              "description": "Linear RGB tint.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneDepthOfFieldOptions",
+          "description": "Physical camera and bokeh depth-of-field controls.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "focus_distance",
+              "type": "number",
+              "description": "Focus plane distance.",
+              "required": false
+            },
+            {
+              "key": "f_stop",
+              "type": "number",
+              "description": "Aperture f-stop.",
+              "required": false
+            },
+            {
+              "key": "focal_length",
+              "type": "number",
+              "description": "Focal length; zero derives it.",
+              "required": false
+            },
+            {
+              "key": "sensor_height",
+              "type": "number",
+              "description": "Sensor height.",
+              "required": false
+            },
+            {
+              "key": "blur_scale",
+              "type": "number",
+              "description": "Blur multiplier.",
+              "required": false
+            },
+            {
+              "key": "max_foreground_blur",
+              "type": "number",
+              "description": "Foreground blur cap.",
+              "required": false
+            },
+            {
+              "key": "max_background_blur",
+              "type": "number",
+              "description": "Background blur cap.",
+              "required": false
+            },
+            {
+              "key": "blade_count",
+              "type": "integer",
+              "description": "Aperture blades.",
+              "required": false
+            },
+            {
+              "key": "blade_rotation",
+              "type": "number",
+              "description": "Aperture rotation.",
+              "required": false
+            },
+            {
+              "key": "blade_curvature",
+              "type": "number",
+              "description": "Blade curvature.",
+              "required": false
+            },
+            {
+              "key": "quality",
+              "type": "\"low\"|\"medium\"|\"high\"",
+              "description": "Sampling quality.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneAutoExposureOptions",
+          "description": "Automatic exposure adaptation controls.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "strength",
+              "type": "number",
+              "description": "Adaptation strength.",
+              "required": false
+            },
+            {
+              "key": "compensation",
+              "type": "number",
+              "description": "Exposure compensation.",
+              "required": false
+            },
+            {
+              "key": "min_ev",
+              "type": "number",
+              "description": "Minimum EV.",
+              "required": false
+            },
+            {
+              "key": "max_ev",
+              "type": "number",
+              "description": "Maximum EV.",
+              "required": false
+            },
+            {
+              "key": "speed_up",
+              "type": "number",
+              "description": "Brightening speed.",
+              "required": false
+            },
+            {
+              "key": "speed_down",
+              "type": "number",
+              "description": "Darkening speed.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneEnvironmentOptions",
           "description": "Lighting, sky, and post-processing environment settings.",
           "fields": [
@@ -4076,6 +4651,48 @@
               "key": "highlight_thickness",
               "type": "number",
               "description": "Selection-outline width in screen pixels.",
+              "required": false
+            },
+            {
+              "key": "fog_settings",
+              "type": "SceneFogOptions",
+              "description": "Detailed fog controls.",
+              "required": false
+            },
+            {
+              "key": "ambient_occlusion_settings",
+              "type": "SceneAmbientOcclusionOptions",
+              "description": "Detailed AO controls.",
+              "required": false
+            },
+            {
+              "key": "screen_space_reflections_settings",
+              "type": "SceneSsrOptions",
+              "description": "Detailed SSR controls.",
+              "required": false
+            },
+            {
+              "key": "global_illumination_settings",
+              "type": "SceneGlobalIlluminationOptions",
+              "description": "Detailed GI controls.",
+              "required": false
+            },
+            {
+              "key": "god_rays_settings",
+              "type": "SceneGodRaysOptions",
+              "description": "Detailed volumetric shaft controls.",
+              "required": false
+            },
+            {
+              "key": "depth_of_field_settings",
+              "type": "SceneDepthOfFieldOptions",
+              "description": "Detailed depth-of-field controls.",
+              "required": false
+            },
+            {
+              "key": "auto_exposure_settings",
+              "type": "SceneAutoExposureOptions",
+              "description": "Detailed automatic-exposure controls.",
               "required": false
             }
           ]
@@ -5226,6 +5843,23 @@
               "name": "options",
               "type": "SceneEnvironmentOptions",
               "description": "Environment effect settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "reset_auto_exposure",
+          "qualifiedName": "Scene.reset_auto_exposure",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "reset_auto_exposure entity",
+          "summary": "Clears temporal automatic-exposure adaptation.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Environment entity identifier.",
               "optional": false
             }
           ]

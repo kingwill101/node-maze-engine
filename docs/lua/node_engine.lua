@@ -315,6 +315,120 @@
 ---@field object_motion? boolean # Dynamic-object velocity buffer.
 ---@field skinned_motion? boolean # Skinned deformation velocity.
 
+---@class SceneFogOptions
+---Distance, height, sky, and sunlight fog controls.
+---
+---@field enabled? boolean # Enabled.
+---@field mode? "linear"|"exponential"|"exponential_squared" # Density model.
+---@field color? Vec3 # Linear RGB fog color.
+---@field sky_color_influence? number # Sky-color blend.
+---@field density? number # Fog density.
+---@field start? number # Linear fog start.
+---@field end? number # Linear fog end.
+---@field max_opacity? number # Opacity ceiling.
+---@field cutoff_distance? number # Far cutoff.
+---@field height? number # Height reference.
+---@field height_falloff? number # Vertical falloff.
+---@field sun_in_scatter? number # Sun scattering.
+---@field sun_in_scatter_exponent? number # Sun lobe exponent.
+
+---@class SceneAmbientOcclusionOptions
+---Obscurance or ground-truth ambient-occlusion controls.
+---
+---@field enabled? boolean # Enabled.
+---@field method? "obscurance"|"ground_truth" # Estimator.
+---@field radius? number # World-space radius.
+---@field intensity? number # Strength.
+---@field power? number # Contrast power.
+---@field detail? number # Neighbour detail.
+---@field bias? number # Self-occlusion bias.
+---@field horizon_angle? number # Horizon rejection.
+---@field direct_light_affect? number # Direct-light fraction.
+---@field multi_bounce? number # Color-preserving bounce.
+---@field sample_count? integer # Obscurance samples.
+---@field slice_count? integer # Ground-truth slices.
+---@field steps_per_slice? integer # Steps per slice.
+---@field visibility_bitmask? boolean # Bitmask integration.
+---@field thickness? number # Surface thickness.
+---@field thickness_heuristic? number # Thickness heuristic.
+---@field bent_normals? boolean # Produces bent normals.
+---@field indirect_light? number # Indirect-light contribution.
+---@field half_resolution? boolean # Half-resolution pass.
+---@field depth_mip_chain? boolean # Depth mip acceleration.
+---@field specular_mode? "none"|"simple"|"bent_cone" # Specular occlusion model.
+
+---@class SceneSsrOptions
+---Screen-space reflection tracing and diagnostics.
+---
+---@field enabled? boolean # Enabled.
+---@field intensity? number # Strength.
+---@field max_distance? number # Trace distance.
+---@field thickness? number # Hit thickness.
+---@field stride? number # Ray stride.
+---@field max_steps? integer # Trace step limit.
+---@field blur? number # Reflection blur.
+---@field distance_fade_start? number # Fade start.
+---@field resolution_scale? number # Trace resolution.
+---@field debug_view? "composite"|"reflected_uv"|"hit_mask"|"normal"|"confidence"|"depth" # Diagnostic output.
+
+---@class SceneGlobalIlluminationOptions
+---Dynamic irradiance-grid global illumination.
+---
+---@field enabled? boolean # Enabled.
+---@field volume_mode? "fit_scene"|"follow_camera"|"component" # Volume placement.
+---@field resolution? Vec3 # Probe counts.
+---@field extents? Vec3 # World size.
+---@field intensity? number # Diffuse strength.
+---@field hysteresis? number # History persistence.
+---@field shadow_bias? number # Receiver offset.
+---@field visibility? number # Visibility strength.
+---@field visibility_bias? number # Visibility bias.
+---@field probe_update_budget? integer # Probes updated per frame; zero means all.
+---@field injection_resolution? "half"|"quarter"|"eighth"|"sixteenth" # Injection buffer scale.
+---@field firefly_clamp? number # Radiance clamp.
+---@field emissive_boost? number # Emissive injection multiplier.
+---@field update_when_idle_only? boolean # Pauses during camera motion.
+---@field bake_only? boolean # Uses baked field only.
+
+---@class SceneGodRaysOptions
+---Volumetric directional-light shaft controls.
+---
+---@field enabled? boolean # Enabled.
+---@field intensity? number # Strength.
+---@field density? number # Medium density.
+---@field anisotropy? number # Scattering anisotropy.
+---@field step_count? integer # Ray-march steps.
+---@field max_distance? number # March distance.
+---@field jitter? number # Sample jitter.
+---@field color? Vec3 # Linear RGB tint.
+
+---@class SceneDepthOfFieldOptions
+---Physical camera and bokeh depth-of-field controls.
+---
+---@field enabled? boolean # Enabled.
+---@field focus_distance? number # Focus plane distance.
+---@field f_stop? number # Aperture f-stop.
+---@field focal_length? number # Focal length; zero derives it.
+---@field sensor_height? number # Sensor height.
+---@field blur_scale? number # Blur multiplier.
+---@field max_foreground_blur? number # Foreground blur cap.
+---@field max_background_blur? number # Background blur cap.
+---@field blade_count? integer # Aperture blades.
+---@field blade_rotation? number # Aperture rotation.
+---@field blade_curvature? number # Blade curvature.
+---@field quality? "low"|"medium"|"high" # Sampling quality.
+
+---@class SceneAutoExposureOptions
+---Automatic exposure adaptation controls.
+---
+---@field enabled? boolean # Enabled.
+---@field strength? number # Adaptation strength.
+---@field compensation? number # Exposure compensation.
+---@field min_ev? number # Minimum EV.
+---@field max_ev? number # Maximum EV.
+---@field speed_up? number # Brightening speed.
+---@field speed_down? number # Darkening speed.
+
 ---@class SceneEnvironmentOptions
 ---Lighting, sky, and post-processing environment settings.
 ---
@@ -347,6 +461,13 @@
 ---@field film_grain_settings? SceneEffectIntensityOptions # Film-grain settings.
 ---@field taa_settings? SceneTaaOptions # Temporal antialiasing tuning.
 ---@field highlight_thickness? number # Selection-outline width in screen pixels.
+---@field fog_settings? SceneFogOptions # Detailed fog controls.
+---@field ambient_occlusion_settings? SceneAmbientOcclusionOptions # Detailed AO controls.
+---@field screen_space_reflections_settings? SceneSsrOptions # Detailed SSR controls.
+---@field global_illumination_settings? SceneGlobalIlluminationOptions # Detailed GI controls.
+---@field god_rays_settings? SceneGodRaysOptions # Detailed volumetric shaft controls.
+---@field depth_of_field_settings? SceneDepthOfFieldOptions # Detailed depth-of-field controls.
+---@field auto_exposure_settings? SceneAutoExposureOptions # Detailed automatic-exposure controls.
 
 ---@class SceneEnvironmentVolumeOptions
 ---Blended local environment volume.
@@ -733,6 +854,10 @@ function scene_update_instances(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function scene_set_environment(...) end
+
+---Clears automatic-exposure temporal adaptation.
+---@param entity integer # Environment entity identifier.
+function scene_reset_auto_exposure(entity) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_set_environment_volume`.
@@ -1330,6 +1455,10 @@ function Scene.update_instances(entity, instances) end
 ---@param entity integer # Entity identifier.
 ---@param options SceneEnvironmentOptions # Environment effect settings.
 function Scene.environment(entity, options) end
+
+---Clears temporal automatic-exposure adaptation.
+---@param entity integer # Environment entity identifier.
+function Scene.reset_auto_exposure(entity) end
 
 ---Creates screen-size-selected geometry levels.
 ---@param entity integer # Entity identifier.

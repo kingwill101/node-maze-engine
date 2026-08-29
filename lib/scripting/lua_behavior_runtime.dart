@@ -360,6 +360,12 @@ class LuaBehaviorRuntime {
               ),
             ]),
           ),
+          'reset_auto_exposure': (
+            callback: native('scene_reset_auto_exposure'),
+            doc: doc('Clears temporal automatic-exposure adaptation.', [
+              DocParam('entity', 'integer', 'Environment entity identifier.'),
+            ]),
+          ),
           'lod': (
             callback: native('scene_set_lod'),
             doc: doc('Creates screen-size-selected geometry levels.', [
@@ -1422,6 +1428,14 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
       _replaceComponent(entity, _sceneEnvironment(data));
+      return entity.id;
+    });
+    _expose('scene_reset_auto_exposure', (args) {
+      final entity = _entity(args);
+      engine.world
+          .get<SceneEnvironment3d>(entity)
+          .autoExposureSettings
+          .resetRevision++;
       return entity.id;
     });
     _expose('scene_set_environment_volume', (args) {
@@ -2654,6 +2668,13 @@ end
     final chromatic = _stringObjectMap(data['chromatic_aberration_settings']);
     final grain = _stringObjectMap(data['film_grain_settings']);
     final taa = _stringObjectMap(data['taa_settings']);
+    final fog = _stringObjectMap(data['fog_settings']);
+    final ao = _stringObjectMap(data['ambient_occlusion_settings']);
+    final ssr = _stringObjectMap(data['screen_space_reflections_settings']);
+    final gi = _stringObjectMap(data['global_illumination_settings']);
+    final rays = _stringObjectMap(data['god_rays_settings']);
+    final dof = _stringObjectMap(data['depth_of_field_settings']);
+    final autoExposure = _stringObjectMap(data['auto_exposure_settings']);
     return SceneEnvironment3d(
       environmentAsset: data['environment_asset']?.toString(),
       skyAsset: data['sky_asset']?.toString(),
@@ -2723,8 +2744,145 @@ end
       taaObjectMotion: taa['object_motion'] == true,
       taaSkinnedMotion: taa['skinned_motion'] == true,
       highlightThickness: _mapNumber(data, 'highlight_thickness', 3),
+      fogSettings: SceneFogSettings3d(
+        enabled: fog['enabled'] == true,
+        mode: switch (fog['mode']?.toString()) {
+          'linear' => SceneFogMode.linear,
+          'exponential_squared' => SceneFogMode.exponentialSquared,
+          _ => SceneFogMode.exponential,
+        },
+        color: _vector3(fog['color'], Vector3(.6, .7, .8)),
+        skyColorInfluence: _mapNumber(fog, 'sky_color_influence', 0),
+        density: _mapNumber(fog, 'density', .02),
+        start: _mapNumber(fog, 'start', 0),
+        end: _mapNumber(fog, 'end', 200),
+        maxOpacity: _mapNumber(fog, 'max_opacity', 1),
+        cutoffDistance: _mapNumber(fog, 'cutoff_distance', 0),
+        height: _mapNumber(fog, 'height', 0),
+        heightFalloff: _mapNumber(fog, 'height_falloff', 0),
+        sunInScatter: _mapNumber(fog, 'sun_in_scatter', 0),
+        sunInScatterExponent: _mapNumber(fog, 'sun_in_scatter_exponent', 8),
+      ),
+      ambientOcclusionSettings: SceneAmbientOcclusionSettings3d(
+        enabled: ao['enabled'] == true,
+        method: ao['method']?.toString() == 'ground_truth'
+            ? SceneAoMethod.groundTruth
+            : SceneAoMethod.obscurance,
+        radius: _mapNumber(ao, 'radius', .33),
+        intensity: _mapNumber(ao, 'intensity', 1),
+        power: _mapNumber(ao, 'power', 1.5),
+        detail: _mapNumber(ao, 'detail', .5),
+        bias: _mapNumber(ao, 'bias', .07),
+        horizonAngle: _mapNumber(ao, 'horizon_angle', .06),
+        directLightAffect: _mapNumber(ao, 'direct_light_affect', 0),
+        multiBounce: _mapNumber(ao, 'multi_bounce', 0),
+        sampleCount: _mapNumber(ao, 'sample_count', 16).round(),
+        sliceCount: _mapNumber(ao, 'slice_count', 3).round(),
+        stepsPerSlice: _mapNumber(ao, 'steps_per_slice', 3).round(),
+        indirectLight: _mapNumber(ao, 'indirect_light', 0),
+        visibilityBitmask: ao['visibility_bitmask'] == true,
+        thickness: _mapNumber(ao, 'thickness', .5),
+        thicknessHeuristic: _mapNumber(ao, 'thickness_heuristic', .004),
+        bentNormals: ao['bent_normals'] == true,
+        halfResolution: ao['half_resolution'] != false,
+        depthMipChain: ao['depth_mip_chain'] == true,
+        specularMode: switch (ao['specular_mode']?.toString()) {
+          'simple' => SceneSpecularAoMode.simple,
+          'bent_cone' => SceneSpecularAoMode.bentCone,
+          _ => SceneSpecularAoMode.none,
+        },
+      ),
+      screenSpaceReflectionsSettings: SceneScreenSpaceReflectionsSettings3d(
+        enabled: ssr['enabled'] == true,
+        intensity: _mapNumber(ssr, 'intensity', 1),
+        maxDistance: _mapNumber(ssr, 'max_distance', 24.4),
+        thickness: _mapNumber(ssr, 'thickness', .46),
+        stride: _mapNumber(ssr, 'stride', 9),
+        maxSteps: _mapNumber(ssr, 'max_steps', 90).round(),
+        blur: _mapNumber(ssr, 'blur', .3),
+        distanceFadeStart: _mapNumber(ssr, 'distance_fade_start', 0),
+        resolutionScale: _mapNumber(ssr, 'resolution_scale', 1),
+        debugView: _sceneSsrDebugView(ssr['debug_view']?.toString()),
+      ),
+      globalIlluminationSettings: SceneGlobalIlluminationSettings3d(
+        enabled: gi['enabled'] == true,
+        volumeMode: switch (gi['volume_mode']?.toString()) {
+          'fit_scene' => SceneGiVolumeMode.fitScene,
+          'component' => SceneGiVolumeMode.component,
+          _ => SceneGiVolumeMode.followCamera,
+        },
+        resolution: _vector3(gi['resolution'], Vector3(16, 8, 16)),
+        extents: _vector3(gi['extents'], Vector3(20, 10, 20)),
+        intensity: _mapNumber(gi, 'intensity', 1),
+        hysteresis: _mapNumber(gi, 'hysteresis', .95),
+        shadowBias: _mapNumber(gi, 'shadow_bias', .3),
+        visibility: _mapNumber(gi, 'visibility', .7),
+        visibilityBias: _mapNumber(gi, 'visibility_bias', .08),
+        probeUpdateBudget: _mapNumber(gi, 'probe_update_budget', 0).round(),
+        injectionResolution: _sceneGiInjectionResolution(
+          gi['injection_resolution']?.toString(),
+        ),
+        fireflyClamp: _mapNumber(gi, 'firefly_clamp', 8),
+        emissiveBoost: _mapNumber(gi, 'emissive_boost', 1),
+        updateWhenIdleOnly: gi['update_when_idle_only'] == true,
+        bakeOnly: gi['bake_only'] == true,
+      ),
+      godRaysSettings: SceneGodRaysSettings3d(
+        enabled: rays['enabled'] == true,
+        intensity: _mapNumber(rays, 'intensity', 1),
+        density: _mapNumber(rays, 'density', .5),
+        anisotropy: _mapNumber(rays, 'anisotropy', .7),
+        stepCount: _mapNumber(rays, 'step_count', 24).round(),
+        maxDistance: _mapNumber(rays, 'max_distance', 200),
+        jitter: _mapNumber(rays, 'jitter', 1),
+        color: _vector3(rays['color'], Vector3.all(1)),
+      ),
+      depthOfFieldSettings: SceneDepthOfFieldSettings3d(
+        enabled: dof['enabled'] == true,
+        focusDistance: _mapNumber(dof, 'focus_distance', 10),
+        fStop: _mapNumber(dof, 'f_stop', 2.8),
+        focalLength: _mapNumber(dof, 'focal_length', 0),
+        sensorHeight: _mapNumber(dof, 'sensor_height', .024),
+        blurScale: _mapNumber(dof, 'blur_scale', 1),
+        maxForegroundBlur: _mapNumber(dof, 'max_foreground_blur', 24),
+        maxBackgroundBlur: _mapNumber(dof, 'max_background_blur', 32),
+        bladeCount: _mapNumber(dof, 'blade_count', 0).round(),
+        bladeRotation: _mapNumber(dof, 'blade_rotation', 0),
+        bladeCurvature: _mapNumber(dof, 'blade_curvature', 0),
+        quality: switch (dof['quality']?.toString()) {
+          'low' => SceneDofQuality.low,
+          'high' => SceneDofQuality.high,
+          _ => SceneDofQuality.medium,
+        },
+      ),
+      autoExposureSettings: SceneAutoExposureSettings3d(
+        enabled: autoExposure['enabled'] == true,
+        strength: _mapNumber(autoExposure, 'strength', .55),
+        compensation: _mapNumber(autoExposure, 'compensation', 0),
+        minEv: _mapNumber(autoExposure, 'min_ev', -4),
+        maxEv: _mapNumber(autoExposure, 'max_ev', 4),
+        speedUp: _mapNumber(autoExposure, 'speed_up', 3),
+        speedDown: _mapNumber(autoExposure, 'speed_down', 1),
+      ),
     );
   }
+
+  SceneSsrDebugView _sceneSsrDebugView(String? value) => switch (value) {
+    'reflected_uv' => SceneSsrDebugView.reflectedUv,
+    'hit_mask' => SceneSsrDebugView.hitMask,
+    'normal' => SceneSsrDebugView.normal,
+    'confidence' => SceneSsrDebugView.confidence,
+    'depth' => SceneSsrDebugView.depth,
+    _ => SceneSsrDebugView.composite,
+  };
+
+  SceneGiInjectionResolution _sceneGiInjectionResolution(String? value) =>
+      switch (value) {
+        'half' => SceneGiInjectionResolution.half,
+        'quarter' => SceneGiInjectionResolution.quarter,
+        'sixteenth' => SceneGiInjectionResolution.sixteenth,
+        _ => SceneGiInjectionResolution.eighth,
+      };
 
   void _replaceComponent<T extends Object>(Entity entity, T component) {
     if (engine.world.has<T>(entity)) engine.world.remove<T>(entity);

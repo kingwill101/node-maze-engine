@@ -677,6 +677,236 @@ class SceneSweptGeometry3d {
 
 enum SceneToneMapping { pbrNeutral, aces, reinhard, linear, agx }
 
+enum SceneFogMode { linear, exponential, exponentialSquared }
+
+class SceneFogSettings3d {
+  SceneFogSettings3d({
+    this.enabled = false,
+    this.mode = SceneFogMode.exponential,
+    Vector3? color,
+    this.skyColorInfluence = 0,
+    this.density = .02,
+    this.start = 0,
+    this.end = 200,
+    this.maxOpacity = 1,
+    this.cutoffDistance = 0,
+    this.height = 0,
+    this.heightFalloff = 0,
+    this.sunInScatter = 0,
+    this.sunInScatterExponent = 8,
+  }) : color = color ?? Vector3(.6, .7, .8);
+  bool enabled;
+  SceneFogMode mode;
+  Vector3 color;
+  double skyColorInfluence;
+  double density;
+  double start;
+  double end;
+  double maxOpacity;
+  double cutoffDistance;
+  double height;
+  double heightFalloff;
+  double sunInScatter;
+  double sunInScatterExponent;
+}
+
+enum SceneAoMethod { obscurance, groundTruth }
+
+enum SceneSpecularAoMode { none, simple, bentCone }
+
+class SceneAmbientOcclusionSettings3d {
+  SceneAmbientOcclusionSettings3d({
+    this.enabled = false,
+    this.method = SceneAoMethod.obscurance,
+    this.radius = .33,
+    this.intensity = 1,
+    this.power = 1.5,
+    this.detail = .5,
+    this.bias = .07,
+    this.horizonAngle = .06,
+    this.directLightAffect = 0,
+    this.multiBounce = 0,
+    this.sampleCount = 16,
+    this.sliceCount = 3,
+    this.stepsPerSlice = 3,
+    this.indirectLight = 0,
+    this.visibilityBitmask = false,
+    this.thickness = .5,
+    this.thicknessHeuristic = .004,
+    this.bentNormals = false,
+    this.halfResolution = true,
+    this.depthMipChain = false,
+    this.specularMode = SceneSpecularAoMode.none,
+  });
+  bool enabled;
+  SceneAoMethod method;
+  double radius;
+  double intensity;
+  double power;
+  double detail;
+  double bias;
+  double horizonAngle;
+  double directLightAffect;
+  double multiBounce;
+  int sampleCount;
+  int sliceCount;
+  int stepsPerSlice;
+  double indirectLight;
+  bool visibilityBitmask;
+  double thickness;
+  double thicknessHeuristic;
+  bool bentNormals;
+  bool halfResolution;
+  bool depthMipChain;
+  SceneSpecularAoMode specularMode;
+}
+
+enum SceneSsrDebugView {
+  composite,
+  reflectedUv,
+  hitMask,
+  normal,
+  confidence,
+  depth,
+}
+
+class SceneScreenSpaceReflectionsSettings3d {
+  SceneScreenSpaceReflectionsSettings3d({
+    this.enabled = false,
+    this.intensity = 1,
+    this.maxDistance = 24.4,
+    this.thickness = .46,
+    this.stride = 9,
+    this.maxSteps = 90,
+    this.blur = .3,
+    this.distanceFadeStart = 0,
+    this.resolutionScale = 1,
+    this.debugView = SceneSsrDebugView.composite,
+  });
+  bool enabled;
+  double intensity;
+  double maxDistance;
+  double thickness;
+  double stride;
+  int maxSteps;
+  double blur;
+  double distanceFadeStart;
+  double resolutionScale;
+  SceneSsrDebugView debugView;
+}
+
+enum SceneGiVolumeMode { fitScene, followCamera, component }
+
+enum SceneGiInjectionResolution { half, quarter, eighth, sixteenth }
+
+class SceneGlobalIlluminationSettings3d {
+  SceneGlobalIlluminationSettings3d({
+    this.enabled = false,
+    this.volumeMode = SceneGiVolumeMode.followCamera,
+    Vector3? resolution,
+    Vector3? extents,
+    this.intensity = 1,
+    this.hysteresis = .95,
+    this.shadowBias = .3,
+    this.visibility = .7,
+    this.visibilityBias = .08,
+    this.probeUpdateBudget = 0,
+    this.injectionResolution = SceneGiInjectionResolution.eighth,
+    this.fireflyClamp = 8,
+    this.emissiveBoost = 1,
+    this.updateWhenIdleOnly = false,
+    this.bakeOnly = false,
+  }) : resolution = resolution ?? Vector3(16, 8, 16),
+       extents = extents ?? Vector3(20, 10, 20);
+  bool enabled;
+  SceneGiVolumeMode volumeMode;
+  Vector3 resolution;
+  Vector3 extents;
+  double intensity;
+  double hysteresis;
+  double shadowBias;
+  double visibility;
+  double visibilityBias;
+  int probeUpdateBudget;
+  SceneGiInjectionResolution injectionResolution;
+  double fireflyClamp;
+  double emissiveBoost;
+  bool updateWhenIdleOnly;
+  bool bakeOnly;
+}
+
+class SceneGodRaysSettings3d {
+  SceneGodRaysSettings3d({
+    this.enabled = false,
+    this.intensity = 1,
+    this.density = .5,
+    this.anisotropy = .7,
+    this.stepCount = 24,
+    this.maxDistance = 200,
+    this.jitter = 1,
+    Vector3? color,
+  }) : color = color ?? Vector3.all(1);
+  bool enabled;
+  double intensity;
+  double density;
+  double anisotropy;
+  int stepCount;
+  double maxDistance;
+  double jitter;
+  Vector3 color;
+}
+
+enum SceneDofQuality { low, medium, high }
+
+class SceneDepthOfFieldSettings3d {
+  SceneDepthOfFieldSettings3d({
+    this.enabled = false,
+    this.focusDistance = 10,
+    this.fStop = 2.8,
+    this.focalLength = 0,
+    this.sensorHeight = .024,
+    this.blurScale = 1,
+    this.maxForegroundBlur = 24,
+    this.maxBackgroundBlur = 32,
+    this.bladeCount = 0,
+    this.bladeRotation = 0,
+    this.bladeCurvature = 0,
+    this.quality = SceneDofQuality.medium,
+  });
+  bool enabled;
+  double focusDistance;
+  double fStop;
+  double focalLength;
+  double sensorHeight;
+  double blurScale;
+  double maxForegroundBlur;
+  double maxBackgroundBlur;
+  int bladeCount;
+  double bladeRotation;
+  double bladeCurvature;
+  SceneDofQuality quality;
+}
+
+class SceneAutoExposureSettings3d {
+  SceneAutoExposureSettings3d({
+    this.enabled = false,
+    this.strength = .55,
+    this.compensation = 0,
+    this.minEv = -4,
+    this.maxEv = 4,
+    this.speedUp = 3,
+    this.speedDown = 1,
+  });
+  bool enabled;
+  double strength;
+  double compensation;
+  double minEv;
+  double maxEv;
+  double speedUp;
+  double speedDown;
+  int resetRevision = 0;
+}
+
 class SceneEnvironment3d {
   SceneEnvironment3d({
     this.environmentAsset,
@@ -730,9 +960,29 @@ class SceneEnvironment3d {
     this.taaObjectMotion = false,
     this.taaSkinnedMotion = false,
     this.highlightThickness = 3,
+    SceneFogSettings3d? fogSettings,
+    SceneAmbientOcclusionSettings3d? ambientOcclusionSettings,
+    SceneScreenSpaceReflectionsSettings3d? screenSpaceReflectionsSettings,
+    SceneGlobalIlluminationSettings3d? globalIlluminationSettings,
+    SceneGodRaysSettings3d? godRaysSettings,
+    SceneDepthOfFieldSettings3d? depthOfFieldSettings,
+    SceneAutoExposureSettings3d? autoExposureSettings,
   }) : lift = lift ?? Vector3.zero(),
        gamma = gamma ?? Vector3.all(1),
-       gain = gain ?? Vector3.all(1);
+       gain = gain ?? Vector3.all(1),
+       fogSettings = fogSettings ?? SceneFogSettings3d(),
+       ambientOcclusionSettings =
+           ambientOcclusionSettings ?? SceneAmbientOcclusionSettings3d(),
+       screenSpaceReflectionsSettings =
+           screenSpaceReflectionsSettings ??
+           SceneScreenSpaceReflectionsSettings3d(),
+       globalIlluminationSettings =
+           globalIlluminationSettings ?? SceneGlobalIlluminationSettings3d(),
+       godRaysSettings = godRaysSettings ?? SceneGodRaysSettings3d(),
+       depthOfFieldSettings =
+           depthOfFieldSettings ?? SceneDepthOfFieldSettings3d(),
+       autoExposureSettings =
+           autoExposureSettings ?? SceneAutoExposureSettings3d();
 
   String? environmentAsset;
   String? skyAsset;
@@ -785,6 +1035,13 @@ class SceneEnvironment3d {
   bool taaObjectMotion;
   bool taaSkinnedMotion;
   double highlightThickness;
+  SceneFogSettings3d fogSettings;
+  SceneAmbientOcclusionSettings3d ambientOcclusionSettings;
+  SceneScreenSpaceReflectionsSettings3d screenSpaceReflectionsSettings;
+  SceneGlobalIlluminationSettings3d globalIlluminationSettings;
+  SceneGodRaysSettings3d godRaysSettings;
+  SceneDepthOfFieldSettings3d depthOfFieldSettings;
+  SceneAutoExposureSettings3d autoExposureSettings;
 }
 
 enum SceneVolumeShape { box, sphere }
