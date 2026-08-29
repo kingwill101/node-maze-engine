@@ -23,6 +23,10 @@ void main() {
         SceneLight3d(kind: SceneLightKind.point, intensity: 3),
         SceneParticle3d(rate: 20, modules: ['gravity', 'trails']),
         SceneTrail3d(width: .3, lifetime: 2, maxPoints: 64),
+        SceneInstancedMesh3d(
+          mesh: SceneMesh3d(primitive: ScenePrimitive.icosphere),
+          instances: [SceneInstance3d(Matrix4.translationValues(2, 0, 1))],
+        )..revision = 7,
         AudioSource3d(
           asset: 'assets/audio/steps.ogg',
           playback: AudioPlayback.playing,
@@ -57,6 +61,8 @@ void main() {
       expect(extracted.particle?.modules, ['gravity', 'trails']);
       expect(extracted.trail?.width, .3);
       expect(extracted.trail?.maxPoints, 64);
+      expect(extracted.instancedMesh?.mesh.primitive, ScenePrimitive.icosphere);
+      expect(extracted.instancedMesh?.revision, 7);
       expect(extracted.audioSource?.asset, 'assets/audio/steps.ogg');
       expect(extracted.audioSource?.playback, AudioPlayback.playing);
       expect(extracted.audioSource?.rolloff, AudioRolloff3d.linear);

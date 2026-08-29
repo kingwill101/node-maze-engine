@@ -621,6 +621,49 @@
           "scope": "private"
         },
         {
+          "name": "scene_set_instances",
+          "qualifiedName": "scene_set_instances",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_instances entity options",
+          "summary": "Creates or replaces a Flutter Scene GPU-instanced mesh batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneInstancedMeshOptions",
+              "description": "Batch settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_update_instances",
+          "qualifiedName": "scene_update_instances",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_update_instances ...",
+          "summary": "Internal Node Engine compatibility binding `scene_update_instances`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "scene_set_environment",
           "qualifiedName": "scene_set_environment",
           "kind": "function",
@@ -2306,6 +2349,138 @@
           ]
         },
         {
+          "name": "Vec4",
+          "description": "Four-dimensional vector, commonly linear RGBA color.",
+          "fields": [
+            {
+              "key": "x",
+              "type": "number",
+              "description": "X or red component.",
+              "required": false
+            },
+            {
+              "key": "y",
+              "type": "number",
+              "description": "Y or green component.",
+              "required": false
+            },
+            {
+              "key": "z",
+              "type": "number",
+              "description": "Z or blue component.",
+              "required": false
+            },
+            {
+              "key": "w",
+              "type": "number",
+              "description": "W or alpha component.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneInstanceOptions",
+          "description": "One transform and color in an instanced mesh batch.",
+          "fields": [
+            {
+              "key": "position",
+              "type": "Vec3",
+              "description": "Local translation.",
+              "required": false
+            },
+            {
+              "key": "rotation",
+              "type": "Vec3",
+              "description": "Euler rotation in radians.",
+              "required": false
+            },
+            {
+              "key": "scale",
+              "type": "Vec3",
+              "description": "Local scale.",
+              "required": false
+            },
+            {
+              "key": "color",
+              "type": "Vec4",
+              "description": "Linear RGBA multiplier.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneInstancedMeshOptions",
+          "description": "One primitive and material rendered many times in one draw item.",
+          "fields": [
+            {
+              "key": "primitive",
+              "type": "\"box\"|\"sphere\"|\"icosphere\"|\"plane\"|\"cylinder\"|\"capsule\"|\"torus\"|\"disc\"|\"ring\"|\"wedge\"",
+              "description": "Shared geometry primitive.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "number",
+              "description": "Prototype width.",
+              "required": false
+            },
+            {
+              "key": "height",
+              "type": "number",
+              "description": "Prototype height.",
+              "required": false
+            },
+            {
+              "key": "depth",
+              "type": "number",
+              "description": "Prototype depth.",
+              "required": false
+            },
+            {
+              "key": "instances",
+              "type": "SceneInstanceOptions[]",
+              "description": "Transforms and color multipliers.",
+              "required": false
+            },
+            {
+              "key": "cull_instances",
+              "type": "boolean",
+              "description": "Enables per-instance frustum culling.",
+              "required": false
+            },
+            {
+              "key": "sort_transparent_instances",
+              "type": "boolean",
+              "description": "Sorts translucent instances back to front.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Batch visibility.",
+              "required": false
+            },
+            {
+              "key": "cast_shadows",
+              "type": "boolean",
+              "description": "Whether instances cast shadows.",
+              "required": false
+            },
+            {
+              "key": "receive_shadows",
+              "type": "boolean",
+              "description": "Whether instances receive shadows.",
+              "required": false
+            },
+            {
+              "key": "render_layer",
+              "type": "integer",
+              "description": "Render layer mask.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "Vec3",
           "description": "Three-dimensional vector accepted by engine APIs.",
           "fields": [
@@ -3228,6 +3403,52 @@
               "name": "entity",
               "type": "integer",
               "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "instances",
+          "qualifiedName": "Scene.instances",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "instances entity options",
+          "summary": "Creates or replaces a GPU-instanced primitive batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneInstancedMeshOptions",
+              "description": "Batch and instance settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "update_instances",
+          "qualifiedName": "Scene.update_instances",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "update_instances entity instances",
+          "summary": "Replaces transforms and colors in an existing instance batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "instances",
+              "type": "SceneInstanceOptions[]",
+              "description": "New instance records.",
               "optional": false
             }
           ]

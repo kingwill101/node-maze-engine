@@ -219,6 +219,31 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
             ]),
           ),
+          'instances': (
+            callback: native('scene_set_instances'),
+            doc: doc('Creates or replaces a GPU-instanced primitive batch.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneInstancedMeshOptions',
+                'Batch and instance settings.',
+              ),
+            ]),
+          ),
+          'update_instances': (
+            callback: native('scene_update_instances'),
+            doc: doc(
+              'Replaces transforms and colors in an existing instance batch.',
+              [
+                DocParam('entity', 'integer', 'Entity identifier.'),
+                DocParam(
+                  'instances',
+                  'SceneInstanceOptions[]',
+                  'New instance records.',
+                ),
+              ],
+            ),
+          ),
           'environment': (
             callback: native('scene_set_environment'),
             doc: doc('Configures scene lighting and post-processing.', [
@@ -866,6 +891,35 @@ class LuaBehaviorRuntime {
     _expose('scene_clear_trail', (args) {
       final entity = _entity(args);
       engine.world.get<SceneTrail3d>(entity).clearRevision++;
+      return entity.id;
+    });
+    _expose('scene_set_instances', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      final batch = SceneInstancedMesh3d(
+        mesh: SceneMesh3d(
+          primitive: _scenePrimitive(data['primitive']?.toString()),
+          width: _mapNumber(data, 'width', 1),
+          height: _mapNumber(data, 'height', 1),
+          depth: _mapNumber(data, 'depth', 1),
+          visible: data['visible'] != false,
+          castShadows: data['cast_shadows'] != false,
+          receiveShadows: data['receive_shadows'] != false,
+          renderLayer: _mapNumber(data, 'render_layer', 1).toInt(),
+        ),
+        instances: _sceneInstances(data['instances']),
+        cullInstances: data['cull_instances'] == true,
+        sortTransparentInstances: data['sort_transparent_instances'] != false,
+      );
+      _replaceComponent(entity, batch);
+      return entity.id;
+    });
+    _expose('scene_update_instances', (args) {
+      final entity = _entity(args);
+      engine.world
+          .get<SceneInstancedMesh3d>(entity)
+          .replaceInstances(_sceneInstances(_argument(args, 1)));
       return entity.id;
     });
     _expose('scene_set_environment', (args) {
@@ -1792,6 +1846,65 @@ end
       return entries.map((entry) => entry.value.toString()).toList();
     }
     return <String>[raw.toString()];
+  }
+
+  List<Object?> _objectList(Object? value) {
+    final raw = _deepUnwrap(value);
+    if (raw == null) return const [];
+    if (raw is List) return raw.cast<Object?>();
+    if (raw is Map) {
+      final entries = raw.entries.toList()
+        ..sort((a, b) {
+          final ai = int.tryParse(a.key.toString()) ?? 0;
+          final bi = int.tryParse(b.key.toString()) ?? 0;
+          return ai.compareTo(bi);
+        });
+      return [for (final entry in entries) entry.value];
+    }
+    throw ArgumentError.value(value, 'value', 'Expected an array table');
+  }
+
+  List<SceneInstance3d> _sceneInstances(Object? value) => [
+    for (final raw in _objectList(value)) _sceneInstance(raw),
+  ];
+
+  SceneInstance3d _sceneInstance(Object? value) {
+    final data = _stringObjectMap(value);
+    final position = _vector3(data['position']);
+    final rotation = _vector3(data['rotation']);
+    final scale = _vector3(data['scale'], Vector3.all(1));
+    final color = _vector4(data['color'], Vector4.all(1));
+    return SceneInstance3d(
+      Matrix4.compose(
+        position,
+        Quaternion.euler(rotation.y, rotation.x, rotation.z),
+        scale,
+      ),
+      color: color,
+    );
+  }
+
+  Vector4 _vector4(Object? value, [Vector4? fallback]) {
+    final raw = _deepUnwrap(value);
+    if (raw is List && raw.length >= 4) {
+      return Vector4(
+        (raw[0] as num).toDouble(),
+        (raw[1] as num).toDouble(),
+        (raw[2] as num).toDouble(),
+        (raw[3] as num).toDouble(),
+      );
+    }
+    if (raw is Map) {
+      num coordinate(String key, int index, num fallbackValue) =>
+          raw[key] as num? ?? raw['${index + 1}'] as num? ?? fallbackValue;
+      return Vector4(
+        coordinate('x', 0, fallback?.x ?? 0).toDouble(),
+        coordinate('y', 1, fallback?.y ?? 0).toDouble(),
+        coordinate('z', 2, fallback?.z ?? 0).toDouble(),
+        coordinate('w', 3, fallback?.w ?? 1).toDouble(),
+      );
+    }
+    return fallback?.clone() ?? Vector4.zero();
   }
 
   bool _matchesScriptQuery(

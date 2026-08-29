@@ -21,6 +21,7 @@ class ExtractedSceneEntity {
     this.asset,
     this.particle,
     this.trail,
+    this.instancedMesh,
     this.environment,
     this.audioSource,
     this.audioListener,
@@ -39,6 +40,7 @@ class ExtractedSceneEntity {
   final SceneAsset3d? asset;
   final SceneParticle3d? particle;
   final SceneTrail3d? trail;
+  final SceneInstancedMesh3d? instancedMesh;
   final SceneEnvironment3d? environment;
   final AudioSource3d? audioSource;
   final AudioListener3d? audioListener;
@@ -92,6 +94,9 @@ class ExtractSceneSystem implements EngineSystem {
       final asset = context.world.maybeGet<SceneAsset3d>(entity);
       final particle = context.world.maybeGet<SceneParticle3d>(entity);
       final trail = context.world.maybeGet<SceneTrail3d>(entity);
+      final instancedMesh = context.world.maybeGet<SceneInstancedMesh3d>(
+        entity,
+      );
       final environment = context.world.maybeGet<SceneEnvironment3d>(entity);
       final audioSource = context.world.maybeGet<AudioSource3d>(entity);
       final audioListener = context.world.maybeGet<AudioListener3d>(entity);
@@ -113,6 +118,7 @@ class ExtractSceneSystem implements EngineSystem {
           asset == null &&
           particle == null &&
           trail == null &&
+          instancedMesh == null &&
           environment == null &&
           audioSource == null &&
           audioListener == null &&
@@ -136,6 +142,9 @@ class ExtractSceneSystem implements EngineSystem {
           asset: asset == null ? null : _asset(asset),
           particle: particle == null ? null : _particle(particle),
           trail: trail == null ? null : _trail(trail),
+          instancedMesh: instancedMesh == null
+              ? null
+              : _instancedMesh(instancedMesh),
           environment: environment == null ? null : _environment(environment),
           audioSource: audioSource == null ? null : _audioSource(audioSource),
           audioListener: audioListener == null ? null : const AudioListener3d(),
@@ -231,6 +240,22 @@ class ExtractSceneSystem implements EngineSystem {
     );
     copy.clearRevision = value.clearRevision;
     return copy;
+  }
+
+  static SceneInstancedMesh3d _instancedMesh(SceneInstancedMesh3d value) {
+    return SceneInstancedMesh3d.snapshot(
+      mesh: _mesh(value.mesh),
+      instances: [
+        for (final instance in value.instances)
+          SceneInstance3d(
+            Matrix4.copy(instance.transform),
+            color: instance.color.clone(),
+          ),
+      ],
+      cullInstances: value.cullInstances,
+      sortTransparentInstances: value.sortTransparentInstances,
+      revision: value.revision,
+    );
   }
 
   static SceneEnvironment3d _environment(SceneEnvironment3d value) =>

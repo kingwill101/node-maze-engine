@@ -40,6 +40,16 @@ class FlutterSceneAdapter {
   _trails = {};
   final Map<
     Entity,
+    ({
+      int signature,
+      int revision,
+      InstancedMesh mesh,
+      InstancedMeshComponent component,
+    })
+  >
+  _instancedMeshes = {};
+  final Map<
+    Entity,
     ({AudioPlayback playback, scene_audio.ClipAudioSource source})
   >
   _audioSources = {};
@@ -120,6 +130,14 @@ class FlutterSceneAdapter {
         name: 'ecs-scene-trail-${entity.entity.id}',
         transform: entity.transform,
         components: [_trail(entity.entity, trail)],
+      ),
+    if (entity.instancedMesh case final batch?)
+      SceneNode(
+        key: ValueKey<String>('ecs-instanced-mesh-${entity.entity.id}'),
+        name: 'ecs-instanced-mesh-${entity.entity.id}',
+        transform: entity.transform,
+        visible: batch.mesh.visible,
+        components: [_instancedMesh(entity.entity, batch, entity.material)],
       ),
     if (entity.audioSource case final source?)
       SceneNode(
@@ -357,6 +375,92 @@ class FlutterSceneAdapter {
     }
     return component;
   }
+
+  InstancedMeshComponent _instancedMesh(
+    Entity entity,
+    SceneInstancedMesh3d spec,
+    SceneMaterial3d? material,
+  ) {
+    final signature = Object.hash(
+      spec.mesh.primitive,
+      spec.mesh.width,
+      spec.mesh.height,
+      spec.mesh.depth,
+      spec.cullInstances,
+      spec.sortTransparentInstances,
+      material?.kind,
+      material?.color,
+      material?.asset,
+      material?.metallic,
+      material?.roughness,
+      material?.emissive,
+      material?.opacity,
+      Object.hashAllUnordered(
+        material?.parameters.entries.map(
+              (entry) => Object.hash(entry.key, entry.value),
+            ) ??
+            const <int>[],
+      ),
+    );
+    var cached = _instancedMeshes[entity];
+    if (cached == null || cached.signature != signature) {
+      final mesh = InstancedMesh(
+        geometry: geometry(spec.mesh.primitive),
+        material: materialResolver(material, spec.mesh),
+        cullInstances: spec.cullInstances,
+        sortTransparentInstances: spec.sortTransparentInstances,
+      );
+      for (final instance in spec.instances) {
+        mesh.addInstance(
+          _scaledInstanceTransform(instance.transform, spec.mesh),
+          color: instance.color,
+        );
+      }
+      cached = (
+        signature: signature,
+        revision: spec.revision,
+        mesh: mesh,
+        component: InstancedMeshComponent(mesh),
+      );
+      _instancedMeshes[entity] = cached;
+      return cached.component;
+    }
+    if (cached.revision != spec.revision ||
+        cached.mesh.instanceCount != spec.instances.length) {
+      if (cached.mesh.instanceCount != spec.instances.length) {
+        cached.mesh.clearInstances();
+        for (final instance in spec.instances) {
+          cached.mesh.addInstance(
+            _scaledInstanceTransform(instance.transform, spec.mesh),
+            color: instance.color,
+          );
+        }
+      } else {
+        cached.mesh.updateInstanceTransforms((transforms) {
+          for (var i = 0; i < transforms.length; i++) {
+            transforms[i].setFrom(
+              _scaledInstanceTransform(spec.instances[i].transform, spec.mesh),
+            );
+          }
+        });
+        for (var i = 0; i < spec.instances.length; i++) {
+          cached.mesh.setInstanceColor(i, spec.instances[i].color);
+        }
+      }
+      _instancedMeshes[entity] = (
+        signature: cached.signature,
+        revision: spec.revision,
+        mesh: cached.mesh,
+        component: cached.component,
+      );
+    }
+    return cached.component;
+  }
+
+  Matrix4 _scaledInstanceTransform(Matrix4 transform, SceneMesh3d mesh) =>
+      Matrix4.copy(transform)..multiply(
+        Matrix4.diagonal3(Vector3(mesh.width, mesh.height, mesh.depth)),
+      );
 
   scene_audio.ClipAudioSource _audioSource(Entity entity, AudioSource3d spec) {
     final existing = _audioSources[entity];

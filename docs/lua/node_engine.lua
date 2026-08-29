@@ -51,6 +51,37 @@
 ---@field max_points? integer # Maximum recorded points, from 2 to 4096.
 ---@field emitting? boolean # Whether new trail points are recorded.
 
+---@class Vec4
+---Four-dimensional vector, commonly linear RGBA color.
+---
+---@field x? number # X or red component.
+---@field y? number # Y or green component.
+---@field z? number # Z or blue component.
+---@field w? number # W or alpha component.
+
+---@class SceneInstanceOptions
+---One transform and color in an instanced mesh batch.
+---
+---@field position? Vec3 # Local translation.
+---@field rotation? Vec3 # Euler rotation in radians.
+---@field scale? Vec3 # Local scale.
+---@field color? Vec4 # Linear RGBA multiplier.
+
+---@class SceneInstancedMeshOptions
+---One primitive and material rendered many times in one draw item.
+---
+---@field primitive? "box"|"sphere"|"icosphere"|"plane"|"cylinder"|"capsule"|"torus"|"disc"|"ring"|"wedge" # Shared geometry primitive.
+---@field width? number # Prototype width.
+---@field height? number # Prototype height.
+---@field depth? number # Prototype depth.
+---@field instances? SceneInstanceOptions[] # Transforms and color multipliers.
+---@field cull_instances? boolean # Enables per-instance frustum culling.
+---@field sort_transparent_instances? boolean # Sorts translucent instances back to front.
+---@field visible? boolean # Batch visibility.
+---@field cast_shadows? boolean # Whether instances cast shadows.
+---@field receive_shadows? boolean # Whether instances receive shadows.
+---@field render_layer? integer # Render layer mask.
+
 ---@class Vec3
 ---Three-dimensional vector accepted by engine APIs.
 ---
@@ -349,6 +380,17 @@ function scene_set_trail_emitting(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function scene_clear_trail(...) end
+
+---Creates or replaces a Flutter Scene GPU-instanced mesh batch.
+---@param entity integer # Entity identifier.
+---@param options SceneInstancedMeshOptions # Batch settings.
+function scene_set_instances(entity, options) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_update_instances`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_update_instances(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_set_environment`.
@@ -872,6 +914,16 @@ function Scene.trail_emitting(entity, emitting) end
 ---Immediately clears an entity trail history.
 ---@param entity integer # Entity identifier.
 function Scene.clear_trail(entity) end
+
+---Creates or replaces a GPU-instanced primitive batch.
+---@param entity integer # Entity identifier.
+---@param options SceneInstancedMeshOptions # Batch and instance settings.
+function Scene.instances(entity, options) end
+
+---Replaces transforms and colors in an existing instance batch.
+---@param entity integer # Entity identifier.
+---@param instances SceneInstanceOptions[] # New instance records.
+function Scene.update_instances(entity, instances) end
 
 ---Configures scene lighting and post-processing.
 ---@param entity integer # Entity identifier.

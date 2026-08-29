@@ -106,6 +106,12 @@ World-space ribbon trails use the same pattern: Lua authors typed `Scene.trail`
 components, toggles emission, and clears history through revision commands,
 while Flutter Scene retains the sampled path across render frames.
 
+`SceneInstancedMesh3d` maps repeated ECS-authored transforms and linear color
+multipliers to one retained Flutter Scene `InstancedMesh`. Its documented Lua
+surface supports initial batches and live replacement, optional per-instance
+frustum culling, and transparent-instance sorting without creating a scene
+node for every copy.
+
 The current game loop also includes ECS-owned session state, power pellets,
 frightened ghost scoring, lives and respawning, win/game-over phases, restart
 controls, a Lua-driven ghost, and a composed 3D heroine based on the checked-in

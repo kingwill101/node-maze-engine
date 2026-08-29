@@ -11,6 +11,7 @@ import 'package:node/physics/physics_plugin.dart';
 import 'package:node/scene/render_components.dart';
 import 'package:node/scene/render_plugin.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
+import 'package:vector_math/vector_math.dart';
 
 void main() {
   test('Lua API publishes editor documentation through LibraryBuilder', () {
@@ -34,6 +35,8 @@ void main() {
     expect(annotations, contains('function Scene.invalidate_irradiance('));
     expect(annotations, contains('---@class SceneTrailOptions'));
     expect(annotations, contains('function Scene.clear_trail(entity)'));
+    expect(annotations, contains('---@class SceneInstancedMeshOptions'));
+    expect(annotations, contains('function Scene.update_instances('));
     expect(
       annotations,
       contains(
@@ -43,6 +46,52 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors and updates GPU-instanced mesh batches', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.material(entity, { kind = 'unlit', color = '#ffffff' })
+        Scene.instances(entity, {
+          primitive = 'box', width = 0.5, height = 2, depth = 0.5,
+          cull_instances = true,
+          instances = {
+            { position = { x = 1, y = 0, z = 2 },
+              scale = { x = 1, y = 2, z = 1 },
+              color = { x = 1, y = 0, z = 0, w = 1 } },
+            { position = { x = 3, y = 0, z = 4 } },
+          },
+        })
+        Scene.update_instances(entity, {
+          { position = { x = 5, y = 1, z = 6 },
+            color = { x = 0, y = 1, z = 0, w = 1 } },
+        })
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+
+    final batch = engine.world.get<SceneInstancedMesh3d>(entity);
+    expect(batch.mesh.primitive, ScenePrimitive.box);
+    expect(batch.mesh.height, 2);
+    expect(batch.cullInstances, isTrue);
+    expect(batch.instances, hasLength(1));
+    expect(batch.instances.single.transform.getTranslation(), Vector3(5, 1, 6));
+    expect(batch.instances.single.color, Vector4(0, 1, 0, 1));
+    expect(batch.revision, greaterThan(1));
+    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    expect(extracted.instancedMesh?.instances, hasLength(1));
+    batch.instances.single.transform.setTranslationRaw(99, 99, 99);
+    expect(
+      extracted.instancedMesh?.instances.single.transform.getTranslation(),
+      Vector3(5, 1, 6),
+    );
+    await app.dispose();
   });
 
   test('Lua authors and controls renderer-owned ribbon trails', () async {

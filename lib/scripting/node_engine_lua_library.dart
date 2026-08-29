@@ -150,6 +150,14 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
       category: 'rendering',
     ),
+    'scene_set_instances': FunctionDoc(
+      summary: 'Creates or replaces a Flutter Scene GPU-instanced mesh batch.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneInstancedMeshOptions', 'Batch settings.'),
+      ],
+      category: 'rendering',
+    ),
     'scene_remove_mesh': FunctionDoc(
       summary: 'Removes the mesh from an entity.',
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
@@ -334,6 +342,100 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'emitting',
           type: 'boolean',
           description: 'Whether new trail points are recorded.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'Vec4',
+      description: 'Four-dimensional vector, commonly linear RGBA color.',
+      fields: [
+        FieldDoc(key: 'x', type: 'number', description: 'X or red component.'),
+        FieldDoc(
+          key: 'y',
+          type: 'number',
+          description: 'Y or green component.',
+        ),
+        FieldDoc(key: 'z', type: 'number', description: 'Z or blue component.'),
+        FieldDoc(
+          key: 'w',
+          type: 'number',
+          description: 'W or alpha component.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneInstanceOptions',
+      description: 'One transform and color in an instanced mesh batch.',
+      fields: [
+        FieldDoc(
+          key: 'position',
+          type: 'Vec3',
+          description: 'Local translation.',
+        ),
+        FieldDoc(
+          key: 'rotation',
+          type: 'Vec3',
+          description: 'Euler rotation in radians.',
+        ),
+        FieldDoc(key: 'scale', type: 'Vec3', description: 'Local scale.'),
+        FieldDoc(
+          key: 'color',
+          type: 'Vec4',
+          description: 'Linear RGBA multiplier.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneInstancedMeshOptions',
+      description:
+          'One primitive and material rendered many times in one draw item.',
+      fields: [
+        FieldDoc(
+          key: 'primitive',
+          type: '"box"|"sphere"|"icosphere"|"plane"|"cylinder"|"capsule"|"torus"|"disc"|"ring"|"wedge"',
+          description: 'Shared geometry primitive.',
+        ),
+        FieldDoc(key: 'width', type: 'number', description: 'Prototype width.'),
+        FieldDoc(
+          key: 'height',
+          type: 'number',
+          description: 'Prototype height.',
+        ),
+        FieldDoc(key: 'depth', type: 'number', description: 'Prototype depth.'),
+        FieldDoc(
+          key: 'instances',
+          type: 'SceneInstanceOptions[]',
+          description: 'Transforms and color multipliers.',
+        ),
+        FieldDoc(
+          key: 'cull_instances',
+          type: 'boolean',
+          description: 'Enables per-instance frustum culling.',
+        ),
+        FieldDoc(
+          key: 'sort_transparent_instances',
+          type: 'boolean',
+          description: 'Sorts translucent instances back to front.',
+        ),
+        FieldDoc(
+          key: 'visible',
+          type: 'boolean',
+          description: 'Batch visibility.',
+        ),
+        FieldDoc(
+          key: 'cast_shadows',
+          type: 'boolean',
+          description: 'Whether instances cast shadows.',
+        ),
+        FieldDoc(
+          key: 'receive_shadows',
+          type: 'boolean',
+          description: 'Whether instances receive shadows.',
+        ),
+        FieldDoc(
+          key: 'render_layer',
+          type: 'integer',
+          description: 'Render layer mask.',
         ),
       ],
     ),

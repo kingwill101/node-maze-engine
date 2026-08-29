@@ -353,6 +353,35 @@ The adapter preserves trail history between ECS extraction frames. Changing
 `max_points` recreates the fixed-capacity backend component; ordinary setting
 changes mutate it in place.
 
+## GPU instancing
+
+Large repeated sets—foliage, crowds, debris, columns, coins, or procedural
+level dressing—can be authored as one Flutter Scene instanced render item:
+
+```lua
+Scene.material(entity, { kind = 'unlit', color = '#ffffff' })
+Scene.instances(entity, {
+  primitive = 'box', width = 0.2, height = 2.0, depth = 0.2,
+  cull_instances = true,
+  instances = {
+    {
+      position = { x = 1, y = 0, z = 2 },
+      rotation = { x = 0, y = 0.4, z = 0 },
+      scale = { x = 1, y = 1.5, z = 1 },
+      color = { x = 0.3, y = 0.8, z = 0.4, w = 1 },
+    },
+  },
+})
+
+Scene.update_instances(entity, replacement_instances)
+```
+
+The batch shares the entity's `Scene.material`. Geometry/material or rendering
+policy changes rebuild the retained Flutter Scene `InstancedMesh`; instance
+updates reuse it and update its transform/color buffers. Lua tables are copied
+into the extraction snapshot, so scripts cannot mutate an in-flight render
+frame.
+
 ## Exported properties
 
 `ScriptProperties` is analogous to Godot exported script variables: Dart can

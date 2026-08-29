@@ -154,6 +154,50 @@ class SceneTrail3d {
   int clearRevision = 0;
 }
 
+class SceneInstance3d {
+  SceneInstance3d(this.transform, {Vector4? color})
+    : color = color ?? Vector4.all(1);
+
+  Matrix4 transform;
+  Vector4 color;
+}
+
+/// Many copies of one primitive rendered as a single Flutter Scene item.
+class SceneInstancedMesh3d {
+  SceneInstancedMesh3d({
+    required this.mesh,
+    Iterable<SceneInstance3d> instances = const [],
+    this.cullInstances = false,
+    this.sortTransparentInstances = true,
+  }) : instances = List.of(instances),
+       revision = ++_nextRevision;
+
+  SceneInstancedMesh3d.snapshot({
+    required this.mesh,
+    required Iterable<SceneInstance3d> instances,
+    required this.cullInstances,
+    required this.sortTransparentInstances,
+    required this.revision,
+  }) : instances = List.of(instances);
+
+  static int _nextRevision = 0;
+
+  SceneMesh3d mesh;
+  final List<SceneInstance3d> instances;
+  bool cullInstances;
+  bool sortTransparentInstances;
+  int revision;
+
+  void replaceInstances(Iterable<SceneInstance3d> values) {
+    instances
+      ..clear()
+      ..addAll(values);
+    revision++;
+  }
+
+  void markDirty() => revision++;
+}
+
 class SceneEnvironment3d {
   SceneEnvironment3d({
     this.environmentAsset,
