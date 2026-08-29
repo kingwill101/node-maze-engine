@@ -3006,6 +3006,59 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'ScenePointerOptions',
+      description: 'Occlusion and interaction filtering for a scene pointer.',
+      fields: [
+        FieldDoc(
+          key: 'max_distance',
+          type: 'number',
+          description: 'Pointer reach in world units.',
+        ),
+        FieldDoc(
+          key: 'layer_mask',
+          type: 'integer',
+          description: 'Layers that can occlude the pointer.',
+        ),
+        FieldDoc(
+          key: 'interaction_mask',
+          type: 'integer',
+          description: 'Widget-surface layers the pointer may drive.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePointerEvent',
+      description:
+          'Sequenced hover and interaction transition from one pointer.',
+      fields: [
+        FieldDoc(
+          key: 'sequence',
+          type: 'integer',
+          description: 'Monotonic event sequence.',
+        ),
+        FieldDoc(
+          key: 'pointer',
+          type: 'integer',
+          description: 'Application pointer identifier.',
+        ),
+        FieldDoc(
+          key: 'phase',
+          type: '"hoverEntered"|"hoverExited"|"moved"|"pressed"|"released"|"cancelled"|"scrolled"',
+          description: 'Lifecycle phase.',
+        ),
+        FieldDoc(
+          key: 'hit',
+          type: 'ScenePickHit',
+          description: 'Current render hit when present.',
+        ),
+        FieldDoc(
+          key: 'scroll',
+          type: 'Vec2',
+          description: 'Scroll delta for scrolled events.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'AudioSourceOptions',
       description: 'Flutter Scene compatible clip and spatialization settings.',
       fields: [

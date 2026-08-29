@@ -1699,6 +1699,146 @@
           "scope": "private"
         },
         {
+          "name": "pointer_point",
+          "qualifiedName": "pointer_point",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "pointer_point ...",
+          "summary": "Internal Node Engine compatibility binding `pointer_point`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "pointer_press",
+          "qualifiedName": "pointer_press",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "pointer_press ...",
+          "summary": "Internal Node Engine compatibility binding `pointer_press`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "pointer_release",
+          "qualifiedName": "pointer_release",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "pointer_release ...",
+          "summary": "Internal Node Engine compatibility binding `pointer_release`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "pointer_cancel",
+          "qualifiedName": "pointer_cancel",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "pointer_cancel ...",
+          "summary": "Internal Node Engine compatibility binding `pointer_cancel`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "pointer_scroll",
+          "qualifiedName": "pointer_scroll",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "pointer_scroll ...",
+          "summary": "Internal Node Engine compatibility binding `pointer_scroll`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "pointer_remove",
+          "qualifiedName": "pointer_remove",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "pointer_remove ...",
+          "summary": "Internal Node Engine compatibility binding `pointer_remove`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "pointer_events",
+          "qualifiedName": "pointer_events",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "pointer_events ...",
+          "summary": "Internal Node Engine compatibility binding `pointer_events`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "asset_load_text",
           "qualifiedName": "asset_load_text",
           "kind": "function",
@@ -6452,6 +6592,66 @@
           ]
         },
         {
+          "name": "ScenePointerOptions",
+          "description": "Occlusion and interaction filtering for a scene pointer.",
+          "fields": [
+            {
+              "key": "max_distance",
+              "type": "number",
+              "description": "Pointer reach in world units.",
+              "required": false
+            },
+            {
+              "key": "layer_mask",
+              "type": "integer",
+              "description": "Layers that can occlude the pointer.",
+              "required": false
+            },
+            {
+              "key": "interaction_mask",
+              "type": "integer",
+              "description": "Widget-surface layers the pointer may drive.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScenePointerEvent",
+          "description": "Sequenced hover and interaction transition from one pointer.",
+          "fields": [
+            {
+              "key": "sequence",
+              "type": "integer",
+              "description": "Monotonic event sequence.",
+              "required": false
+            },
+            {
+              "key": "pointer",
+              "type": "integer",
+              "description": "Application pointer identifier.",
+              "required": false
+            },
+            {
+              "key": "phase",
+              "type": "\"hoverEntered\"|\"hoverExited\"|\"moved\"|\"pressed\"|\"released\"|\"cancelled\"|\"scrolled\"",
+              "description": "Lifecycle phase.",
+              "required": false
+            },
+            {
+              "key": "hit",
+              "type": "ScenePickHit",
+              "description": "Current render hit when present.",
+              "required": false
+            },
+            {
+              "key": "scroll",
+              "type": "Vec2",
+              "description": "Scroll delta for scrolled events.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "AudioSourceOptions",
           "description": "Flutter Scene compatible clip and spatialization settings.",
           "fields": [
@@ -8459,6 +8659,152 @@
               "optional": false
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Pointer",
+      "description": "Multi-pointer render picking and widget-surface interaction.",
+      "functions": [
+        {
+          "name": "point",
+          "qualifiedName": "Pointer.point",
+          "kind": "function",
+          "library": "Pointer",
+          "category": "scripting",
+          "signature": "point pointer origin direction [options]",
+          "summary": "Moves a pointer along a world-space ray.",
+          "params": [
+            {
+              "name": "pointer",
+              "type": "integer",
+              "description": "Application pointer identifier.",
+              "optional": false
+            },
+            {
+              "name": "origin",
+              "type": "Vec3",
+              "description": "World-space origin.",
+              "optional": false
+            },
+            {
+              "name": "direction",
+              "type": "Vec3",
+              "description": "Ray direction.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ScenePointerOptions",
+              "description": "Picking and interaction filters.",
+              "optional": true
+            }
+          ],
+          "returnType": "ScenePickHit|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "press",
+          "qualifiedName": "Pointer.press",
+          "kind": "function",
+          "library": "Pointer",
+          "category": "scripting",
+          "signature": "press pointer",
+          "summary": "Begins capture on the currently hovered widget surface.",
+          "params": [
+            {
+              "name": "pointer",
+              "type": "integer",
+              "description": "Pointer identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "release",
+          "qualifiedName": "Pointer.release",
+          "kind": "function",
+          "library": "Pointer",
+          "category": "scripting",
+          "signature": "release pointer",
+          "summary": "Releases the current pointer capture.",
+          "params": [
+            {
+              "name": "pointer",
+              "type": "integer",
+              "description": "Pointer identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "cancel",
+          "qualifiedName": "Pointer.cancel",
+          "kind": "function",
+          "library": "Pointer",
+          "category": "scripting",
+          "signature": "cancel pointer",
+          "summary": "Cancels a pointer interaction.",
+          "params": [
+            {
+              "name": "pointer",
+              "type": "integer",
+              "description": "Pointer identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scroll",
+          "qualifiedName": "Pointer.scroll",
+          "kind": "function",
+          "library": "Pointer",
+          "category": "scripting",
+          "signature": "scroll pointer delta",
+          "summary": "Scrolls the currently hovered widget surface.",
+          "params": [
+            {
+              "name": "pointer",
+              "type": "integer",
+              "description": "Pointer identifier.",
+              "optional": false
+            },
+            {
+              "name": "delta",
+              "type": "Vec2",
+              "description": "Logical-pixel scroll delta.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "qualifiedName": "Pointer.remove",
+          "kind": "function",
+          "library": "Pointer",
+          "category": "scripting",
+          "signature": "remove pointer",
+          "summary": "Disposes a pointer and emits a final hover exit.",
+          "params": [
+            {
+              "name": "pointer",
+              "type": "integer",
+              "description": "Pointer identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "events",
+          "qualifiedName": "Pointer.events",
+          "kind": "function",
+          "library": "Pointer",
+          "category": "scripting",
+          "signature": "events",
+          "summary": "Returns pointer events not yet read by this Lua VM.",
+          "params": [],
+          "returnType": "ScenePointerEvent[]",
+          "nodiscard": true
         }
       ]
     },

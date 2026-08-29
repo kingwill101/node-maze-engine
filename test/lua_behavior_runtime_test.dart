@@ -5,6 +5,7 @@ import 'package:node/assets/assets.dart';
 import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/core_plugins.dart';
+import 'package:node/engine/entity.dart';
 import 'package:node/engine/runtime.dart';
 import 'package:node/engine/scene_tree.dart';
 import 'package:node/game/components.dart';
@@ -40,6 +41,8 @@ void main() {
     expect(annotations, contains('function Camera.controller('));
     expect(annotations, contains('---@class ScenePickHit'));
     expect(annotations, contains('function Scene.pick('));
+    expect(annotations, contains('---@class ScenePointerEvent'));
+    expect(annotations, contains('function Pointer.events()'));
     expect(annotations, contains('function Assets.load_text(path)'));
     expect(annotations, contains('---@alias AssetLoadState'));
     expect(annotations, contains('function Audio.source(entity, options)'));
@@ -822,6 +825,37 @@ void main() {
   });
 
   test(
+    'Lua drives independent scene pointers and consumes lifecycle events',
+    () async {
+      final engine = EngineContext();
+      final entity = engine.world.create([ScriptProperties()]);
+      engine.resources.insert(ScenePointerRuntime(_LuaPointerBackend(entity)));
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(entity)
+        Pointer.point(3,
+          { x = 0, y = 0, z = 0 },
+          { x = 0, y = 0, z = 1 }
+        )
+        Pointer.press(3)
+        Pointer.release(3)
+        local events = Pointer.events()
+        entity_set_property(entity, 'pointer_events', #events)
+        entity_set_property(entity, 'pointer_phase', events[1].phase)
+        entity_set_property(entity, 'pointer_hit', events[1].hit.entity)
+      end
+    ''');
+
+      await lua.ready(entity);
+
+      final values = engine.world.get<ScriptProperties>(entity).values;
+      expect(values['pointer_events'], 4);
+      expect(values['pointer_phase'], 'hoverEntered');
+      expect(values['pointer_hit'], entity.id);
+    },
+  );
+
+  test(
     'Lua defines components, resources, queries, and scheduled systems',
     () async {
       final engine = EngineContext();
@@ -1326,4 +1360,39 @@ void main() {
     expect(particles['aura']!.pattern, 'orbit');
     expect(particles['flash']!.remainingSeconds, 0.4);
   });
+}
+
+class _LuaPointerBackend implements ScenePointerBackend {
+  _LuaPointerBackend(this.entity);
+
+  final Entity entity;
+
+  @override
+  ScenePickHit3d? pointAlong(
+    int pointer,
+    Vector3 origin,
+    Vector3 direction, {
+    int layerMask = 0xFFFFFFFF,
+    int interactionMask = 0xFFFFFFFF,
+    double maxDistance = double.infinity,
+  }) => ScenePickHit3d(
+    entity: entity,
+    point: Vector3(0, 0, 1),
+    normal: Vector3(0, 0, -1),
+    distance: 1,
+    barycentrics: Vector3(1, 0, 0),
+    triangleIndex: 0,
+    primitiveIndex: 0,
+  );
+
+  @override
+  void press(int pointer) {}
+  @override
+  void release(int pointer) {}
+  @override
+  void cancel(int pointer) {}
+  @override
+  void scroll(int pointer, Vector2 delta) {}
+  @override
+  void remove(int pointer) {}
 }

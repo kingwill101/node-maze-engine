@@ -771,6 +771,22 @@
 ---@field triangle_index? integer # Triangle index in the primitive.
 ---@field primitive_index? integer # Mesh primitive index.
 
+---@class ScenePointerOptions
+---Occlusion and interaction filtering for a scene pointer.
+---
+---@field max_distance? number # Pointer reach in world units.
+---@field layer_mask? integer # Layers that can occlude the pointer.
+---@field interaction_mask? integer # Widget-surface layers the pointer may drive.
+
+---@class ScenePointerEvent
+---Sequenced hover and interaction transition from one pointer.
+---
+---@field sequence? integer # Monotonic event sequence.
+---@field pointer? integer # Application pointer identifier.
+---@field phase? "hoverEntered"|"hoverExited"|"moved"|"pressed"|"released"|"cancelled"|"scrolled" # Lifecycle phase.
+---@field hit? ScenePickHit # Current render hit when present.
+---@field scroll? Vec2 # Scroll delta for scrolled events.
+
 ---@class AudioSourceOptions
 ---Flutter Scene compatible clip and spatialization settings.
 ---
@@ -1250,6 +1266,48 @@ function camera_pan(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function camera_set_target(...) end
+
+---@private
+---Internal Node Engine compatibility binding `pointer_point`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function pointer_point(...) end
+
+---@private
+---Internal Node Engine compatibility binding `pointer_press`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function pointer_press(...) end
+
+---@private
+---Internal Node Engine compatibility binding `pointer_release`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function pointer_release(...) end
+
+---@private
+---Internal Node Engine compatibility binding `pointer_cancel`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function pointer_cancel(...) end
+
+---@private
+---Internal Node Engine compatibility binding `pointer_scroll`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function pointer_scroll(...) end
+
+---@private
+---Internal Node Engine compatibility binding `pointer_remove`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function pointer_remove(...) end
+
+---@private
+---Internal Node Engine compatibility binding `pointer_events`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function pointer_events(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `asset_load_text`.
@@ -2053,6 +2111,42 @@ function Camera.pan(entity, x, y) end
 ---@param entity integer # Camera entity.
 ---@param target Vec3|integer # World point or entity identifier.
 function Camera.target(entity, target) end
+
+---@type table
+Pointer = Pointer or {}
+
+---@nodiscard
+---Moves a pointer along a world-space ray.
+---@param pointer integer # Application pointer identifier.
+---@param origin Vec3 # World-space origin.
+---@param direction Vec3 # Ray direction.
+---@param options? ScenePointerOptions # Picking and interaction filters.
+function Pointer.point(pointer, origin, direction, options) end
+
+---Begins capture on the currently hovered widget surface.
+---@param pointer integer # Pointer identifier.
+function Pointer.press(pointer) end
+
+---Releases the current pointer capture.
+---@param pointer integer # Pointer identifier.
+function Pointer.release(pointer) end
+
+---Cancels a pointer interaction.
+---@param pointer integer # Pointer identifier.
+function Pointer.cancel(pointer) end
+
+---Scrolls the currently hovered widget surface.
+---@param pointer integer # Pointer identifier.
+---@param delta Vec2 # Logical-pixel scroll delta.
+function Pointer.scroll(pointer, delta) end
+
+---Disposes a pointer and emits a final hover exit.
+---@param pointer integer # Pointer identifier.
+function Pointer.remove(pointer) end
+
+---@nodiscard
+---Returns pointer events not yet read by this Lua VM.
+function Pointer.events() end
 
 ---@type table
 Assets = Assets or {}

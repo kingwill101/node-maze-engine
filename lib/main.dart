@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Material;
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/services.dart';
 import 'package:flutter_lualike/flutter_lualike.dart';
 import 'package:flutter_scene/scene.dart';
@@ -865,6 +866,9 @@ class _MazeGameViewState extends State<MazeGameView> {
         ),
       ),
     );
+    game.runtime.context.resources.insert(
+      ScenePointerRuntime(ecsSceneAdapter.pointerBackend(renderScene)),
+    );
     activeCameraMode = game.level.cameraMode;
     _snapCameraYaw();
     _loadGhostBehavior();
@@ -1121,62 +1125,112 @@ class _MazeGameViewState extends State<MazeGameView> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: SceneView(
-                renderScene,
-                camera: PerspectiveCamera(
-                  position: camera.$1,
-                  target: camera.$2,
-                  fovRadiansY: activeCameraMode == CameraMode.firstPerson
-                      ? 76 * math.pi / 180
-                      : 45 * math.pi / 180,
-                  fovNear: .06,
-                ),
-                onTick: (elapsed, deltaSeconds) {
-                  animationSeconds = elapsed.inMicroseconds / 1000000;
-                  final yawBlend = (deltaSeconds * 10).clamp(0.0, 1.0);
-                  cameraYaw += (targetCameraYaw - cameraYaw) * yawBlend;
-                  neonWallMaterial?.parameters.setFloat(
-                    'pulse',
-                    .5 + math.sin(animationSeconds * 2.2) * .5,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final sceneCamera = PerspectiveCamera(
+                    position: camera.$1,
+                    target: camera.$2,
+                    fovRadiansY: activeCameraMode == CameraMode.firstPerson
+                        ? 76 * math.pi / 180
+                        : 45 * math.pi / 180,
+                    fovNear: .06,
                   );
-                  neonWallMaterial?.parameters.setVec4(
-                    'color',
-                    game.state.powerSeconds > 0
-                        ? vm.Vector4(
-                            .75 + math.sin(animationSeconds * 8) * .2,
-                            .04,
-                            1,
-                            1,
-                          )
-                        : vm.Vector4(.02, .65, 1, 1),
-                  );
-                  riftFloorMaterial?.parameters.setFloat(
-                    'phase',
-                    animationSeconds,
-                  );
-                  arcaneEnergyMaterial?.parameters.setFloat(
-                    'phase',
-                    animationSeconds,
-                  );
-                  arcaneEnergyMaterial?.parameters.setFloat(
-                    'intensity',
-                    game.state.powerSeconds > 0 ? 1.75 : 1.0,
-                  );
-                  if (!paused) game.advance(deltaSeconds);
-                  _updateAudioFeedback();
-                  if (game.phase == GamePhase.won && !completionRecorded) {
-                    completionRecorded = true;
-                    audio.play(GameAudioCue.victory);
-                    widget.onLevelCompleted(widget.game.id, levelIndex);
+                  final pointerRuntime = game.runtime.context.resources
+                      .get<ScenePointerRuntime>();
+                  void point(PointerEvent event) {
+                    final ray = sceneCamera.screenPointToRay(
+                      event.localPosition,
+                      Size(constraints.maxWidth, constraints.maxHeight),
+                    );
+                    pointerRuntime.pointAlong(
+                      event.pointer,
+                      ray.origin,
+                      ray.direction,
+                      interactionMask: 0,
+                    );
                   }
-                  if (mounted) setState(() {});
+
+                  return Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerHover: point,
+                    onPointerMove: point,
+                    onPointerDown: (event) {
+                      point(event);
+                      pointerRuntime.press(event.pointer);
+                    },
+                    onPointerUp: (event) {
+                      point(event);
+                      pointerRuntime.release(event.pointer);
+                    },
+                    onPointerCancel: (event) {
+                      pointerRuntime.cancel(event.pointer);
+                      pointerRuntime.remove(event.pointer);
+                    },
+                    onPointerSignal: (event) {
+                      if (event is PointerScrollEvent) {
+                        point(event);
+                        pointerRuntime.scroll(
+                          event.pointer,
+                          vm.Vector2(
+                            event.scrollDelta.dx,
+                            event.scrollDelta.dy,
+                          ),
+                        );
+                      }
+                    },
+                    child: SceneView(
+                      renderScene,
+                      camera: sceneCamera,
+                      onTick: (elapsed, deltaSeconds) {
+                        animationSeconds = elapsed.inMicroseconds / 1000000;
+                        final yawBlend = (deltaSeconds * 10).clamp(0.0, 1.0);
+                        cameraYaw += (targetCameraYaw - cameraYaw) * yawBlend;
+                        neonWallMaterial?.parameters.setFloat(
+                          'pulse',
+                          .5 + math.sin(animationSeconds * 2.2) * .5,
+                        );
+                        neonWallMaterial?.parameters.setVec4(
+                          'color',
+                          game.state.powerSeconds > 0
+                              ? vm.Vector4(
+                                  .75 + math.sin(animationSeconds * 8) * .2,
+                                  .04,
+                                  1,
+                                  1,
+                                )
+                              : vm.Vector4(.02, .65, 1, 1),
+                        );
+                        riftFloorMaterial?.parameters.setFloat(
+                          'phase',
+                          animationSeconds,
+                        );
+                        arcaneEnergyMaterial?.parameters.setFloat(
+                          'phase',
+                          animationSeconds,
+                        );
+                        arcaneEnergyMaterial?.parameters.setFloat(
+                          'intensity',
+                          game.state.powerSeconds > 0 ? 1.75 : 1.0,
+                        );
+                        if (!paused) game.advance(deltaSeconds);
+                        _updateAudioFeedback();
+                        if (game.phase == GamePhase.won &&
+                            !completionRecorded) {
+                          completionRecorded = true;
+                          audio.play(GameAudioCue.victory);
+                          widget.onLevelCompleted(widget.game.id, levelIndex);
+                        }
+                        if (mounted) setState(() {});
+                      },
+                      loadingBuilder: (_, progress) => Center(
+                        child: CircularProgressIndicator(
+                          value: progress == 0 ? null : progress,
+                        ),
+                      ),
+                      children: _sceneEntities(),
+                    ),
+                  );
                 },
-                loadingBuilder: (_, progress) => Center(
-                  child: CircularProgressIndicator(
-                    value: progress == 0 ? null : progress,
-                  ),
-                ),
-                children: _sceneEntities(),
               ),
             ),
             SafeArea(

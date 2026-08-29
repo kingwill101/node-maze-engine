@@ -244,7 +244,14 @@ class FlutterSceneAdapter {
       },
       includeInvisible: includeInvisible,
     );
-    if (hit == null) return null;
+    return hit == null ? null : _portableHit(hit);
+  }
+
+  /// Creates a multi-pointer bridge that retains Flutter Scene capture state.
+  ScenePointerBackend pointerBackend(Scene scene) =>
+      _FlutterScenePointerBackend(this, scene);
+
+  ScenePickHit3d? _portableHit(SceneRaycastHit hit) {
     final metadata = _metadataFor(hit.node);
     if (metadata == null) return null;
     return ScenePickHit3d(
@@ -367,6 +374,7 @@ class FlutterSceneAdapter {
             transform: entity.transform,
             visible: surface.visible,
             components: [
+              _EcsEntityMetadata(entity.entity, 1, true),
               component,
               if (semanticTarget == 'widget' && semantics != null) semantics,
               if (semanticTarget == 'widget' && highlight != null) highlight,
@@ -2049,6 +2057,73 @@ class FlutterSceneAdapter {
         ? (int.tryParse(normalized.substring(0, 2), radix: 16) ?? 255) / 255
         : 1.0;
     return Vector4(color.x, color.y, color.z, alpha);
+  }
+}
+
+class _FlutterScenePointerBackend implements ScenePointerBackend {
+  _FlutterScenePointerBackend(this.adapter, this.scene);
+
+  final FlutterSceneAdapter adapter;
+  final Scene scene;
+  final Map<int, ScenePointer> _pointers = {};
+
+  ScenePointer _pointer(
+    int id,
+    int layerMask,
+    int interactionMask,
+    double maxDistance,
+  ) {
+    final pointer = _pointers.putIfAbsent(id, () => ScenePointer(scene));
+    return pointer
+      ..layerMask = 0xFFFFFFFF
+      ..interactionMask = interactionMask
+      ..where = (node) {
+        final metadata = adapter._metadataFor(node);
+        return metadata != null &&
+            metadata.raycastable &&
+            (metadata.layer & layerMask) != 0;
+      }
+      ..maxDistance = maxDistance;
+  }
+
+  @override
+  ScenePickHit3d? pointAlong(
+    int pointer,
+    Vector3 origin,
+    Vector3 direction, {
+    int layerMask = 0xFFFFFFFF,
+    int interactionMask = 0xFFFFFFFF,
+    double maxDistance = double.infinity,
+  }) {
+    final scenePointer = _pointer(
+      pointer,
+      layerMask,
+      interactionMask,
+      maxDistance,
+    );
+    scenePointer.pointAlong(
+      Ray.originDirection(origin, direction.normalized()),
+    );
+    final hit = scenePointer.hit;
+    return hit == null ? null : adapter._portableHit(hit);
+  }
+
+  @override
+  void press(int pointer) => _pointers[pointer]?.press();
+
+  @override
+  void release(int pointer) => _pointers[pointer]?.release();
+
+  @override
+  void cancel(int pointer) => _pointers[pointer]?.cancel();
+
+  @override
+  void scroll(int pointer, Vector2 delta) =>
+      _pointers[pointer]?.scroll(ui.Offset(delta.x, delta.y));
+
+  @override
+  void remove(int pointer) {
+    _pointers.remove(pointer)?.cancel();
   }
 }
 

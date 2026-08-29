@@ -57,6 +57,7 @@ class LuaBehaviorRuntime {
   final Map<String, _ScriptTimer> _timers = {};
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
   int _physicsContactCursor = 0;
+  int _pointerEventCursor = 0;
 
   bool isEntityAlive(Entity entity) => engine.world.isAlive(entity);
 
@@ -850,6 +851,68 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'Pointer',
+        summary: 'Multi-pointer render picking and widget-surface interaction.',
+        functions: {
+          'point': (
+            callback: native('pointer_point'),
+            doc: doc('Moves a pointer along a world-space ray.', [
+              DocParam('pointer', 'integer', 'Application pointer identifier.'),
+              DocParam('origin', 'Vec3', 'World-space origin.'),
+              DocParam('direction', 'Vec3', 'Ray direction.'),
+              DocParam(
+                'options',
+                'ScenePointerOptions',
+                'Picking and interaction filters.',
+                optional: true,
+              ),
+            ], returnType: 'ScenePickHit|nil'),
+          ),
+          'press': (
+            callback: native('pointer_press'),
+            doc: doc(
+              'Begins capture on the currently hovered widget surface.',
+              [DocParam('pointer', 'integer', 'Pointer identifier.')],
+            ),
+          ),
+          'release': (
+            callback: native('pointer_release'),
+            doc: doc('Releases the current pointer capture.', [
+              DocParam('pointer', 'integer', 'Pointer identifier.'),
+            ]),
+          ),
+          'cancel': (
+            callback: native('pointer_cancel'),
+            doc: doc('Cancels a pointer interaction.', [
+              DocParam('pointer', 'integer', 'Pointer identifier.'),
+            ]),
+          ),
+          'scroll': (
+            callback: native('pointer_scroll'),
+            doc: doc('Scrolls the currently hovered widget surface.', [
+              DocParam('pointer', 'integer', 'Pointer identifier.'),
+              DocParam('delta', 'Vec2', 'Logical-pixel scroll delta.'),
+            ]),
+          ),
+          'remove': (
+            callback: native('pointer_remove'),
+            doc: doc('Disposes a pointer and emits a final hover exit.', [
+              DocParam('pointer', 'integer', 'Pointer identifier.'),
+            ]),
+          ),
+          'events': (
+            callback: native('pointer_events'),
+            doc: doc(
+              'Returns pointer events not yet read by this Lua VM.',
+              const [],
+              returnType: 'ScenePointerEvent[]',
+            ),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Assets',
         summary: 'Asynchronous typed asset loading and hot reload.',
         functions: {
@@ -1265,17 +1328,7 @@ class LuaBehaviorRuntime {
         layerMask: _mapNumber(options, 'layer_mask', 0xFFFFFFFF).toInt(),
         includeInvisible: options['include_invisible'] == true,
       );
-      if (hit == null) return null;
-      return {
-        'entity': hit.entity.id,
-        'point': _vectorTable(hit.point),
-        'normal': _vectorTable(hit.normal),
-        'distance': hit.distance,
-        'uv': hit.uv == null ? null : {'x': hit.uv!.x, 'y': hit.uv!.y},
-        'barycentrics': _vectorTable(hit.barycentrics),
-        'triangle_index': hit.triangleIndex,
-        'primitive_index': hit.primitiveIndex,
-      };
+      return hit == null ? null : _scenePickTable(hit);
     });
     _expose('scene_set_asset', (args) {
       final entity = _entity(args);
@@ -2093,6 +2146,61 @@ class LuaBehaviorRuntime {
           ..target.setFrom(_vector3(target));
       }
       return null;
+    });
+    _expose('pointer_point', (args) {
+      final options = args.length > 3
+          ? _stringObjectMap(_argument(args, 3))
+          : const <String, Object?>{};
+      final hit = _pointers.pointAlong(
+        (_argument(args, 0) as num).toInt(),
+        _vector3(_argument(args, 1)),
+        _vector3(_argument(args, 2), Vector3(0, 0, 1)),
+        layerMask: _mapNumber(options, 'layer_mask', 0xFFFFFFFF).toInt(),
+        interactionMask: _mapNumber(
+          options,
+          'interaction_mask',
+          0xFFFFFFFF,
+        ).toInt(),
+        maxDistance: _mapNumber(options, 'max_distance', double.infinity),
+      );
+      return hit == null ? null : _scenePickTable(hit);
+    });
+    _expose('pointer_press', (args) {
+      _pointers.press((_argument(args, 0) as num).toInt());
+      return null;
+    });
+    _expose('pointer_release', (args) {
+      _pointers.release((_argument(args, 0) as num).toInt());
+      return null;
+    });
+    _expose('pointer_cancel', (args) {
+      _pointers.cancel((_argument(args, 0) as num).toInt());
+      return null;
+    });
+    _expose('pointer_scroll', (args) {
+      _pointers.scroll(
+        (_argument(args, 0) as num).toInt(),
+        _vector2(_argument(args, 1)),
+      );
+      return null;
+    });
+    _expose('pointer_remove', (args) {
+      _pointers.remove((_argument(args, 0) as num).toInt());
+      return null;
+    });
+    _expose('pointer_events', (args) {
+      final events = _pointers.eventsSince(_pointerEventCursor);
+      if (events.isNotEmpty) _pointerEventCursor = events.last.sequence;
+      return [
+        for (final event in events)
+          {
+            'sequence': event.sequence,
+            'pointer': event.pointer,
+            'phase': event.phase.name,
+            'hit': event.hit == null ? null : _scenePickTable(event.hit!),
+            'scroll': {'x': event.scroll.x, 'y': event.scroll.y},
+          },
+      ];
     });
     _expose('asset_load_text', (args) {
       final handle = _assets.load<TextAsset>(_string(args, 0));
@@ -3021,6 +3129,17 @@ end
     'distance': hit.distance,
   };
 
+  Map<String, Object?> _scenePickTable(ScenePickHit3d hit) => {
+    'entity': hit.entity.id,
+    'point': _vectorTable(hit.point),
+    'normal': _vectorTable(hit.normal),
+    'distance': hit.distance,
+    'uv': hit.uv == null ? null : {'x': hit.uv!.x, 'y': hit.uv!.y},
+    'barycentrics': _vectorTable(hit.barycentrics),
+    'triangle_index': hit.triangleIndex,
+    'primitive_index': hit.primitiveIndex,
+  };
+
   PhysicsRuntime get _physics =>
       engine.resources.maybeGet<PhysicsRuntime>() ??
       (throw StateError(
@@ -3033,6 +3152,13 @@ end
       (throw StateError(
         'No ScenePickingRuntime is installed. The render host must provide '
         'one before calling Scene.pick.',
+      ));
+
+  ScenePointerRuntime get _pointers =>
+      engine.resources.maybeGet<ScenePointerRuntime>() ??
+      (throw StateError(
+        'No ScenePointerRuntime is installed. The render host must provide '
+        'one before calling Pointer APIs.',
       ));
 
   AssetServer get _assets =>
