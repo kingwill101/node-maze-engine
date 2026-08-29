@@ -155,6 +155,69 @@ class SceneProceduralMesh3d {
   void markDirty() => revision++;
 }
 
+enum SceneTextureFilter3d { nearest, linear }
+
+enum SceneTextureMipFilter3d { nearest, linear }
+
+enum SceneTextureAddressMode3d { repeat, clampToEdge, mirrorRepeat }
+
+/// Sampling policy for a cooked static texture asset.
+class SceneTextureSampling3d {
+  const SceneTextureSampling3d({
+    this.mipmaps = true,
+    this.minFilter = SceneTextureFilter3d.linear,
+    this.magFilter = SceneTextureFilter3d.linear,
+    this.mipFilter = SceneTextureMipFilter3d.linear,
+    this.maxAnisotropy = 8,
+    this.addressMode = SceneTextureAddressMode3d.repeat,
+  }) : assert(maxAnisotropy >= 1);
+
+  final bool mipmaps;
+  final SceneTextureFilter3d minFilter;
+  final SceneTextureFilter3d magFilter;
+  final SceneTextureMipFilter3d mipFilter;
+  final int maxAnisotropy;
+  final SceneTextureAddressMode3d addressMode;
+}
+
+/// One tile in a uniform, padded texture atlas.
+class SceneTextureAtlasTile3d {
+  SceneTextureAtlasTile3d({
+    required this.columns,
+    required this.rows,
+    required this.tileSize,
+    required this.index,
+    this.padding = 0,
+  }) {
+    if (columns <= 0 || rows <= 0 || tileSize <= 0 || padding < 0) {
+      throw ArgumentError('Atlas dimensions must be positive');
+    }
+    if (index < 0 || index >= columns * rows) {
+      throw RangeError.range(index, 0, columns * rows - 1, 'index');
+    }
+  }
+
+  final int columns;
+  final int rows;
+  final int tileSize;
+  final int index;
+  final int padding;
+
+  Vector4 get bounds {
+    final cell = tileSize + padding * 2;
+    final x = (index % columns) * cell + padding;
+    final y = (index ~/ columns) * cell + padding;
+    final width = columns * cell;
+    final height = rows * cell;
+    return Vector4(
+      x / width,
+      y / height,
+      (x + tileSize) / width,
+      (y + tileSize) / height,
+    );
+  }
+}
+
 /// A portable texture slot. At most one source may be set. Assets resolve
 /// asynchronously, render targets are renderer-owned, and [liveSource] names
 /// a host-owned camera, video, widget, or native texture stream.
@@ -163,6 +226,8 @@ class SceneTexture3d {
     this.asset,
     this.renderTarget,
     this.liveSource,
+    this.sampling = const SceneTextureSampling3d(),
+    this.atlas,
     this.texCoord = 0,
     Vector2? offset,
     Vector2? scale,
@@ -180,6 +245,8 @@ class SceneTexture3d {
   String? asset;
   String? renderTarget;
   String? liveSource;
+  SceneTextureSampling3d sampling;
+  SceneTextureAtlasTile3d? atlas;
   int texCoord;
   Vector2 offset;
   Vector2 scale;

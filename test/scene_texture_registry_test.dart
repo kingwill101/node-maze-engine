@@ -36,4 +36,43 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('atlas tiles calculate padded content bounds', () {
+    final tile = SceneTextureAtlasTile3d(
+      columns: 2,
+      rows: 2,
+      tileSize: 8,
+      padding: 1,
+      index: 3,
+    );
+    expect(tile.bounds.x, closeTo(.55, 1e-6));
+    expect(tile.bounds.y, closeTo(.55, 1e-6));
+    expect(tile.bounds.z, closeTo(.95, 1e-6));
+    expect(tile.bounds.w, closeTo(.95, 1e-6));
+    expect(
+      () => SceneTextureAtlasTile3d(columns: 2, rows: 2, tileSize: 8, index: 4),
+      throwsRangeError,
+    );
+  });
+
+  test('static texture cache distinguishes sampling policy', () {
+    final registry = SceneTextureRegistry();
+    final smooth = ExternalTexture(width: 32, height: 32);
+    final pixelated = ExternalTexture(width: 32, height: 32);
+    const nearest = SceneTextureSampling3d(
+      mipmaps: false,
+      minFilter: SceneTextureFilter3d.nearest,
+      magFilter: SceneTextureFilter3d.nearest,
+      maxAnisotropy: 1,
+    );
+
+    registry.register('tiles', smooth);
+    registry.register('tiles', pixelated, sampling: nearest);
+    expect(registry.resolve('tiles'), same(smooth));
+    expect(registry.resolve('tiles', sampling: nearest), same(pixelated));
+
+    smooth.dispose();
+    pixelated.dispose();
+    registry.dispose();
+  });
 }

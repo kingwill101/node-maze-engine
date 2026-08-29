@@ -1301,6 +1301,69 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'SceneTextureSamplingOptions',
+      description: 'Sampling policy for a cooked static texture asset.',
+      fields: [
+        FieldDoc(
+          key: 'mipmaps',
+          type: 'boolean',
+          description: 'Sample the cooked mip chain.',
+        ),
+        FieldDoc(
+          key: 'min_filter',
+          type: '"nearest"|"linear"',
+          description: 'Minification filter.',
+        ),
+        FieldDoc(
+          key: 'mag_filter',
+          type: '"nearest"|"linear"',
+          description: 'Magnification filter.',
+        ),
+        FieldDoc(
+          key: 'mip_filter',
+          type: '"nearest"|"linear"',
+          description: 'Mip-level filter.',
+        ),
+        FieldDoc(
+          key: 'max_anisotropy',
+          type: 'integer',
+          description: 'Maximum anisotropy; one disables it.',
+        ),
+        FieldDoc(
+          key: 'address_mode',
+          type: '"repeat"|"clamp_to_edge"|"mirror_repeat"',
+          description: 'UV addressing outside zero to one.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneTextureAtlasOptions',
+      description: 'One tile in a uniform padded texture atlas.',
+      fields: [
+        FieldDoc(
+          key: 'columns',
+          type: 'integer',
+          description: 'Atlas columns.',
+        ),
+        FieldDoc(key: 'rows', type: 'integer', description: 'Atlas rows.'),
+        FieldDoc(
+          key: 'tile_size',
+          type: 'integer',
+          description: 'Content edge length in texels.',
+        ),
+        FieldDoc(
+          key: 'index',
+          type: 'integer',
+          description: 'Zero-based row-major tile index.',
+        ),
+        FieldDoc(
+          key: 'padding',
+          type: 'integer',
+          description: 'Gutter texels around every tile.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneTextureOptions',
       description: 'One texture source plus a glTF-style UV transform.',
       fields: [
@@ -1318,6 +1381,16 @@ class NodeEngineLuaLibrary extends Library {
           key: 'live_source',
           type: 'string',
           description: 'Host-registered camera, video, widget, or native texture source.',
+        ),
+        FieldDoc(
+          key: 'sampling',
+          type: 'SceneTextureSamplingOptions',
+          description: 'Static asset sampling and mip policy.',
+        ),
+        FieldDoc(
+          key: 'atlas',
+          type: 'SceneTextureAtlasOptions',
+          description: 'Optional uniform atlas tile selection.',
         ),
         FieldDoc(
           key: 'tex_coord',

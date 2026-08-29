@@ -16,7 +16,7 @@ dependency changes.
 | Unlit and PBR materials | Supported | alpha, UV transforms, normal/occlusion/lightmaps, specular/IOR, clearcoat, sheen, transmission, volume, dispersion, iridescence, anisotropy |
 | Sprite materials and billboards | Supported | alpha/additive sprites, fades, flipbooks, velocity stretching and facing modes |
 | Shadow catcher | Supported | live/baked modes, AO, softness and radial fade |
-| Texture sources | Supported | async cooked assets, live named render targets, and host-registered camera/video/widget/native `TextureSource` slots |
+| Texture sources | Supported | async cooked assets with mip/filter/anisotropy/address policies, uniform padded atlas tiles, live named render targets, and host-registered camera/video/widget/native `TextureSource` slots |
 | Custom shader/FMAT materials | Supported | asynchronous shader-bundle entries and FMAT assets; Lua/ECS controls environment binding, opacity scheduling, scene color/depth inputs, named textures, and std140 float blocks; hosts may still override resolution |
 | Directional, point, spot and area lights | Supported | portable light components and shadows |
 | Procedural skies | Supported | gradient and physical atmosphere sources |

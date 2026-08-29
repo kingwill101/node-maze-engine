@@ -74,6 +74,18 @@ void main() {
               texCoord: 1,
               offset: Vector2(.2, .3),
               scale: Vector2(2, 2),
+              sampling: const SceneTextureSampling3d(
+                mipmaps: false,
+                maxAnisotropy: 1,
+                addressMode: SceneTextureAddressMode3d.clampToEdge,
+              ),
+              atlas: SceneTextureAtlasTile3d(
+                columns: 4,
+                rows: 2,
+                tileSize: 16,
+                index: 6,
+                padding: 1,
+              ),
             ),
             'emissive': SceneTexture3d(liveSource: 'video.intro'),
           },
@@ -177,6 +189,11 @@ void main() {
       expect(extracted.material?.clearcoat, .7);
       expect(extracted.material?.transmission, .25);
       expect(extracted.material?.textures['base_color']?.texCoord, 1);
+      expect(
+        extracted.material?.textures['base_color']?.sampling.mipmaps,
+        isFalse,
+      );
+      expect(extracted.material?.textures['base_color']?.atlas?.index, 6);
       expect(
         extracted.material?.textures['emissive']?.liveSource,
         'video.intro',

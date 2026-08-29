@@ -257,12 +257,33 @@
 ---@field has_capture? boolean # Result exists.
 ---@field error? string # Last failure message.
 
+---@class SceneTextureSamplingOptions
+---Sampling policy for a cooked static texture asset.
+---
+---@field mipmaps? boolean # Sample the cooked mip chain.
+---@field min_filter? "nearest"|"linear" # Minification filter.
+---@field mag_filter? "nearest"|"linear" # Magnification filter.
+---@field mip_filter? "nearest"|"linear" # Mip-level filter.
+---@field max_anisotropy? integer # Maximum anisotropy; one disables it.
+---@field address_mode? "repeat"|"clamp_to_edge"|"mirror_repeat" # UV addressing outside zero to one.
+
+---@class SceneTextureAtlasOptions
+---One tile in a uniform padded texture atlas.
+---
+---@field columns? integer # Atlas columns.
+---@field rows? integer # Atlas rows.
+---@field tile_size? integer # Content edge length in texels.
+---@field index? integer # Zero-based row-major tile index.
+---@field padding? integer # Gutter texels around every tile.
+
 ---@class SceneTextureOptions
 ---One texture source plus a glTF-style UV transform.
 ---
 ---@field asset? string # Texture asset path.
 ---@field render_target? string # Named Scene render target sampled live.
 ---@field live_source? string # Host-registered camera, video, widget, or native texture source.
+---@field sampling? SceneTextureSamplingOptions # Static asset sampling and mip policy.
+---@field atlas? SceneTextureAtlasOptions # Optional uniform atlas tile selection.
 ---@field tex_coord? 0|1 # UV channel index.
 ---@field offset? Vec2 # UV offset.
 ---@field scale? Vec2 # UV scale.

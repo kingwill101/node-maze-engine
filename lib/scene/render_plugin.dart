@@ -350,6 +350,16 @@ class ExtractSceneSystem implements EngineSystem {
           asset: entry.value.asset,
           renderTarget: entry.value.renderTarget,
           liveSource: entry.value.liveSource,
+          sampling: entry.value.sampling,
+          atlas: entry.value.atlas == null
+              ? null
+              : SceneTextureAtlasTile3d(
+                  columns: entry.value.atlas!.columns,
+                  rows: entry.value.atlas!.rows,
+                  tileSize: entry.value.atlas!.tileSize,
+                  index: entry.value.atlas!.index,
+                  padding: entry.value.atlas!.padding,
+                ),
           texCoord: entry.value.texCoord,
           offset: entry.value.offset.clone(),
           scale: entry.value.scale.clone(),

@@ -3952,10 +3952,39 @@ end
     final textures = <String, SceneTexture3d>{};
     for (final entry in _stringObjectMap(value).entries) {
       final data = _stringObjectMap(entry.value);
+      final sampling = _stringObjectMap(data['sampling']);
+      final atlas = _stringObjectMap(data['atlas']);
       textures[entry.key] = SceneTexture3d(
         asset: data['asset']?.toString(),
         renderTarget: data['render_target']?.toString(),
         liveSource: data['live_source']?.toString(),
+        sampling: SceneTextureSampling3d(
+          mipmaps: sampling['mipmaps'] != false,
+          minFilter: sampling['min_filter'] == 'nearest'
+              ? SceneTextureFilter3d.nearest
+              : SceneTextureFilter3d.linear,
+          magFilter: sampling['mag_filter'] == 'nearest'
+              ? SceneTextureFilter3d.nearest
+              : SceneTextureFilter3d.linear,
+          mipFilter: sampling['mip_filter'] == 'nearest'
+              ? SceneTextureMipFilter3d.nearest
+              : SceneTextureMipFilter3d.linear,
+          maxAnisotropy: _mapNumber(sampling, 'max_anisotropy', 8).round(),
+          addressMode: switch (sampling['address_mode']) {
+            'clamp_to_edge' => SceneTextureAddressMode3d.clampToEdge,
+            'mirror_repeat' => SceneTextureAddressMode3d.mirrorRepeat,
+            _ => SceneTextureAddressMode3d.repeat,
+          },
+        ),
+        atlas: atlas.isEmpty
+            ? null
+            : SceneTextureAtlasTile3d(
+                columns: _mapNumber(atlas, 'columns', 1).round(),
+                rows: _mapNumber(atlas, 'rows', 1).round(),
+                tileSize: _mapNumber(atlas, 'tile_size', 1).round(),
+                index: _mapNumber(atlas, 'index', 0).round(),
+                padding: _mapNumber(atlas, 'padding', 0).round(),
+              ),
         texCoord: _mapNumber(data, 'tex_coord', 0).toInt(),
         offset: _vector2(data['offset'], Vector2.zero()),
         scale: _vector2(data['scale'], Vector2.all(1)),

@@ -97,25 +97,72 @@ class SceneTextureRegistry extends ChangeNotifier {
   final Map<String, TextureSource> _assets = {};
   final Map<String, Future<TextureSource>> _loading = {};
 
-  TextureSource? resolve(String asset) => _assets[asset];
+  String _key(String asset, SceneTextureSampling3d sampling) => [
+    asset,
+    sampling.mipmaps,
+    sampling.minFilter.name,
+    sampling.magFilter.name,
+    sampling.mipFilter.name,
+    sampling.maxAnisotropy,
+    sampling.addressMode.name,
+  ].join(':');
 
-  void register(String asset, TextureSource texture) {
-    _assets[asset] = texture;
+  TextureSource? resolve(
+    String asset, {
+    SceneTextureSampling3d sampling = const SceneTextureSampling3d(),
+  }) => _assets[_key(asset, sampling)];
+
+  void register(
+    String asset,
+    TextureSource texture, {
+    SceneTextureSampling3d sampling = const SceneTextureSampling3d(),
+  }) {
+    _assets[_key(asset, sampling)] = texture;
     notifyListeners();
   }
 
-  Future<TextureSource> loadAsset(String asset) =>
-      _loading.putIfAbsent(asset, () async {
-        try {
-          final texture = await loadTexture(asset);
-          _assets[asset] = texture;
-          notifyListeners();
-          return texture;
-        } finally {
-          _loading.remove(asset);
-        }
-      });
+  Future<TextureSource> loadAsset(
+    String asset, {
+    SceneTextureSampling3d sampling = const SceneTextureSampling3d(),
+  }) {
+    final key = _key(asset, sampling);
+    return _loading.putIfAbsent(key, () async {
+      try {
+        final texture = await loadTexture(
+          asset,
+          sampling: _textureSampling(sampling),
+        );
+        _assets[key] = texture;
+        notifyListeners();
+        return texture;
+      } finally {
+        _loading.remove(key);
+      }
+    });
+  }
 }
+
+TextureSampling _textureSampling(SceneTextureSampling3d value) =>
+    TextureSampling(
+      mipmaps: value.mipmaps,
+      minFilter: value.minFilter == SceneTextureFilter3d.nearest
+          ? scene_gpu.MinMagFilter.nearest
+          : scene_gpu.MinMagFilter.linear,
+      magFilter: value.magFilter == SceneTextureFilter3d.nearest
+          ? scene_gpu.MinMagFilter.nearest
+          : scene_gpu.MinMagFilter.linear,
+      mipFilter: value.mipFilter == SceneTextureMipFilter3d.nearest
+          ? scene_gpu.MipFilter.nearest
+          : scene_gpu.MipFilter.linear,
+      maxAnisotropy: value.maxAnisotropy,
+      addressMode: switch (value.addressMode) {
+        SceneTextureAddressMode3d.repeat => scene_gpu.SamplerAddressMode.repeat,
+        SceneTextureAddressMode3d.clampToEdge =>
+          scene_gpu.SamplerAddressMode.clampToEdge,
+        SceneTextureAddressMode3d.mirrorRepeat =>
+          scene_gpu.SamplerAddressMode.mirror,
+      },
+    );
 
 /// Host-owned live texture slots referenced by portable scene materials.
 ///
@@ -1370,6 +1417,17 @@ class FlutterSceneAdapter {
         entry.value.asset,
         entry.value.renderTarget,
         entry.value.liveSource,
+        entry.value.sampling.mipmaps,
+        entry.value.sampling.minFilter,
+        entry.value.sampling.magFilter,
+        entry.value.sampling.mipFilter,
+        entry.value.sampling.maxAnisotropy,
+        entry.value.sampling.addressMode,
+        entry.value.atlas?.columns,
+        entry.value.atlas?.rows,
+        entry.value.atlas?.tileSize,
+        entry.value.atlas?.index,
+        entry.value.atlas?.padding,
         entry.value.texCoord,
         entry.value.offset.x,
         entry.value.offset.y,
@@ -1454,9 +1512,13 @@ class FlutterSceneAdapter {
     final asset = texture.asset;
     final registry = textureRegistry;
     if (asset == null || registry == null) return null;
-    final resolved = registry.resolve(asset);
+    final resolved = registry.resolve(asset, sampling: texture.sampling);
     if (resolved == null) {
-      unawaited(registry.loadAsset(asset).then<void>((_) {}, onError: (_) {}));
+      unawaited(
+        registry
+            .loadAsset(asset, sampling: texture.sampling)
+            .then<void>((_) {}, onError: (_) {}),
+      );
     }
     return resolved;
   }
@@ -1615,12 +1677,34 @@ class FlutterSceneAdapter {
     );
   }
 
-  static TextureTransform _textureTransform(SceneTexture3d texture) =>
-      TextureTransform(
+  static TextureTransform _textureTransform(SceneTexture3d texture) {
+    final atlasTile = texture.atlas;
+    if (atlasTile == null) {
+      return TextureTransform(
         offset: texture.offset.clone(),
         scale: texture.scale.clone(),
         rotation: texture.rotation,
       );
+    }
+    final bounds = TextureAtlas(
+      columns: atlasTile.columns,
+      rows: atlasTile.rows,
+      tileSize: atlasTile.tileSize,
+      padding: atlasTile.padding,
+    ).tileBounds(atlasTile.index);
+    final atlasScale = Vector2(bounds.z - bounds.x, bounds.w - bounds.y);
+    return TextureTransform(
+      offset: Vector2(
+        bounds.x + texture.offset.x * atlasScale.x,
+        bounds.y + texture.offset.y * atlasScale.y,
+      ),
+      scale: Vector2(
+        texture.scale.x * atlasScale.x,
+        texture.scale.y * atlasScale.y,
+      ),
+      rotation: texture.rotation,
+    );
+  }
 
   static AlphaMode _alphaMode(SceneAlphaMode value) => switch (value) {
     SceneAlphaMode.opaque => AlphaMode.opaque,

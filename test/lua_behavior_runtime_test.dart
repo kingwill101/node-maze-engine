@@ -1176,6 +1176,13 @@ void main() {
             base_color = {
               asset = 'assets/textures/hero.png', tex_coord = 1,
               offset = { 0.25, 0.5 }, scale = { 2, 3 }, rotation = 0.2,
+              sampling = {
+                mipmaps = true,
+                min_filter = 'linear', mag_filter = 'nearest',
+                mip_filter = 'nearest', max_anisotropy = 1,
+                address_mode = 'clamp_to_edge',
+              },
+              atlas = { columns = 4, rows = 2, tile_size = 32, index = 5, padding = 2 },
             },
             emissive = { render_target = 'magic_portal' },
             normal = { live_source = 'camera.front' },
@@ -1300,6 +1307,15 @@ void main() {
     expect(material.textures['base_color']?.texCoord, 1);
     expect(material.textures['base_color']?.offset, Vector2(.25, .5));
     expect(material.textures['base_color']?.scale, Vector2(2, 3));
+    final heroTexture = material.textures['base_color']!;
+    expect(heroTexture.sampling.magFilter, SceneTextureFilter3d.nearest);
+    expect(heroTexture.sampling.mipFilter, SceneTextureMipFilter3d.nearest);
+    expect(
+      heroTexture.sampling.addressMode,
+      SceneTextureAddressMode3d.clampToEdge,
+    );
+    expect(heroTexture.atlas?.index, 5);
+    expect(heroTexture.atlas?.padding, 2);
     expect(material.textures['emissive']?.renderTarget, 'magic_portal');
     expect(material.textures['normal']?.liveSource, 'camera.front');
     expect(material.parameters['glow'], 3);

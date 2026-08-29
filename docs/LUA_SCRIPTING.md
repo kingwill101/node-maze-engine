@@ -200,7 +200,17 @@ cannot be serialized into Lua:
 ```lua
 Scene.material(screen, {
   kind = 'unlit',
-  textures = { base_color = { live_source = 'camera.front' } },
+  textures = {
+    base_color = { live_source = 'camera.front' },
+    emissive = {
+      asset = 'assets/textures/spells.png',
+      sampling = {
+        mipmaps = true, max_anisotropy = 8,
+        address_mode = 'clamp_to_edge',
+      },
+      atlas = { columns = 8, rows = 4, tile_size = 64, index = 11, padding = 2 },
+    },
+  },
 })
 
 Scene.environment(world, {
@@ -213,7 +223,9 @@ Scene.environment(world, {
 
 `.cube` lookup tables load asynchronously and trigger a render rebuild when
 ready. Lua owns the portable asset reference and blend; the adapter owns the
-Flutter GPU upload.
+Flutter GPU upload. Sampling options apply to cooked static assets; a live or
+render-target source owns its sampler. Atlas bounds are inset by their gutter
+and compose with `offset`, `scale`, and `rotation`.
 
 `Assets` uses the engine's typed asynchronous `AssetServer`. Handles remain
 stable across reloads and duplicate paths share one cached load:
