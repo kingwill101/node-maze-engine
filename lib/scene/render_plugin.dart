@@ -34,6 +34,8 @@ class ExtractedSceneEntity {
     this.planarReflector,
     this.irradianceVolume,
     this.semantics,
+    this.widgetSurface,
+    this.splat,
   });
 
   final Entity entity;
@@ -58,6 +60,8 @@ class ExtractedSceneEntity {
   final ScenePlanarReflector3d? planarReflector;
   final SceneIrradianceVolume3d? irradianceVolume;
   final SceneSemantics3d? semantics;
+  final SceneWidgetSurface3d? widgetSurface;
+  final SceneSplat3d? splat;
 }
 
 /// Double-buffer friendly render snapshot produced after gameplay updates.
@@ -128,6 +132,10 @@ class ExtractSceneSystem implements EngineSystem {
         entity,
       );
       final semantics = context.world.maybeGet<SceneSemantics3d>(entity);
+      final widgetSurface = context.world.maybeGet<SceneWidgetSurface3d>(
+        entity,
+      );
+      final splat = context.world.maybeGet<SceneSplat3d>(entity);
       if (mesh == null &&
           material == null &&
           light == null &&
@@ -147,7 +155,9 @@ class ExtractSceneSystem implements EngineSystem {
           reflectionProbe == null &&
           planarReflector == null &&
           irradianceVolume == null &&
-          semantics == null) {
+          semantics == null &&
+          widgetSurface == null &&
+          splat == null) {
         continue;
       }
       if (camera?.active ?? false) activeCamera ??= entity;
@@ -191,6 +201,10 @@ class ExtractSceneSystem implements EngineSystem {
               ? null
               : _irradianceVolume(irradianceVolume),
           semantics: semantics == null ? null : _semantics(semantics),
+          widgetSurface: widgetSurface == null
+              ? null
+              : _widgetSurface(widgetSurface),
+          splat: splat == null ? null : _splat(splat),
         ),
       );
     }
@@ -247,6 +261,7 @@ class ExtractSceneSystem implements EngineSystem {
   static SceneAsset3d _asset(SceneAsset3d value) => SceneAsset3d(
     value.path,
     subtree: value.subtree,
+    materialVariant: value.materialVariant,
     animation: value.animation,
     autoPlay: value.autoPlay,
   );
@@ -268,6 +283,34 @@ class ExtractSceneSystem implements EngineSystem {
         facing: value.facing,
         paused: value.paused,
       );
+
+  static SceneWidgetSurface3d _widgetSurface(SceneWidgetSurface3d value) =>
+      SceneWidgetSurface3d(
+        slot: value.slot,
+        width: value.width,
+        height: value.height,
+        pixelRatio: value.pixelRatio,
+        worldHeight: value.worldHeight,
+        updatePolicy: value.updatePolicy,
+        updateInterval: value.updateInterval,
+        input: value.input,
+        occlusionHiding: value.occlusionHiding,
+        visible: value.visible,
+      );
+
+  static SceneSplat3d _splat(SceneSplat3d value) => SceneSplat3d(
+    asset: value.asset,
+    opacity: value.opacity,
+    scale: value.scale,
+    tint: value.tint.clone(),
+    shDegree: value.shDegree,
+    antialiased: value.antialiased,
+    cropTransform: value.cropTransform == null
+        ? null
+        : Matrix4.copy(value.cropTransform!),
+    cropMode: value.cropMode,
+    visible: value.visible,
+  );
 
   static SceneTrail3d _trail(SceneTrail3d value) {
     final copy = SceneTrail3d(

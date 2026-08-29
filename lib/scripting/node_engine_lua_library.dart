@@ -213,6 +213,32 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
       category: 'accessibility',
     ),
+    'scene_set_widget_surface': FunctionDoc(
+      summary: 'Places a named host Flutter widget on a world-space surface.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneWidgetSurfaceOptions', 'Capture settings.'),
+      ],
+      category: 'widgets',
+    ),
+    'scene_remove_widget_surface': FunctionDoc(
+      summary: 'Removes a world-space Flutter widget surface.',
+      params: [DocParam('entity', 'integer', 'Entity identifier.')],
+      category: 'widgets',
+    ),
+    'scene_set_splat': FunctionDoc(
+      summary: 'Places a registered Gaussian-splat asset in the scene.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneSplatOptions', 'Splat rendering controls.'),
+      ],
+      category: 'rendering',
+    ),
+    'scene_remove_splat': FunctionDoc(
+      summary: 'Removes a Gaussian-splat scene component.',
+      params: [DocParam('entity', 'integer', 'Entity identifier.')],
+      category: 'rendering',
+    ),
     'set_timer': FunctionDoc(
       summary: 'Schedules a Lua callback after a delay.',
       params: [
@@ -334,6 +360,116 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           type: '("tap"|"long_press"|"increase"|"decrease"|"focus_gained"|"focus_lost")[]',
           description: 'Actions dispatched to the host action handler.',
         ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneModelOptions',
+      description: 'Imported Flutter Scene model and playback settings.',
+      fields: [
+        FieldDoc(key: 'path', type: 'string', description: 'Asset path.'),
+        FieldDoc(
+          key: 'subtree',
+          type: 'string',
+          description: 'Optional imported subtree selector.',
+        ),
+        FieldDoc(
+          key: 'material_variant',
+          type: 'string',
+          description: 'KHR_materials_variants name.',
+        ),
+        FieldDoc(
+          key: 'animation',
+          type: 'string',
+          description: 'Animation clip name.',
+        ),
+        FieldDoc(
+          key: 'auto_play',
+          type: 'boolean',
+          description: 'Starts the selected animation automatically.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneWidgetSurfaceOptions',
+      description: 'Host-registered Flutter widget capture in world space.',
+      fields: [
+        FieldDoc(
+          key: 'slot',
+          type: 'string',
+          description: 'Name registered by the Flutter host.',
+        ),
+        FieldDoc(key: 'width', type: 'number', description: 'Logical width.'),
+        FieldDoc(key: 'height', type: 'number', description: 'Logical height.'),
+        FieldDoc(
+          key: 'pixel_ratio',
+          type: 'number',
+          description: 'Texture pixels per logical pixel.',
+        ),
+        FieldDoc(
+          key: 'world_height',
+          type: 'number',
+          description: 'Surface height in world units.',
+        ),
+        FieldDoc(
+          key: 'update',
+          type: '"every_frame"|"interval"|"manual"',
+          description: 'Widget texture capture policy.',
+        ),
+        FieldDoc(
+          key: 'interval_seconds',
+          type: 'number',
+          description: 'Capture interval for interval mode.',
+        ),
+        FieldDoc(
+          key: 'input',
+          type: '"automatic"|"manual"',
+          description: 'Pointer forwarding mode.',
+        ),
+        FieldDoc(
+          key: 'occlusion_hiding',
+          type: 'boolean',
+          description: 'Hides hosted semantics while occluded.',
+        ),
+        FieldDoc(key: 'visible', type: 'boolean', description: 'Visibility.'),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneSplatOptions',
+      description: 'Gaussian-splat asset and live rendering controls.',
+      fields: [
+        FieldDoc(
+          key: 'asset',
+          type: 'string',
+          description: 'Registered .ply or .splat asset path.',
+        ),
+        FieldDoc(key: 'opacity', type: 'number', description: 'Opacity 0..1.'),
+        FieldDoc(
+          key: 'splat_scale',
+          type: 'number',
+          description: 'Footprint scale multiplier.',
+        ),
+        FieldDoc(key: 'tint', type: 'Vec4', description: 'Linear RGBA tint.'),
+        FieldDoc(
+          key: 'sh_degree',
+          type: 'integer',
+          description: 'Spherical-harmonic degree.',
+        ),
+        FieldDoc(
+          key: 'antialiased',
+          type: 'boolean',
+          description: 'Small-footprint opacity compensation.',
+        ),
+        FieldDoc(
+          key: 'crop',
+          type: 'SceneInstanceOptions',
+          description: 'Optional unit-cube crop transform.',
+        ),
+        FieldDoc(
+          key: 'crop_mode',
+          type: '"include"|"exclude"',
+          description: 'Whether crop keeps or rejects contained splats.',
+        ),
+        FieldDoc(key: 'visible', type: 'boolean', description: 'Visibility.'),
       ],
     ),
     TableDoc(

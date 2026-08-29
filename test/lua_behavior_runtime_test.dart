@@ -47,6 +47,11 @@ void main() {
     expect(annotations, contains('function Scene.mesh_particles_paused('));
     expect(annotations, contains('---@class SceneSemanticsOptions'));
     expect(annotations, contains('function Scene.semantics(entity, options)'));
+    expect(annotations, contains('---@class SceneModelOptions'));
+    expect(annotations, contains('---@class SceneWidgetSurfaceOptions'));
+    expect(annotations, contains('function Scene.widget_surface('));
+    expect(annotations, contains('---@class SceneSplatOptions'));
+    expect(annotations, contains('function Scene.splat(entity, options)'));
     expect(
       annotations,
       contains(
@@ -56,6 +61,81 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors widget surfaces, splats, and model variants', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final widgetEntity = engine.world.create([Transform3(0, 0, 0)]);
+    final splatEntity = engine.world.create([Transform3(1, 0, 0)]);
+    final modelEntity = engine.world.create([Transform3(2, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        if entity == ${widgetEntity.id} then
+          Scene.widget_surface(entity, {
+            slot = 'quest_log', width = 640, height = 360,
+            pixel_ratio = 2, world_height = 1.5,
+            update = 'interval', interval_seconds = 0.25,
+            input = 'manual', occlusion_hiding = true,
+          })
+        elseif entity == ${splatEntity.id} then
+          Scene.splat(entity, {
+            asset = 'assets/world/garden.ply', opacity = 0.75,
+            splat_scale = 1.4, tint = { 1, 0.5, 0.25, 0.8 },
+            sh_degree = 1, antialiased = false,
+            crop_mode = 'exclude',
+            crop = {
+              position = { x = 1, y = 2, z = 3 },
+              scale = { x = 2, y = 3, z = 4 },
+            },
+          })
+        else
+          Scene.model(entity, {
+            path = 'assets/hero.glb', subtree = 'body',
+            material_variant = 'moonlit', animation = 'idle',
+          })
+        end
+      end
+    ''');
+
+    await lua.ready(widgetEntity);
+    await lua.ready(splatEntity);
+    await lua.ready(modelEntity);
+    app.update(1 / 60);
+
+    final surface = engine.world.get<SceneWidgetSurface3d>(widgetEntity);
+    expect(surface.slot, 'quest_log');
+    expect(surface.width, 640);
+    expect(surface.updatePolicy, SceneWidgetUpdatePolicy.interval);
+    expect(surface.updateInterval, const Duration(milliseconds: 250));
+    expect(surface.input, SceneWidgetInput.manual);
+    expect(surface.occlusionHiding, isTrue);
+
+    final splat = engine.world.get<SceneSplat3d>(splatEntity);
+    expect(splat.asset, 'assets/world/garden.ply');
+    expect(splat.opacity, .75);
+    expect(splat.scale, 1.4);
+    expect(splat.tint, Vector4(1, .5, .25, .8));
+    expect(splat.cropMode, SceneSplatCropMode.exclude);
+    expect(splat.cropTransform?.getTranslation(), Vector3(1, 2, 3));
+
+    final model = engine.world.get<SceneAsset3d>(modelEntity);
+    expect(model.subtree, 'body');
+    expect(model.materialVariant, 'moonlit');
+    final extracted = engine.resources.get<ExtractedScene>().entities;
+    expect(
+      extracted
+          .singleWhere((item) => item.entity == widgetEntity)
+          .widgetSurface
+          ?.slot,
+      'quest_log',
+    );
+    expect(
+      extracted.singleWhere((item) => item.entity == splatEntity).splat?.asset,
+      'assets/world/garden.ply',
+    );
+    await app.dispose();
   });
 
   test('Lua authors projected 3D semantics and standard actions', () async {

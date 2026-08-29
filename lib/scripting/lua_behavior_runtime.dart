@@ -204,9 +204,39 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam(
                 'options',
-                'table',
+                'SceneModelOptions',
                 'Model asset and animation settings.',
               ),
+            ]),
+          ),
+          'widget_surface': (
+            callback: native('scene_set_widget_surface'),
+            doc: doc('Places a host-registered Flutter widget in 3D.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneWidgetSurfaceOptions',
+                'Host slot and capture settings.',
+              ),
+            ]),
+          ),
+          'remove_widget_surface': (
+            callback: native('scene_remove_widget_surface'),
+            doc: doc('Removes a world-space widget surface.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+          'splat': (
+            callback: native('scene_set_splat'),
+            doc: doc('Places a registered Gaussian-splat scene asset.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('options', 'SceneSplatOptions', 'Splat controls.'),
+            ]),
+          ),
+          'remove_splat': (
+            callback: native('scene_remove_splat'),
+            doc: doc('Removes a Gaussian-splat component.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
             ]),
           ),
           'particles': (
@@ -968,12 +998,78 @@ class LuaBehaviorRuntime {
         entity,
         SceneAsset3d(
           data['path']?.toString() ?? '',
-          subtree: data['variant']?.toString() ?? data['subtree']?.toString(),
+          subtree: data['subtree']?.toString(),
+          materialVariant:
+              data['material_variant']?.toString() ??
+              data['variant']?.toString(),
           animation: data['animation']?.toString(),
           autoPlay: data['auto_play'] != false,
         ),
       );
       return entity.id;
+    });
+    _expose('scene_set_widget_surface', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      _replaceComponent(
+        entity,
+        SceneWidgetSurface3d(
+          slot: data['slot']?.toString() ?? '',
+          width: _mapNumber(data, 'width', 320),
+          height: _mapNumber(data, 'height', 180),
+          pixelRatio: _mapNumber(data, 'pixel_ratio', 1),
+          worldHeight: _mapNumber(data, 'world_height', 1),
+          updatePolicy: switch (data['update']?.toString()) {
+            'manual' => SceneWidgetUpdatePolicy.manual,
+            'interval' => SceneWidgetUpdatePolicy.interval,
+            _ => SceneWidgetUpdatePolicy.everyFrame,
+          },
+          updateInterval: Duration(
+            milliseconds: (_mapNumber(data, 'interval_seconds', .1) * 1000)
+                .round()
+                .clamp(1, 3600000),
+          ),
+          input: data['input']?.toString() == 'manual'
+              ? SceneWidgetInput.manual
+              : SceneWidgetInput.automatic,
+          occlusionHiding: data['occlusion_hiding'] == true,
+          visible: data['visible'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_remove_widget_surface', (args) {
+      engine.world.remove<SceneWidgetSurface3d>(_entity(args));
+      return null;
+    });
+    _expose('scene_set_splat', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      _replaceComponent(
+        entity,
+        SceneSplat3d(
+          asset: data['asset']?.toString() ?? '',
+          opacity: _mapNumber(data, 'opacity', 1),
+          scale: _mapNumber(data, 'splat_scale', 1),
+          tint: _vector4(data['tint'], Vector4.all(1)),
+          shDegree: _mapNumber(data, 'sh_degree', 2).round().clamp(0, 3),
+          antialiased: data['antialiased'] != false,
+          cropTransform: data['crop'] == null
+              ? null
+              : _sceneTransform(data['crop']),
+          cropMode: data['crop_mode']?.toString() == 'exclude'
+              ? SceneSplatCropMode.exclude
+              : SceneSplatCropMode.include,
+          visible: data['visible'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_remove_splat', (args) {
+      engine.world.remove<SceneSplat3d>(_entity(args));
+      return null;
     });
     _expose('scene_set_particles', (args) {
       final entity = _entity(args);
@@ -2168,6 +2264,18 @@ end
         scale,
       ),
       color: color,
+    );
+  }
+
+  Matrix4 _sceneTransform(Object? value) {
+    final data = _stringObjectMap(value);
+    final position = _vector3(data['position']);
+    final rotation = _vector3(data['rotation']);
+    final scale = _vector3(data['scale'], Vector3.all(1));
+    return Matrix4.compose(
+      position,
+      Quaternion.euler(rotation.y, rotation.x, rotation.z),
+      scale,
     );
   }
 

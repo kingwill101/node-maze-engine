@@ -578,6 +578,86 @@
           "scope": "private"
         },
         {
+          "name": "scene_set_widget_surface",
+          "qualifiedName": "scene_set_widget_surface",
+          "kind": "function",
+          "library": "base",
+          "category": "widgets",
+          "signature": "scene_set_widget_surface entity options",
+          "summary": "Places a named host Flutter widget on a world-space surface.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneWidgetSurfaceOptions",
+              "description": "Capture settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_remove_widget_surface",
+          "qualifiedName": "scene_remove_widget_surface",
+          "kind": "function",
+          "library": "base",
+          "category": "widgets",
+          "signature": "scene_remove_widget_surface entity",
+          "summary": "Removes a world-space Flutter widget surface.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_set_splat",
+          "qualifiedName": "scene_set_splat",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_splat entity options",
+          "summary": "Places a registered Gaussian-splat asset in the scene.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneSplatOptions",
+              "description": "Splat rendering controls.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_remove_splat",
+          "qualifiedName": "scene_remove_splat",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_remove_splat entity",
+          "summary": "Removes a Gaussian-splat scene component.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
           "name": "scene_set_particles",
           "qualifiedName": "scene_set_particles",
           "kind": "function",
@@ -2513,6 +2593,168 @@
           ]
         },
         {
+          "name": "SceneModelOptions",
+          "description": "Imported Flutter Scene model and playback settings.",
+          "fields": [
+            {
+              "key": "path",
+              "type": "string",
+              "description": "Asset path.",
+              "required": false
+            },
+            {
+              "key": "subtree",
+              "type": "string",
+              "description": "Optional imported subtree selector.",
+              "required": false
+            },
+            {
+              "key": "material_variant",
+              "type": "string",
+              "description": "KHR_materials_variants name.",
+              "required": false
+            },
+            {
+              "key": "animation",
+              "type": "string",
+              "description": "Animation clip name.",
+              "required": false
+            },
+            {
+              "key": "auto_play",
+              "type": "boolean",
+              "description": "Starts the selected animation automatically.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneWidgetSurfaceOptions",
+          "description": "Host-registered Flutter widget capture in world space.",
+          "fields": [
+            {
+              "key": "slot",
+              "type": "string",
+              "description": "Name registered by the Flutter host.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "number",
+              "description": "Logical width.",
+              "required": false
+            },
+            {
+              "key": "height",
+              "type": "number",
+              "description": "Logical height.",
+              "required": false
+            },
+            {
+              "key": "pixel_ratio",
+              "type": "number",
+              "description": "Texture pixels per logical pixel.",
+              "required": false
+            },
+            {
+              "key": "world_height",
+              "type": "number",
+              "description": "Surface height in world units.",
+              "required": false
+            },
+            {
+              "key": "update",
+              "type": "\"every_frame\"|\"interval\"|\"manual\"",
+              "description": "Widget texture capture policy.",
+              "required": false
+            },
+            {
+              "key": "interval_seconds",
+              "type": "number",
+              "description": "Capture interval for interval mode.",
+              "required": false
+            },
+            {
+              "key": "input",
+              "type": "\"automatic\"|\"manual\"",
+              "description": "Pointer forwarding mode.",
+              "required": false
+            },
+            {
+              "key": "occlusion_hiding",
+              "type": "boolean",
+              "description": "Hides hosted semantics while occluded.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Visibility.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneSplatOptions",
+          "description": "Gaussian-splat asset and live rendering controls.",
+          "fields": [
+            {
+              "key": "asset",
+              "type": "string",
+              "description": "Registered .ply or .splat asset path.",
+              "required": false
+            },
+            {
+              "key": "opacity",
+              "type": "number",
+              "description": "Opacity 0..1.",
+              "required": false
+            },
+            {
+              "key": "splat_scale",
+              "type": "number",
+              "description": "Footprint scale multiplier.",
+              "required": false
+            },
+            {
+              "key": "tint",
+              "type": "Vec4",
+              "description": "Linear RGBA tint.",
+              "required": false
+            },
+            {
+              "key": "sh_degree",
+              "type": "integer",
+              "description": "Spherical-harmonic degree.",
+              "required": false
+            },
+            {
+              "key": "antialiased",
+              "type": "boolean",
+              "description": "Small-footprint opacity compensation.",
+              "required": false
+            },
+            {
+              "key": "crop",
+              "type": "SceneInstanceOptions",
+              "description": "Optional unit-cube crop transform.",
+              "required": false
+            },
+            {
+              "key": "crop_mode",
+              "type": "\"include\"|\"exclude\"",
+              "description": "Whether crop keeps or rejects contained splats.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Visibility.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneMaterialOptions",
           "description": "Portable material values realized by the renderer.",
           "fields": [
@@ -3975,8 +4217,88 @@
             },
             {
               "name": "options",
-              "type": "table",
+              "type": "SceneModelOptions",
               "description": "Model asset and animation settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "widget_surface",
+          "qualifiedName": "Scene.widget_surface",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "widget_surface entity options",
+          "summary": "Places a host-registered Flutter widget in 3D.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneWidgetSurfaceOptions",
+              "description": "Host slot and capture settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove_widget_surface",
+          "qualifiedName": "Scene.remove_widget_surface",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_widget_surface entity",
+          "summary": "Removes a world-space widget surface.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "splat",
+          "qualifiedName": "Scene.splat",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "splat entity options",
+          "summary": "Places a registered Gaussian-splat scene asset.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneSplatOptions",
+              "description": "Splat controls.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove_splat",
+          "qualifiedName": "Scene.remove_splat",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_splat entity",
+          "summary": "Removes a Gaussian-splat component.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
               "optional": false
             }
           ]

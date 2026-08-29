@@ -150,12 +150,81 @@ class SceneCamera3d {
 }
 
 class SceneAsset3d {
-  SceneAsset3d(this.path, {this.subtree, this.animation, this.autoPlay = true});
+  SceneAsset3d(
+    this.path, {
+    this.subtree,
+    this.materialVariant,
+    this.animation,
+    this.autoPlay = true,
+  });
 
   String path;
   String? subtree;
+  String? materialVariant;
   String? animation;
   bool autoPlay;
+}
+
+enum SceneWidgetUpdatePolicy { everyFrame, interval, manual }
+
+enum SceneWidgetInput { automatic, manual }
+
+/// A world-space Flutter widget referenced through a host-owned named slot.
+class SceneWidgetSurface3d {
+  SceneWidgetSurface3d({
+    required this.slot,
+    this.width = 320,
+    this.height = 180,
+    this.pixelRatio = 1,
+    this.worldHeight = 1,
+    this.updatePolicy = SceneWidgetUpdatePolicy.everyFrame,
+    this.updateInterval = const Duration(milliseconds: 100),
+    this.input = SceneWidgetInput.automatic,
+    this.occlusionHiding = false,
+    this.visible = true,
+  }) {
+    if (width <= 0 || height <= 0 || pixelRatio <= 0 || worldHeight <= 0) {
+      throw ArgumentError('Widget surface dimensions must be positive');
+    }
+  }
+
+  String slot;
+  double width;
+  double height;
+  double pixelRatio;
+  double worldHeight;
+  SceneWidgetUpdatePolicy updatePolicy;
+  Duration updateInterval;
+  SceneWidgetInput input;
+  bool occlusionHiding;
+  bool visible;
+}
+
+enum SceneSplatCropMode { include, exclude }
+
+/// A registered Gaussian-splat asset and its live renderer controls.
+class SceneSplat3d {
+  SceneSplat3d({
+    required this.asset,
+    this.opacity = 1,
+    this.scale = 1,
+    Vector4? tint,
+    this.shDegree = 2,
+    this.antialiased = true,
+    this.cropTransform,
+    this.cropMode = SceneSplatCropMode.include,
+    this.visible = true,
+  }) : tint = tint ?? Vector4.all(1);
+
+  String asset;
+  double opacity;
+  double scale;
+  Vector4 tint;
+  int shDegree;
+  bool antialiased;
+  Matrix4? cropTransform;
+  SceneSplatCropMode cropMode;
+  bool visible;
 }
 
 class SceneParticle3d {

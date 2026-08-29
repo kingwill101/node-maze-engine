@@ -18,6 +18,51 @@ typedef SceneSemanticActionHandler = void Function(
   SceneSemanticAction action,
 );
 
+typedef SceneWidgetFactory = Widget Function();
+
+/// Host-owned Flutter widget slots referenced by portable ECS components.
+class SceneWidgetRegistry extends ChangeNotifier {
+  final Map<String, ({SceneWidgetFactory factory, int revision})> _slots = {};
+  int _revision = 0;
+
+  void register(String slot, SceneWidgetFactory factory) {
+    _slots[slot] = (factory: factory, revision: ++_revision);
+    notifyListeners();
+  }
+
+  void unregister(String slot) {
+    if (_slots.remove(slot) != null) notifyListeners();
+  }
+
+  SceneWidgetFactory? factory(String slot) => _slots[slot]?.factory;
+  int revision(String slot) => _slots[slot]?.revision ?? -1;
+}
+
+/// Async Gaussian-splat cache. Listen to this registry to rebuild on loads.
+class SceneSplatRegistry extends ChangeNotifier {
+  final Map<String, GaussianSplats> _assets = {};
+  final Map<String, Future<GaussianSplats>> _loading = {};
+
+  GaussianSplats? resolve(String asset) => _assets[asset];
+
+  void register(String asset, GaussianSplats splats) {
+    _assets[asset] = splats;
+    notifyListeners();
+  }
+
+  Future<GaussianSplats> loadAsset(String asset) =>
+      _loading.putIfAbsent(asset, () async {
+        try {
+          final splats = await GaussianSplats.fromAsset(asset);
+          _assets[asset] = splats;
+          notifyListeners();
+          return splats;
+        } finally {
+          _loading.remove(asset);
+        }
+      });
+}
+
 /// Flutter Scene realization backend for extracted ECS scene components.
 ///
 /// Geometry objects are cached once per adapter. Construct this only after
@@ -26,10 +71,14 @@ class FlutterSceneAdapter {
   FlutterSceneAdapter({
     required this.materialResolver,
     this.semanticActionHandler,
+    this.widgetRegistry,
+    this.splatRegistry,
   });
 
   final SceneMaterialResolver materialResolver;
   final SceneSemanticActionHandler? semanticActionHandler;
+  final SceneWidgetRegistry? widgetRegistry;
+  final SceneSplatRegistry? splatRegistry;
   final CuboidGeometry _box = CuboidGeometry(Vector3.all(1));
   final SphereGeometry _sphere = SphereGeometry(radius: .5);
   final IcosphereGeometry _icosphere = IcosphereGeometry(radius: .5);
@@ -88,6 +137,9 @@ class FlutterSceneAdapter {
   final Map<Entity, ({int revision, IrradianceVolumeComponent component})>
   _irradianceVolumes = {};
   final Map<Entity, _RetainedSemantics> _semantics = {};
+  final Map<Entity, ({int signature, WidgetComponent component})>
+  _widgetSurfaces = {};
+  final Map<Entity, ({String asset, SplatComponent component})> _splats = {};
 
   Widget mesh({
     required Entity entity,
@@ -160,7 +212,7 @@ class FlutterSceneAdapter {
           asset.path,
           key: ValueKey<String>('ecs-scene-model-${entity.entity.id}'),
           name: 'ecs-scene-model-${entity.entity.id}',
-          variant: asset.subtree,
+          variant: asset.materialVariant ?? asset.subtree,
           animations: [
             if (asset.animation case final animation?)
               SceneAnimationSpec(animation, playing: asset.autoPlay),
@@ -170,6 +222,24 @@ class FlutterSceneAdapter {
             if (semanticTarget == 'asset' && semantics != null) semantics,
           ],
         ),
+      if (entity.widgetSurface case final surface?)
+        if (_widgetSurface(entity.entity, surface) case final component?)
+          SceneNode(
+            key: ValueKey<String>('ecs-widget-surface-${entity.entity.id}'),
+            name: 'ecs-widget-surface-${entity.entity.id}',
+            transform: entity.transform,
+            visible: surface.visible,
+            components: [component],
+          ),
+      if (entity.splat case final splat?)
+        if (_splat(entity.entity, splat) case final component?)
+          SceneNode(
+            key: ValueKey<String>('ecs-splat-${entity.entity.id}'),
+            name: 'ecs-splat-${entity.entity.id}',
+            transform: entity.transform,
+            visible: splat.visible,
+            components: [component],
+          ),
       if (entity.particle case final particle?)
         SceneNode(
           key: ValueKey<String>('ecs-scene-particles-${entity.entity.id}'),
@@ -856,6 +926,74 @@ class FlutterSceneAdapter {
       () => _RetainedSemantics(entity, semanticActionHandler),
     );
     retained.update(spec, semanticActionHandler);
+    return retained.component;
+  }
+
+  WidgetComponent? _widgetSurface(Entity entity, SceneWidgetSurface3d spec) {
+    final registry = widgetRegistry;
+    final factory = registry?.factory(spec.slot);
+    if (factory == null) return null;
+    final signature = Object.hash(
+      spec.slot,
+      registry!.revision(spec.slot),
+      spec.width,
+      spec.height,
+      spec.pixelRatio,
+      spec.worldHeight,
+      spec.updatePolicy,
+      spec.updateInterval,
+      spec.input,
+      spec.occlusionHiding,
+    );
+    var retained = _widgetSurfaces[entity];
+    if (retained == null || retained.signature != signature) {
+      retained = (
+        signature: signature,
+        component: WidgetComponent(
+          child: factory(),
+          size: Size(spec.width, spec.height),
+          pixelRatio: spec.pixelRatio,
+          worldHeight: spec.worldHeight,
+          update: switch (spec.updatePolicy) {
+            SceneWidgetUpdatePolicy.everyFrame => WidgetUpdatePolicy.everyFrame,
+            SceneWidgetUpdatePolicy.interval => WidgetUpdatePolicy.interval(
+              spec.updateInterval,
+            ),
+            SceneWidgetUpdatePolicy.manual => WidgetUpdatePolicy.manual,
+          },
+          input: spec.input == SceneWidgetInput.automatic
+              ? WidgetInput.automatic
+              : WidgetInput.manual,
+          occlusionHiding: spec.occlusionHiding,
+        ),
+      );
+      _widgetSurfaces[entity] = retained;
+    }
+    return retained.component;
+  }
+
+  SplatComponent? _splat(Entity entity, SceneSplat3d spec) {
+    final splats = splatRegistry?.resolve(spec.asset);
+    if (splats == null) return null;
+    var retained = _splats[entity];
+    if (retained == null ||
+        retained.asset != spec.asset ||
+        !identical(retained.component.splats, splats)) {
+      retained = (asset: spec.asset, component: SplatComponent(splats));
+      _splats[entity] = retained;
+    }
+    retained.component
+      ..opacity = spec.opacity.clamp(0, 1)
+      ..splatScale = spec.scale
+      ..tint = spec.tint
+      ..shDegree = spec.shDegree
+      ..antialiased = spec.antialiased
+      ..setCropBox(
+        spec.cropTransform,
+        mode: spec.cropMode == SceneSplatCropMode.include
+            ? SplatCropMode.include
+            : SplatCropMode.exclude,
+      );
     return retained.component;
   }
 

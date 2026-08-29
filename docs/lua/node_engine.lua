@@ -37,6 +37,42 @@
 ---@field bounds_max? Vec3 # Optional local focus bounds maximum.
 ---@field actions? ("tap"|"long_press"|"increase"|"decrease"|"focus_gained"|"focus_lost")[] # Actions dispatched to the host action handler.
 
+---@class SceneModelOptions
+---Imported Flutter Scene model and playback settings.
+---
+---@field path? string # Asset path.
+---@field subtree? string # Optional imported subtree selector.
+---@field material_variant? string # KHR_materials_variants name.
+---@field animation? string # Animation clip name.
+---@field auto_play? boolean # Starts the selected animation automatically.
+
+---@class SceneWidgetSurfaceOptions
+---Host-registered Flutter widget capture in world space.
+---
+---@field slot? string # Name registered by the Flutter host.
+---@field width? number # Logical width.
+---@field height? number # Logical height.
+---@field pixel_ratio? number # Texture pixels per logical pixel.
+---@field world_height? number # Surface height in world units.
+---@field update? "every_frame"|"interval"|"manual" # Widget texture capture policy.
+---@field interval_seconds? number # Capture interval for interval mode.
+---@field input? "automatic"|"manual" # Pointer forwarding mode.
+---@field occlusion_hiding? boolean # Hides hosted semantics while occluded.
+---@field visible? boolean # Visibility.
+
+---@class SceneSplatOptions
+---Gaussian-splat asset and live rendering controls.
+---
+---@field asset? string # Registered .ply or .splat asset path.
+---@field opacity? number # Opacity 0..1.
+---@field splat_scale? number # Footprint scale multiplier.
+---@field tint? Vec4 # Linear RGBA tint.
+---@field sh_degree? integer # Spherical-harmonic degree.
+---@field antialiased? boolean # Small-footprint opacity compensation.
+---@field crop? SceneInstanceOptions # Optional unit-cube crop transform.
+---@field crop_mode? "include"|"exclude" # Whether crop keeps or rejects contained splats.
+---@field visible? boolean # Visibility.
+
 ---@class SceneMaterialOptions
 ---Portable material values realized by the renderer.
 ---
@@ -458,6 +494,24 @@ function scene_set_camera(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function scene_set_asset(...) end
+
+---Places a named host Flutter widget on a world-space surface.
+---@param entity integer # Entity identifier.
+---@param options SceneWidgetSurfaceOptions # Capture settings.
+function scene_set_widget_surface(entity, options) end
+
+---Removes a world-space Flutter widget surface.
+---@param entity integer # Entity identifier.
+function scene_remove_widget_surface(entity) end
+
+---Places a registered Gaussian-splat asset in the scene.
+---@param entity integer # Entity identifier.
+---@param options SceneSplatOptions # Splat rendering controls.
+function scene_set_splat(entity, options) end
+
+---Removes a Gaussian-splat scene component.
+---@param entity integer # Entity identifier.
+function scene_remove_splat(entity) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_set_particles`.
@@ -1047,8 +1101,26 @@ function Scene.camera(entity, options) end
 
 ---Loads an animated 3D model on an entity.
 ---@param entity integer # Entity identifier.
----@param options table # Model asset and animation settings.
+---@param options SceneModelOptions # Model asset and animation settings.
 function Scene.model(entity, options) end
+
+---Places a host-registered Flutter widget in 3D.
+---@param entity integer # Entity identifier.
+---@param options SceneWidgetSurfaceOptions # Host slot and capture settings.
+function Scene.widget_surface(entity, options) end
+
+---Removes a world-space widget surface.
+---@param entity integer # Entity identifier.
+function Scene.remove_widget_surface(entity) end
+
+---Places a registered Gaussian-splat scene asset.
+---@param entity integer # Entity identifier.
+---@param options SceneSplatOptions # Splat controls.
+function Scene.splat(entity, options) end
+
+---Removes a Gaussian-splat component.
+---@param entity integer # Entity identifier.
+function Scene.remove_splat(entity) end
 
 ---Creates or updates a Flutter Scene particle emitter.
 ---@param entity integer # Entity identifier.
