@@ -404,6 +404,56 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       category: 'assets',
       nodiscard: true,
     ),
+    'render_set_post_effect': FunctionDoc(
+      summary: 'Creates or replaces a shader-bundle post effect.',
+      params: [DocParam('options', 'PostEffectOptions', 'Effect definition.')],
+      returnType: 'boolean',
+      category: 'rendering',
+      async: true,
+      nodiscard: true,
+    ),
+    'render_set_custom_pass': FunctionDoc(
+      summary: 'Creates or replaces a custom render-pipeline pass.',
+      params: [
+        DocParam('options', 'CustomRenderPassOptions', 'Pass definition.'),
+      ],
+      returnType: 'boolean',
+      category: 'rendering',
+      async: true,
+      nodiscard: true,
+    ),
+    'render_remove_post_effect': FunctionDoc(
+      summary: 'Removes a custom post effect.',
+      params: [DocParam('id', 'string', 'Effect identifier.')],
+      returnType: 'boolean',
+      category: 'rendering',
+      nodiscard: true,
+    ),
+    'render_remove_custom_pass': FunctionDoc(
+      summary: 'Removes a custom render pass.',
+      params: [DocParam('id', 'string', 'Pass identifier.')],
+      returnType: 'boolean',
+      category: 'rendering',
+      nodiscard: true,
+    ),
+    'render_effect_set_enabled': FunctionDoc(
+      summary: 'Enables or disables a custom effect or pass.',
+      params: [
+        DocParam('id', 'string', 'Effect or pass identifier.'),
+        DocParam('enabled', 'boolean', 'New enabled state.'),
+      ],
+      category: 'rendering',
+    ),
+    'render_effect_state': FunctionDoc(
+      summary: 'Returns registered, loading, and failed render effects.',
+      returnType: 'RenderEffectsState',
+      category: 'rendering-diagnostics',
+      nodiscard: true,
+    ),
+    'render_effect_clear': FunctionDoc(
+      summary: 'Removes every custom post effect and render pass.',
+      category: 'rendering',
+    ),
     'gpu_resource_preload': FunctionDoc(
       summary: 'Loads an asset and assigns its cache claim to a scope.',
       params: [
@@ -2863,6 +2913,136 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'PostEffectOptions',
+      description: 'A shader-bundle full-screen post effect.',
+      fields: [
+        FieldDoc(key: 'id', type: 'string', description: 'Stable identifier.'),
+        FieldDoc(
+          key: 'bundle',
+          type: 'string',
+          description: 'Shader bundle name.',
+        ),
+        FieldDoc(
+          key: 'entry',
+          type: 'string',
+          description: 'Fragment entry name.',
+        ),
+        FieldDoc(
+          key: 'package',
+          type: 'string',
+          description: 'Optional package name.',
+        ),
+        FieldDoc(
+          key: 'insertion',
+          type: 'PostEffectInsertion',
+          description: 'Color-chain insertion point.',
+        ),
+        FieldDoc(
+          key: 'enabled',
+          type: 'boolean',
+          description: 'Initial enabled state.',
+        ),
+        FieldDoc(
+          key: 'use_frame_info',
+          type: 'boolean',
+          description: 'Bind the PostFrameInfo block.',
+        ),
+        FieldDoc(
+          key: 'uniforms',
+          type: 'table<string, number[]>',
+          description: 'Std140 blocks packed from floats.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'CustomRenderPassOptions',
+      description: 'A shader pass inserted at a stable pipeline stage.',
+      fields: [
+        FieldDoc(key: 'id', type: 'string', description: 'Stable identifier.'),
+        FieldDoc(
+          key: 'bundle',
+          type: 'string',
+          description: 'Shader bundle name.',
+        ),
+        FieldDoc(
+          key: 'entry',
+          type: 'string',
+          description: 'Fragment entry name.',
+        ),
+        FieldDoc(
+          key: 'package',
+          type: 'string',
+          description: 'Optional package name.',
+        ),
+        FieldDoc(
+          key: 'stage',
+          type: 'CustomRenderStage',
+          description: 'Pipeline anchor.',
+        ),
+        FieldDoc(
+          key: 'inputs',
+          type: 'CustomRenderInput[]',
+          description: 'Requested geometry buffers.',
+        ),
+        FieldDoc(
+          key: 'enabled',
+          type: 'boolean',
+          description: 'Initial enabled state.',
+        ),
+        FieldDoc(
+          key: 'use_frame_info',
+          type: 'boolean',
+          description: 'Bind the PostFrameInfo block.',
+        ),
+        FieldDoc(
+          key: 'uniforms',
+          type: 'table<string, number[]>',
+          description: 'Std140 blocks packed from floats.',
+        ),
+        FieldDoc(
+          key: 'mask_layer',
+          type: 'integer',
+          description: 'Optional object-mask layer bits.',
+        ),
+        FieldDoc(
+          key: 'mask_sampler',
+          type: 'string',
+          description: 'Object-mask sampler name.',
+        ),
+        FieldDoc(
+          key: 'mask_color',
+          type: 'number[]',
+          description: 'Linear RGBA mask color.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'RenderEffectsState',
+      description: 'Custom effect registry state.',
+      fields: [
+        FieldDoc(
+          key: 'post_effects',
+          type: 'string[]',
+          description: 'Resident post-effect identifiers.',
+        ),
+        FieldDoc(
+          key: 'custom_passes',
+          type: 'string[]',
+          description: 'Resident pass identifiers.',
+        ),
+        FieldDoc(
+          key: 'loading',
+          type: 'string[]',
+          description: 'Identifiers loading shaders.',
+        ),
+        FieldDoc(
+          key: 'errors',
+          type: 'table<string, string>',
+          description: 'Last load failure per identifier.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'GpuMemoryCategory',
       description: 'One category of resident shared GPU resources.',
       fields: [
@@ -3788,6 +3968,21 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'PostEffectInsertion',
+      type: '"before_tone_mapping"|"after_tone_mapping"',
+      description: 'Post-effect color-chain insertion point.',
+    ),
+    AliasDoc(
+      name: 'CustomRenderStage',
+      type: '"after_scene"|"before_tone_mapping"|"after_tone_mapping"|"after_anti_aliasing"',
+      description: 'Stable custom-pass pipeline anchor.',
+    ),
+    AliasDoc(
+      name: 'CustomRenderInput',
+      type: '"depth"|"normals"|"shadow_map"',
+      description: 'Optional engine geometry input requested by a pass.',
+    ),
     AliasDoc(
       name: 'GpuAssetKind',
       type: '"texture"|"scene"',

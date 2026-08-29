@@ -15,6 +15,7 @@ import '../platformer/platformer_system.dart';
 import '../physics/physics_plugin.dart';
 import '../scene/camera_plugin.dart';
 import '../scene/environment_assets.dart';
+import '../scene/custom_effects.dart';
 import '../scene/picking.dart';
 import '../scene/render_components.dart';
 import '../scene/render_diagnostics.dart';
@@ -684,6 +685,70 @@ class LuaBehaviorRuntime {
               returns: 'Current diagnostics state.',
               returnType: 'RenderGraphCaptureState',
             ),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'RenderEffects',
+        summary:
+            'Shader-bundle post effects and depth-aware custom render passes.',
+        functions: {
+          'post_effect': (
+            callback: native('render_set_post_effect'),
+            doc: doc(
+              'Creates or replaces a full-screen post effect.',
+              [DocParam('options', 'PostEffectOptions', 'Effect definition.')],
+              returnType: 'boolean',
+              async: true,
+            ),
+          ),
+          'custom_pass': (
+            callback: native('render_set_custom_pass'),
+            doc: doc(
+              'Creates or replaces a custom pipeline pass.',
+              [
+                DocParam(
+                  'options',
+                  'CustomRenderPassOptions',
+                  'Pass definition.',
+                ),
+              ],
+              returnType: 'boolean',
+              async: true,
+            ),
+          ),
+          'remove_post_effect': (
+            callback: native('render_remove_post_effect'),
+            doc: doc('Removes a post effect.', [
+              DocParam('id', 'string', 'Effect identifier.'),
+            ], returnType: 'boolean'),
+          ),
+          'remove_custom_pass': (
+            callback: native('render_remove_custom_pass'),
+            doc: doc('Removes a custom pass.', [
+              DocParam('id', 'string', 'Pass identifier.'),
+            ], returnType: 'boolean'),
+          ),
+          'set_enabled': (
+            callback: native('render_effect_set_enabled'),
+            doc: doc('Enables or disables an effect or pass.', [
+              DocParam('id', 'string', 'Effect or pass identifier.'),
+              DocParam('enabled', 'boolean', 'New enabled state.'),
+            ]),
+          ),
+          'state': (
+            callback: native('render_effect_state'),
+            doc: doc(
+              'Returns registered, loading, and failed effects.',
+              const [],
+              returnType: 'RenderEffectsState',
+            ),
+          ),
+          'clear': (
+            callback: native('render_effect_clear'),
+            doc: doc('Removes every custom effect and pass.', const []),
           ),
         },
       ),
@@ -2556,6 +2621,85 @@ class LuaBehaviorRuntime {
           ?.error(_environmentAssetRequest(args))
           ?.toString(),
     );
+    _expose('render_set_post_effect', (args) async {
+      final data = _stringObjectMap(_argument(args, 0));
+      await engine.resources.get<SceneCustomEffects>().setPostEffect(
+        ScenePostEffectSpec(
+          id: data['id']?.toString() ?? '',
+          shader: _sceneShaderAsset(data),
+          insertion: data['insertion']?.toString() == 'after_tone_mapping'
+              ? ScenePostInsertion.afterToneMapping
+              : ScenePostInsertion.beforeToneMapping,
+          enabled: data['enabled'] != false,
+          useFrameInfo: data['use_frame_info'] == true,
+          uniforms: _shaderUniforms(data['uniforms']),
+        ),
+      );
+      return true;
+    });
+    _expose('render_set_custom_pass', (args) async {
+      final data = _stringObjectMap(_argument(args, 0));
+      final inputNames = _stringList(data['inputs']);
+      await engine.resources.get<SceneCustomEffects>().setCustomPass(
+        SceneCustomPassSpec(
+          id: data['id']?.toString() ?? '',
+          shader: _sceneShaderAsset(data),
+          stage: switch (data['stage']?.toString()) {
+            'before_tone_mapping' => SceneCustomRenderStage.beforeToneMapping,
+            'after_tone_mapping' => SceneCustomRenderStage.afterToneMapping,
+            'after_anti_aliasing' => SceneCustomRenderStage.afterAntiAliasing,
+            _ => SceneCustomRenderStage.afterScene,
+          },
+          enabled: data['enabled'] != false,
+          useFrameInfo: data['use_frame_info'] == true,
+          inputs: {
+            if (inputNames.contains('depth')) SceneCustomRenderInput.depth,
+            if (inputNames.contains('normals')) SceneCustomRenderInput.normals,
+            if (inputNames.contains('shadow_map'))
+              SceneCustomRenderInput.shadowMap,
+          },
+          uniforms: _shaderUniforms(data['uniforms']),
+          maskLayer: data['mask_layer'] is num
+              ? (data['mask_layer'] as num).round()
+              : null,
+          maskSampler: data['mask_sampler']?.toString() ?? 'object_mask',
+          maskColor: _numberList(data['mask_color'], const [1, 1, 1, 1]),
+        ),
+      );
+      return true;
+    });
+    _expose(
+      'render_remove_post_effect',
+      (args) => engine.resources.get<SceneCustomEffects>().removePostEffect(
+        _string(args, 0),
+      ),
+    );
+    _expose(
+      'render_remove_custom_pass',
+      (args) => engine.resources.get<SceneCustomEffects>().removeCustomPass(
+        _string(args, 0),
+      ),
+    );
+    _expose('render_effect_set_enabled', (args) {
+      engine.resources.get<SceneCustomEffects>().setEnabled(
+        _string(args, 0),
+        _argument(args, 1) == true,
+      );
+      return null;
+    });
+    _expose('render_effect_state', (args) {
+      final state = engine.resources.get<SceneCustomEffects>().state();
+      return Value.wrap(<String, Object?>{
+        'post_effects': state.postEffects,
+        'custom_passes': state.customPasses,
+        'loading': state.loading,
+        'errors': state.errors,
+      });
+    });
+    _expose('render_effect_clear', (args) {
+      engine.resources.get<SceneCustomEffects>().clear();
+      return null;
+    });
     _expose('gpu_resource_group_create', (args) {
       final name = _string(args, 0);
       engine.resources.get<SceneResources>().createGroup(name);
@@ -3306,6 +3450,29 @@ end
     }
     return <String>[raw.toString()];
   }
+
+  List<double> _numberList(Object? value, [List<double> fallback = const []]) {
+    final values = _objectList(value);
+    if (values.isEmpty) return List<double>.from(fallback);
+    return [
+      for (final value in values)
+        if (value is num) value.toDouble(),
+    ];
+  }
+
+  Map<String, List<double>> _shaderUniforms(Object? value) {
+    final data = _stringObjectMap(value);
+    return {
+      for (final entry in data.entries) entry.key: _numberList(entry.value),
+    };
+  }
+
+  SceneShaderAsset _sceneShaderAsset(Map<String, Object?> data) =>
+      SceneShaderAsset(
+        bundle: data['bundle']?.toString() ?? '',
+        entry: data['entry']?.toString() ?? '',
+        package: data['package']?.toString(),
+      );
 
   List<Object?> _objectList(Object? value) {
     final raw = _deepUnwrap(value);

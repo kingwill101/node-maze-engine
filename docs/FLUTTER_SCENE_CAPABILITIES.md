@@ -42,7 +42,7 @@ dependency changes.
 | Collision/trigger event stream | Supported | typed ECS events plus per-Lua-VM sequenced polling with contact manifolds |
 | Scene raycast and pointer routing | Supported | triangle-level picking, layers, UV/barycentric data, independent pointer capture, hover/move/press/release/cancel/scroll ECS events, widget forwarding and Lua polling |
 | Camera controllers | Supported | scheduled, intent-driven orbit/fly/follow components with smoothing, targeting, pan, dolly, boost and Lua control |
-| Custom render passes/post effects | Pending | requires a host registry because Dart shader/pass objects are not portable data |
+| Custom render passes/post effects | Supported | shader-bundle post effects plus four-stage custom passes; Lua/ECS controls frame info, std140 float blocks, depth/normals/shadow inputs, camera/shadow blocks, and layer-filtered object masks |
 | Render graph capture | Supported | metadata-first one-frame capture backend; pass timings/data flow/resource metadata, opt-in snapshots, ECS resource + async documented Lua/editor API |
 | Memory reporting/resource groups | Supported | named ECS/Lua ownership scopes wrap `ResourceGroup`; texture/scene claims are released deterministically, with progress, failures, force-clear, and resident-memory reports |
 

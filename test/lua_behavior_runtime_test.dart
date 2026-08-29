@@ -15,6 +15,7 @@ import 'package:node/scene/render_diagnostics.dart';
 import 'package:node/scene/render_plugin.dart';
 import 'package:node/scene/resource_diagnostics.dart';
 import 'package:node/scene/camera_plugin.dart';
+import 'package:node/scene/custom_effects.dart';
 import 'package:node/scene/environment_assets.dart';
 import 'package:node/scene/picking.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
@@ -89,6 +90,10 @@ void main() {
     expect(annotations, contains('---@class GpuMemoryReport'));
     expect(annotations, contains('---@alias GpuAssetKind'));
     expect(annotations, contains('function GpuResources.preload('));
+    expect(annotations, contains('---@class PostEffectOptions'));
+    expect(annotations, contains('---@class CustomRenderPassOptions'));
+    expect(annotations, contains('---@alias CustomRenderStage'));
+    expect(annotations, contains('function RenderEffects.custom_pass('));
     expect(annotations, contains('---@class SceneRenderViewOptions'));
     expect(annotations, contains('function Scene.request_render_target('));
     expect(annotations, contains('---@class SceneColorGradingOptions'));
@@ -179,6 +184,50 @@ void main() {
     expect(values['resident'], 4096);
     expect(values['released'], isTrue);
     expect(backend.hasGroup('level-one'), isFalse);
+  });
+
+  test('Lua authors post effects and depth-aware custom passes', () async {
+    final engine = EngineContext();
+    final backend = _FakeCustomEffectsBackend();
+    engine.resources.insert(SceneCustomEffects(backend));
+    final entity = engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        RenderEffects.post_effect({
+          id = 'dream', bundle = 'dream_fx', entry = 'DreamFragment',
+          insertion = 'after_tone_mapping', use_frame_info = true,
+          uniforms = { DreamInfo = {0.5, 1.0, 2.0, 0.0} },
+        })
+        RenderEffects.custom_pass({
+          id = 'runes', bundle = 'rune_fx', entry = 'RuneFragment',
+          stage = 'before_tone_mapping',
+          inputs = {'depth', 'normals', 'shadow_map'},
+          mask_layer = 8, mask_sampler = 'rune_mask',
+          mask_color = {0.1, 0.8, 1.0, 1.0},
+        })
+        RenderEffects.set_enabled('runes', false)
+        local state = RenderEffects.state()
+        entity_set_property(entity, 'passes', #state.custom_passes)
+      end
+    ''');
+
+    await lua.ready(entity);
+
+    expect(backend.post?.id, 'dream');
+    expect(backend.post?.insertion, ScenePostInsertion.afterToneMapping);
+    expect(backend.post?.useFrameInfo, isTrue);
+    expect(backend.post?.uniforms['DreamInfo'], [0.5, 1, 2, 0]);
+    expect(backend.pass?.stage, SceneCustomRenderStage.beforeToneMapping);
+    expect(backend.pass?.inputs, {
+      SceneCustomRenderInput.depth,
+      SceneCustomRenderInput.normals,
+      SceneCustomRenderInput.shadowMap,
+    });
+    expect(backend.pass?.maskLayer, 8);
+    expect(backend.pass?.maskSampler, 'rune_mask');
+    expect(backend.enabled['runes'], isFalse);
+    expect(engine.world.get<ScriptProperties>(entity).values['passes'], 1);
   });
 
   test('Lua captures portable render graph diagnostics', () async {
@@ -1669,6 +1718,58 @@ class _FakeSceneResourceBackend implements SceneResourceBackend {
 
   @override
   Future<void> clearCaches() async => groups.clear();
+}
+
+class _FakeCustomEffectsBackend implements SceneCustomEffectsBackend {
+  ScenePostEffectSpec? post;
+  SceneCustomPassSpec? pass;
+  final Map<String, bool> enabled = {};
+
+  @override
+  Future<void> setPostEffect(ScenePostEffectSpec spec) async {
+    post = spec;
+    enabled[spec.id] = spec.enabled;
+  }
+
+  @override
+  Future<void> setCustomPass(SceneCustomPassSpec spec) async {
+    pass = spec;
+    enabled[spec.id] = spec.enabled;
+  }
+
+  @override
+  bool removePostEffect(String id) {
+    if (post?.id != id) return false;
+    post = null;
+    enabled.remove(id);
+    return true;
+  }
+
+  @override
+  bool removeCustomPass(String id) {
+    if (pass?.id != id) return false;
+    pass = null;
+    enabled.remove(id);
+    return true;
+  }
+
+  @override
+  void setEnabled(String id, bool value) => enabled[id] = value;
+
+  @override
+  SceneCustomEffectsState state() => SceneCustomEffectsState(
+    postEffects: post == null ? const [] : [post!.id],
+    customPasses: pass == null ? const [] : [pass!.id],
+    loading: const [],
+    errors: const {},
+  );
+
+  @override
+  void clear() {
+    post = null;
+    pass = null;
+    enabled.clear();
+  }
 }
 
 class _LuaPointerBackend implements ScenePointerBackend {

@@ -4,6 +4,12 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias PostEffectInsertion "before_tone_mapping"|"after_tone_mapping" Post-effect color-chain insertion point.
+
+---@alias CustomRenderStage "after_scene"|"before_tone_mapping"|"after_tone_mapping"|"after_anti_aliasing" Stable custom-pass pipeline anchor.
+
+---@alias CustomRenderInput "depth"|"normals"|"shadow_map" Optional engine geometry input requested by a pass.
+
 ---@alias GpuAssetKind "texture"|"scene" Shared-cache loader used by GpuResources.preload.
 
 ---@alias EnvironmentAssetState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous HDR environment residency state.
@@ -694,6 +700,42 @@
 ---@field is_ready? boolean # Whether every current load has settled.
 ---@field has_failures? boolean # Whether any tracked load failed.
 ---@field failures? string[] # Failure messages in completion order.
+
+---@class PostEffectOptions
+---A shader-bundle full-screen post effect.
+---
+---@field id? string # Stable identifier.
+---@field bundle? string # Shader bundle name.
+---@field entry? string # Fragment entry name.
+---@field package? string # Optional package name.
+---@field insertion? PostEffectInsertion # Color-chain insertion point.
+---@field enabled? boolean # Initial enabled state.
+---@field use_frame_info? boolean # Bind the PostFrameInfo block.
+---@field uniforms? table<string|number[]> # Std140 blocks packed from floats.
+
+---@class CustomRenderPassOptions
+---A shader pass inserted at a stable pipeline stage.
+---
+---@field id? string # Stable identifier.
+---@field bundle? string # Shader bundle name.
+---@field entry? string # Fragment entry name.
+---@field package? string # Optional package name.
+---@field stage? CustomRenderStage # Pipeline anchor.
+---@field inputs? CustomRenderInput[] # Requested geometry buffers.
+---@field enabled? boolean # Initial enabled state.
+---@field use_frame_info? boolean # Bind the PostFrameInfo block.
+---@field uniforms? table<string|number[]> # Std140 blocks packed from floats.
+---@field mask_layer? integer # Optional object-mask layer bits.
+---@field mask_sampler? string # Object-mask sampler name.
+---@field mask_color? number[] # Linear RGBA mask color.
+
+---@class RenderEffectsState
+---Custom effect registry state.
+---
+---@field post_effects? string[] # Resident post-effect identifiers.
+---@field custom_passes? string[] # Resident pass identifiers.
+---@field loading? string[] # Identifiers loading shaders.
+---@field errors? table<string|string> # Last load failure per identifier.
 
 ---@class GpuMemoryCategory
 ---One category of resident shared GPU resources.
@@ -1534,6 +1576,40 @@ function environment_asset_state(asset, options) end
 ---@return string|nil # Failure message, or nil.
 function environment_asset_error(asset, options) end
 
+---@async
+---@nodiscard
+---Creates or replaces a shader-bundle post effect.
+---@param options PostEffectOptions # Effect definition.
+function render_set_post_effect(options) end
+
+---@async
+---@nodiscard
+---Creates or replaces a custom render-pipeline pass.
+---@param options CustomRenderPassOptions # Pass definition.
+function render_set_custom_pass(options) end
+
+---@nodiscard
+---Removes a custom post effect.
+---@param id string # Effect identifier.
+function render_remove_post_effect(id) end
+
+---@nodiscard
+---Removes a custom render pass.
+---@param id string # Pass identifier.
+function render_remove_custom_pass(id) end
+
+---Enables or disables a custom effect or pass.
+---@param id string # Effect or pass identifier.
+---@param enabled boolean # New enabled state.
+function render_effect_set_enabled(id, enabled) end
+
+---@nodiscard
+---Returns registered, loading, and failed render effects.
+function render_effect_state() end
+
+---Removes every custom post effect and render pass.
+function render_effect_clear() end
+
 ---@nodiscard
 ---Creates or reuses a named GPU asset ownership scope.
 ---@param name string # Stable scope name.
@@ -2259,6 +2335,43 @@ function RenderDiagnostics.latest() end
 ---Returns capture progress, revision, and last error.
 ---@return RenderGraphCaptureState # Current diagnostics state.
 function RenderDiagnostics.state() end
+
+---@type table
+RenderEffects = RenderEffects or {}
+
+---@async
+---@nodiscard
+---Creates or replaces a full-screen post effect.
+---@param options PostEffectOptions # Effect definition.
+function RenderEffects.post_effect(options) end
+
+---@async
+---@nodiscard
+---Creates or replaces a custom pipeline pass.
+---@param options CustomRenderPassOptions # Pass definition.
+function RenderEffects.custom_pass(options) end
+
+---@nodiscard
+---Removes a post effect.
+---@param id string # Effect identifier.
+function RenderEffects.remove_post_effect(id) end
+
+---@nodiscard
+---Removes a custom pass.
+---@param id string # Pass identifier.
+function RenderEffects.remove_custom_pass(id) end
+
+---Enables or disables an effect or pass.
+---@param id string # Effect or pass identifier.
+---@param enabled boolean # New enabled state.
+function RenderEffects.set_enabled(id, enabled) end
+
+---@nodiscard
+---Returns registered, loading, and failed effects.
+function RenderEffects.state() end
+
+---Removes every custom effect and pass.
+function RenderEffects.clear() end
 
 ---@type table
 GpuResources = GpuResources or {}

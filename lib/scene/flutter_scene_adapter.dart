@@ -4,12 +4,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart' hide Matrix4;
 import 'package:flutter_scene/audio.dart' as scene_audio;
+import 'package:flutter_scene/gpu.dart' as scene_gpu;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../engine/entity.dart';
 import '../audio/audio_components.dart';
 import 'environment_assets.dart';
+import 'custom_effects.dart';
 import 'render_components.dart';
 import 'render_diagnostics.dart';
 import 'render_plugin.dart';
@@ -339,6 +341,10 @@ class FlutterSceneAdapter {
 
   /// Returns the retained backend for named, deterministic asset scopes.
   SceneResourceBackend resourceBackend() => _resourceBackend;
+
+  /// Creates a retained custom-effect bridge for one render scene.
+  SceneCustomEffectsBackend customEffectsBackend(Scene scene) =>
+      _FlutterSceneCustomEffectsBackend(scene);
 
   /// Creates a multi-pointer bridge that retains Flutter Scene capture state.
   ScenePointerBackend pointerBackend(Scene scene) =>
@@ -2328,6 +2334,209 @@ class _TransformedCamera extends Camera {
 
   @override
   Matrix4 getViewMatrix() => makeViewMatrix(position, position + forward, up);
+}
+
+class _FlutterSceneCustomEffectsBackend implements SceneCustomEffectsBackend {
+  _FlutterSceneCustomEffectsBackend(this.scene);
+
+  final Scene scene;
+  final Map<String, PostEffect> _postEffects = {};
+  final Map<String, _ConfiguredRenderPass> _customPasses = {};
+  final Map<String, Future<scene_gpu.ShaderLibrary>> _libraries = {};
+  final Set<String> _loading = {};
+  final Map<String, String> _errors = {};
+
+  String _shaderKey(SceneShaderAsset shader) =>
+      '${shader.package ?? ''}:${shader.bundle}';
+
+  Future<scene_gpu.Shader> _shader(SceneShaderAsset asset) async {
+    final library = await _libraries.putIfAbsent(_shaderKey(asset), () async {
+      final key = await scene_gpu.resolveShaderBundleKey(
+        asset.bundle,
+        package: asset.package,
+      );
+      final result = await scene_gpu.loadShaderLibraryAsync(key);
+      if (result == null) {
+        throw StateError('Could not load shader bundle: ${asset.bundle}');
+      }
+      return result;
+    });
+    return library[asset.entry] ??
+        (throw StateError(
+          'Shader ${asset.entry} is missing from ${asset.bundle}',
+        ));
+  }
+
+  @override
+  Future<void> setPostEffect(ScenePostEffectSpec spec) async {
+    _validateId(spec.id);
+    _loading.add(spec.id);
+    _errors.remove(spec.id);
+    try {
+      final shader = await _shader(spec.shader);
+      final effect = PostEffect(
+        fragmentShader: shader,
+        insertion: spec.insertion == ScenePostInsertion.beforeToneMapping
+            ? PostInsertion.beforeTonemap
+            : PostInsertion.afterTonemap,
+        enabled: spec.enabled,
+        useFrameInfo: spec.useFrameInfo,
+      );
+      for (final entry in spec.uniforms.entries) {
+        effect.setUniformBlockFromFloats(entry.key, entry.value);
+      }
+      final previous = _postEffects[spec.id];
+      if (previous != null) scene.postProcess.customEffects.remove(previous);
+      _postEffects[spec.id] = effect;
+      scene.postProcess.customEffects.add(effect);
+    } catch (error) {
+      _errors[spec.id] = error.toString();
+      rethrow;
+    } finally {
+      _loading.remove(spec.id);
+    }
+  }
+
+  @override
+  Future<void> setCustomPass(SceneCustomPassSpec spec) async {
+    _validateId(spec.id);
+    _loading.add(spec.id);
+    _errors.remove(spec.id);
+    try {
+      final pass = _ConfiguredRenderPass(spec, await _shader(spec.shader));
+      final previous = _customPasses[spec.id];
+      if (previous != null) scene.removeRenderPass(previous);
+      _customPasses[spec.id] = pass;
+      scene.addRenderPass(pass);
+    } catch (error) {
+      _errors[spec.id] = error.toString();
+      rethrow;
+    } finally {
+      _loading.remove(spec.id);
+    }
+  }
+
+  void _validateId(String id) {
+    if (id.trim().isEmpty) {
+      throw ArgumentError.value(id, 'id', 'must not be empty');
+    }
+  }
+
+  @override
+  bool removePostEffect(String id) {
+    final effect = _postEffects.remove(id);
+    _errors.remove(id);
+    return effect != null && scene.postProcess.customEffects.remove(effect);
+  }
+
+  @override
+  bool removeCustomPass(String id) {
+    final pass = _customPasses.remove(id);
+    _errors.remove(id);
+    return pass != null && scene.removeRenderPass(pass);
+  }
+
+  @override
+  void setEnabled(String id, bool enabled) {
+    final post = _postEffects[id];
+    final pass = _customPasses[id];
+    if (post == null && pass == null) {
+      throw StateError('Unknown custom effect or pass: $id');
+    }
+    post?.enabled = enabled;
+    pass?.enabled = enabled;
+  }
+
+  @override
+  SceneCustomEffectsState state() => SceneCustomEffectsState(
+    postEffects: _postEffects.keys.toList(growable: false),
+    customPasses: _customPasses.keys.toList(growable: false),
+    loading: _loading.toList(growable: false),
+    errors: Map.unmodifiable(_errors),
+  );
+
+  @override
+  void clear() {
+    for (final effect in _postEffects.values) {
+      scene.postProcess.customEffects.remove(effect);
+    }
+    for (final pass in _customPasses.values) {
+      scene.removeRenderPass(pass);
+    }
+    _postEffects.clear();
+    _customPasses.clear();
+    _loading.clear();
+    _errors.clear();
+  }
+}
+
+class _ConfiguredRenderPass extends CustomRenderPass {
+  _ConfiguredRenderPass(this.spec, this.shader) {
+    enabled = spec.enabled;
+  }
+
+  final SceneCustomPassSpec spec;
+  final scene_gpu.Shader shader;
+
+  @override
+  String get name => spec.id;
+
+  @override
+  RenderStage get stage => switch (spec.stage) {
+    SceneCustomRenderStage.afterScene => RenderStage.afterScene,
+    SceneCustomRenderStage.beforeToneMapping => RenderStage.beforeToneMapping,
+    SceneCustomRenderStage.afterToneMapping => RenderStage.afterToneMapping,
+    SceneCustomRenderStage.afterAntiAliasing => RenderStage.afterAntiAliasing,
+  };
+
+  @override
+  Set<RenderInput> get inputs => {
+    for (final input in spec.inputs)
+      switch (input) {
+        SceneCustomRenderInput.depth => RenderInput.depth,
+        SceneCustomRenderInput.normals => RenderInput.normals,
+        SceneCustomRenderInput.shadowMap => RenderInput.shadowMap,
+      },
+  };
+
+  @override
+  void execute(RenderPassContext context) {
+    final textures = <String, scene_gpu.Texture>{};
+    final uniforms = <String, ByteData>{
+      for (final entry in spec.uniforms.entries)
+        entry.key: ByteData.sublistView(Float32List.fromList(entry.value)),
+    };
+    if (spec.inputs.contains(SceneCustomRenderInput.depth) ||
+        spec.inputs.contains(SceneCustomRenderInput.normals)) {
+      final depth = context.sceneDepthLinear;
+      if (depth != null) textures['scene_depth_linear'] = depth;
+      uniforms['PostCameraInfo'] = context.cameraInfo;
+    }
+    if (spec.inputs.contains(SceneCustomRenderInput.shadowMap)) {
+      final shadowMap = context.shadowMap;
+      final shadowInfo = context.shadowInfo;
+      if (shadowMap != null) textures['shadow_map'] = shadowMap;
+      if (shadowInfo != null) uniforms['PostShadowInfo'] = shadowInfo;
+    }
+    if (spec.maskLayer case final mask?) {
+      final color = spec.maskColor;
+      textures[spec.maskSampler] = context.drawObjects(
+        filter: NodeFilter.layers(mask),
+        color: Vector4(
+          color.isNotEmpty ? color[0] : 1,
+          color.length > 1 ? color[1] : 1,
+          color.length > 2 ? color[2] : 1,
+          color.length > 3 ? color[3] : 1,
+        ),
+      );
+    }
+    context.applyShader(
+      shader,
+      textures: textures,
+      uniforms: uniforms,
+      frameInfo: spec.useFrameInfo,
+    );
+  }
 }
 
 class _FlutterSceneResourceBackend implements SceneResourceBackend {

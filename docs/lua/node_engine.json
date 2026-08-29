@@ -2091,6 +2091,129 @@
           "nodiscard": true
         },
         {
+          "name": "render_set_post_effect",
+          "qualifiedName": "render_set_post_effect",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "render_set_post_effect options",
+          "summary": "Creates or replaces a shader-bundle post effect.",
+          "params": [
+            {
+              "name": "options",
+              "type": "PostEffectOptions",
+              "description": "Effect definition.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "render_set_custom_pass",
+          "qualifiedName": "render_set_custom_pass",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "render_set_custom_pass options",
+          "summary": "Creates or replaces a custom render-pipeline pass.",
+          "params": [
+            {
+              "name": "options",
+              "type": "CustomRenderPassOptions",
+              "description": "Pass definition.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "render_remove_post_effect",
+          "qualifiedName": "render_remove_post_effect",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "render_remove_post_effect id",
+          "summary": "Removes a custom post effect.",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "description": "Effect identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "render_remove_custom_pass",
+          "qualifiedName": "render_remove_custom_pass",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "render_remove_custom_pass id",
+          "summary": "Removes a custom render pass.",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "description": "Pass identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "render_effect_set_enabled",
+          "qualifiedName": "render_effect_set_enabled",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "render_effect_set_enabled id enabled",
+          "summary": "Enables or disables a custom effect or pass.",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "description": "Effect or pass identifier.",
+              "optional": false
+            },
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "description": "New enabled state.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "render_effect_state",
+          "qualifiedName": "render_effect_state",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering-diagnostics",
+          "signature": "render_effect_state",
+          "summary": "Returns registered, loading, and failed render effects.",
+          "params": [],
+          "returnType": "RenderEffectsState",
+          "nodiscard": true
+        },
+        {
+          "name": "render_effect_clear",
+          "qualifiedName": "render_effect_clear",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "render_effect_clear",
+          "summary": "Removes every custom post effect and render pass.",
+          "params": []
+        },
+        {
           "name": "gpu_resource_group_create",
           "qualifiedName": "gpu_resource_group_create",
           "kind": "function",
@@ -3365,6 +3488,21 @@
         }
       ],
       "aliases": [
+        {
+          "name": "PostEffectInsertion",
+          "type": "\"before_tone_mapping\"|\"after_tone_mapping\"",
+          "description": "Post-effect color-chain insertion point."
+        },
+        {
+          "name": "CustomRenderStage",
+          "type": "\"after_scene\"|\"before_tone_mapping\"|\"after_tone_mapping\"|\"after_anti_aliasing\"",
+          "description": "Stable custom-pass pipeline anchor."
+        },
+        {
+          "name": "CustomRenderInput",
+          "type": "\"depth\"|\"normals\"|\"shadow_map\"",
+          "description": "Optional engine geometry input requested by a pass."
+        },
         {
           "name": "GpuAssetKind",
           "type": "\"texture\"|\"scene\"",
@@ -6575,6 +6713,168 @@
           ]
         },
         {
+          "name": "PostEffectOptions",
+          "description": "A shader-bundle full-screen post effect.",
+          "fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "description": "Stable identifier.",
+              "required": false
+            },
+            {
+              "key": "bundle",
+              "type": "string",
+              "description": "Shader bundle name.",
+              "required": false
+            },
+            {
+              "key": "entry",
+              "type": "string",
+              "description": "Fragment entry name.",
+              "required": false
+            },
+            {
+              "key": "package",
+              "type": "string",
+              "description": "Optional package name.",
+              "required": false
+            },
+            {
+              "key": "insertion",
+              "type": "PostEffectInsertion",
+              "description": "Color-chain insertion point.",
+              "required": false
+            },
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Initial enabled state.",
+              "required": false
+            },
+            {
+              "key": "use_frame_info",
+              "type": "boolean",
+              "description": "Bind the PostFrameInfo block.",
+              "required": false
+            },
+            {
+              "key": "uniforms",
+              "type": "table<string, number[]>",
+              "description": "Std140 blocks packed from floats.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "CustomRenderPassOptions",
+          "description": "A shader pass inserted at a stable pipeline stage.",
+          "fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "description": "Stable identifier.",
+              "required": false
+            },
+            {
+              "key": "bundle",
+              "type": "string",
+              "description": "Shader bundle name.",
+              "required": false
+            },
+            {
+              "key": "entry",
+              "type": "string",
+              "description": "Fragment entry name.",
+              "required": false
+            },
+            {
+              "key": "package",
+              "type": "string",
+              "description": "Optional package name.",
+              "required": false
+            },
+            {
+              "key": "stage",
+              "type": "CustomRenderStage",
+              "description": "Pipeline anchor.",
+              "required": false
+            },
+            {
+              "key": "inputs",
+              "type": "CustomRenderInput[]",
+              "description": "Requested geometry buffers.",
+              "required": false
+            },
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Initial enabled state.",
+              "required": false
+            },
+            {
+              "key": "use_frame_info",
+              "type": "boolean",
+              "description": "Bind the PostFrameInfo block.",
+              "required": false
+            },
+            {
+              "key": "uniforms",
+              "type": "table<string, number[]>",
+              "description": "Std140 blocks packed from floats.",
+              "required": false
+            },
+            {
+              "key": "mask_layer",
+              "type": "integer",
+              "description": "Optional object-mask layer bits.",
+              "required": false
+            },
+            {
+              "key": "mask_sampler",
+              "type": "string",
+              "description": "Object-mask sampler name.",
+              "required": false
+            },
+            {
+              "key": "mask_color",
+              "type": "number[]",
+              "description": "Linear RGBA mask color.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "RenderEffectsState",
+          "description": "Custom effect registry state.",
+          "fields": [
+            {
+              "key": "post_effects",
+              "type": "string[]",
+              "description": "Resident post-effect identifiers.",
+              "required": false
+            },
+            {
+              "key": "custom_passes",
+              "type": "string[]",
+              "description": "Resident pass identifiers.",
+              "required": false
+            },
+            {
+              "key": "loading",
+              "type": "string[]",
+              "description": "Identifiers loading shaders.",
+              "required": false
+            },
+            {
+              "key": "errors",
+              "type": "table<string, string>",
+              "description": "Last load failure per identifier.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "GpuMemoryCategory",
           "description": "One category of resident shared GPU resources.",
           "fields": [
@@ -9175,6 +9475,135 @@
           "returns": "Current diagnostics state.",
           "returnType": "RenderGraphCaptureState",
           "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "RenderEffects",
+      "description": "Shader-bundle post effects and depth-aware custom render passes.",
+      "functions": [
+        {
+          "name": "post_effect",
+          "qualifiedName": "RenderEffects.post_effect",
+          "kind": "function",
+          "library": "RenderEffects",
+          "category": "scripting",
+          "signature": "post_effect options",
+          "summary": "Creates or replaces a full-screen post effect.",
+          "params": [
+            {
+              "name": "options",
+              "type": "PostEffectOptions",
+              "description": "Effect definition.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "custom_pass",
+          "qualifiedName": "RenderEffects.custom_pass",
+          "kind": "function",
+          "library": "RenderEffects",
+          "category": "scripting",
+          "signature": "custom_pass options",
+          "summary": "Creates or replaces a custom pipeline pass.",
+          "params": [
+            {
+              "name": "options",
+              "type": "CustomRenderPassOptions",
+              "description": "Pass definition.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "remove_post_effect",
+          "qualifiedName": "RenderEffects.remove_post_effect",
+          "kind": "function",
+          "library": "RenderEffects",
+          "category": "scripting",
+          "signature": "remove_post_effect id",
+          "summary": "Removes a post effect.",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "description": "Effect identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "remove_custom_pass",
+          "qualifiedName": "RenderEffects.remove_custom_pass",
+          "kind": "function",
+          "library": "RenderEffects",
+          "category": "scripting",
+          "signature": "remove_custom_pass id",
+          "summary": "Removes a custom pass.",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "description": "Pass identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "set_enabled",
+          "qualifiedName": "RenderEffects.set_enabled",
+          "kind": "function",
+          "library": "RenderEffects",
+          "category": "scripting",
+          "signature": "set_enabled id enabled",
+          "summary": "Enables or disables an effect or pass.",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "description": "Effect or pass identifier.",
+              "optional": false
+            },
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "description": "New enabled state.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "state",
+          "qualifiedName": "RenderEffects.state",
+          "kind": "function",
+          "library": "RenderEffects",
+          "category": "scripting",
+          "signature": "state",
+          "summary": "Returns registered, loading, and failed effects.",
+          "params": [],
+          "returnType": "RenderEffectsState",
+          "nodiscard": true
+        },
+        {
+          "name": "clear",
+          "qualifiedName": "RenderEffects.clear",
+          "kind": "function",
+          "library": "RenderEffects",
+          "category": "scripting",
+          "signature": "clear",
+          "summary": "Removes every custom effect and pass.",
+          "params": []
         }
       ]
     },

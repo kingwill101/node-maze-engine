@@ -24,6 +24,7 @@ import 'scene/procedural_character.dart';
 import 'scene/render_components.dart';
 import 'scene/flutter_scene_adapter.dart';
 import 'scene/environment_assets.dart';
+import 'scene/custom_effects.dart';
 import 'scene/render_diagnostics.dart';
 import 'scene/resource_diagnostics.dart';
 import 'scripting/lua_game_package_loader.dart';
@@ -802,6 +803,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   late final SceneTextureRegistry sceneTextureRegistry;
   late final SceneEnvironmentRegistry sceneEnvironmentRegistry;
   late final FlutterSceneAdapter ecsSceneAdapter;
+  late final SceneCustomEffectsBackend sceneCustomEffectsBackend;
   late final Scene renderScene;
   final CuboidGeometry floorGeometry = CuboidGeometry(vm.Vector3(1, .08, 1));
   final CuboidGeometry runeGeometry = CuboidGeometry(vm.Vector3(.12, .3, .12));
@@ -853,6 +855,9 @@ class _MazeGameViewState extends State<MazeGameView> {
       environmentRegistry: sceneEnvironmentRegistry,
     );
     renderScene = Scene();
+    sceneCustomEffectsBackend = ecsSceneAdapter.customEffectsBackend(
+      renderScene,
+    );
     levelIndex = widget.initialLevelIndex;
     game = MazeGame(level: widget.campaign.levels[levelIndex]);
     _installSceneBackendResources();
@@ -895,6 +900,9 @@ class _MazeGameViewState extends State<MazeGameView> {
     );
     game.runtime.context.resources.insert(
       SceneResources(ecsSceneAdapter.resourceBackend()),
+    );
+    game.runtime.context.resources.insert(
+      SceneCustomEffects(sceneCustomEffectsBackend),
     );
   }
 
@@ -955,6 +963,7 @@ class _MazeGameViewState extends State<MazeGameView> {
 
   @override
   void dispose() {
+    sceneCustomEffectsBackend.clear();
     sceneTextureRegistry.removeListener(_onSceneTextureReady);
     sceneTextureRegistry.dispose();
     sceneEnvironmentRegistry.removeListener(_onSceneTextureReady);
