@@ -2669,7 +2669,7 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       fields: [
         FieldDoc(
           key: 'kind',
-          type: '"fixed"|"spherical"|"revolute"|"prismatic"',
+          type: '"fixed"|"spherical"|"revolute"|"prismatic"|"generic"',
           description: 'Constraint type.',
         ),
         FieldDoc(
@@ -2691,6 +2691,21 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'axis',
           type: 'Vec3',
           description: 'Hinge or slider axis.',
+        ),
+        FieldDoc(
+          key: 'local_basis',
+          type: 'Vec3',
+          description: 'Owning-body generic-joint basis as Euler radians.',
+        ),
+        FieldDoc(
+          key: 'connected_basis',
+          type: 'Vec3',
+          description: 'Connected-body generic-joint basis as Euler radians.',
+        ),
+        FieldDoc(
+          key: 'axes',
+          type: 'PhysicsJointAxes',
+          description: 'Per-axis generic-joint constraints.',
         ),
         FieldDoc(
           key: 'lower_limit',
@@ -2716,6 +2731,104 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'collisions_enabled',
           type: 'boolean',
           description: 'Allows joined bodies to collide.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PhysicsJointAxes',
+      description: 'Six optional generic-joint degree-of-freedom configs.',
+      fields: [
+        FieldDoc(
+          key: 'linear_x',
+          type: 'PhysicsJointAxisOptions',
+          description: 'Local linear X axis.',
+        ),
+        FieldDoc(
+          key: 'linear_y',
+          type: 'PhysicsJointAxisOptions',
+          description: 'Local linear Y axis.',
+        ),
+        FieldDoc(
+          key: 'linear_z',
+          type: 'PhysicsJointAxisOptions',
+          description: 'Local linear Z axis.',
+        ),
+        FieldDoc(
+          key: 'angular_x',
+          type: 'PhysicsJointAxisOptions',
+          description: 'Local angular X axis.',
+        ),
+        FieldDoc(
+          key: 'angular_y',
+          type: 'PhysicsJointAxisOptions',
+          description: 'Local angular Y axis.',
+        ),
+        FieldDoc(
+          key: 'angular_z',
+          type: 'PhysicsJointAxisOptions',
+          description: 'Local angular Z axis.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PhysicsJointAxisOptions',
+      description: 'Motion allowance and optional motor for one joint axis.',
+      fields: [
+        FieldDoc(
+          key: 'motion',
+          type: '"locked"|"free"|"limited"',
+          description: 'Axis motion mode.',
+        ),
+        FieldDoc(
+          key: 'lower',
+          type: 'number',
+          description: 'Lower limit for limited motion.',
+        ),
+        FieldDoc(
+          key: 'upper',
+          type: 'number',
+          description: 'Upper limit for limited motion.',
+        ),
+        FieldDoc(
+          key: 'motor',
+          type: 'PhysicsJointMotorOptions',
+          description: 'Optional position/velocity motor.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PhysicsJointMotorOptions',
+      description: 'Generic-joint motor targets and strength model.',
+      fields: [
+        FieldDoc(
+          key: 'target_position',
+          type: 'number',
+          description: 'Target axis position.',
+        ),
+        FieldDoc(
+          key: 'target_velocity',
+          type: 'number',
+          description: 'Target axis velocity.',
+        ),
+        FieldDoc(
+          key: 'stiffness',
+          type: 'number',
+          description: 'Position spring strength.',
+        ),
+        FieldDoc(
+          key: 'damping',
+          type: 'number',
+          description: 'Velocity damping.',
+        ),
+        FieldDoc(
+          key: 'max_force',
+          type: 'number',
+          description: 'Maximum motor force or acceleration.',
+        ),
+        FieldDoc(
+          key: 'model',
+          type: '"acceleration"|"force"',
+          description: 'How motor strength is interpreted.',
         ),
       ],
     ),

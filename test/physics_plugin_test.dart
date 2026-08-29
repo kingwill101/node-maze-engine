@@ -1,6 +1,7 @@
 import 'package:flutter_scene/physics.dart' as physics;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/node_engine.dart';
+import 'package:scene/physics.dart' as sim;
 import 'package:vector_math/vector_math.dart';
 
 void main() {
@@ -101,6 +102,57 @@ void main() {
     },
   );
 
+  test('generic joint maps all six axes and motors to the backend', () async {
+    final simulation = _JointSimulation();
+    final app = GameApp()..addPlugin(PhysicsPlugin(simulation: simulation));
+    final connected = app.context.world.create([
+      LocalTransform(),
+      PhysicsCollider3d.box(Vector3.all(1)),
+    ]);
+    app.context.world.create([
+      LocalTransform(),
+      PhysicsCollider3d.box(Vector3.all(.5)),
+      PhysicsJoint3d(
+        kind: PhysicsJointKind.generic,
+        connectedEntity: connected,
+        axes: {
+          PhysicsJointAxis.linearX: const PhysicsJointAxis3d.locked(),
+          PhysicsJointAxis.linearY: const PhysicsJointAxis3d(
+            motion: PhysicsJointMotion.limited,
+            lowerLimit: -2,
+            upperLimit: 3,
+            motor: PhysicsJointMotor3d(
+              targetVelocity: 4,
+              maxForce: 9,
+              model: PhysicsJointMotorModel.force,
+            ),
+          ),
+        },
+      ),
+    ]);
+
+    app.update(1 / 60);
+
+    final joint = simulation.created.single as sim.GenericJointDesc;
+    expect(joint.axes, hasLength(6));
+    expect(
+      joint.axes[sim.JointAxis.linearX.index].motion,
+      sim.JointAxisMotion.locked,
+    );
+    final limited = joint.axes[sim.JointAxis.linearY.index];
+    expect(limited.motion, sim.JointAxisMotion.limited);
+    expect(limited.lowerLimit, -2);
+    expect(limited.upperLimit, 3);
+    expect(limited.motor?.targetVelocity, 4);
+    expect(limited.motor?.maxForce, 9);
+    expect(limited.motor?.model, sim.JointMotorModel.force);
+    expect(
+      joint.axes[sim.JointAxis.angularZ.index].motion,
+      sim.JointAxisMotion.free,
+    );
+    await app.dispose();
+  });
+
   test('removing collider cleans its backend registration', () async {
     final app = GameApp()..addPlugin(PhysicsPlugin());
     final entity = app.context.world.create([
@@ -139,4 +191,23 @@ void main() {
 
     expect(() => app.update(1 / 60), throwsUnsupportedError);
   });
+}
+
+class _JointSimulation extends physics.BasicSimulation {
+  final List<sim.JointDesc> created = [];
+
+  @override
+  bool get supportsJoints => true;
+
+  @override
+  int createJoint(sim.JointDesc desc) {
+    created.add(desc);
+    return created.length;
+  }
+
+  @override
+  void updateJoint(int jointHandle, sim.JointDesc desc) {}
+
+  @override
+  void destroyJoint(int jointHandle) {}
 }

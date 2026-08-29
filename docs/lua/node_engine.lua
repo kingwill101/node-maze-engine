@@ -682,16 +682,47 @@
 ---@class PhysicsJointOptions
 ---Constraint between an entity body and another body or the world.
 ---
----@field kind? "fixed"|"spherical"|"revolute"|"prismatic" # Constraint type.
+---@field kind? "fixed"|"spherical"|"revolute"|"prismatic"|"generic" # Constraint type.
 ---@field connected_entity? integer # Other body entity; omit to anchor to the world.
 ---@field local_anchor? Vec3 # Anchor in the owning body.
 ---@field connected_anchor? Vec3 # Anchor in the connected body.
 ---@field axis? Vec3 # Hinge or slider axis.
+---@field local_basis? Vec3 # Owning-body generic-joint basis as Euler radians.
+---@field connected_basis? Vec3 # Connected-body generic-joint basis as Euler radians.
+---@field axes? PhysicsJointAxes # Per-axis generic-joint constraints.
 ---@field lower_limit? number # Optional lower motion limit.
 ---@field upper_limit? number # Optional upper motion limit.
 ---@field motor_velocity? number # Optional motor target velocity.
 ---@field motor_max_force? number # Optional motor force cap.
 ---@field collisions_enabled? boolean # Allows joined bodies to collide.
+
+---@class PhysicsJointAxes
+---Six optional generic-joint degree-of-freedom configs.
+---
+---@field linear_x? PhysicsJointAxisOptions # Local linear X axis.
+---@field linear_y? PhysicsJointAxisOptions # Local linear Y axis.
+---@field linear_z? PhysicsJointAxisOptions # Local linear Z axis.
+---@field angular_x? PhysicsJointAxisOptions # Local angular X axis.
+---@field angular_y? PhysicsJointAxisOptions # Local angular Y axis.
+---@field angular_z? PhysicsJointAxisOptions # Local angular Z axis.
+
+---@class PhysicsJointAxisOptions
+---Motion allowance and optional motor for one joint axis.
+---
+---@field motion? "locked"|"free"|"limited" # Axis motion mode.
+---@field lower? number # Lower limit for limited motion.
+---@field upper? number # Upper limit for limited motion.
+---@field motor? PhysicsJointMotorOptions # Optional position/velocity motor.
+
+---@class PhysicsJointMotorOptions
+---Generic-joint motor targets and strength model.
+---
+---@field target_position? number # Target axis position.
+---@field target_velocity? number # Target axis velocity.
+---@field stiffness? number # Position spring strength.
+---@field damping? number # Velocity damping.
+---@field max_force? number # Maximum motor force or acceleration.
+---@field model? "acceleration"|"force" # How motor strength is interpreted.
 
 ---@class PhysicsCharacterOptions
 ---Kinematic character move-and-slide configuration.

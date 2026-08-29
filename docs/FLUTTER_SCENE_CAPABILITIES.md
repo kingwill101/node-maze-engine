@@ -37,7 +37,7 @@ dependency changes.
 | 3D semantics and highlighting | Supported | projected accessibility actions and selection outline style |
 | Spatial audio | Supported | sources, listener, buses, attenuation and Doppler settings |
 | Basic rigid bodies/colliders | Supported | bodies, primitive colliders, velocity, forces, impulses, raycasts and sphere/oriented-box overlaps |
-| Joints | Partial | fixed, spherical, revolute and prismatic ECS/Lua constraints, world anchors, limits and motors; generic six-axis joints remain pending |
+| Joints | Supported | fixed, spherical, revolute, prismatic and generic six-axis ECS/Lua constraints, world anchors, bases, limits and acceleration/force motors |
 | Shape casts and character controller | Supported | primitive sweeps plus fixed-step kinematic move-and-slide, slopes, ground snap and autostep |
 | Collision/trigger event stream | Supported | typed ECS events plus per-Lua-VM sequenced polling with contact manifolds |
 | Scene raycast and pointer routing | Supported | triangle-level picking, layers, UV/barycentric data, independent pointer capture, hover/move/press/release/cancel/scroll ECS events, widget forwarding and Lua polling |

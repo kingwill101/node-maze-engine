@@ -1973,12 +1973,16 @@ class LuaBehaviorRuntime {
             'spherical' => PhysicsJointKind.spherical,
             'revolute' => PhysicsJointKind.revolute,
             'prismatic' => PhysicsJointKind.prismatic,
+            'generic' => PhysicsJointKind.generic,
             _ => PhysicsJointKind.fixed,
           },
           connectedEntity: connected is num ? Entity(connected.toInt()) : null,
           localAnchor: _vector3(data['local_anchor']),
           connectedAnchor: _vector3(data['connected_anchor']),
           axis: _vector3(data['axis'], Vector3(1, 0, 0)),
+          localBasis: _quaternion(data['local_basis']),
+          connectedBasis: _quaternion(data['connected_basis']),
+          axes: _physicsJointAxes(data['axes']),
           lowerLimit: (data['lower_limit'] as num?)?.toDouble(),
           upperLimit: (data['upper_limit'] as num?)?.toDouble(),
           motorTargetVelocity: (data['motor_velocity'] as num?)?.toDouble(),
@@ -3116,6 +3120,48 @@ end
           halfExtents: _vector3(data['half_extents'], Vector3.all(.5)),
         ),
       };
+
+  Map<PhysicsJointAxis, PhysicsJointAxis3d> _physicsJointAxes(Object? value) {
+    final axes = <PhysicsJointAxis, PhysicsJointAxis3d>{};
+    for (final entry in _stringObjectMap(value).entries) {
+      final axis = switch (entry.key) {
+        'linear_x' => PhysicsJointAxis.linearX,
+        'linear_y' => PhysicsJointAxis.linearY,
+        'linear_z' => PhysicsJointAxis.linearZ,
+        'angular_x' => PhysicsJointAxis.angularX,
+        'angular_y' => PhysicsJointAxis.angularY,
+        'angular_z' => PhysicsJointAxis.angularZ,
+        _ => null,
+      };
+      if (axis == null) continue;
+      final data = _stringObjectMap(entry.value);
+      final motorData = data['motor'] == null
+          ? null
+          : _stringObjectMap(data['motor']);
+      axes[axis] = PhysicsJointAxis3d(
+        motion: switch (data['motion']?.toString()) {
+          'locked' => PhysicsJointMotion.locked,
+          'limited' => PhysicsJointMotion.limited,
+          _ => PhysicsJointMotion.free,
+        },
+        lowerLimit: _mapNumber(data, 'lower', 0),
+        upperLimit: _mapNumber(data, 'upper', 0),
+        motor: motorData == null
+            ? null
+            : PhysicsJointMotor3d(
+                targetPosition: _mapNumber(motorData, 'target_position', 0),
+                targetVelocity: _mapNumber(motorData, 'target_velocity', 0),
+                stiffness: _mapNumber(motorData, 'stiffness', 0),
+                damping: _mapNumber(motorData, 'damping', 0),
+                maxForce: _mapNumber(motorData, 'max_force', double.infinity),
+                model: motorData['model']?.toString() == 'force'
+                    ? PhysicsJointMotorModel.force
+                    : PhysicsJointMotorModel.acceleration,
+              ),
+      );
+    }
+    return axes;
+  }
 
   Quaternion _quaternion(Object? value) {
     final euler = _vector3(value);

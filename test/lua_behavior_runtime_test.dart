@@ -34,6 +34,8 @@ void main() {
     expect(annotations, contains('function Physics.raycast('));
     expect(annotations, contains('---@class PhysicsColliderOptions'));
     expect(annotations, contains('---@class PhysicsJointOptions'));
+    expect(annotations, contains('---@class PhysicsJointAxes'));
+    expect(annotations, contains('---@class PhysicsJointMotorOptions'));
     expect(annotations, contains('---@class PhysicsCharacterOptions'));
     expect(annotations, contains('function Physics.shape_cast('));
     expect(annotations, contains('function Physics.contact_events()'));
@@ -721,7 +723,16 @@ void main() {
       function ready(entity)
         Physics.body(entity, { kind = 'kinematic' })
         Physics.collider(entity, { shape = 'capsule', radius = 0.4 })
-        Physics.joint(entity, { kind = 'revolute', axis = { x = 0, y = 1, z = 0 } })
+        Physics.joint(entity, {
+          kind = 'generic',
+          axes = {
+            linear_x = { motion = 'locked' },
+            angular_y = {
+              motion = 'limited', lower = -0.5, upper = 0.5,
+              motor = { target_velocity = 2, max_force = 8, model = 'force' }
+            }
+          }
+        })
         Physics.character(entity, { autostep = true, snap_to_ground = 0.2 })
         Physics.move_character(entity, { x = 1, y = 0, z = 0 })
       end
@@ -741,6 +752,13 @@ void main() {
     await lua.update(entity, 1 / 60);
 
     expect(engine.world.has<PhysicsJoint3d>(entity), isTrue);
+    final joint = engine.world.get<PhysicsJoint3d>(entity);
+    expect(joint.kind, PhysicsJointKind.generic);
+    expect(
+      joint.axes[PhysicsJointAxis.linearX]?.motion,
+      PhysicsJointMotion.locked,
+    );
+    expect(joint.axes[PhysicsJointAxis.angularY]?.motor?.maxForce, 8);
     final controller = engine.world.get<PhysicsCharacterController3d>(entity);
     // BasicSimulation deliberately leaves authored character requests inert.
     expect(controller.desiredTranslation.x, 1);

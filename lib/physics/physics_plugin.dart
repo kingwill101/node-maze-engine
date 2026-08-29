@@ -122,7 +122,58 @@ class PhysicsRayHit {
   final double distance;
 }
 
-enum PhysicsJointKind { fixed, spherical, revolute, prismatic }
+enum PhysicsJointKind { fixed, spherical, revolute, prismatic, generic }
+
+enum PhysicsJointAxis {
+  linearX,
+  linearY,
+  linearZ,
+  angularX,
+  angularY,
+  angularZ,
+}
+
+enum PhysicsJointMotion { locked, free, limited }
+
+enum PhysicsJointMotorModel { acceleration, force }
+
+class PhysicsJointMotor3d {
+  const PhysicsJointMotor3d({
+    this.targetPosition = 0,
+    this.targetVelocity = 0,
+    this.stiffness = 0,
+    this.damping = 0,
+    this.maxForce = double.infinity,
+    this.model = PhysicsJointMotorModel.acceleration,
+  });
+
+  final double targetPosition;
+  final double targetVelocity;
+  final double stiffness;
+  final double damping;
+  final double maxForce;
+  final PhysicsJointMotorModel model;
+}
+
+class PhysicsJointAxis3d {
+  const PhysicsJointAxis3d({
+    this.motion = PhysicsJointMotion.free,
+    this.lowerLimit = 0,
+    this.upperLimit = 0,
+    this.motor,
+  });
+
+  const PhysicsJointAxis3d.locked()
+    : motion = PhysicsJointMotion.locked,
+      lowerLimit = 0,
+      upperLimit = 0,
+      motor = null;
+
+  final PhysicsJointMotion motion;
+  final double lowerLimit;
+  final double upperLimit;
+  final PhysicsJointMotor3d? motor;
+}
 
 /// Backend-neutral constraint authored as an ECS component.
 ///
@@ -134,6 +185,9 @@ class PhysicsJoint3d {
     Vector3? localAnchor,
     Vector3? connectedAnchor,
     Vector3? axis,
+    Quaternion? localBasis,
+    Quaternion? connectedBasis,
+    Map<PhysicsJointAxis, PhysicsJointAxis3d>? axes,
     this.lowerLimit,
     this.upperLimit,
     this.motorTargetVelocity,
@@ -141,13 +195,19 @@ class PhysicsJoint3d {
     this.collisionsEnabled = false,
   }) : localAnchor = localAnchor ?? Vector3.zero(),
        connectedAnchor = connectedAnchor ?? Vector3.zero(),
-       axis = axis ?? Vector3(1, 0, 0);
+       axis = axis ?? Vector3(1, 0, 0),
+       localBasis = localBasis ?? Quaternion.identity(),
+       connectedBasis = connectedBasis ?? Quaternion.identity(),
+       axes = Map.unmodifiable(axes ?? const {});
 
   final PhysicsJointKind kind;
   final Entity? connectedEntity;
   final Vector3 localAnchor;
   final Vector3 connectedAnchor;
   final Vector3 axis;
+  final Quaternion localBasis;
+  final Quaternion connectedBasis;
+  final Map<PhysicsJointAxis, PhysicsJointAxis3d> axes;
   final double? lowerLimit;
   final double? upperLimit;
   final double? motorTargetVelocity;
@@ -574,7 +634,47 @@ class _PhysicsSyncSystem implements EngineSystem {
       motorMaxForce: joint.motorMaxForce,
       collisionsEnabled: joint.collisionsEnabled,
     ),
+    PhysicsJointKind.generic => physics.GenericJointDesc(
+      bodyA: bodyA,
+      bodyB: bodyB,
+      localAnchorA: joint.localAnchor,
+      localAnchorB: joint.connectedAnchor,
+      localBasisA: joint.localBasis,
+      localBasisB: joint.connectedBasis,
+      axes: [
+        for (final axis in PhysicsJointAxis.values)
+          _jointAxisConfig(joint.axes[axis]),
+      ],
+      collisionsEnabled: joint.collisionsEnabled,
+    ),
   };
+
+  physics.JointAxisConfig _jointAxisConfig(PhysicsJointAxis3d? config) {
+    config ??= const PhysicsJointAxis3d();
+    final motor = config.motor == null
+        ? null
+        : physics.JointMotor(
+            targetPosition: config.motor!.targetPosition,
+            targetVelocity: config.motor!.targetVelocity,
+            stiffness: config.motor!.stiffness,
+            damping: config.motor!.damping,
+            maxForce: config.motor!.maxForce,
+            model: switch (config.motor!.model) {
+              PhysicsJointMotorModel.acceleration =>
+                physics.JointMotorModel.acceleration,
+              PhysicsJointMotorModel.force => physics.JointMotorModel.force,
+            },
+          );
+    return switch (config.motion) {
+      PhysicsJointMotion.locked => const physics.JointAxisConfig.locked(),
+      PhysicsJointMotion.free => physics.JointAxisConfig.free(motor: motor),
+      PhysicsJointMotion.limited => physics.JointAxisConfig.limited(
+        config.lowerLimit,
+        config.upperLimit,
+        motor: motor,
+      ),
+    };
+  }
 
   void _register(
     PhysicsRuntime runtime,
