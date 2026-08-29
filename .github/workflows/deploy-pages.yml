@@ -31,6 +31,9 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - name: Verify Lua editor API metadata
+        run: dart run tool/generate_lua_api_docs.dart --check
+
       - name: Build web release
         run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
 

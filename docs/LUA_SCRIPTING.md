@@ -120,6 +120,21 @@ entity_remove_component(entity, 'drawings')
 Native operations remain the capability boundary; game-defined named
 components are deliberately open-ended data.
 
+## Editor metadata
+
+The native globals and namespaced engine APIs are LuaLike `Library`
+implementations. Their runtime registration and their `FunctionDoc`,
+`TableDoc`, and `AliasDoc` definitions are therefore the source of truth for
+Lua Language Server completion, hover text, signatures, and option-table
+schemas. Regenerate the committed stubs after changing an API:
+
+```sh
+fvm dart run tool/generate_lua_api_docs.dart
+```
+
+Use `--check` to detect drift without modifying files. The Pages workflow runs
+this check before building the web game.
+
 ## Physics
 
 When the host installs `PhysicsPlugin`, Lua can author bodies and colliders and

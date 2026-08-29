@@ -161,6 +161,13 @@ LuaLS annotations and JSON API manifest after changing the bridge:
 fvm dart run tool/generate_lua_api_docs.dart
 ```
 
+CI verifies that these files match the registered `Library` definitions. You
+can run the same non-mutating check locally:
+
+```sh
+fvm dart run tool/generate_lua_api_docs.dart --check
+```
+
 The included `.luarc.json` makes Lua Language Server index `docs/lua`.
 Edit the ASCII maze to build another level: `#` is a wall, `.` a pellet, `o` a
 power pellet, `P` the player spawn, `A` through `D` are ghost spawns, `K` is a
