@@ -3667,6 +3667,240 @@
           ]
         },
         {
+          "name": "SceneColorGradingOptions",
+          "description": "Scene-wide color grading controls.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "brightness",
+              "type": "number",
+              "description": "Brightness.",
+              "required": false
+            },
+            {
+              "key": "contrast",
+              "type": "number",
+              "description": "Contrast.",
+              "required": false
+            },
+            {
+              "key": "saturation",
+              "type": "number",
+              "description": "Saturation.",
+              "required": false
+            },
+            {
+              "key": "temperature",
+              "type": "number",
+              "description": "Temperature.",
+              "required": false
+            },
+            {
+              "key": "tint",
+              "type": "number",
+              "description": "Green-magenta tint.",
+              "required": false
+            },
+            {
+              "key": "lift",
+              "type": "Vec3",
+              "description": "Shadow lift.",
+              "required": false
+            },
+            {
+              "key": "gamma",
+              "type": "Vec3",
+              "description": "Midtone gamma.",
+              "required": false
+            },
+            {
+              "key": "gain",
+              "type": "Vec3",
+              "description": "Highlight gain.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneBloomOptions",
+          "description": "HDR bloom controls.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "threshold",
+              "type": "number",
+              "description": "HDR threshold.",
+              "required": false
+            },
+            {
+              "key": "intensity",
+              "type": "number",
+              "description": "Intensity.",
+              "required": false
+            },
+            {
+              "key": "scatter",
+              "type": "number",
+              "description": "Mip scattering.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneLensFlareOptions",
+          "description": "Bloom-derived lens flare controls.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "intensity",
+              "type": "number",
+              "description": "Intensity.",
+              "required": false
+            },
+            {
+              "key": "ghost_count",
+              "type": "integer",
+              "description": "Ghost count.",
+              "required": false
+            },
+            {
+              "key": "ghost_spacing",
+              "type": "number",
+              "description": "Ghost spacing.",
+              "required": false
+            },
+            {
+              "key": "halo_radius",
+              "type": "number",
+              "description": "Halo radius.",
+              "required": false
+            },
+            {
+              "key": "halo_intensity",
+              "type": "number",
+              "description": "Halo strength.",
+              "required": false
+            },
+            {
+              "key": "chromatic_aberration",
+              "type": "number",
+              "description": "RGB separation.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneVignetteOptions",
+          "description": "Vignette controls.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "intensity",
+              "type": "number",
+              "description": "Intensity.",
+              "required": false
+            },
+            {
+              "key": "radius",
+              "type": "number",
+              "description": "Inner radius.",
+              "required": false
+            },
+            {
+              "key": "smoothness",
+              "type": "number",
+              "description": "Edge softness.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneEffectIntensityOptions",
+          "description": "Shared enabled/intensity post-effect settings.",
+          "fields": [
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Enabled.",
+              "required": false
+            },
+            {
+              "key": "intensity",
+              "type": "number",
+              "description": "Intensity.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneTaaOptions",
+          "description": "Temporal antialiasing history and motion controls.",
+          "fields": [
+            {
+              "key": "jitter_sequence_length",
+              "type": "integer",
+              "description": "Halton sequence length.",
+              "required": false
+            },
+            {
+              "key": "jitter_scale",
+              "type": "number",
+              "description": "Subpixel jitter scale.",
+              "required": false
+            },
+            {
+              "key": "minimum_current_weight",
+              "type": "number",
+              "description": "Minimum current-frame contribution.",
+              "required": false
+            },
+            {
+              "key": "variance_gamma",
+              "type": "number",
+              "description": "History clipping band.",
+              "required": false
+            },
+            {
+              "key": "sharpness",
+              "type": "number",
+              "description": "Resolve sharpening.",
+              "required": false
+            },
+            {
+              "key": "object_motion",
+              "type": "boolean",
+              "description": "Dynamic-object velocity buffer.",
+              "required": false
+            },
+            {
+              "key": "skinned_motion",
+              "type": "boolean",
+              "description": "Skinned deformation velocity.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneEnvironmentOptions",
           "description": "Lighting, sky, and post-processing environment settings.",
           "fields": [
@@ -3776,6 +4010,72 @@
               "key": "film_grain",
               "type": "boolean",
               "description": "Enables film grain.",
+              "required": false
+            },
+            {
+              "key": "tone_mapping",
+              "type": "\"pbr_neutral\"|\"aces\"|\"reinhard\"|\"linear\"|\"agx\"",
+              "description": "HDR tone-mapping operator.",
+              "required": false
+            },
+            {
+              "key": "agx_white",
+              "type": "number",
+              "description": "AgX white.",
+              "required": false
+            },
+            {
+              "key": "agx_contrast",
+              "type": "number",
+              "description": "AgX contrast.",
+              "required": false
+            },
+            {
+              "key": "color_grading",
+              "type": "boolean|SceneColorGradingOptions",
+              "description": "Color-grading toggle or detailed settings.",
+              "required": false
+            },
+            {
+              "key": "bloom_settings",
+              "type": "SceneBloomOptions",
+              "description": "Detailed bloom settings.",
+              "required": false
+            },
+            {
+              "key": "lens_flare_settings",
+              "type": "SceneLensFlareOptions",
+              "description": "Detailed lens-flare settings.",
+              "required": false
+            },
+            {
+              "key": "vignette_settings",
+              "type": "SceneVignetteOptions",
+              "description": "Detailed vignette settings.",
+              "required": false
+            },
+            {
+              "key": "chromatic_aberration_settings",
+              "type": "SceneEffectIntensityOptions",
+              "description": "Chromatic-aberration settings.",
+              "required": false
+            },
+            {
+              "key": "film_grain_settings",
+              "type": "SceneEffectIntensityOptions",
+              "description": "Film-grain settings.",
+              "required": false
+            },
+            {
+              "key": "taa_settings",
+              "type": "SceneTaaOptions",
+              "description": "Temporal antialiasing tuning.",
+              "required": false
+            },
+            {
+              "key": "highlight_thickness",
+              "type": "number",
+              "description": "Selection-outline width in screen pixels.",
               "required": false
             }
           ]

@@ -258,6 +258,63 @@
 ---@field y? number # Y component.
 ---@field z? number # Z component.
 
+---@class SceneColorGradingOptions
+---Scene-wide color grading controls.
+---
+---@field enabled? boolean # Enabled.
+---@field brightness? number # Brightness.
+---@field contrast? number # Contrast.
+---@field saturation? number # Saturation.
+---@field temperature? number # Temperature.
+---@field tint? number # Green-magenta tint.
+---@field lift? Vec3 # Shadow lift.
+---@field gamma? Vec3 # Midtone gamma.
+---@field gain? Vec3 # Highlight gain.
+
+---@class SceneBloomOptions
+---HDR bloom controls.
+---
+---@field enabled? boolean # Enabled.
+---@field threshold? number # HDR threshold.
+---@field intensity? number # Intensity.
+---@field scatter? number # Mip scattering.
+
+---@class SceneLensFlareOptions
+---Bloom-derived lens flare controls.
+---
+---@field enabled? boolean # Enabled.
+---@field intensity? number # Intensity.
+---@field ghost_count? integer # Ghost count.
+---@field ghost_spacing? number # Ghost spacing.
+---@field halo_radius? number # Halo radius.
+---@field halo_intensity? number # Halo strength.
+---@field chromatic_aberration? number # RGB separation.
+
+---@class SceneVignetteOptions
+---Vignette controls.
+---
+---@field enabled? boolean # Enabled.
+---@field intensity? number # Intensity.
+---@field radius? number # Inner radius.
+---@field smoothness? number # Edge softness.
+
+---@class SceneEffectIntensityOptions
+---Shared enabled/intensity post-effect settings.
+---
+---@field enabled? boolean # Enabled.
+---@field intensity? number # Intensity.
+
+---@class SceneTaaOptions
+---Temporal antialiasing history and motion controls.
+---
+---@field jitter_sequence_length? integer # Halton sequence length.
+---@field jitter_scale? number # Subpixel jitter scale.
+---@field minimum_current_weight? number # Minimum current-frame contribution.
+---@field variance_gamma? number # History clipping band.
+---@field sharpness? number # Resolve sharpening.
+---@field object_motion? boolean # Dynamic-object velocity buffer.
+---@field skinned_motion? boolean # Skinned deformation velocity.
+
 ---@class SceneEnvironmentOptions
 ---Lighting, sky, and post-processing environment settings.
 ---
@@ -279,6 +336,17 @@
 ---@field vignette? boolean # Enables vignette.
 ---@field chromatic_aberration? boolean # Enables chromatic aberration.
 ---@field film_grain? boolean # Enables film grain.
+---@field tone_mapping? "pbr_neutral"|"aces"|"reinhard"|"linear"|"agx" # HDR tone-mapping operator.
+---@field agx_white? number # AgX white.
+---@field agx_contrast? number # AgX contrast.
+---@field color_grading? boolean|SceneColorGradingOptions # Color-grading toggle or detailed settings.
+---@field bloom_settings? SceneBloomOptions # Detailed bloom settings.
+---@field lens_flare_settings? SceneLensFlareOptions # Detailed lens-flare settings.
+---@field vignette_settings? SceneVignetteOptions # Detailed vignette settings.
+---@field chromatic_aberration_settings? SceneEffectIntensityOptions # Chromatic-aberration settings.
+---@field film_grain_settings? SceneEffectIntensityOptions # Film-grain settings.
+---@field taa_settings? SceneTaaOptions # Temporal antialiasing tuning.
+---@field highlight_thickness? number # Selection-outline width in screen pixels.
 
 ---@class SceneEnvironmentVolumeOptions
 ---Blended local environment volume.

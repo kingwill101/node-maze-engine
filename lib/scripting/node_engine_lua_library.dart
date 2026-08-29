@@ -1120,6 +1120,143 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'SceneColorGradingOptions',
+      description: 'Scene-wide color grading controls.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(key: 'brightness', type: 'number', description: 'Brightness.'),
+        FieldDoc(key: 'contrast', type: 'number', description: 'Contrast.'),
+        FieldDoc(key: 'saturation', type: 'number', description: 'Saturation.'),
+        FieldDoc(
+          key: 'temperature',
+          type: 'number',
+          description: 'Temperature.',
+        ),
+        FieldDoc(
+          key: 'tint',
+          type: 'number',
+          description: 'Green-magenta tint.',
+        ),
+        FieldDoc(key: 'lift', type: 'Vec3', description: 'Shadow lift.'),
+        FieldDoc(key: 'gamma', type: 'Vec3', description: 'Midtone gamma.'),
+        FieldDoc(key: 'gain', type: 'Vec3', description: 'Highlight gain.'),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneBloomOptions',
+      description: 'HDR bloom controls.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(
+          key: 'threshold',
+          type: 'number',
+          description: 'HDR threshold.',
+        ),
+        FieldDoc(key: 'intensity', type: 'number', description: 'Intensity.'),
+        FieldDoc(
+          key: 'scatter',
+          type: 'number',
+          description: 'Mip scattering.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneLensFlareOptions',
+      description: 'Bloom-derived lens flare controls.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(key: 'intensity', type: 'number', description: 'Intensity.'),
+        FieldDoc(
+          key: 'ghost_count',
+          type: 'integer',
+          description: 'Ghost count.',
+        ),
+        FieldDoc(
+          key: 'ghost_spacing',
+          type: 'number',
+          description: 'Ghost spacing.',
+        ),
+        FieldDoc(
+          key: 'halo_radius',
+          type: 'number',
+          description: 'Halo radius.',
+        ),
+        FieldDoc(
+          key: 'halo_intensity',
+          type: 'number',
+          description: 'Halo strength.',
+        ),
+        FieldDoc(
+          key: 'chromatic_aberration',
+          type: 'number',
+          description: 'RGB separation.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneVignetteOptions',
+      description: 'Vignette controls.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(key: 'intensity', type: 'number', description: 'Intensity.'),
+        FieldDoc(key: 'radius', type: 'number', description: 'Inner radius.'),
+        FieldDoc(
+          key: 'smoothness',
+          type: 'number',
+          description: 'Edge softness.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneEffectIntensityOptions',
+      description: 'Shared enabled/intensity post-effect settings.',
+      fields: [
+        FieldDoc(key: 'enabled', type: 'boolean', description: 'Enabled.'),
+        FieldDoc(key: 'intensity', type: 'number', description: 'Intensity.'),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneTaaOptions',
+      description: 'Temporal antialiasing history and motion controls.',
+      fields: [
+        FieldDoc(
+          key: 'jitter_sequence_length',
+          type: 'integer',
+          description: 'Halton sequence length.',
+        ),
+        FieldDoc(
+          key: 'jitter_scale',
+          type: 'number',
+          description: 'Subpixel jitter scale.',
+        ),
+        FieldDoc(
+          key: 'minimum_current_weight',
+          type: 'number',
+          description: 'Minimum current-frame contribution.',
+        ),
+        FieldDoc(
+          key: 'variance_gamma',
+          type: 'number',
+          description: 'History clipping band.',
+        ),
+        FieldDoc(
+          key: 'sharpness',
+          type: 'number',
+          description: 'Resolve sharpening.',
+        ),
+        FieldDoc(
+          key: 'object_motion',
+          type: 'boolean',
+          description: 'Dynamic-object velocity buffer.',
+        ),
+        FieldDoc(
+          key: 'skinned_motion',
+          type: 'boolean',
+          description: 'Skinned deformation velocity.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneEnvironmentOptions',
       description: 'Lighting, sky, and post-processing environment settings.',
       fields: [
@@ -1200,6 +1337,57 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'film_grain',
           type: 'boolean',
           description: 'Enables film grain.',
+        ),
+        FieldDoc(
+          key: 'tone_mapping',
+          type: '"pbr_neutral"|"aces"|"reinhard"|"linear"|"agx"',
+          description: 'HDR tone-mapping operator.',
+        ),
+        FieldDoc(key: 'agx_white', type: 'number', description: 'AgX white.'),
+        FieldDoc(
+          key: 'agx_contrast',
+          type: 'number',
+          description: 'AgX contrast.',
+        ),
+        FieldDoc(
+          key: 'color_grading',
+          type: 'boolean|SceneColorGradingOptions',
+          description: 'Color-grading toggle or detailed settings.',
+        ),
+        FieldDoc(
+          key: 'bloom_settings',
+          type: 'SceneBloomOptions',
+          description: 'Detailed bloom settings.',
+        ),
+        FieldDoc(
+          key: 'lens_flare_settings',
+          type: 'SceneLensFlareOptions',
+          description: 'Detailed lens-flare settings.',
+        ),
+        FieldDoc(
+          key: 'vignette_settings',
+          type: 'SceneVignetteOptions',
+          description: 'Detailed vignette settings.',
+        ),
+        FieldDoc(
+          key: 'chromatic_aberration_settings',
+          type: 'SceneEffectIntensityOptions',
+          description: 'Chromatic-aberration settings.',
+        ),
+        FieldDoc(
+          key: 'film_grain_settings',
+          type: 'SceneEffectIntensityOptions',
+          description: 'Film-grain settings.',
+        ),
+        FieldDoc(
+          key: 'taa_settings',
+          type: 'SceneTaaOptions',
+          description: 'Temporal antialiasing tuning.',
+        ),
+        FieldDoc(
+          key: 'highlight_thickness',
+          type: 'number',
+          description: 'Selection-outline width in screen pixels.',
         ),
       ],
     ),

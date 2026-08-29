@@ -675,6 +675,8 @@ class SceneSweptGeometry3d {
   }
 }
 
+enum SceneToneMapping { pbrNeutral, aces, reinhard, linear, agx }
+
 class SceneEnvironment3d {
   SceneEnvironment3d({
     this.environmentAsset,
@@ -695,7 +697,42 @@ class SceneEnvironment3d {
     this.vignette = false,
     this.chromaticAberration = false,
     this.filmGrain = false,
-  });
+    this.toneMapping = SceneToneMapping.pbrNeutral,
+    this.agxWhite = 16.29,
+    this.agxContrast = 1.25,
+    this.colorGrading = false,
+    this.brightness = 1,
+    this.contrast = 1,
+    this.saturation = 1,
+    this.temperature = 0,
+    this.colorTint = 0,
+    Vector3? lift,
+    Vector3? gamma,
+    Vector3? gain,
+    this.bloomThreshold = 1,
+    this.bloomScatter = .7,
+    this.lensFlareIntensity = 1,
+    this.lensFlareGhostCount = 4,
+    this.lensFlareGhostSpacing = .3,
+    this.lensFlareHaloRadius = .35,
+    this.lensFlareHaloIntensity = 1,
+    this.lensFlareChromaticAberration = .005,
+    this.vignetteIntensity = .5,
+    this.vignetteRadius = .75,
+    this.vignetteSmoothness = .5,
+    this.chromaticAberrationIntensity = .2,
+    this.filmGrainIntensity = .3,
+    this.taaJitterSequenceLength = 11,
+    this.taaJitterScale = .46,
+    this.taaMinimumCurrentWeight = .15,
+    this.taaVarianceGamma = 1.2,
+    this.taaSharpness = .15,
+    this.taaObjectMotion = false,
+    this.taaSkinnedMotion = false,
+    this.highlightThickness = 3,
+  }) : lift = lift ?? Vector3.zero(),
+       gamma = gamma ?? Vector3.all(1),
+       gain = gain ?? Vector3.all(1);
 
   String? environmentAsset;
   String? skyAsset;
@@ -715,6 +752,39 @@ class SceneEnvironment3d {
   bool vignette;
   bool chromaticAberration;
   bool filmGrain;
+  SceneToneMapping toneMapping;
+  double agxWhite;
+  double agxContrast;
+  bool colorGrading;
+  double brightness;
+  double contrast;
+  double saturation;
+  double temperature;
+  double colorTint;
+  Vector3 lift;
+  Vector3 gamma;
+  Vector3 gain;
+  double bloomThreshold;
+  double bloomScatter;
+  double lensFlareIntensity;
+  int lensFlareGhostCount;
+  double lensFlareGhostSpacing;
+  double lensFlareHaloRadius;
+  double lensFlareHaloIntensity;
+  double lensFlareChromaticAberration;
+  double vignetteIntensity;
+  double vignetteRadius;
+  double vignetteSmoothness;
+  double chromaticAberrationIntensity;
+  double filmGrainIntensity;
+  int taaJitterSequenceLength;
+  double taaJitterScale;
+  double taaMinimumCurrentWeight;
+  double taaVarianceGamma;
+  double taaSharpness;
+  bool taaObjectMotion;
+  bool taaSkinnedMotion;
+  double highlightThickness;
 }
 
 enum SceneVolumeShape { box, sphere }

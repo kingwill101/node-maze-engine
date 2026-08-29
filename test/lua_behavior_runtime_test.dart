@@ -56,6 +56,8 @@ void main() {
     expect(annotations, contains('function Scene.update_line_segments('));
     expect(annotations, contains('---@class SceneRenderViewOptions'));
     expect(annotations, contains('function Scene.request_render_target('));
+    expect(annotations, contains('---@class SceneColorGradingOptions'));
+    expect(annotations, contains('---@class SceneTaaOptions'));
     expect(
       annotations,
       contains(
@@ -766,6 +768,29 @@ void main() {
         Scene.environment(entity, {
           fog = true, bloom = true, bloom_intensity = 0.8,
           ambient_occlusion = true, temporal_anti_aliasing = true,
+          tone_mapping = 'agx', agx_white = 14, agx_contrast = 1.4,
+          color_grading = {
+            enabled = true, brightness = 1.1, contrast = 1.2,
+            saturation = 0.9, temperature = 0.15, tint = -0.1,
+            lift = { 0.01, 0.02, 0.03 }, gamma = { 1, 0.95, 0.9 },
+            gain = { 1.2, 1.1, 1 },
+          },
+          bloom_settings = {
+            enabled = true, threshold = 1.5, intensity = 0.6, scatter = 0.85,
+          },
+          lens_flare_settings = {
+            enabled = true, intensity = 1.3, ghost_count = 6,
+            ghost_spacing = 0.4, halo_radius = 0.5,
+          },
+          vignette_settings = {
+            enabled = true, intensity = 0.35, radius = 0.8, smoothness = 0.6,
+          },
+          taa_settings = {
+            jitter_sequence_length = 13, jitter_scale = 0.6,
+            minimum_current_weight = 0.08, variance_gamma = 1.1,
+            sharpness = 0.25, object_motion = true, skinned_motion = true,
+          },
+          highlight_thickness = 5,
         })
       end
     ''');
@@ -788,8 +813,20 @@ void main() {
       'turbulence',
     ]);
     final environment = engine.world.get<SceneEnvironment3d>(entity);
-    expect(environment.bloomIntensity, .8);
+    expect(environment.bloomIntensity, .6);
     expect(environment.temporalAntiAliasing, isTrue);
+    expect(environment.toneMapping, SceneToneMapping.agx);
+    expect(environment.colorGrading, isTrue);
+    expect(environment.brightness, 1.1);
+    expect(environment.lift, Vector3(.01, .02, .03));
+    expect(environment.bloomThreshold, 1.5);
+    expect(environment.bloomScatter, .85);
+    expect(environment.lensFlare, isTrue);
+    expect(environment.lensFlareGhostCount, 6);
+    expect(environment.vignetteIntensity, .35);
+    expect(environment.taaJitterSequenceLength, 13);
+    expect(environment.taaObjectMotion, isTrue);
+    expect(environment.highlightThickness, 5);
   });
 
   test(

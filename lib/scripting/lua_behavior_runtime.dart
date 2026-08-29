@@ -2646,27 +2646,85 @@ end
     }
   }
 
-  SceneEnvironment3d _sceneEnvironment(Map<String, Object?> data) =>
-      SceneEnvironment3d(
-        environmentAsset: data['environment_asset']?.toString(),
-        skyAsset: data['sky_asset']?.toString(),
-        fog: data['fog'] == true,
-        ambientOcclusion: data['ambient_occlusion'] == true,
-        globalIllumination: data['global_illumination'] == true,
-        screenSpaceReflections: data['screen_space_reflections'] == true,
-        godRays: data['god_rays'] == true,
-        depthOfField: data['depth_of_field'] == true,
-        autoExposure: data['auto_exposure'] == true,
-        temporalAntiAliasing: data['temporal_anti_aliasing'] == true,
-        exposure: _mapNumber(data, 'exposure', 1),
-        environmentIntensity: _mapNumber(data, 'environment_intensity', 1),
-        bloom: data['bloom'] == true,
-        bloomIntensity: _mapNumber(data, 'bloom_intensity', .15),
-        lensFlare: data['lens_flare'] == true,
-        vignette: data['vignette'] == true,
-        chromaticAberration: data['chromatic_aberration'] == true,
-        filmGrain: data['film_grain'] == true,
-      );
+  SceneEnvironment3d _sceneEnvironment(Map<String, Object?> data) {
+    final grading = _stringObjectMap(data['color_grading']);
+    final bloom = _stringObjectMap(data['bloom_settings']);
+    final flare = _stringObjectMap(data['lens_flare_settings']);
+    final vignette = _stringObjectMap(data['vignette_settings']);
+    final chromatic = _stringObjectMap(data['chromatic_aberration_settings']);
+    final grain = _stringObjectMap(data['film_grain_settings']);
+    final taa = _stringObjectMap(data['taa_settings']);
+    return SceneEnvironment3d(
+      environmentAsset: data['environment_asset']?.toString(),
+      skyAsset: data['sky_asset']?.toString(),
+      fog: data['fog'] == true,
+      ambientOcclusion: data['ambient_occlusion'] == true,
+      globalIllumination: data['global_illumination'] == true,
+      screenSpaceReflections: data['screen_space_reflections'] == true,
+      godRays: data['god_rays'] == true,
+      depthOfField: data['depth_of_field'] == true,
+      autoExposure: data['auto_exposure'] == true,
+      temporalAntiAliasing: data['temporal_anti_aliasing'] == true,
+      exposure: _mapNumber(data, 'exposure', 1),
+      environmentIntensity: _mapNumber(data, 'environment_intensity', 1),
+      bloom: data['bloom'] == true || bloom['enabled'] == true,
+      bloomIntensity: bloom.containsKey('intensity')
+          ? _mapNumber(bloom, 'intensity', .15)
+          : _mapNumber(data, 'bloom_intensity', .15),
+      lensFlare: data['lens_flare'] == true || flare['enabled'] == true,
+      vignette: data['vignette'] == true || vignette['enabled'] == true,
+      chromaticAberration:
+          data['chromatic_aberration'] == true || chromatic['enabled'] == true,
+      filmGrain: data['film_grain'] == true || grain['enabled'] == true,
+      toneMapping: switch (data['tone_mapping']?.toString()) {
+        'aces' => SceneToneMapping.aces,
+        'reinhard' => SceneToneMapping.reinhard,
+        'linear' => SceneToneMapping.linear,
+        'agx' => SceneToneMapping.agx,
+        _ => SceneToneMapping.pbrNeutral,
+      },
+      agxWhite: _mapNumber(data, 'agx_white', 16.29),
+      agxContrast: _mapNumber(data, 'agx_contrast', 1.25),
+      colorGrading: data['color_grading'] == true || grading['enabled'] == true,
+      brightness: _mapNumber(grading, 'brightness', 1),
+      contrast: _mapNumber(grading, 'contrast', 1),
+      saturation: _mapNumber(grading, 'saturation', 1),
+      temperature: _mapNumber(grading, 'temperature', 0),
+      colorTint: _mapNumber(grading, 'tint', 0),
+      lift: _vector3(grading['lift']),
+      gamma: _vector3(grading['gamma'], Vector3.all(1)),
+      gain: _vector3(grading['gain'], Vector3.all(1)),
+      bloomThreshold: _mapNumber(bloom, 'threshold', 1),
+      bloomScatter: _mapNumber(bloom, 'scatter', .7),
+      lensFlareIntensity: _mapNumber(flare, 'intensity', 1),
+      lensFlareGhostCount: _mapNumber(flare, 'ghost_count', 4).round(),
+      lensFlareGhostSpacing: _mapNumber(flare, 'ghost_spacing', .3),
+      lensFlareHaloRadius: _mapNumber(flare, 'halo_radius', .35),
+      lensFlareHaloIntensity: _mapNumber(flare, 'halo_intensity', 1),
+      lensFlareChromaticAberration: _mapNumber(
+        flare,
+        'chromatic_aberration',
+        .005,
+      ),
+      vignetteIntensity: _mapNumber(vignette, 'intensity', .5),
+      vignetteRadius: _mapNumber(vignette, 'radius', .75),
+      vignetteSmoothness: _mapNumber(vignette, 'smoothness', .5),
+      chromaticAberrationIntensity: _mapNumber(chromatic, 'intensity', .2),
+      filmGrainIntensity: _mapNumber(grain, 'intensity', .3),
+      taaJitterSequenceLength: _mapNumber(
+        taa,
+        'jitter_sequence_length',
+        11,
+      ).round(),
+      taaJitterScale: _mapNumber(taa, 'jitter_scale', .46),
+      taaMinimumCurrentWeight: _mapNumber(taa, 'minimum_current_weight', .15),
+      taaVarianceGamma: _mapNumber(taa, 'variance_gamma', 1.2),
+      taaSharpness: _mapNumber(taa, 'sharpness', .15),
+      taaObjectMotion: taa['object_motion'] == true,
+      taaSkinnedMotion: taa['skinned_motion'] == true,
+      highlightThickness: _mapNumber(data, 'highlight_thickness', 3),
+    );
+  }
 
   void _replaceComponent<T extends Object>(Entity entity, T component) {
     if (engine.world.has<T>(entity)) engine.world.remove<T>(entity);

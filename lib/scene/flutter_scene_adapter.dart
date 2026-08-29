@@ -547,14 +547,45 @@ class FlutterSceneAdapter {
 
   EnvironmentSettings _environmentSettings(SceneEnvironment3d spec) =>
       EnvironmentSettings(
+        toneMapping: switch (spec.toneMapping) {
+          SceneToneMapping.pbrNeutral => ToneMappingMode.pbrNeutral,
+          SceneToneMapping.aces => ToneMappingMode.aces,
+          SceneToneMapping.reinhard => ToneMappingMode.reinhard,
+          SceneToneMapping.linear => ToneMappingMode.linear,
+          SceneToneMapping.agx => ToneMappingMode.agx,
+        },
+        agxWhite: spec.agxWhite,
+        agxContrast: spec.agxContrast,
         environmentIntensity: spec.environmentIntensity,
         exposure: spec.exposure,
+        colorGradingEnabled: spec.colorGrading,
+        brightness: spec.brightness,
+        contrast: spec.contrast,
+        saturation: spec.saturation,
+        temperature: spec.temperature,
+        tint: spec.colorTint,
+        lift: spec.lift,
+        gamma: spec.gamma,
+        gain: spec.gain,
         bloomEnabled: spec.bloom,
+        bloomThreshold: spec.bloomThreshold,
         bloomIntensity: spec.bloomIntensity,
+        bloomScatter: spec.bloomScatter,
         lensFlareEnabled: spec.lensFlare,
+        lensFlareIntensity: spec.lensFlareIntensity,
+        lensFlareGhostCount: spec.lensFlareGhostCount,
+        lensFlareGhostSpacing: spec.lensFlareGhostSpacing,
+        lensFlareHaloRadius: spec.lensFlareHaloRadius,
+        lensFlareHaloIntensity: spec.lensFlareHaloIntensity,
+        lensFlareChromaticAberration: spec.lensFlareChromaticAberration,
         vignetteEnabled: spec.vignette,
+        vignetteIntensity: spec.vignetteIntensity,
+        vignetteRadius: spec.vignetteRadius,
+        vignetteSmoothness: spec.vignetteSmoothness,
         chromaticAberrationEnabled: spec.chromaticAberration,
+        chromaticAberrationIntensity: spec.chromaticAberrationIntensity,
         filmGrainEnabled: spec.filmGrain,
+        filmGrainIntensity: spec.filmGrainIntensity,
         ambientOcclusionEnabled: spec.ambientOcclusion,
         screenSpaceReflectionsEnabled: spec.screenSpaceReflections,
         globalIlluminationEnabled: spec.globalIllumination,
@@ -567,10 +598,25 @@ class FlutterSceneAdapter {
   void configureScene(Scene scene, ExtractedScene extracted) {
     final settings = environment(extracted);
     if (settings != null) scene.environmentSettings = settings;
-    final taa = extracted.entities.any(
-      (entity) => entity.environment?.temporalAntiAliasing ?? false,
-    );
-    scene.antiAliasingMode = taa ? AntiAliasingMode.taa : AntiAliasingMode.msaa;
+    final spec = extracted.entities
+        .map((entity) => entity.environment)
+        .whereType<SceneEnvironment3d>()
+        .firstOrNull;
+    if (spec == null) return;
+    scene
+      ..antiAliasingMode = spec.temporalAntiAliasing
+          ? AntiAliasingMode.taa
+          : AntiAliasingMode.msaa
+      ..highlightStyle.thickness = spec.highlightThickness;
+    final taa = scene.temporalAntiAliasing;
+    taa
+      ..jitterSequenceLength = spec.taaJitterSequenceLength
+      ..jitterScale = spec.taaJitterScale
+      ..minimumCurrentWeight = spec.taaMinimumCurrentWeight
+      ..varianceGamma = spec.taaVarianceGamma
+      ..sharpness = spec.taaSharpness
+      ..objectMotion = spec.taaObjectMotion
+      ..skinnedMotion = spec.taaSkinnedMotion;
   }
 
   /// Configures a concrete Flutter Scene audio backend for an ECS scene root.
