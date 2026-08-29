@@ -491,6 +491,9 @@ class SceneAsset3d {
     this.path, {
     this.kind = SceneAssetKind3d.model,
     this.assetPackage,
+    this.applyStage = false,
+    this.streamAllLazySubtrees = false,
+    List<String>? lazySubtrees,
     this.modelSource,
     this.subtree,
     this.materialVariant,
@@ -499,11 +502,15 @@ class SceneAsset3d {
     this.renderLayer = 1,
     this.raycastable = true,
     List<SceneAnimation3d>? animations,
-  }) : animations = animations ?? <SceneAnimation3d>[];
+  }) : animations = animations ?? <SceneAnimation3d>[],
+       lazySubtrees = lazySubtrees ?? <String>[];
 
   String path;
   SceneAssetKind3d kind;
   String? assetPackage;
+  bool applyStage;
+  bool streamAllLazySubtrees;
+  final List<String> lazySubtrees;
   String? modelSource;
   String? subtree;
   String? materialVariant;

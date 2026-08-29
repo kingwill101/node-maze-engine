@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' hide Matrix4;
 import 'package:flutter_scene/audio.dart' as scene_audio;
 import 'package:flutter_scene/gpu.dart' as scene_gpu;
 import 'package:flutter_scene/scene.dart';
+import 'package:flutter_scene/fscene.dart' as fscene;
 // PrimitiveType is part of MeshData's public signature but is not re-exported
 // by flutter_scene/gpu.dart in 0.23.0.
 // ignore: implementation_imports
@@ -34,6 +35,27 @@ typedef SceneSemanticActionHandler = void Function(
 
 typedef SceneWidgetFactory = Widget Function();
 
+/// Resolves portable lazy-subtree requests against a realized fscene graph.
+List<Node> selectFsceneLazySubtrees(
+  Node root, {
+  required Iterable<String> names,
+  required bool all,
+}) {
+  final wanted = names.toSet();
+  final selected = <Node>[];
+  void visit(Node node) {
+    if (fscene.isLazySubtree(node) && (all || wanted.contains(node.name))) {
+      selected.add(node);
+    }
+    for (final child in node.children) {
+      visit(child);
+    }
+  }
+
+  visit(root);
+  return selected;
+}
+
 /// Declaratively mounts a generated Flutter Scene document while balancing
 /// the shared template claim acquired by [loadScene]. Hot reload patches the
 /// owned subtree in place, so the ECS wrapper and its components stay stable.
@@ -45,6 +67,9 @@ class _FsceneAssetWidget extends StatefulWidget {
     required this.transform,
     required this.visible,
     required this.components,
+    required this.applyStage,
+    required this.lazySubtrees,
+    required this.streamAllLazySubtrees,
     super.key,
   });
 
@@ -54,6 +79,9 @@ class _FsceneAssetWidget extends StatefulWidget {
   final Matrix4 transform;
   final bool visible;
   final List<Component> components;
+  final bool applyStage;
+  final List<String> lazySubtrees;
+  final bool streamAllLazySubtrees;
 
   @override
   State<_FsceneAssetWidget> createState() => _FsceneAssetWidgetState();
@@ -64,10 +92,21 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
   String? _claimedPath;
   String? _claimedPackage;
   int _generation = 0;
+  Scene? _scene;
+  bool _loadedDependencies = false;
 
   @override
   void initState() {
     super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scene = SceneScope.maybeOf(context)?.scene;
+    if (_loadedDependencies && identical(scene, _scene)) return;
+    _loadedDependencies = true;
+    _scene = scene;
     _load();
   }
 
@@ -77,6 +116,29 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
     if (oldWidget.path != widget.path ||
         oldWidget.assetPackage != widget.assetPackage) {
       _load();
+    } else if (oldWidget.applyStage != widget.applyStage ||
+        oldWidget.streamAllLazySubtrees != widget.streamAllLazySubtrees ||
+        !_sameStrings(oldWidget.lazySubtrees, widget.lazySubtrees)) {
+      _load();
+    }
+  }
+
+  static bool _sameStrings(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  Future<void> _streamRequested(Node root) async {
+    final selected = selectFsceneLazySubtrees(
+      root,
+      names: widget.lazySubtrees,
+      all: widget.streamAllLazySubtrees,
+    );
+    for (final node in selected) {
+      await loadSceneSubtree(node, package: widget.assetPackage);
     }
   }
 
@@ -94,13 +156,19 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
     final path = widget.path;
     final assetPackage = widget.assetPackage;
     try {
-      final root = await loadScene(
+      late Node loadedRoot;
+      final root = loadedRoot = await loadScene(
         path,
         package: assetPackage,
+        applyStageTo: widget.applyStage ? _scene : null,
         onReload: (_) {
-          if (mounted && generation == _generation) setState(() {});
+          if (mounted && generation == _generation) {
+            unawaited(_streamRequested(loadedRoot));
+            setState(() {});
+          }
         },
       );
+      await _streamRequested(root);
       if (!mounted || generation != _generation) {
         await releaseScene(path, package: assetPackage);
         return;
@@ -972,6 +1040,9 @@ class FlutterSceneAdapter {
         transform: transform,
         visible: true,
         components: components,
+        applyStage: asset.applyStage,
+        lazySubtrees: List.of(asset.lazySubtrees),
+        streamAllLazySubtrees: asset.streamAllLazySubtrees,
       );
     }
     final animations = [

@@ -403,6 +403,24 @@
               "required": false
             },
             {
+              "key": "apply_stage",
+              "type": "boolean",
+              "description": "Applies the fscene environment, exposure, sky, and stage settings to the active renderer.",
+              "required": false
+            },
+            {
+              "key": "lazy_subtrees",
+              "type": "string[]",
+              "description": "Named lazy prefab placeholders to stream when the fscene loads.",
+              "required": false
+            },
+            {
+              "key": "stream_all_lazy_subtrees",
+              "type": "boolean",
+              "description": "Streams every lazy prefab placeholder in the fscene.",
+              "required": false
+            },
+            {
               "key": "source",
               "type": "string",
               "description": "Host-registered runtime model source for downloaded, generated, or multi-file content.",

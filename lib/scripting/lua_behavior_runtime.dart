@@ -1726,6 +1726,12 @@ class LuaBehaviorRuntime {
               ? SceneAssetKind3d.fscene
               : SceneAssetKind3d.model,
           assetPackage: data['package']?.toString(),
+          applyStage: data['apply_stage'] == true,
+          streamAllLazySubtrees: data['stream_all_lazy_subtrees'] == true,
+          lazySubtrees: [
+            for (final value in _objectList(data['lazy_subtrees']))
+              value.toString(),
+          ],
           modelSource: data['source']?.toString(),
           subtree: data['subtree']?.toString(),
           materialVariant:

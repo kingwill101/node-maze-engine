@@ -258,13 +258,19 @@ Scene.model(level_art, {
   path = 'assets/levels/forest.fscene',
   kind = 'fscene',
   package = 'adventure_pack', -- only needed to disambiguate packages
+  apply_stage = true,
+  lazy_subtrees = { 'village_detail', 'castle_interior' },
 })
 ```
 
 This is distinct from `kind = 'model'`: a model imports GLB content and exposes
 animation/material-variant controls, while an fscene preserves the authored
 Flutter Scene document, composed prefabs, stage-authored nodes, and debug
-reload lifecycle.
+reload lifecycle. `apply_stage` copies the document's environment, exposure,
+tone mapping, skybox, and sky lighting into the active renderer. Named
+`lazy_subtrees` stream only selected authored prefab placeholders;
+`stream_all_lazy_subtrees = true` expands all of them. Requested subtrees are
+re-streamed after a source hot reload without exposing renderer nodes to Lua.
 
 `Assets` uses the engine's typed asynchronous `AssetServer`. Handles remain
 stable across reloads and duplicate paths share one cached load:

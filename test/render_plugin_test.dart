@@ -151,6 +151,9 @@ void main() {
           'assets/levels/forest.fscene',
           kind: SceneAssetKind3d.fscene,
           assetPackage: 'adventure_pack',
+          applyStage: true,
+          streamAllLazySubtrees: true,
+          lazySubtrees: ['north_chunk'],
         ),
       ]);
 
@@ -236,6 +239,9 @@ void main() {
       expect(extracted.irradianceVolume?.invalidationRevision, 4);
       expect(extracted.asset?.kind, SceneAssetKind3d.fscene);
       expect(extracted.asset?.assetPackage, 'adventure_pack');
+      expect(extracted.asset?.applyStage, isTrue);
+      expect(extracted.asset?.streamAllLazySubtrees, isTrue);
+      expect(extracted.asset?.lazySubtrees, ['north_chunk']);
 
       app.context.world.get<SceneMesh3d>(actor).height = 99;
       app.context.world.get<SceneParticle3d>(actor).modules.add('noise');

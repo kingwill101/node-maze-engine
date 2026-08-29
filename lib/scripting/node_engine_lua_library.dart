@@ -808,6 +808,22 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Optional package used to disambiguate fscene assets.',
         ),
         FieldDoc(
+          key: 'apply_stage',
+          type: 'boolean',
+          description: 'Applies the fscene environment, exposure, sky, and stage settings to the active renderer.',
+        ),
+        FieldDoc(
+          key: 'lazy_subtrees',
+          type: 'string[]',
+          description:
+              'Named lazy prefab placeholders to stream when the fscene loads.',
+        ),
+        FieldDoc(
+          key: 'stream_all_lazy_subtrees',
+          type: 'boolean',
+          description: 'Streams every lazy prefab placeholder in the fscene.',
+        ),
+        FieldDoc(
           key: 'source',
           type: 'string',
           description: 'Host-registered runtime model source for downloaded, generated, or multi-file content.',

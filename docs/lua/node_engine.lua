@@ -102,6 +102,9 @@
 ---@field path? string # Asset path.
 ---@field kind? "model"|"fscene" # GLB/runtime model source or generated Flutter Scene document.
 ---@field package? string # Optional package used to disambiguate fscene assets.
+---@field apply_stage? boolean # Applies the fscene environment, exposure, sky, and stage settings to the active renderer.
+---@field lazy_subtrees? string[] # Named lazy prefab placeholders to stream when the fscene loads.
+---@field stream_all_lazy_subtrees? boolean # Streams every lazy prefab placeholder in the fscene.
 ---@field source? string # Host-registered runtime model source for downloaded, generated, or multi-file content.
 ---@field subtree? string # Optional imported subtree selector.
 ---@field material_variant? string # KHR_materials_variants name.

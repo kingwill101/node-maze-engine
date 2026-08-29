@@ -78,6 +78,12 @@ void main() {
     expect(annotations, contains('---@field source? string'));
     expect(annotations, contains('---@field kind? "model"|"fscene"'));
     expect(annotations, contains('---@field package? string'));
+    expect(annotations, contains('---@field apply_stage? boolean'));
+    expect(annotations, contains('---@field lazy_subtrees? string[]'));
+    expect(
+      annotations,
+      contains('---@field stream_all_lazy_subtrees? boolean'),
+    );
     expect(annotations, contains('---@class SceneAnimationOptions'));
     expect(annotations, contains('---@class SceneWidgetSurfaceOptions'));
     expect(annotations, contains('function Scene.widget_surface('));
@@ -427,6 +433,9 @@ void main() {
           Scene.model(entity, {
             path = 'assets/levels/forest.fscene', kind = 'fscene',
             package = 'adventure_pack',
+            apply_stage = true,
+            lazy_subtrees = { 'north_chunk', 'boss_room' },
+            stream_all_lazy_subtrees = false,
           })
         end
       end
@@ -460,6 +469,9 @@ void main() {
     final authoredScene = engine.world.get<SceneAsset3d>(fsceneEntity);
     expect(authoredScene.kind, SceneAssetKind3d.fscene);
     expect(authoredScene.assetPackage, 'adventure_pack');
+    expect(authoredScene.applyStage, isTrue);
+    expect(authoredScene.lazySubtrees, ['north_chunk', 'boss_room']);
+    expect(authoredScene.streamAllLazySubtrees, isFalse);
     final extracted = engine.resources.get<ExtractedScene>().entities;
     expect(
       extracted
