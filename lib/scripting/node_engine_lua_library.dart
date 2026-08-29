@@ -166,6 +166,14 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
       category: 'rendering',
     ),
+    'scene_set_billboards': FunctionDoc(
+      summary: 'Creates a Flutter Scene camera-facing billboard batch.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneBillboardBatchOptions', 'Batch settings.'),
+      ],
+      category: 'rendering',
+    ),
     'scene_remove_mesh': FunctionDoc(
       summary: 'Removes the mesh from an entity.',
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
@@ -508,6 +516,98 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'visible',
           type: 'boolean',
           description: 'LOD node visibility.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneBillboardInstanceOptions',
+      description: 'One sprite, impostor, spark, or speed-line instance.',
+      fields: [
+        FieldDoc(
+          key: 'center',
+          type: 'Vec3',
+          description: 'Local-space center; position is accepted as an alias.',
+        ),
+        FieldDoc(
+          key: 'width',
+          type: 'number',
+          description: 'Quad width in world units.',
+        ),
+        FieldDoc(
+          key: 'height',
+          type: 'number',
+          description: 'Quad height in world units.',
+        ),
+        FieldDoc(
+          key: 'rotation',
+          type: 'number',
+          description: 'In-plane rotation in radians.',
+        ),
+        FieldDoc(
+          key: 'color',
+          type: 'Vec4',
+          description: 'Linear RGBA multiplier.',
+        ),
+        FieldDoc(
+          key: 'frame',
+          type: 'number',
+          description: 'Flipbook cell; fractional values blend when enabled.',
+        ),
+        FieldDoc(
+          key: 'velocity',
+          type: 'Vec3',
+          description: 'Velocity used by stretched facing.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneBillboardBatchOptions',
+      description: 'One-draw camera-facing quad batch.',
+      fields: [
+        FieldDoc(
+          key: 'instances',
+          type: 'SceneBillboardInstanceOptions[]',
+          description: 'Live billboard records.',
+        ),
+        FieldDoc(
+          key: 'max_instances',
+          type: 'integer',
+          description: 'Fixed backing-buffer capacity.',
+        ),
+        FieldDoc(
+          key: 'facing',
+          type: '"spherical"|"axis_locked"|"velocity_stretched"',
+          description: 'How quads orient to the view.',
+        ),
+        FieldDoc(
+          key: 'world_up',
+          type: 'Vec3',
+          description: 'Locked/up reference axis.',
+        ),
+        FieldDoc(
+          key: 'flipbook_columns',
+          type: 'integer',
+          description: 'Texture atlas columns.',
+        ),
+        FieldDoc(
+          key: 'flipbook_rows',
+          type: 'integer',
+          description: 'Texture atlas rows.',
+        ),
+        FieldDoc(
+          key: 'flipbook_blend',
+          type: 'boolean',
+          description: 'Cross-fades adjacent fractional frames.',
+        ),
+        FieldDoc(
+          key: 'velocity_stretch',
+          type: 'number',
+          description: 'Extra length per unit speed.',
+        ),
+        FieldDoc(
+          key: 'visible',
+          type: 'boolean',
+          description: 'Batch visibility.',
         ),
       ],
     ),

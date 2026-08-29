@@ -115,8 +115,13 @@ node for every copy.
 `SceneLod3d` exposes Flutter Scene's projected-screen-size `LodComponent` with
 validated descending thresholds, bias, hysteresis, distance culling, and
 dithered cross-fades. Lua can define levels and tune mutable selection policy
-at runtime; the Lua authoring calls replace any previous mesh, instancing, or
-LOD primary geometry mode on that entity.
+at runtime; the Lua authoring calls replace any previous mesh, instancing, LOD,
+or billboard primary geometry mode on that entity.
+
+`SceneBillboardBatch3d` retains Flutter Scene `BillboardGeometry` for batched
+sprites and impostors. It supports spherical, axis-locked, and
+velocity-stretched facing, flipbook atlases with fractional-frame blending,
+and per-instance center, size, rotation, linear color, frame, and velocity.
 
 The current game loop also includes ECS-owned session state, power pellets,
 frightened ghost scoring, lives and respawning, win/game-over phases, restart

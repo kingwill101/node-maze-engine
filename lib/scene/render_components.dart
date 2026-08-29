@@ -241,6 +241,95 @@ class SceneLod3d {
   bool visible;
 }
 
+enum SceneBillboardFacing { spherical, axisLocked, velocityStretched }
+
+class SceneBillboardInstance3d {
+  SceneBillboardInstance3d({
+    Vector3? center,
+    this.width = 1,
+    this.height = 1,
+    this.rotation = 0,
+    Vector4? color,
+    this.frame = 0,
+    Vector3? velocity,
+  }) : center = center ?? Vector3.zero(),
+       color = color ?? Vector4.all(1),
+       velocity = velocity ?? Vector3.zero();
+
+  Vector3 center;
+  double width;
+  double height;
+  double rotation;
+  Vector4 color;
+  double frame;
+  Vector3 velocity;
+}
+
+/// Camera-facing sprite/impostor instances rendered in one batch.
+class SceneBillboardBatch3d {
+  SceneBillboardBatch3d({
+    Iterable<SceneBillboardInstance3d> instances = const [],
+    this.capacity = 256,
+    this.facing = SceneBillboardFacing.spherical,
+    Vector3? worldUp,
+    this.flipbookColumns = 1,
+    this.flipbookRows = 1,
+    this.flipbookBlend = false,
+    this.velocityStretch = 0,
+    this.visible = true,
+  }) : instances = List.of(instances),
+       worldUp = worldUp ?? Vector3(0, 1, 0),
+       revision = ++_nextRevision {
+    if (capacity < this.instances.length || capacity < 1) {
+      throw ArgumentError.value(
+        capacity,
+        'capacity',
+        'Capacity must contain every billboard instance',
+      );
+    }
+  }
+
+  SceneBillboardBatch3d.snapshot({
+    required Iterable<SceneBillboardInstance3d> instances,
+    required this.capacity,
+    required this.facing,
+    required this.worldUp,
+    required this.flipbookColumns,
+    required this.flipbookRows,
+    required this.flipbookBlend,
+    required this.velocityStretch,
+    required this.visible,
+    required this.revision,
+  }) : instances = List.of(instances);
+
+  static int _nextRevision = 0;
+  final List<SceneBillboardInstance3d> instances;
+  int capacity;
+  SceneBillboardFacing facing;
+  Vector3 worldUp;
+  int flipbookColumns;
+  int flipbookRows;
+  bool flipbookBlend;
+  double velocityStretch;
+  bool visible;
+  int revision;
+
+  void replaceInstances(Iterable<SceneBillboardInstance3d> values) {
+    final replacements = List.of(values);
+    if (replacements.length > capacity) {
+      throw ArgumentError.value(
+        replacements.length,
+        'instances',
+        'Instance count exceeds billboard capacity $capacity',
+      );
+    }
+    instances
+      ..clear()
+      ..addAll(replacements);
+    revision++;
+  }
+}
+
 class SceneEnvironment3d {
   SceneEnvironment3d({
     this.environmentAsset,

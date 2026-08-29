@@ -100,6 +100,30 @@
 ---@field blend_range? number # Dithered cross-fade band half-width; zero switches immediately.
 ---@field visible? boolean # LOD node visibility.
 
+---@class SceneBillboardInstanceOptions
+---One sprite, impostor, spark, or speed-line instance.
+---
+---@field center? Vec3 # Local-space center; position is accepted as an alias.
+---@field width? number # Quad width in world units.
+---@field height? number # Quad height in world units.
+---@field rotation? number # In-plane rotation in radians.
+---@field color? Vec4 # Linear RGBA multiplier.
+---@field frame? number # Flipbook cell; fractional values blend when enabled.
+---@field velocity? Vec3 # Velocity used by stretched facing.
+
+---@class SceneBillboardBatchOptions
+---One-draw camera-facing quad batch.
+---
+---@field instances? SceneBillboardInstanceOptions[] # Live billboard records.
+---@field max_instances? integer # Fixed backing-buffer capacity.
+---@field facing? "spherical"|"axis_locked"|"velocity_stretched" # How quads orient to the view.
+---@field world_up? Vec3 # Locked/up reference axis.
+---@field flipbook_columns? integer # Texture atlas columns.
+---@field flipbook_rows? integer # Texture atlas rows.
+---@field flipbook_blend? boolean # Cross-fades adjacent fractional frames.
+---@field velocity_stretch? number # Extra length per unit speed.
+---@field visible? boolean # Batch visibility.
+
 ---@class Vec3
 ---Three-dimensional vector accepted by engine APIs.
 ---
@@ -414,6 +438,17 @@ function scene_set_lod(entity, options) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function scene_set_lod_settings(...) end
+
+---Creates a Flutter Scene camera-facing billboard batch.
+---@param entity integer # Entity identifier.
+---@param options SceneBillboardBatchOptions # Batch settings.
+function scene_set_billboards(entity, options) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_update_billboards`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_update_billboards(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_update_instances`.
@@ -969,6 +1004,16 @@ function Scene.lod(entity, options) end
 ---@param lod_bias number # Projected-size multiplier.
 ---@param blend_range number # Cross-fade band half-width.
 function Scene.lod_settings(entity, lod_bias, blend_range) end
+
+---Creates a camera-facing billboard/flipbook batch.
+---@param entity integer # Entity identifier.
+---@param options SceneBillboardBatchOptions # Batch and sprite settings.
+function Scene.billboards(entity, options) end
+
+---Replaces live instances in a billboard batch.
+---@param entity integer # Entity identifier.
+---@param instances SceneBillboardInstanceOptions[] # New sprite records.
+function Scene.update_billboards(entity, instances) end
 
 ---Adds a blended local lighting environment.
 ---@param entity integer # Entity identifier.

@@ -270,6 +270,28 @@ class LuaBehaviorRuntime {
               DocParam('blend_range', 'number', 'Cross-fade band half-width.'),
             ]),
           ),
+          'billboards': (
+            callback: native('scene_set_billboards'),
+            doc: doc('Creates a camera-facing billboard/flipbook batch.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneBillboardBatchOptions',
+                'Batch and sprite settings.',
+              ),
+            ]),
+          ),
+          'update_billboards': (
+            callback: native('scene_update_billboards'),
+            doc: doc('Replaces live instances in a billboard batch.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'instances',
+                'SceneBillboardInstanceOptions[]',
+                'New sprite records.',
+              ),
+            ]),
+          ),
           'environment_volume': (
             callback: native('scene_set_environment_volume'),
             doc: doc('Adds a blended local lighting environment.', [
@@ -774,12 +796,7 @@ class LuaBehaviorRuntime {
     _expose('scene_set_mesh', (args) {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
-      if (engine.world.has<SceneInstancedMesh3d>(entity)) {
-        engine.world.remove<SceneInstancedMesh3d>(entity);
-      }
-      if (engine.world.has<SceneLod3d>(entity)) {
-        engine.world.remove<SceneLod3d>(entity);
-      }
+      _removePrimaryGeometry(entity);
       _replaceComponent(
         entity,
         SceneMesh3d(
@@ -918,12 +935,7 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
       _ensureLocalTransform(entity);
-      if (engine.world.has<SceneMesh3d>(entity)) {
-        engine.world.remove<SceneMesh3d>(entity);
-      }
-      if (engine.world.has<SceneLod3d>(entity)) {
-        engine.world.remove<SceneLod3d>(entity);
-      }
+      _removePrimaryGeometry(entity);
       final batch = SceneInstancedMesh3d(
         mesh: SceneMesh3d(
           primitive: _scenePrimitive(data['primitive']?.toString()),
@@ -946,12 +958,7 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
       _ensureLocalTransform(entity);
-      if (engine.world.has<SceneMesh3d>(entity)) {
-        engine.world.remove<SceneMesh3d>(entity);
-      }
-      if (engine.world.has<SceneInstancedMesh3d>(entity)) {
-        engine.world.remove<SceneInstancedMesh3d>(entity);
-      }
+      _removePrimaryGeometry(entity);
       final levels = <SceneLodLevel3d>[
         for (final raw in _objectList(data['levels']))
           () {
@@ -983,6 +990,44 @@ class LuaBehaviorRuntime {
       lod
         ..lodBias = (_argument(args, 1) as num).toDouble()
         ..blendRange = (_argument(args, 2) as num).toDouble();
+      return entity.id;
+    });
+    _expose('scene_set_billboards', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      _removePrimaryGeometry(entity);
+      final instances = _sceneBillboardInstances(data['instances']);
+      final requestedCapacity = _mapNumber(
+        data,
+        'max_instances',
+        instances.length > 256 ? instances.length.toDouble() : 256,
+      ).toInt();
+      _replaceComponent(
+        entity,
+        SceneBillboardBatch3d(
+          instances: instances,
+          capacity: requestedCapacity,
+          facing: switch (data['facing']?.toString()) {
+            'axis_locked' => SceneBillboardFacing.axisLocked,
+            'velocity_stretched' => SceneBillboardFacing.velocityStretched,
+            _ => SceneBillboardFacing.spherical,
+          },
+          worldUp: _vector3(data['world_up'], Vector3(0, 1, 0)),
+          flipbookColumns: _mapNumber(data, 'flipbook_columns', 1).toInt(),
+          flipbookRows: _mapNumber(data, 'flipbook_rows', 1).toInt(),
+          flipbookBlend: data['flipbook_blend'] == true,
+          velocityStretch: _mapNumber(data, 'velocity_stretch', 0),
+          visible: data['visible'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_update_billboards', (args) {
+      final entity = _entity(args);
+      engine.world
+          .get<SceneBillboardBatch3d>(entity)
+          .replaceInstances(_sceneBillboardInstances(_argument(args, 1)));
       return entity.id;
     });
     _expose('scene_update_instances', (args) {
@@ -1954,6 +1999,23 @@ end
     );
   }
 
+  List<SceneBillboardInstance3d> _sceneBillboardInstances(Object? value) => [
+    for (final raw in _objectList(value)) _sceneBillboardInstance(raw),
+  ];
+
+  SceneBillboardInstance3d _sceneBillboardInstance(Object? value) {
+    final data = _stringObjectMap(value);
+    return SceneBillboardInstance3d(
+      center: _vector3(data['center'] ?? data['position']),
+      width: _mapNumber(data, 'width', 1),
+      height: _mapNumber(data, 'height', 1),
+      rotation: _mapNumber(data, 'rotation', 0),
+      color: _vector4(data['color'], Vector4.all(1)),
+      frame: _mapNumber(data, 'frame', 0),
+      velocity: _vector3(data['velocity']),
+    );
+  }
+
   Vector4 _vector4(Object? value, [Vector4? fallback]) {
     final raw = _deepUnwrap(value);
     if (raw is List && raw.length >= 4) {
@@ -2089,6 +2151,21 @@ end
     'area' || 'rect_area' => SceneLightKind.area,
     _ => SceneLightKind.point,
   };
+
+  void _removePrimaryGeometry(Entity entity) {
+    if (engine.world.has<SceneMesh3d>(entity)) {
+      engine.world.remove<SceneMesh3d>(entity);
+    }
+    if (engine.world.has<SceneInstancedMesh3d>(entity)) {
+      engine.world.remove<SceneInstancedMesh3d>(entity);
+    }
+    if (engine.world.has<SceneLod3d>(entity)) {
+      engine.world.remove<SceneLod3d>(entity);
+    }
+    if (engine.world.has<SceneBillboardBatch3d>(entity)) {
+      engine.world.remove<SceneBillboardBatch3d>(entity);
+    }
+  }
 
   SceneEnvironment3d _sceneEnvironment(Map<String, Object?> data) =>
       SceneEnvironment3d(

@@ -23,6 +23,7 @@ class ExtractedSceneEntity {
     this.trail,
     this.instancedMesh,
     this.lod,
+    this.billboards,
     this.environment,
     this.audioSource,
     this.audioListener,
@@ -43,6 +44,7 @@ class ExtractedSceneEntity {
   final SceneTrail3d? trail;
   final SceneInstancedMesh3d? instancedMesh;
   final SceneLod3d? lod;
+  final SceneBillboardBatch3d? billboards;
   final SceneEnvironment3d? environment;
   final AudioSource3d? audioSource;
   final AudioListener3d? audioListener;
@@ -100,6 +102,7 @@ class ExtractSceneSystem implements EngineSystem {
         entity,
       );
       final lod = context.world.maybeGet<SceneLod3d>(entity);
+      final billboards = context.world.maybeGet<SceneBillboardBatch3d>(entity);
       final environment = context.world.maybeGet<SceneEnvironment3d>(entity);
       final audioSource = context.world.maybeGet<AudioSource3d>(entity);
       final audioListener = context.world.maybeGet<AudioListener3d>(entity);
@@ -123,6 +126,7 @@ class ExtractSceneSystem implements EngineSystem {
           trail == null &&
           instancedMesh == null &&
           lod == null &&
+          billboards == null &&
           environment == null &&
           audioSource == null &&
           audioListener == null &&
@@ -150,6 +154,7 @@ class ExtractSceneSystem implements EngineSystem {
               ? null
               : _instancedMesh(instancedMesh),
           lod: lod == null ? null : _lod(lod),
+          billboards: billboards == null ? null : _billboards(billboards),
           environment: environment == null ? null : _environment(environment),
           audioSource: audioSource == null ? null : _audioSource(audioSource),
           audioListener: audioListener == null ? null : const AudioListener3d(),
@@ -279,6 +284,31 @@ class ExtractSceneSystem implements EngineSystem {
     blendRange: value.blendRange,
     visible: value.visible,
   );
+
+  static SceneBillboardBatch3d _billboards(SceneBillboardBatch3d value) =>
+      SceneBillboardBatch3d.snapshot(
+        instances: [
+          for (final instance in value.instances)
+            SceneBillboardInstance3d(
+              center: instance.center.clone(),
+              width: instance.width,
+              height: instance.height,
+              rotation: instance.rotation,
+              color: instance.color.clone(),
+              frame: instance.frame,
+              velocity: instance.velocity.clone(),
+            ),
+        ],
+        capacity: value.capacity,
+        facing: value.facing,
+        worldUp: value.worldUp.clone(),
+        flipbookColumns: value.flipbookColumns,
+        flipbookRows: value.flipbookRows,
+        flipbookBlend: value.flipbookBlend,
+        velocityStretch: value.velocityStretch,
+        visible: value.visible,
+        revision: value.revision,
+      );
 
   static SceneEnvironment3d _environment(SceneEnvironment3d value) =>
       SceneEnvironment3d(

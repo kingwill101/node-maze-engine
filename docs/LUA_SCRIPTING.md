@@ -408,7 +408,43 @@ Scene.lod_settings(entity, 1.4, 0.12)
 `lod_bias` above one retains detail farther away. `hysteresis` prevents
 oscillation at a hard boundary, while `blend_range` enables Flutter Scene's
 dithered cross-fade. A render entity has one primary geometry mode: setting a
-mesh, instance batch, or LOD component replaces the previous mode.
+mesh, instance batch, LOD component, or billboard batch replaces the previous
+mode.
+
+## Billboards, impostors, and flipbooks
+
+Camera-facing quads are batched into one Flutter Scene geometry. This supports
+sprite characters, distant impostors, foliage cards, sparks, rain, speed lines,
+and animated texture atlases without one ECS entity per quad:
+
+```lua
+Scene.material(entity, { kind = 'sprite', color = '#ffffff' })
+Scene.billboards(entity, {
+  max_instances = 256,
+  facing = 'velocity_stretched',
+  world_up = { x = 0, y = 1, z = 0 },
+  flipbook_columns = 4,
+  flipbook_rows = 2,
+  flipbook_blend = true,
+  velocity_stretch = 0.5,
+  instances = {
+    {
+      center = { x = 0, y = 1, z = 0 },
+      width = 0.5, height = 1,
+      rotation = 0, frame = 2.5,
+      color = { x = 1, y = 0.7, z = 0.2, w = 1 },
+      velocity = { x = 3, y = 0, z = 0 },
+    },
+  },
+})
+
+Scene.update_billboards(entity, replacement_instances)
+```
+
+Facing modes are `spherical`, upright `axis_locked`, and
+`velocity_stretched`. The backing buffer has a fixed `max_instances` capacity;
+updating records reuses its Flutter GPU allocation and commits only when the
+ECS revision changes.
 
 ## Exported properties
 

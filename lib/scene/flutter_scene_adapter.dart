@@ -51,6 +51,16 @@ class FlutterSceneAdapter {
   final Map<Entity, ({int signature, LodComponent component})> _lods = {};
   final Map<
     Entity,
+    ({
+      int signature,
+      int revision,
+      BillboardGeometry geometry,
+      Material material,
+    })
+  >
+  _billboards = {};
+  final Map<
+    Entity,
     ({AudioPlayback playback, scene_audio.ClipAudioSource source})
   >
   _audioSources = {};
@@ -151,6 +161,8 @@ class FlutterSceneAdapter {
         visible: lod.visible,
         components: [_lod(entity.entity, lod, entity.material)],
       ),
+    if (entity.billboards case final billboards?)
+      _billboard(entity.entity, billboards, entity.material, entity.transform),
     if (entity.audioSource case final source?)
       SceneNode(
         key: ValueKey<String>('ecs-audio-source-${entity.entity.id}'),
@@ -519,6 +531,85 @@ class FlutterSceneAdapter {
       ..lodBias = spec.lodBias
       ..blendRange = spec.blendRange;
     return cached.component;
+  }
+
+  Widget _billboard(
+    Entity entity,
+    SceneBillboardBatch3d spec,
+    SceneMaterial3d? material,
+    Matrix4 transform,
+  ) {
+    final signature = Object.hash(
+      spec.capacity,
+      material?.kind,
+      material?.color,
+      material?.asset,
+      material?.metallic,
+      material?.roughness,
+      material?.emissive,
+      material?.opacity,
+      Object.hashAllUnordered(
+        material?.parameters.entries.map(
+              (entry) => Object.hash(entry.key, entry.value),
+            ) ??
+            const <int>[],
+      ),
+    );
+    var cached = _billboards[entity];
+    if (cached == null || cached.signature != signature) {
+      final geometry = BillboardGeometry(capacity: spec.capacity);
+      final meshSpec = SceneMesh3d(primitive: ScenePrimitive.plane);
+      cached = (
+        signature: signature,
+        revision: -1,
+        geometry: geometry,
+        material: materialResolver(material, meshSpec),
+      );
+      _billboards[entity] = cached;
+    }
+    final geometry = cached.geometry
+      ..facing = switch (spec.facing) {
+        SceneBillboardFacing.spherical => BillboardFacing.spherical,
+        SceneBillboardFacing.axisLocked => BillboardFacing.axisLocked,
+        SceneBillboardFacing.velocityStretched =>
+          BillboardFacing.velocityStretched,
+      }
+      ..worldUp.setFrom(spec.worldUp)
+      ..flipbookColumns = spec.flipbookColumns.clamp(1, 4096)
+      ..flipbookRows = spec.flipbookRows.clamp(1, 4096)
+      ..flipbookBlend = spec.flipbookBlend
+      ..velocityStretch = spec.velocityStretch;
+    if (cached.revision != spec.revision) {
+      for (var i = 0; i < spec.instances.length; i++) {
+        final instance = spec.instances[i];
+        geometry.setInstance(
+          i,
+          center: instance.center,
+          width: instance.width,
+          height: instance.height,
+          rotation: instance.rotation,
+          color: instance.color,
+          frame: instance.frame,
+          velocity: instance.velocity,
+        );
+      }
+      geometry.commit(spec.instances.length);
+      cached = (
+        signature: cached.signature,
+        revision: spec.revision,
+        geometry: geometry,
+        material: cached.material,
+      );
+      _billboards[entity] = cached;
+    }
+    return SceneMesh(
+      key: ValueKey<String>('ecs-billboards-${entity.id}'),
+      name: 'ecs-billboards-${entity.id}',
+      geometry: geometry,
+      material: cached.material,
+      transform: transform,
+      visible: spec.visible,
+    );
   }
 
   scene_audio.ClipAudioSource _audioSource(Entity entity, AudioSource3d spec) {

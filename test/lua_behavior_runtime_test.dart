@@ -39,6 +39,8 @@ void main() {
     expect(annotations, contains('function Scene.update_instances('));
     expect(annotations, contains('---@class SceneLodOptions'));
     expect(annotations, contains('function Scene.lod_settings('));
+    expect(annotations, contains('---@class SceneBillboardBatchOptions'));
+    expect(annotations, contains('function Scene.update_billboards('));
     expect(
       annotations,
       contains(
@@ -49,6 +51,54 @@ void main() {
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
   });
+
+  test(
+    'Lua authors flipbook and velocity-stretched billboard batches',
+    () async {
+      final engine = EngineContext();
+      final app = GameApp(context: engine)
+        ..addPlugin(const SceneRenderPlugin());
+      final entity = engine.world.create([Transform3(0, 0, 0)]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(entity)
+        Scene.mesh(entity, { primitive = 'box' })
+        Scene.material(entity, { kind = 'sprite', color = '#ffffff' })
+        Scene.billboards(entity, {
+          max_instances = 32,
+          facing = 'velocity_stretched', velocity_stretch = 0.6,
+          flipbook_columns = 4, flipbook_rows = 2, flipbook_blend = true,
+          instances = {
+            { center = { x = 1, y = 2, z = 3 }, width = 0.5, height = 1,
+              frame = 2.5, velocity = { x = 4, y = 0, z = 0 } },
+          },
+        })
+        Scene.update_billboards(entity, {
+          { position = { x = 5, y = 6, z = 7 }, frame = 3.25,
+            color = { x = 1, y = 0.5, z = 0.2, w = 0.8 } },
+        })
+      end
+    ''');
+
+      await lua.ready(entity);
+      app.update(1 / 60);
+
+      final batch = engine.world.get<SceneBillboardBatch3d>(entity);
+      expect(batch.facing, SceneBillboardFacing.velocityStretched);
+      expect(batch.flipbookColumns, 4);
+      expect(batch.flipbookRows, 2);
+      expect(batch.flipbookBlend, isTrue);
+      expect(batch.velocityStretch, .6);
+      expect(batch.instances.single.center, Vector3(5, 6, 7));
+      expect(batch.instances.single.frame, 3.25);
+      expect(engine.world.has<SceneMesh3d>(entity), isFalse);
+      final extracted = engine.resources.get<ExtractedScene>().entities.single;
+      expect(extracted.billboards?.instances.single.color.w, closeTo(.8, 1e-6));
+      batch.instances.single.center.setValues(99, 99, 99);
+      expect(extracted.billboards?.instances.single.center, Vector3(5, 6, 7));
+      await app.dispose();
+    },
+  );
 
   test('Lua authors validated screen-size LOD components', () async {
     final engine = EngineContext();

@@ -687,6 +687,49 @@
           "scope": "private"
         },
         {
+          "name": "scene_set_billboards",
+          "qualifiedName": "scene_set_billboards",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_billboards entity options",
+          "summary": "Creates a Flutter Scene camera-facing billboard batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneBillboardBatchOptions",
+              "description": "Batch settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_update_billboards",
+          "qualifiedName": "scene_update_billboards",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_update_billboards ...",
+          "summary": "Internal Node Engine compatibility binding `scene_update_billboards`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "scene_update_instances",
           "qualifiedName": "scene_update_instances",
           "kind": "function",
@@ -2596,6 +2639,114 @@
           ]
         },
         {
+          "name": "SceneBillboardInstanceOptions",
+          "description": "One sprite, impostor, spark, or speed-line instance.",
+          "fields": [
+            {
+              "key": "center",
+              "type": "Vec3",
+              "description": "Local-space center; position is accepted as an alias.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "number",
+              "description": "Quad width in world units.",
+              "required": false
+            },
+            {
+              "key": "height",
+              "type": "number",
+              "description": "Quad height in world units.",
+              "required": false
+            },
+            {
+              "key": "rotation",
+              "type": "number",
+              "description": "In-plane rotation in radians.",
+              "required": false
+            },
+            {
+              "key": "color",
+              "type": "Vec4",
+              "description": "Linear RGBA multiplier.",
+              "required": false
+            },
+            {
+              "key": "frame",
+              "type": "number",
+              "description": "Flipbook cell; fractional values blend when enabled.",
+              "required": false
+            },
+            {
+              "key": "velocity",
+              "type": "Vec3",
+              "description": "Velocity used by stretched facing.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneBillboardBatchOptions",
+          "description": "One-draw camera-facing quad batch.",
+          "fields": [
+            {
+              "key": "instances",
+              "type": "SceneBillboardInstanceOptions[]",
+              "description": "Live billboard records.",
+              "required": false
+            },
+            {
+              "key": "max_instances",
+              "type": "integer",
+              "description": "Fixed backing-buffer capacity.",
+              "required": false
+            },
+            {
+              "key": "facing",
+              "type": "\"spherical\"|\"axis_locked\"|\"velocity_stretched\"",
+              "description": "How quads orient to the view.",
+              "required": false
+            },
+            {
+              "key": "world_up",
+              "type": "Vec3",
+              "description": "Locked/up reference axis.",
+              "required": false
+            },
+            {
+              "key": "flipbook_columns",
+              "type": "integer",
+              "description": "Texture atlas columns.",
+              "required": false
+            },
+            {
+              "key": "flipbook_rows",
+              "type": "integer",
+              "description": "Texture atlas rows.",
+              "required": false
+            },
+            {
+              "key": "flipbook_blend",
+              "type": "boolean",
+              "description": "Cross-fades adjacent fractional frames.",
+              "required": false
+            },
+            {
+              "key": "velocity_stretch",
+              "type": "number",
+              "description": "Extra length per unit speed.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Batch visibility.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "Vec3",
           "description": "Three-dimensional vector accepted by engine APIs.",
           "fields": [
@@ -3639,6 +3790,52 @@
               "name": "blend_range",
               "type": "number",
               "description": "Cross-fade band half-width.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "billboards",
+          "qualifiedName": "Scene.billboards",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "billboards entity options",
+          "summary": "Creates a camera-facing billboard/flipbook batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneBillboardBatchOptions",
+              "description": "Batch and sprite settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "update_billboards",
+          "qualifiedName": "Scene.update_billboards",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "update_billboards entity instances",
+          "summary": "Replaces live instances in a billboard batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "instances",
+              "type": "SceneBillboardInstanceOptions[]",
+              "description": "New sprite records.",
               "optional": false
             }
           ]

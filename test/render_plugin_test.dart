@@ -37,6 +37,13 @@ void main() {
           ],
           blendRange: .1,
         ),
+        SceneBillboardBatch3d(
+          capacity: 8,
+          facing: SceneBillboardFacing.axisLocked,
+          instances: [
+            SceneBillboardInstance3d(center: Vector3(1, 2, 3), frame: 2),
+          ],
+        ),
         AudioSource3d(
           asset: 'assets/audio/steps.ogg',
           playback: AudioPlayback.playing,
@@ -75,6 +82,8 @@ void main() {
       expect(extracted.instancedMesh?.revision, 7);
       expect(extracted.lod?.levels, hasLength(2));
       expect(extracted.lod?.blendRange, .1);
+      expect(extracted.billboards?.facing, SceneBillboardFacing.axisLocked);
+      expect(extracted.billboards?.instances.single.frame, 2);
       expect(extracted.audioSource?.asset, 'assets/audio/steps.ogg');
       expect(extracted.audioSource?.playback, AudioPlayback.playing);
       expect(extracted.audioSource?.rolloff, AudioRolloff3d.linear);
