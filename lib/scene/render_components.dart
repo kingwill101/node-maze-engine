@@ -398,6 +398,10 @@ class SceneMaterial3d {
     this.shaderPackage,
     this.useEnvironment = false,
     this.isOpaque = true,
+    this.doubleSided = false,
+    this.depthBias = 0,
+    this.cullingMode = SceneCullMode3d.backFace,
+    this.windingOrder = SceneWindingOrder3d.clockwise,
     Set<String>? sceneInputs,
     Map<String, List<double>>? uniformBlocks,
     Map<String, SceneTexture3d>? textures,
@@ -408,6 +412,9 @@ class SceneMaterial3d {
        textures = textures ?? <String, SceneTexture3d>{},
        parameters = parameters ?? <String, Object?>{},
        instanceAttributes = List.unmodifiable(instanceAttributes) {
+    if (!depthBias.isFinite) {
+      throw ArgumentError.value(depthBias, 'depthBias', 'Must be finite');
+    }
     final names = <String>{};
     for (final attribute in this.instanceAttributes) {
       if (attribute.name.trim().isEmpty) {
@@ -483,12 +490,27 @@ class SceneMaterial3d {
   String? shaderPackage;
   bool useEnvironment;
   bool isOpaque;
+
+  /// Renders both triangle faces for built-in materials.
+  ///
+  /// Custom shader materials use [cullingMode] instead. FMAT assets retain
+  /// the raster state authored in the FMAT document.
+  bool doubleSided;
+  double depthBias;
+  SceneCullMode3d cullingMode;
+  SceneWindingOrder3d windingOrder;
   final Set<String> sceneInputs;
   final Map<String, List<double>> uniformBlocks;
   final Map<String, SceneTexture3d> textures;
   final Map<String, Object?> parameters;
   final List<SceneShaderInstanceAttribute3d> instanceAttributes;
 }
+
+/// Face rejection used by custom shader materials.
+enum SceneCullMode3d { none, frontFace, backFace }
+
+/// Front-face winding used by custom shader materials.
+enum SceneWindingOrder3d { clockwise, counterClockwise }
 
 enum SceneShaderInstanceAttributeType3d { float, vec2, vec3, vec4 }
 

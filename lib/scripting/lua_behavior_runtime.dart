@@ -1711,6 +1711,16 @@ class LuaBehaviorRuntime {
           shaderPackage: data['shader_package']?.toString(),
           useEnvironment: data['use_environment'] == true,
           isOpaque: data['is_opaque'] != false,
+          doubleSided: data['double_sided'] == true,
+          depthBias: _mapNumber(data, 'depth_bias', 0),
+          cullingMode: switch (data['culling_mode']?.toString()) {
+            'none' => SceneCullMode3d.none,
+            'front_face' => SceneCullMode3d.frontFace,
+            _ => SceneCullMode3d.backFace,
+          },
+          windingOrder: data['winding_order']?.toString() == 'counter_clockwise'
+              ? SceneWindingOrder3d.counterClockwise
+              : SceneWindingOrder3d.clockwise,
           sceneInputs: _stringList(data['scene_inputs']).toSet(),
           uniformBlocks: _shaderUniforms(data['uniform_blocks']),
           textures: _sceneTextures(data['textures']),

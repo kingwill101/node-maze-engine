@@ -5,6 +5,20 @@ import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/render_components.dart';
 
 void main() {
+  test('portable shader raster state maps to Flutter Scene GPU state', () {
+    expect(realizeSceneCullMode(SceneCullMode3d.none).name, 'none');
+    expect(realizeSceneCullMode(SceneCullMode3d.frontFace).name, 'frontFace');
+    expect(realizeSceneCullMode(SceneCullMode3d.backFace).name, 'backFace');
+    expect(
+      realizeSceneWindingOrder(SceneWindingOrder3d.clockwise).name,
+      'clockwise',
+    );
+    expect(
+      realizeSceneWindingOrder(SceneWindingOrder3d.counterClockwise).name,
+      'counterClockwise',
+    );
+  });
+
   test('portable fscene streaming selects named or all lazy placeholders', () {
     final document = SceneDocument();
     for (final name in ['village', 'castle', 'eager']) {

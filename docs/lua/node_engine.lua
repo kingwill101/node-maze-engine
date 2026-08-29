@@ -427,6 +427,10 @@
 ---@field shader_package? string # Optional package containing the shader bundle.
 ---@field use_environment? boolean # Bind standard image-based-lighting textures.
 ---@field is_opaque? boolean # Select opaque or translucent render scheduling.
+---@field double_sided? boolean # Disable back-face culling for opaque built-in materials.
+---@field depth_bias? number # World-space camera-facing offset for coplanar detail.
+---@field culling_mode? "none"|"front_face"|"back_face" # Face rejection for custom shader materials.
+---@field winding_order? "clockwise"|"counter_clockwise" # Front-face winding for custom shader materials.
 ---@field scene_inputs? ShaderMaterialSceneInput[] # Depth or accumulated scene-color inputs.
 ---@field uniform_blocks? table<string|number[]> # Fragment std140 uniform blocks packed from floats.
 ---@field instance_attributes? SceneShaderInstanceAttributeOptions[] # Typed values read as instance_<name> by the custom vertex shader.

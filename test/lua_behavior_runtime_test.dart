@@ -86,6 +86,9 @@ void main() {
       contains('---@class SceneShaderInstanceAttributeOptions'),
     );
     expect(annotations, contains('---@field vertex_shader_entry? string'));
+    expect(annotations, contains('---@field culling_mode?'));
+    expect(annotations, contains('---@field winding_order?'));
+    expect(annotations, contains('---@field depth_bias? number'));
     expect(
       annotations,
       contains('---@field attributes? table<string|number|number[]>'),
@@ -895,6 +898,8 @@ void main() {
           shader_entry = 'InstanceFragment',
           vertex_shader_entry = 'InstanceVertex',
           depth_vertex_shader_entry = 'InstanceDepthVertex',
+          is_opaque = false, double_sided = true, depth_bias = 0.025,
+          culling_mode = 'front_face', winding_order = 'counter_clockwise',
           instance_attributes = {
             { name = 'wind_phase', type = 'float' },
             { name = 'damage_tint', type = 'vec3' },
@@ -936,6 +941,11 @@ void main() {
     final material = engine.world.get<SceneMaterial3d>(entity);
     expect(material.vertexShaderEntry, 'InstanceVertex');
     expect(material.depthVertexShaderEntry, 'InstanceDepthVertex');
+    expect(material.isOpaque, isFalse);
+    expect(material.doubleSided, isTrue);
+    expect(material.depthBias, .025);
+    expect(material.cullingMode, SceneCullMode3d.frontFace);
+    expect(material.windingOrder, SceneWindingOrder3d.counterClockwise);
     expect(material.instanceAttributes, hasLength(2));
     expect(
       material.instanceAttributes.last.type,
@@ -943,6 +953,11 @@ void main() {
     );
     expect(batch.revision, greaterThan(1));
     final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    expect(extracted.material?.cullingMode, SceneCullMode3d.frontFace);
+    expect(
+      extracted.material?.windingOrder,
+      SceneWindingOrder3d.counterClockwise,
+    );
     expect(extracted.instancedMesh?.instances, hasLength(1));
     batch.instances.single.transform.setTranslationRaw(99, 99, 99);
     batch.instances.single.attributes['wind_phase']![0] = 99;

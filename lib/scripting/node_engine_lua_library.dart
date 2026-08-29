@@ -2240,6 +2240,27 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Select opaque or translucent render scheduling.',
         ),
         FieldDoc(
+          key: 'double_sided',
+          type: 'boolean',
+          description:
+              'Disable back-face culling for opaque built-in materials.',
+        ),
+        FieldDoc(
+          key: 'depth_bias',
+          type: 'number',
+          description: 'World-space camera-facing offset for coplanar detail.',
+        ),
+        FieldDoc(
+          key: 'culling_mode',
+          type: '"none"|"front_face"|"back_face"',
+          description: 'Face rejection for custom shader materials.',
+        ),
+        FieldDoc(
+          key: 'winding_order',
+          type: '"clockwise"|"counter_clockwise"',
+          description: 'Front-face winding for custom shader materials.',
+        ),
+        FieldDoc(
           key: 'scene_inputs',
           type: 'ShaderMaterialSceneInput[]',
           description: 'Depth or accumulated scene-color inputs.',

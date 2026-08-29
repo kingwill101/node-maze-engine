@@ -50,6 +50,23 @@ RenderTextureSampling realizeRenderTextureSampling(SceneRenderView3d spec) =>
       },
     );
 
+/// Maps portable shader face-culling state to Flutter Scene's GPU backend.
+scene_internal_gpu.CullMode realizeSceneCullMode(SceneCullMode3d mode) =>
+    switch (mode) {
+      SceneCullMode3d.none => scene_internal_gpu.CullMode.none,
+      SceneCullMode3d.frontFace => scene_internal_gpu.CullMode.frontFace,
+      SceneCullMode3d.backFace => scene_internal_gpu.CullMode.backFace,
+    };
+
+/// Maps portable shader front-face winding to Flutter Scene's GPU backend.
+scene_internal_gpu.WindingOrder realizeSceneWindingOrder(
+  SceneWindingOrder3d order,
+) => switch (order) {
+  SceneWindingOrder3d.clockwise => scene_internal_gpu.WindingOrder.clockwise,
+  SceneWindingOrder3d.counterClockwise =>
+    scene_internal_gpu.WindingOrder.counterClockwise,
+};
+
 /// Resolves portable lazy-subtree requests against a realized fscene graph.
 List<Node> selectFsceneLazySubtrees(
   Node root, {
@@ -1910,6 +1927,10 @@ class FlutterSceneAdapter {
       spec.shaderPackage,
       spec.useEnvironment,
       spec.isOpaque,
+      spec.doubleSided,
+      spec.depthBias,
+      spec.cullingMode,
+      spec.windingOrder,
       ...spec.sceneInputs,
       for (final attribute in spec.instanceAttributes) ...[
         attribute.name,
@@ -2010,6 +2031,9 @@ class FlutterSceneAdapter {
       identityHashCode(depthVertexShader),
       spec.useEnvironment,
       spec.isOpaque,
+      spec.depthBias,
+      spec.cullingMode,
+      spec.windingOrder,
       ...spec.sceneInputs,
       for (final attribute in spec.instanceAttributes) ...[
         attribute.name,
@@ -2033,6 +2057,8 @@ class FlutterSceneAdapter {
         depthVertexShader: depthVertexShader,
         useEnvironment: spec.useEnvironment,
         isOpaqueOverride: spec.isOpaque,
+        cullingMode: realizeSceneCullMode(spec.cullingMode),
+        windingOrder: realizeSceneWindingOrder(spec.windingOrder),
         sceneInputs: {
           if (spec.sceneInputs.contains('opaque_scene_color'))
             RenderInput.opaqueSceneColor,
@@ -2061,6 +2087,7 @@ class FlutterSceneAdapter {
         final texture = _resolveTexture(entry.value);
         if (texture != null) material.setTexture(entry.key, texture);
       }
+      material.depthBias = spec.depthBias;
       return material;
     });
   }
@@ -2179,26 +2206,32 @@ class FlutterSceneAdapter {
           ..iridescenceThicknessTexture = textures['iridescence_thickness']
           ..anisotropyTexture = textures['anisotropy'];
         _applyTextureTransforms(result, spec);
-        return result;
+        return _applyCommonMaterialState(result, spec);
       case SceneMaterialKind.sprite:
-        return SpriteMaterial(colorTexture: textures['base_color'])
-          ..tint = color
-          ..blendMode = spec.spriteBlendMode == SceneSpriteBlendMode.additive
-              ? SpriteBlendMode.additive
-              : SpriteBlendMode.alpha
-          ..softDepthFade = spec.softDepthFade
-          ..cameraNearFade = spec.cameraNearFade;
+        return _applyCommonMaterialState(
+          SpriteMaterial(colorTexture: textures['base_color'])
+            ..tint = color
+            ..blendMode = spec.spriteBlendMode == SceneSpriteBlendMode.additive
+                ? SpriteBlendMode.additive
+                : SpriteBlendMode.alpha
+            ..softDepthFade = spec.softDepthFade
+            ..cameraNearFade = spec.cameraNearFade,
+          spec,
+        );
       case SceneMaterialKind.shadowCatcher:
-        return ShadowCatcherMaterial(
-          shadowColor: _uiColor(spec.color),
-          shadowIntensity: spec.shadowIntensity,
-          aoStrength: spec.ambientOcclusionStrength,
-          softness: spec.shadowSoftness,
-          fadeStart: spec.shadowFadeStart,
-          fadeEnd: spec.shadowFadeEnd,
-          mode: spec.shadowCatcherMode == SceneShadowCatcherMode.baked
-              ? ShadowCatcherMode.baked
-              : ShadowCatcherMode.live,
+        return _applyCommonMaterialState(
+          ShadowCatcherMaterial(
+            shadowColor: _uiColor(spec.color),
+            shadowIntensity: spec.shadowIntensity,
+            aoStrength: spec.ambientOcclusionStrength,
+            softness: spec.shadowSoftness,
+            fadeStart: spec.shadowFadeStart,
+            fadeEnd: spec.shadowFadeEnd,
+            mode: spec.shadowCatcherMode == SceneShadowCatcherMode.baked
+                ? ShadowCatcherMode.baked
+                : ShadowCatcherMode.live,
+          ),
+          spec,
         );
       case SceneMaterialKind.unlit:
       case SceneMaterialKind.shader:
@@ -2213,9 +2246,16 @@ class FlutterSceneAdapter {
             ..baseColorTextureTexCoord = texture.texCoord
             ..baseColorTextureTransform = _textureTransform(texture);
         }
-        return result;
+        return _applyCommonMaterialState(result, spec);
     }
   }
+
+  static T _applyCommonMaterialState<T extends Material>(
+    T material,
+    SceneMaterial3d spec,
+  ) => material
+    ..doubleSided = spec.doubleSided
+    ..depthBias = spec.depthBias;
 
   void _applyTextureTransforms(
     PhysicallyBasedMaterial material,

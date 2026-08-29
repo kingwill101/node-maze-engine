@@ -354,6 +354,10 @@ class ExtractSceneSystem implements EngineSystem {
     shaderPackage: value.shaderPackage,
     useEnvironment: value.useEnvironment,
     isOpaque: value.isOpaque,
+    doubleSided: value.doubleSided,
+    depthBias: value.depthBias,
+    cullingMode: value.cullingMode,
+    windingOrder: value.windingOrder,
     sceneInputs: Set.of(value.sceneInputs),
     uniformBlocks: {
       for (final entry in value.uniformBlocks.entries)

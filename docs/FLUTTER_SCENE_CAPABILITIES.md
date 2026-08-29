@@ -16,11 +16,11 @@ dependency changes.
 | Morph targets | Supported | procedural additive position/normal/tangent targets with names/defaults and per-entity live weights; Flutter Scene selects its GPU path or CPU fallback |
 | Imported models and subtrees | Supported | runtime asset GLB import, host-registered `SceneModelSource` transports for downloaded/generated GLB and custom multi-file glTF importers, plus generated `.fscene/.fsceneb` documents with package resolution, stage application, selective/all lazy-prefab streaming, shared templates, balanced release claims and debug hot reload through `Scene.model` |
 | Imported animation | Supported | retained ECS clip controllers with concurrent play/pause, loop, normalized weight blending, speed/reverse playback, seek/replay commands, hot-reload rebinding, and documented Lua control |
-| Unlit and PBR materials | Supported | alpha, UV transforms, normal/occlusion/lightmaps, specular/IOR, clearcoat, sheen, transmission, volume, dispersion, iridescence, anisotropy |
+| Unlit and PBR materials | Supported | alpha, UV transforms, normal/occlusion/lightmaps, specular/IOR, clearcoat, sheen, transmission, volume, dispersion, iridescence, anisotropy, double-sided rendering and depth bias |
 | Sprite materials and billboards | Supported | alpha/additive sprites, fades, flipbooks, velocity stretching and facing modes |
 | Shadow catcher | Supported | live/baked modes, AO, softness and radial fade |
 | Texture sources | Supported | async cooked assets with mip/filter/anisotropy/address policies, uniform padded atlas tiles, live named render targets, and host-registered camera/video/widget/native `TextureSource` slots |
-| Custom shader/FMAT materials | Supported | asynchronous shader-bundle entries and FMAT assets; Lua/ECS controls environment binding, opacity scheduling, scene color/depth inputs, named textures, and std140 float blocks; hosts may still override resolution |
+| Custom shader/FMAT materials | Supported | asynchronous shader-bundle entries and FMAT assets; Lua/ECS controls environment binding, opacity scheduling, culling, winding, depth bias, scene color/depth inputs, named textures, and std140 float blocks; FMAT raster state remains asset-authored; hosts may still override resolution |
 | Directional, point, spot and area lights | Supported | ECS + Lua direction/falloff/area sizing and 8-bit channels; directional priority, caster masks, static caching, cascades, PCF/PCSS filters, face selection and contact shadows; spot shadow maps and bias controls |
 | Procedural skies | Supported | gradient and physical atmosphere sources |
 | Sky image-based lighting | Supported | manual, interval and continuous time-sliced rebaking, explicit Lua invalidation |

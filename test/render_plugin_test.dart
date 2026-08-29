@@ -111,6 +111,8 @@ void main() {
           metallic: .8,
           clearcoat: .7,
           transmission: .25,
+          doubleSided: true,
+          depthBias: .015,
           textures: {
             'base_color': SceneTexture3d(
               asset: 'assets/textures/test.png',
@@ -257,6 +259,8 @@ void main() {
       expect(extracted.material?.metallic, .8);
       expect(extracted.material?.clearcoat, .7);
       expect(extracted.material?.transmission, .25);
+      expect(extracted.material?.doubleSided, isTrue);
+      expect(extracted.material?.depthBias, .015);
       expect(extracted.material?.textures['base_color']?.texCoord, 1);
       expect(
         extracted.material?.textures['base_color']?.sampling.mipmaps,

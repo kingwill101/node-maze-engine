@@ -1921,6 +1921,30 @@
               "required": false
             },
             {
+              "key": "double_sided",
+              "type": "boolean",
+              "description": "Disable back-face culling for opaque built-in materials.",
+              "required": false
+            },
+            {
+              "key": "depth_bias",
+              "type": "number",
+              "description": "World-space camera-facing offset for coplanar detail.",
+              "required": false
+            },
+            {
+              "key": "culling_mode",
+              "type": "\"none\"|\"front_face\"|\"back_face\"",
+              "description": "Face rejection for custom shader materials.",
+              "required": false
+            },
+            {
+              "key": "winding_order",
+              "type": "\"clockwise\"|\"counter_clockwise\"",
+              "description": "Front-face winding for custom shader materials.",
+              "required": false
+            },
+            {
               "key": "scene_inputs",
               "type": "ShaderMaterialSceneInput[]",
               "description": "Depth or accumulated scene-color inputs.",
