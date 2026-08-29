@@ -64,6 +64,8 @@ void main() {
     expect(annotations, contains('---@class SceneTaaOptions'));
     expect(annotations, contains('---@class SceneAmbientOcclusionOptions'));
     expect(annotations, contains('---@class SceneGlobalIlluminationOptions'));
+    expect(annotations, contains('---@class SceneSkyOptions'));
+    expect(annotations, contains('function Scene.invalidate_sky('));
     expect(annotations, contains('function Scene.reset_auto_exposure('));
     expect(
       annotations,
@@ -848,9 +850,18 @@ void main() {
             enabled = true, strength = 0.8, compensation = 0.5,
             min_ev = -6, max_ev = 6, speed_up = 4, speed_down = 2,
           },
+          sky_settings = {
+            kind = 'physical', sun_direction = { 0.2, 0.8, 0.3 },
+            rayleigh_coefficient = 2.4, mie_coefficient = 0.008,
+            turbidity = 7, energy = 1.3, refresh = 'interval',
+            refresh_interval = 2.5, face_resolution = 256,
+            sun_casts_shadows = true, shadow_cascade_count = 3,
+            contact_shadows = true, contact_shadow_distance = 0.45,
+          },
           highlight_thickness = 5,
         })
         Scene.reset_auto_exposure(entity)
+        Scene.invalidate_sky(entity)
       end
     ''');
 
@@ -900,6 +911,19 @@ void main() {
     expect(environment.brightness, 1.1);
     expect(environment.lift, Vector3(.01, .02, .03));
     expect(environment.bloomThreshold, 1.5);
+    expect(environment.skySettings.kind, SceneSkyKind.physical);
+    expect(environment.skySettings.sunDirection, Vector3(.2, .8, .3));
+    expect(environment.skySettings.rayleighCoefficient, 2.4);
+    expect(environment.skySettings.turbidity, 7);
+    expect(environment.skySettings.refresh, SceneSkyRefresh.interval);
+    expect(
+      environment.skySettings.refreshInterval,
+      const Duration(milliseconds: 2500),
+    );
+    expect(environment.skySettings.faceResolution, 256);
+    expect(environment.skySettings.shadowCascadeCount, 3);
+    expect(environment.skySettings.contactShadows, isTrue);
+    expect(environment.skySettings.invalidationRevision, 1);
     expect(environment.bloomScatter, .85);
     expect(environment.lensFlare, isTrue);
     expect(environment.lensFlareGhostCount, 6);

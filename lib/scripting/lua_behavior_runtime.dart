@@ -366,6 +366,12 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Environment entity identifier.'),
             ]),
           ),
+          'invalidate_sky': (
+            callback: native('scene_invalidate_sky'),
+            doc: doc('Requests a procedural-sky lighting rebake.', [
+              DocParam('entity', 'integer', 'Environment entity identifier.'),
+            ]),
+          ),
           'lod': (
             callback: native('scene_set_lod'),
             doc: doc('Creates screen-size-selected geometry levels.', [
@@ -1496,6 +1502,14 @@ class LuaBehaviorRuntime {
           .get<SceneEnvironment3d>(entity)
           .autoExposureSettings
           .resetRevision++;
+      return entity.id;
+    });
+    _expose('scene_invalidate_sky', (args) {
+      final entity = _entity(args);
+      engine.world
+          .get<SceneEnvironment3d>(entity)
+          .skySettings
+          .invalidationRevision++;
       return entity.id;
     });
     _expose('scene_set_environment_volume', (args) {
@@ -2768,6 +2782,7 @@ end
     final rays = _stringObjectMap(data['god_rays_settings']);
     final dof = _stringObjectMap(data['depth_of_field_settings']);
     final autoExposure = _stringObjectMap(data['auto_exposure_settings']);
+    final sky = _stringObjectMap(data['sky_settings']);
     return SceneEnvironment3d(
       environmentAsset: data['environment_asset']?.toString(),
       skyAsset: data['sky_asset']?.toString(),
@@ -2956,6 +2971,53 @@ end
         maxEv: _mapNumber(autoExposure, 'max_ev', 4),
         speedUp: _mapNumber(autoExposure, 'speed_up', 3),
         speedDown: _mapNumber(autoExposure, 'speed_down', 1),
+      ),
+      skySettings: SceneSkySettings3d(
+        kind: switch (sky['kind']?.toString()) {
+          'gradient' => SceneSkyKind.gradient,
+          'physical' => SceneSkyKind.physical,
+          _ => SceneSkyKind.none,
+        },
+        zenithColor: sky['zenith_color']?.toString() ?? '#0d2e8c',
+        horizonColor: sky['horizon_color']?.toString() ?? '#739ee6',
+        groundColor: sky['ground_color']?.toString() ?? '#29231f',
+        sunDirection: _vector3(sky['sun_direction'], Vector3(.4, .5, .6)),
+        sunColor: sky['sun_color']?.toString() ?? '#fff0cc',
+        sunSharpness: _mapNumber(sky, 'sun_sharpness', 400),
+        sunAngularRadius: _mapNumber(sky, 'sun_angular_radius', .0175),
+        rayleighCoefficient: _mapNumber(sky, 'rayleigh_coefficient', 2),
+        rayleighColor: sky['rayleigh_color']?.toString() ?? '#426994',
+        mieCoefficient: _mapNumber(sky, 'mie_coefficient', .005),
+        mieEccentricity: _mapNumber(sky, 'mie_eccentricity', .8),
+        mieColor: sky['mie_color']?.toString() ?? '#b0bacf',
+        turbidity: _mapNumber(sky, 'turbidity', 10),
+        energy: _mapNumber(sky, 'energy', 1),
+        visible: sky['visible'] != false,
+        lightEnvironment: sky['light_environment'] != false,
+        refresh: switch (sky['refresh']?.toString()) {
+          'interval' => SceneSkyRefresh.interval,
+          'every_frame' => SceneSkyRefresh.everyFrame,
+          _ => SceneSkyRefresh.manual,
+        },
+        refreshInterval: Duration(
+          milliseconds: (_mapNumber(sky, 'refresh_interval', 1) * 1000).round(),
+        ),
+        faceResolution: _mapNumber(sky, 'face_resolution', 128).round(),
+        equirectWidth: _mapNumber(sky, 'equirect_width', 512).round(),
+        sunLight: sky['sun_light'] != false,
+        sunCastsShadows: sky['sun_casts_shadows'] != false,
+        sunIntensityScale: _mapNumber(sky, 'sun_intensity_scale', 1),
+        sunPriority: _mapNumber(sky, 'sun_priority', 0).round(),
+        shadowSoftness: _mapNumber(sky, 'shadow_softness', .08),
+        shadowMaxDistance: _mapNumber(sky, 'shadow_max_distance', 150),
+        shadowCascadeCount: _mapNumber(sky, 'shadow_cascade_count', 4).round(),
+        shadowMapResolution: _mapNumber(
+          sky,
+          'shadow_map_resolution',
+          1024,
+        ).round(),
+        contactShadows: sky['contact_shadows'] == true,
+        contactShadowDistance: _mapNumber(sky, 'contact_shadow_distance', .3),
       ),
     );
   }

@@ -1033,6 +1033,79 @@ class SceneAutoExposureSettings3d {
   int resetRevision = 0;
 }
 
+enum SceneSkyKind { none, gradient, physical }
+
+enum SceneSkyRefresh { manual, interval, everyFrame }
+
+class SceneSkySettings3d {
+  SceneSkySettings3d({
+    this.kind = SceneSkyKind.none,
+    this.zenithColor = '#0d2e8c',
+    this.horizonColor = '#739ee6',
+    this.groundColor = '#29231f',
+    Vector3? sunDirection,
+    this.sunColor = '#fff0cc',
+    this.sunSharpness = 400,
+    this.sunAngularRadius = .0175,
+    this.rayleighCoefficient = 2,
+    this.rayleighColor = '#426994',
+    this.mieCoefficient = .005,
+    this.mieEccentricity = .8,
+    this.mieColor = '#b0bacf',
+    this.turbidity = 10,
+    this.energy = 1,
+    this.visible = true,
+    this.lightEnvironment = true,
+    this.refresh = SceneSkyRefresh.manual,
+    this.refreshInterval = const Duration(seconds: 1),
+    this.faceResolution = 128,
+    this.equirectWidth = 512,
+    this.sunLight = true,
+    this.sunCastsShadows = true,
+    this.sunIntensityScale = 1,
+    this.sunPriority = 0,
+    this.shadowSoftness = .08,
+    this.shadowMaxDistance = 150,
+    this.shadowCascadeCount = 4,
+    this.shadowMapResolution = 1024,
+    this.contactShadows = false,
+    this.contactShadowDistance = .3,
+  }) : sunDirection = sunDirection ?? Vector3(.4, .5, .6);
+
+  SceneSkyKind kind;
+  String zenithColor;
+  String horizonColor;
+  String groundColor;
+  Vector3 sunDirection;
+  String sunColor;
+  double sunSharpness;
+  double sunAngularRadius;
+  double rayleighCoefficient;
+  String rayleighColor;
+  double mieCoefficient;
+  double mieEccentricity;
+  String mieColor;
+  double turbidity;
+  double energy;
+  bool visible;
+  bool lightEnvironment;
+  SceneSkyRefresh refresh;
+  Duration refreshInterval;
+  int faceResolution;
+  int equirectWidth;
+  bool sunLight;
+  bool sunCastsShadows;
+  double sunIntensityScale;
+  int sunPriority;
+  double shadowSoftness;
+  double shadowMaxDistance;
+  int shadowCascadeCount;
+  int shadowMapResolution;
+  bool contactShadows;
+  double contactShadowDistance;
+  int invalidationRevision = 0;
+}
+
 class SceneEnvironment3d {
   SceneEnvironment3d({
     this.environmentAsset,
@@ -1093,6 +1166,7 @@ class SceneEnvironment3d {
     SceneGodRaysSettings3d? godRaysSettings,
     SceneDepthOfFieldSettings3d? depthOfFieldSettings,
     SceneAutoExposureSettings3d? autoExposureSettings,
+    SceneSkySettings3d? skySettings,
   }) : lift = lift ?? Vector3.zero(),
        gamma = gamma ?? Vector3.all(1),
        gain = gain ?? Vector3.all(1),
@@ -1108,7 +1182,8 @@ class SceneEnvironment3d {
        depthOfFieldSettings =
            depthOfFieldSettings ?? SceneDepthOfFieldSettings3d(),
        autoExposureSettings =
-           autoExposureSettings ?? SceneAutoExposureSettings3d();
+           autoExposureSettings ?? SceneAutoExposureSettings3d(),
+       skySettings = skySettings ?? SceneSkySettings3d();
 
   String? environmentAsset;
   String? skyAsset;
@@ -1168,6 +1243,7 @@ class SceneEnvironment3d {
   SceneGodRaysSettings3d godRaysSettings;
   SceneDepthOfFieldSettings3d depthOfFieldSettings;
   SceneAutoExposureSettings3d autoExposureSettings;
+  SceneSkySettings3d skySettings;
 }
 
 enum SceneVolumeShape { box, sphere }

@@ -6,6 +6,7 @@ import 'package:node/game/level.dart';
 import 'package:node/game/maze.dart';
 import 'package:node/game/maze_game.dart';
 import 'package:node/platformer/platformer_components.dart';
+import 'package:node/scene/render_components.dart';
 import 'package:node/scripting/lua_level_loader.dart';
 
 void main() {
@@ -103,6 +104,13 @@ void main() {
       );
 
       expect(game.level.cameraMode, CameraMode.platformer);
+      expect(
+        game.runtime.context.world
+            .get<SceneEnvironment3d>(game.session)
+            .skySettings
+            .kind,
+        SceneSkyKind.physical,
+      );
       expect(
         game.runtime.context.world.query<ScriptComponents>().where(
           (entry) => entry.$2.values.containsKey('platform'),
@@ -399,6 +407,13 @@ void main() {
     expect(game.sceneTree.getNode('player'), game.player);
     expect(game.sceneTree.getNode('/root/enemies/Ruby'), game.ghosts.first);
     expect(game.scripts.length, 5);
+    expect(
+      game.runtime.context.world
+          .get<SceneEnvironment3d>(game.session)
+          .skySettings
+          .kind,
+      SceneSkyKind.gradient,
+    );
     expect(
       game.runtime.context.world
           .get<ScriptProperties>(game.session)

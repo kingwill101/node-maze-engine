@@ -796,6 +796,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   final CuboidGeometry scriptBoxGeometry = CuboidGeometry(vm.Vector3.all(1));
   late final SceneTextureRegistry sceneTextureRegistry;
   late final FlutterSceneAdapter ecsSceneAdapter;
+  late final Scene renderScene;
   final CuboidGeometry floorGeometry = CuboidGeometry(vm.Vector3(1, .08, 1));
   final CuboidGeometry runeGeometry = CuboidGeometry(vm.Vector3(.12, .3, .12));
   final TorusGeometry portalGeometry = TorusGeometry(
@@ -842,6 +843,7 @@ class _MazeGameViewState extends State<MazeGameView> {
     ecsSceneAdapter = FlutterSceneAdapter(
       textureRegistry: sceneTextureRegistry,
     );
+    renderScene = Scene();
     levelIndex = widget.initialLevelIndex;
     game = MazeGame(level: widget.campaign.levels[levelIndex]);
     activeCameraMode = game.level.cameraMode;
@@ -1086,6 +1088,12 @@ class _MazeGameViewState extends State<MazeGameView> {
   @override
   Widget build(BuildContext context) {
     final camera = _camera();
+    final environment = game.runtime.context.world.maybeGet<SceneEnvironment3d>(
+      game.session,
+    );
+    if (environment != null) {
+      ecsSceneAdapter.configureEnvironment(renderScene, environment);
+    }
     return Scaffold(
       body: Focus(
         autofocus: true,
@@ -1094,7 +1102,8 @@ class _MazeGameViewState extends State<MazeGameView> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: SceneView.declarative(
+              child: SceneView(
+                renderScene,
                 camera: PerspectiveCamera(
                   position: camera.$1,
                   target: camera.$2,

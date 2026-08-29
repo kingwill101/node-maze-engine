@@ -1,72 +1,52 @@
-# Flutter Scene capability map
+# Flutter Scene capability matrix
 
-This inventory is based on the public exports installed with
-`flutter_scene 0.23.0`. It is the target surface for the scene plugin and Lua
-bindings; it is not a claim that every capability is integrated yet.
+This matrix tracks the public `package:flutter_scene/scene.dart` surface
+against Node Engine's backend-neutral ECS components, Lua API, and concrete
+adapter. It targets Flutter Scene `0.23.0` and should be updated when that
+dependency changes.
 
-## Scene and assets
+| Flutter Scene area | Engine status | Portable surface |
+|---|---|---|
+| Scene graph and transforms | Supported | `LocalTransform`, `Parent`, `Children`, `SceneTree`, `SceneNode` realization |
+| Primitive geometry | Supported | box, sphere, icosphere, plane, cylinder, capsule, torus, disc, ring, wedge |
+| Imported models and subtrees | Supported | `Scene.model`, material variants, async model loading |
+| Imported animation | Supported | concurrent clips, play/pause, loop, weight blending, speed and reverse playback |
+| Unlit and PBR materials | Supported | alpha, UV transforms, normal/occlusion/lightmaps, specular/IOR, clearcoat, sheen, transmission, volume, dispersion, iridescence, anisotropy |
+| Sprite materials and billboards | Supported | alpha/additive sprites, fades, flipbooks, velocity stretching and facing modes |
+| Shadow catcher | Supported | live/baked modes, AO, softness and radial fade |
+| Texture sources | Supported | async cooked assets and live named render targets |
+| Custom shader/FMAT materials | Host extension | custom resolver and material parameter bag; typed shader schemas remain pending |
+| Directional, point, spot and area lights | Supported | portable light components and shadows |
+| Procedural skies | Supported | gradient and physical atmosphere sources |
+| Sky image-based lighting | Supported | manual, interval and continuous time-sliced rebaking, explicit Lua invalidation |
+| Sky-driven sun | Supported | synchronized direction/color/intensity, cascaded and contact shadows |
+| HDR/equirectangular sky assets | Partial | schema fields exist; async environment asset registry is pending |
+| Fog | Supported | linear/exponential modes, height fog and sun scattering |
+| Post processing | Supported | tone mapping, grading, bloom, flare, vignette, chromatic aberration, grain, DOF and auto exposure |
+| Antialiasing | Supported | MSAA, FXAA, SMAA and TAA settings |
+| AO, SSR and GI | Supported | detailed settings, debug modes, probes and irradiance volumes |
+| Reflection and planar probes | Supported | local captures, refresh requests and planar reflectors |
+| Multiple views/render textures | Supported | viewports, layer masks, culling planes, update policies and target sampling |
+| Instancing and LOD | Supported | mutable GPU instance batches and screen-size LOD |
+| Particles | Supported | standard and mesh particles, modules, shapes, distributions and transport controls |
+| Trails and swept geometry | Supported | ribbon/tube/extrude paths and mutable trail emitters |
+| Line segments | Supported | disconnected GPU-expanded lines |
+| Continuous polylines | Pending | needs a per-view camera update hook for `PolylineGeometry.updateForCamera` |
+| Gaussian splats | Supported | registered assets, crop, SH degree, tint and antialiasing |
+| World-space Flutter widgets | Supported | capture policies, input and semantic occlusion |
+| 3D semantics and highlighting | Supported | projected accessibility actions and selection outline style |
+| Spatial audio | Supported | sources, listener, buses, attenuation and Doppler settings |
+| Basic rigid bodies/colliders | Supported | bodies, primitive colliders, impulses, raycasts and overlaps |
+| Joints, shape casts and character controller | Pending | Flutter Scene physics contract is not yet represented in portable ECS/Lua |
+| Collision/trigger event stream | Pending | backend event translation into ECS events is not yet implemented |
+| Scene raycast and pointer routing | Pending | renderer-side mesh picking and `ScenePointer` need portable input events |
+| Camera controllers | Partial | game cameras exist; reusable orbit/fly/follow controller components are pending |
+| Custom render passes/post effects | Pending | requires a host registry because Dart shader/pass objects are not portable data |
+| Render graph capture | Pending | diagnostics resource and Lua/editor inspection API are not yet exposed |
+| Memory reporting/resource groups | Pending | diagnostics and deterministic GPU-resource lifetime integration remain |
 
-- declarative `SceneView`, `SceneNode` and `SceneMesh` widgets;
-- imperative `Scene`, `Node`, `Mesh`, `Sprite` and render views;
-- generated `.fsceneb` assets, source scene loading and runtime GLB loading;
-- scene registry, subtree loading, cache release and reload callbacks;
-- selection/pointer support, semantics and embedded Flutter widgets.
-
-## Geometry
-
-- box, wedge, plane, sphere/icosphere, cylinder/cone, capsule, disc, ring and
-  torus primitives;
-- billboard, polyline/dashes, line segments, ribbon, tube and extrusion;
-- custom `MeshGeometry` from arrays/builders and explicit vertex layouts;
-- skinned, morphed and combined skinned+morphed geometry;
-- Gaussian splats and splat cropping.
-
-## Materials and shaders
-
-- unlit, physically based, sprite and shadow-catcher materials;
-- custom shader materials and instance attributes;
-- preprocessed FMAT materials/skies, runtime parameters and material variants;
-- textures, texture transforms, alpha modes, HDR/EXR/equirectangular decoding
-  and environment maps.
-
-## Lighting and environment
-
-- directional, point, spot and rectangular area lights;
-- cascaded/contact shadows, channel masks and shadow filters;
-- image-based lights, reflection probes, planar reflectors and render textures;
-- irradiance volumes, global illumination and environment volumes;
-- fog, ambient occlusion, screen-space reflections and god rays;
-- auto exposure, depth of field and temporal anti-aliasing.
-
-## Animation and scale
-
-- animation clips, players, blending, skins and morph targets;
-- instanced meshes, instance attributes, LOD components and render layers;
-- node pools and volume/Poisson-disc spawning utilities;
-- particles, mesh particles, bursts, curves, gradients, turbulence, flipbooks
-  and trails.
-
-## Cameras and gameplay kit
-
-- perspective cameras plus fly, follow and orbit controllers;
-- spring arms, camera shake and bounds framing;
-- third-person controller and steering behavior utilities;
-- day/night cycle, water surfaces, floating motion and debug drawing;
-- performance overlays and virtual joystick support.
-
-## Optional physics and audio contracts
-
-- rigid bodies, colliders, triggers, collision events and scene queries;
-- box, sphere, capsule, cylinder, convex, compound, height-field and triangle
-  mesh shapes;
-- fixed, generic, prismatic, revolute and spherical joints;
-- kinematic character controller and pluggable simulation backends;
-- spatial audio engines, listeners, sources, clips, voices, buses and
-  attenuation, with pluggable backends.
-
-## Integration rule
-
-Flutter Scene objects remain in the rendering/backend plugin. Gameplay Lua
-uses serializable ECS descriptions and opaque asset handles. This keeps tests
-headless, permits native render extraction, and prevents Flutter widgets or GPU
-objects from leaking into gameplay state.
+“Host extension” is intentional for objects that inherently contain Dart or
+GPU callbacks. The portable component should name a registered capability;
+the host registry owns the concrete Flutter Scene object. “Pending” means the
+public Flutter Scene capability has been audited but has no complete ECS,
+LuaLike documentation, adapter, and regression-test path yet.

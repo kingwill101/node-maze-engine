@@ -139,9 +139,28 @@ function ready(root)
   hud_label(root, 'status', 'LUA HUD INITIALIZING', 'top_right', 20, 20, '#ffffff', 14)
   local platformer_config = platformer_levels[entity_get_property(root, 'scene_name')]
   if platformer_config ~= nil then
+    Scene.environment(root, {
+      tone_mapping = 'agx', exposure = 1.05,
+      sky_settings = {
+        kind = 'physical', sun_direction = { 0.35, 0.72, 0.42 },
+        turbidity = 6.5, energy = 1.15, refresh = 'manual',
+        sun_casts_shadows = true, shadow_cascade_count = 3,
+        contact_shadows = true,
+      },
+    })
     setup_platformer(root, platformer_config)
     return
   end
+  Scene.environment(root, {
+    tone_mapping = 'agx', exposure = 1.0,
+    sky_settings = {
+      kind = 'gradient', zenith_color = '#09052b',
+      horizon_color = '#342d82', ground_color = '#080617',
+      sun_direction = { -0.25, 0.65, 0.4 }, sun_color = '#e8c8ff',
+      sun_sharpness = 280, refresh = 'manual',
+      sun_casts_shadows = true, shadow_softness = 0.12,
+    },
+  })
   local px = entity_get_x(player)
   local pz = entity_get_z(player)
   local wisp_a = instantiate('wisp', '/root/effects/guide_wisp_a', px + 1, 0.2, pz)

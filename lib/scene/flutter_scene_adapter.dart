@@ -183,6 +183,11 @@ class FlutterSceneAdapter {
   _renderTargets = {};
   final Map<int, Material> _materials = {};
   int _autoExposureResetRevision = -1;
+  SceneSkyKind _skyKind = SceneSkyKind.none;
+  ShaderSkySource? _skySource;
+  SkyEnvironment? _skyEnvironment;
+  SunLight? _sunLight;
+  int _skyInvalidationRevision = -1;
 
   Widget mesh({
     required Entity entity,
@@ -765,18 +770,24 @@ class FlutterSceneAdapter {
   );
 
   void configureScene(Scene scene, ExtractedScene extracted) {
-    final settings = environment(extracted);
-    if (settings != null) scene.environmentSettings = settings;
     final spec = extracted.entities
         .map((entity) => entity.environment)
         .whereType<SceneEnvironment3d>()
         .firstOrNull;
     if (spec == null) return;
+    configureEnvironment(scene, spec);
+  }
+
+  /// Applies one portable environment directly. Useful to legacy hosts while
+  /// they migrate their game loop to [ExtractedScene].
+  void configureEnvironment(Scene scene, SceneEnvironment3d spec) {
+    scene.environmentSettings = _environmentSettings(spec);
     scene
       ..antiAliasingMode = spec.temporalAntiAliasing
           ? AntiAliasingMode.taa
           : AntiAliasingMode.msaa
       ..highlightStyle.thickness = spec.highlightThickness;
+    _configureSky(scene, spec.skySettings);
     final taa = scene.temporalAntiAliasing;
     taa
       ..jitterSequenceLength = spec.taaJitterSequenceLength
@@ -798,6 +809,95 @@ class FlutterSceneAdapter {
     if (_autoExposureResetRevision != spec.autoExposureSettings.resetRevision) {
       _autoExposureResetRevision = spec.autoExposureSettings.resetRevision;
       scene.autoExposure.reset();
+    }
+  }
+
+  void _configureSky(Scene scene, SceneSkySettings3d spec) {
+    if (spec.kind == SceneSkyKind.none) {
+      if (_skyKind != SceneSkyKind.none) {
+        scene
+          ..skybox = null
+          ..skyEnvironment = null
+          ..sunLight = null;
+      }
+      _skyKind = SceneSkyKind.none;
+      _skySource = null;
+      _skyEnvironment = null;
+      _sunLight = null;
+      return;
+    }
+    if (_skySource == null || _skyKind != spec.kind) {
+      _skyKind = spec.kind;
+      _skySource = switch (spec.kind) {
+        SceneSkyKind.gradient => GradientSkySource(),
+        SceneSkyKind.physical => PhysicalSkySource(),
+        SceneSkyKind.none => null,
+      };
+      _skyEnvironment = null;
+      _sunLight = null;
+      _skyInvalidationRevision = -1;
+    }
+    final source = _skySource!;
+    switch (source) {
+      case final GradientSkySource sky:
+        sky
+          ..zenithColor.setFrom(_linearColor(spec.zenithColor))
+          ..horizonColor.setFrom(_linearColor(spec.horizonColor))
+          ..groundColor.setFrom(_linearColor(spec.groundColor))
+          ..sunDirection.setFrom(spec.sunDirection)
+          ..sunColor.setFrom(_linearColor(spec.sunColor))
+          ..sunSharpness = spec.sunSharpness;
+      case final PhysicalSkySource sky:
+        sky
+          ..sunDirection.setFrom(spec.sunDirection)
+          ..sunAngularRadius = spec.sunAngularRadius
+          ..rayleighCoefficient = spec.rayleighCoefficient
+          ..rayleighColor.setFrom(_linearColor(spec.rayleighColor))
+          ..mieCoefficient = spec.mieCoefficient
+          ..mieEccentricity = spec.mieEccentricity
+          ..mieColor.setFrom(_linearColor(spec.mieColor))
+          ..turbidity = spec.turbidity
+          ..groundColor.setFrom(_linearColor(spec.groundColor))
+          ..energy = spec.energy;
+    }
+    scene.skybox = spec.visible ? Skybox(source) : null;
+    if (spec.lightEnvironment) {
+      final environment = _skyEnvironment ??= SkyEnvironment(source);
+      environment
+        ..source = source
+        ..refresh = switch (spec.refresh) {
+          SceneSkyRefresh.manual => SkyEnvironmentRefresh.manual,
+          SceneSkyRefresh.interval => SkyEnvironmentRefresh.interval,
+          SceneSkyRefresh.everyFrame => SkyEnvironmentRefresh.everyFrame,
+        }
+        ..interval = spec.refreshInterval
+        ..faceResolution = spec.faceResolution
+        ..equirectWidth = spec.equirectWidth;
+      if (_skyInvalidationRevision != spec.invalidationRevision) {
+        environment.invalidate();
+        _skyInvalidationRevision = spec.invalidationRevision;
+      }
+      scene.skyEnvironment = environment;
+    } else {
+      scene.skyEnvironment = null;
+    }
+    if (spec.sunLight) {
+      final sunSource = source as SunSky;
+      final sun = _sunLight ??= SunLight(sunSource);
+      sun
+        ..source = sunSource
+        ..castsShadow = spec.sunCastsShadows
+        ..intensityScale = spec.sunIntensityScale
+        ..priority = spec.sunPriority
+        ..shadowSoftness = spec.shadowSoftness
+        ..shadowMaxDistance = spec.shadowMaxDistance
+        ..shadowCascadeCount = spec.shadowCascadeCount
+        ..shadowMapResolution = spec.shadowMapResolution
+        ..contactShadows = spec.contactShadows
+        ..contactShadowDistance = spec.contactShadowDistance;
+      scene.sunLight = sun;
+    } else {
+      scene.sunLight = null;
     }
   }
 

@@ -1993,6 +1993,167 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'SceneSkyOptions',
+      description: 'Procedural visible sky, image-based lighting bake, and synchronized sun.',
+      fields: [
+        FieldDoc(
+          key: 'kind',
+          type: '"none"|"gradient"|"physical"',
+          description: 'Sky model.',
+        ),
+        FieldDoc(
+          key: 'zenith_color',
+          type: 'string',
+          description: 'Gradient zenith color.',
+        ),
+        FieldDoc(
+          key: 'horizon_color',
+          type: 'string',
+          description: 'Gradient horizon color.',
+        ),
+        FieldDoc(
+          key: 'ground_color',
+          type: 'string',
+          description: 'Below-horizon color.',
+        ),
+        FieldDoc(
+          key: 'sun_direction',
+          type: 'Vec3',
+          description: 'World direction toward the sun.',
+        ),
+        FieldDoc(
+          key: 'sun_color',
+          type: 'string',
+          description: 'Gradient sky HDR sun color.',
+        ),
+        FieldDoc(
+          key: 'sun_sharpness',
+          type: 'number',
+          description: 'Gradient sun-disk sharpness.',
+        ),
+        FieldDoc(
+          key: 'sun_angular_radius',
+          type: 'number',
+          description: 'Physical sun angular radius.',
+        ),
+        FieldDoc(
+          key: 'rayleigh_coefficient',
+          type: 'number',
+          description: 'Molecular scattering strength.',
+        ),
+        FieldDoc(
+          key: 'rayleigh_color',
+          type: 'string',
+          description: 'Molecular scattering tint.',
+        ),
+        FieldDoc(
+          key: 'mie_coefficient',
+          type: 'number',
+          description: 'Aerosol scattering strength.',
+        ),
+        FieldDoc(
+          key: 'mie_eccentricity',
+          type: 'number',
+          description: 'Aerosol forward scattering.',
+        ),
+        FieldDoc(
+          key: 'mie_color',
+          type: 'string',
+          description: 'Aerosol scattering tint.',
+        ),
+        FieldDoc(
+          key: 'turbidity',
+          type: 'number',
+          description: 'Atmospheric haze density.',
+        ),
+        FieldDoc(
+          key: 'energy',
+          type: 'number',
+          description: 'Physical sky energy.',
+        ),
+        FieldDoc(
+          key: 'visible',
+          type: 'boolean',
+          description: 'Draws the sky background.',
+        ),
+        FieldDoc(
+          key: 'light_environment',
+          type: 'boolean',
+          description: 'Bakes the sky into PBR lighting.',
+        ),
+        FieldDoc(
+          key: 'refresh',
+          type: '"manual"|"interval"|"every_frame"',
+          description: 'Lighting rebake policy.',
+        ),
+        FieldDoc(
+          key: 'refresh_interval',
+          type: 'number',
+          description: 'Interval seconds.',
+        ),
+        FieldDoc(
+          key: 'face_resolution',
+          type: 'integer',
+          description: 'Lighting cube-face resolution.',
+        ),
+        FieldDoc(
+          key: 'equirect_width',
+          type: 'integer',
+          description: 'Lighting bake width.',
+        ),
+        FieldDoc(
+          key: 'sun_light',
+          type: 'boolean',
+          description: 'Creates a synchronized directional sun.',
+        ),
+        FieldDoc(
+          key: 'sun_casts_shadows',
+          type: 'boolean',
+          description: 'Enables sun cascaded shadows.',
+        ),
+        FieldDoc(
+          key: 'sun_intensity_scale',
+          type: 'number',
+          description: 'Sun intensity multiplier.',
+        ),
+        FieldDoc(
+          key: 'sun_priority',
+          type: 'integer',
+          description: 'Primary directional-light priority.',
+        ),
+        FieldDoc(
+          key: 'shadow_softness',
+          type: 'number',
+          description: 'Sun penumbra size.',
+        ),
+        FieldDoc(
+          key: 'shadow_max_distance',
+          type: 'number',
+          description: 'Sun shadow distance.',
+        ),
+        FieldDoc(
+          key: 'shadow_cascade_count',
+          type: 'integer',
+          description: 'Sun shadow cascade count.',
+        ),
+        FieldDoc(
+          key: 'shadow_map_resolution',
+          type: 'integer',
+          description: 'Per-cascade resolution.',
+        ),
+        FieldDoc(
+          key: 'contact_shadows',
+          type: 'boolean',
+          description: 'Enables sun contact shadows.',
+        ),
+        FieldDoc(
+          key: 'contact_shadow_distance',
+          type: 'number',
+          description: 'Contact-shadow march distance.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneEnvironmentOptions',
       description: 'Lighting, sky, and post-processing environment settings.',
       fields: [
@@ -2159,6 +2320,11 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'auto_exposure_settings',
           type: 'SceneAutoExposureOptions',
           description: 'Detailed automatic-exposure controls.',
+        ),
+        FieldDoc(
+          key: 'sky_settings',
+          type: 'SceneSkyOptions',
+          description: 'Procedural sky, IBL bake, and synchronized sun.',
         ),
       ],
     ),

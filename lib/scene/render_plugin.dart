@@ -575,7 +575,43 @@ class ExtractSceneSystem implements EngineSystem {
         godRaysSettings: _godRaysSettings(value.godRaysSettings),
         depthOfFieldSettings: _dofSettings(value.depthOfFieldSettings),
         autoExposureSettings: _autoExposureSettings(value.autoExposureSettings),
+        skySettings: _skySettings(value.skySettings),
       );
+
+  static SceneSkySettings3d _skySettings(SceneSkySettings3d v) =>
+      SceneSkySettings3d(
+        kind: v.kind,
+        zenithColor: v.zenithColor,
+        horizonColor: v.horizonColor,
+        groundColor: v.groundColor,
+        sunDirection: v.sunDirection.clone(),
+        sunColor: v.sunColor,
+        sunSharpness: v.sunSharpness,
+        sunAngularRadius: v.sunAngularRadius,
+        rayleighCoefficient: v.rayleighCoefficient,
+        rayleighColor: v.rayleighColor,
+        mieCoefficient: v.mieCoefficient,
+        mieEccentricity: v.mieEccentricity,
+        mieColor: v.mieColor,
+        turbidity: v.turbidity,
+        energy: v.energy,
+        visible: v.visible,
+        lightEnvironment: v.lightEnvironment,
+        refresh: v.refresh,
+        refreshInterval: v.refreshInterval,
+        faceResolution: v.faceResolution,
+        equirectWidth: v.equirectWidth,
+        sunLight: v.sunLight,
+        sunCastsShadows: v.sunCastsShadows,
+        sunIntensityScale: v.sunIntensityScale,
+        sunPriority: v.sunPriority,
+        shadowSoftness: v.shadowSoftness,
+        shadowMaxDistance: v.shadowMaxDistance,
+        shadowCascadeCount: v.shadowCascadeCount,
+        shadowMapResolution: v.shadowMapResolution,
+        contactShadows: v.contactShadows,
+        contactShadowDistance: v.contactShadowDistance,
+      )..invalidationRevision = v.invalidationRevision;
 
   static SceneFogSettings3d _fogSettings(SceneFogSettings3d v) =>
       SceneFogSettings3d(

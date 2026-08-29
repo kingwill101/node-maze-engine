@@ -1119,6 +1119,26 @@
           ]
         },
         {
+          "name": "scene_invalidate_sky",
+          "qualifiedName": "scene_invalidate_sky",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_invalidate_sky ...",
+          "summary": "Internal Node Engine compatibility binding `scene_invalidate_sky`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "scene_set_environment_volume",
           "qualifiedName": "scene_set_environment_volume",
           "kind": "function",
@@ -4890,6 +4910,198 @@
           ]
         },
         {
+          "name": "SceneSkyOptions",
+          "description": "Procedural visible sky, image-based lighting bake, and synchronized sun.",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "\"none\"|\"gradient\"|\"physical\"",
+              "description": "Sky model.",
+              "required": false
+            },
+            {
+              "key": "zenith_color",
+              "type": "string",
+              "description": "Gradient zenith color.",
+              "required": false
+            },
+            {
+              "key": "horizon_color",
+              "type": "string",
+              "description": "Gradient horizon color.",
+              "required": false
+            },
+            {
+              "key": "ground_color",
+              "type": "string",
+              "description": "Below-horizon color.",
+              "required": false
+            },
+            {
+              "key": "sun_direction",
+              "type": "Vec3",
+              "description": "World direction toward the sun.",
+              "required": false
+            },
+            {
+              "key": "sun_color",
+              "type": "string",
+              "description": "Gradient sky HDR sun color.",
+              "required": false
+            },
+            {
+              "key": "sun_sharpness",
+              "type": "number",
+              "description": "Gradient sun-disk sharpness.",
+              "required": false
+            },
+            {
+              "key": "sun_angular_radius",
+              "type": "number",
+              "description": "Physical sun angular radius.",
+              "required": false
+            },
+            {
+              "key": "rayleigh_coefficient",
+              "type": "number",
+              "description": "Molecular scattering strength.",
+              "required": false
+            },
+            {
+              "key": "rayleigh_color",
+              "type": "string",
+              "description": "Molecular scattering tint.",
+              "required": false
+            },
+            {
+              "key": "mie_coefficient",
+              "type": "number",
+              "description": "Aerosol scattering strength.",
+              "required": false
+            },
+            {
+              "key": "mie_eccentricity",
+              "type": "number",
+              "description": "Aerosol forward scattering.",
+              "required": false
+            },
+            {
+              "key": "mie_color",
+              "type": "string",
+              "description": "Aerosol scattering tint.",
+              "required": false
+            },
+            {
+              "key": "turbidity",
+              "type": "number",
+              "description": "Atmospheric haze density.",
+              "required": false
+            },
+            {
+              "key": "energy",
+              "type": "number",
+              "description": "Physical sky energy.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Draws the sky background.",
+              "required": false
+            },
+            {
+              "key": "light_environment",
+              "type": "boolean",
+              "description": "Bakes the sky into PBR lighting.",
+              "required": false
+            },
+            {
+              "key": "refresh",
+              "type": "\"manual\"|\"interval\"|\"every_frame\"",
+              "description": "Lighting rebake policy.",
+              "required": false
+            },
+            {
+              "key": "refresh_interval",
+              "type": "number",
+              "description": "Interval seconds.",
+              "required": false
+            },
+            {
+              "key": "face_resolution",
+              "type": "integer",
+              "description": "Lighting cube-face resolution.",
+              "required": false
+            },
+            {
+              "key": "equirect_width",
+              "type": "integer",
+              "description": "Lighting bake width.",
+              "required": false
+            },
+            {
+              "key": "sun_light",
+              "type": "boolean",
+              "description": "Creates a synchronized directional sun.",
+              "required": false
+            },
+            {
+              "key": "sun_casts_shadows",
+              "type": "boolean",
+              "description": "Enables sun cascaded shadows.",
+              "required": false
+            },
+            {
+              "key": "sun_intensity_scale",
+              "type": "number",
+              "description": "Sun intensity multiplier.",
+              "required": false
+            },
+            {
+              "key": "sun_priority",
+              "type": "integer",
+              "description": "Primary directional-light priority.",
+              "required": false
+            },
+            {
+              "key": "shadow_softness",
+              "type": "number",
+              "description": "Sun penumbra size.",
+              "required": false
+            },
+            {
+              "key": "shadow_max_distance",
+              "type": "number",
+              "description": "Sun shadow distance.",
+              "required": false
+            },
+            {
+              "key": "shadow_cascade_count",
+              "type": "integer",
+              "description": "Sun shadow cascade count.",
+              "required": false
+            },
+            {
+              "key": "shadow_map_resolution",
+              "type": "integer",
+              "description": "Per-cascade resolution.",
+              "required": false
+            },
+            {
+              "key": "contact_shadows",
+              "type": "boolean",
+              "description": "Enables sun contact shadows.",
+              "required": false
+            },
+            {
+              "key": "contact_shadow_distance",
+              "type": "number",
+              "description": "Contact-shadow march distance.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneEnvironmentOptions",
           "description": "Lighting, sky, and post-processing environment settings.",
           "fields": [
@@ -5107,6 +5319,12 @@
               "key": "auto_exposure_settings",
               "type": "SceneAutoExposureOptions",
               "description": "Detailed automatic-exposure controls.",
+              "required": false
+            },
+            {
+              "key": "sky_settings",
+              "type": "SceneSkyOptions",
+              "description": "Procedural sky, IBL bake, and synchronized sun.",
               "required": false
             }
           ]
@@ -6269,6 +6487,23 @@
           "category": "scripting",
           "signature": "reset_auto_exposure entity",
           "summary": "Clears temporal automatic-exposure adaptation.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Environment entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "invalidate_sky",
+          "qualifiedName": "Scene.invalidate_sky",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "invalidate_sky entity",
+          "summary": "Requests a procedural-sky lighting rebake.",
           "params": [
             {
               "name": "entity",

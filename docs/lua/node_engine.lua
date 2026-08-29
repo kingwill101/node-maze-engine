@@ -507,6 +507,41 @@
 ---@field speed_up? number # Brightening speed.
 ---@field speed_down? number # Darkening speed.
 
+---@class SceneSkyOptions
+---Procedural visible sky, image-based lighting bake, and synchronized sun.
+---
+---@field kind? "none"|"gradient"|"physical" # Sky model.
+---@field zenith_color? string # Gradient zenith color.
+---@field horizon_color? string # Gradient horizon color.
+---@field ground_color? string # Below-horizon color.
+---@field sun_direction? Vec3 # World direction toward the sun.
+---@field sun_color? string # Gradient sky HDR sun color.
+---@field sun_sharpness? number # Gradient sun-disk sharpness.
+---@field sun_angular_radius? number # Physical sun angular radius.
+---@field rayleigh_coefficient? number # Molecular scattering strength.
+---@field rayleigh_color? string # Molecular scattering tint.
+---@field mie_coefficient? number # Aerosol scattering strength.
+---@field mie_eccentricity? number # Aerosol forward scattering.
+---@field mie_color? string # Aerosol scattering tint.
+---@field turbidity? number # Atmospheric haze density.
+---@field energy? number # Physical sky energy.
+---@field visible? boolean # Draws the sky background.
+---@field light_environment? boolean # Bakes the sky into PBR lighting.
+---@field refresh? "manual"|"interval"|"every_frame" # Lighting rebake policy.
+---@field refresh_interval? number # Interval seconds.
+---@field face_resolution? integer # Lighting cube-face resolution.
+---@field equirect_width? integer # Lighting bake width.
+---@field sun_light? boolean # Creates a synchronized directional sun.
+---@field sun_casts_shadows? boolean # Enables sun cascaded shadows.
+---@field sun_intensity_scale? number # Sun intensity multiplier.
+---@field sun_priority? integer # Primary directional-light priority.
+---@field shadow_softness? number # Sun penumbra size.
+---@field shadow_max_distance? number # Sun shadow distance.
+---@field shadow_cascade_count? integer # Sun shadow cascade count.
+---@field shadow_map_resolution? integer # Per-cascade resolution.
+---@field contact_shadows? boolean # Enables sun contact shadows.
+---@field contact_shadow_distance? number # Contact-shadow march distance.
+
 ---@class SceneEnvironmentOptions
 ---Lighting, sky, and post-processing environment settings.
 ---
@@ -546,6 +581,7 @@
 ---@field god_rays_settings? SceneGodRaysOptions # Detailed volumetric shaft controls.
 ---@field depth_of_field_settings? SceneDepthOfFieldOptions # Detailed depth-of-field controls.
 ---@field auto_exposure_settings? SceneAutoExposureOptions # Detailed automatic-exposure controls.
+---@field sky_settings? SceneSkyOptions # Procedural sky, IBL bake, and synchronized sun.
 
 ---@class SceneEnvironmentVolumeOptions
 ---Blended local environment volume.
@@ -936,6 +972,12 @@ function scene_set_environment(...) end
 ---Clears automatic-exposure temporal adaptation.
 ---@param entity integer # Environment entity identifier.
 function scene_reset_auto_exposure(entity) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_invalidate_sky`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_invalidate_sky(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_set_environment_volume`.
@@ -1537,6 +1579,10 @@ function Scene.environment(entity, options) end
 ---Clears temporal automatic-exposure adaptation.
 ---@param entity integer # Environment entity identifier.
 function Scene.reset_auto_exposure(entity) end
+
+---Requests a procedural-sky lighting rebake.
+---@param entity integer # Environment entity identifier.
+function Scene.invalidate_sky(entity) end
 
 ---Creates screen-size-selected geometry levels.
 ---@param entity integer # Entity identifier.
