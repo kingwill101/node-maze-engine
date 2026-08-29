@@ -37,6 +37,7 @@ class ExtractedSceneEntity {
     this.widgetSurface,
     this.splat,
     this.lineSegments,
+    this.polyline,
     this.highlight,
     this.renderView,
   });
@@ -66,6 +67,7 @@ class ExtractedSceneEntity {
   final SceneWidgetSurface3d? widgetSurface;
   final SceneSplat3d? splat;
   final SceneLineSegments3d? lineSegments;
+  final ScenePolyline3d? polyline;
   final SceneHighlight3d? highlight;
   final SceneRenderView3d? renderView;
 }
@@ -143,6 +145,7 @@ class ExtractSceneSystem implements EngineSystem {
       );
       final splat = context.world.maybeGet<SceneSplat3d>(entity);
       final lineSegments = context.world.maybeGet<SceneLineSegments3d>(entity);
+      final polyline = context.world.maybeGet<ScenePolyline3d>(entity);
       final highlight = context.world.maybeGet<SceneHighlight3d>(entity);
       final renderView = context.world.maybeGet<SceneRenderView3d>(entity);
       if (mesh == null &&
@@ -168,6 +171,7 @@ class ExtractSceneSystem implements EngineSystem {
           widgetSurface == null &&
           splat == null &&
           lineSegments == null &&
+          polyline == null &&
           highlight == null &&
           renderView == null) {
         continue;
@@ -220,6 +224,7 @@ class ExtractSceneSystem implements EngineSystem {
           lineSegments: lineSegments == null
               ? null
               : _lineSegments(lineSegments),
+          polyline: polyline == null ? null : _polyline(polyline),
           highlight: highlight == null ? null : _highlight(highlight),
           renderView: renderView == null ? null : _renderView(renderView),
         ),
@@ -398,6 +403,23 @@ class ExtractSceneSystem implements EngineSystem {
         ],
         width: value.width,
         normalOffset: value.normalOffset,
+        visible: value.visible,
+        revision: value.revision,
+      );
+
+  static ScenePolyline3d _polyline(ScenePolyline3d value) =>
+      ScenePolyline3d.snapshot(
+        points: value.points,
+        width: value.width,
+        widthMode: value.widthMode,
+        cap: value.cap,
+        dashLength: value.dashLength,
+        gapLength: value.gapLength,
+        dashCap: value.dashCap,
+        vertexWidths: value.vertexWidths,
+        vertexColors: value.vertexColors,
+        drawStart: value.drawStart,
+        drawEnd: value.drawEnd,
         visible: value.visible,
         revision: value.revision,
       );

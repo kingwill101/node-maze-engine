@@ -401,6 +401,119 @@ class SceneLineSegments3d {
   }
 }
 
+enum ScenePolylineWidthMode { screenPixels, worldUnits }
+
+enum ScenePolylineCap { butt, round }
+
+/// A continuous camera-facing line realized with Flutter Scene's native
+/// [PolylineGeometry] backend.
+class ScenePolyline3d {
+  ScenePolyline3d({
+    required Iterable<Vector3> points,
+    this.width = 8,
+    this.widthMode = ScenePolylineWidthMode.screenPixels,
+    this.cap = ScenePolylineCap.butt,
+    this.dashLength,
+    this.gapLength,
+    this.dashCap = ScenePolylineCap.butt,
+    Iterable<double>? vertexWidths,
+    Iterable<Vector4>? vertexColors,
+    this.drawStart = 0,
+    this.drawEnd = 1,
+    this.visible = true,
+  }) : points = [for (final point in points) point.clone()],
+       vertexWidths = vertexWidths == null ? null : List.of(vertexWidths),
+       vertexColors = vertexColors == null
+           ? null
+           : [for (final color in vertexColors) color.clone()],
+       revision = ++_nextRevision {
+    _validate();
+  }
+
+  ScenePolyline3d.snapshot({
+    required Iterable<Vector3> points,
+    required this.width,
+    required this.widthMode,
+    required this.cap,
+    required this.dashLength,
+    required this.gapLength,
+    required this.dashCap,
+    required Iterable<double>? vertexWidths,
+    required Iterable<Vector4>? vertexColors,
+    required this.drawStart,
+    required this.drawEnd,
+    required this.visible,
+    required this.revision,
+  }) : points = [for (final point in points) point.clone()],
+       vertexWidths = vertexWidths == null ? null : List.of(vertexWidths),
+       vertexColors = vertexColors == null
+           ? null
+           : [for (final color in vertexColors) color.clone()] {
+    _validate();
+  }
+
+  static int _nextRevision = 0;
+  final List<Vector3> points;
+  double width;
+  ScenePolylineWidthMode widthMode;
+  ScenePolylineCap cap;
+  double? dashLength;
+  double? gapLength;
+  ScenePolylineCap dashCap;
+  List<double>? vertexWidths;
+  List<Vector4>? vertexColors;
+  double drawStart;
+  double drawEnd;
+  bool visible;
+  int revision;
+
+  void replacePoints(
+    Iterable<Vector3> values, {
+    Iterable<double>? widths,
+    Iterable<Vector4>? colors,
+  }) {
+    final nextPoints = [for (final point in values) point.clone()];
+    final nextWidths = widths == null ? null : List.of(widths);
+    final nextColors = colors == null
+        ? null
+        : [for (final color in colors) color.clone()];
+    if (nextPoints.length < 2) {
+      throw ArgumentError('A polyline needs at least two points');
+    }
+    if (nextWidths != null && nextWidths.length != nextPoints.length) {
+      throw ArgumentError('widths must contain one value per point');
+    }
+    if (nextColors != null && nextColors.length != nextPoints.length) {
+      throw ArgumentError('colors must contain one value per point');
+    }
+    points
+      ..clear()
+      ..addAll(nextPoints);
+    vertexWidths = nextWidths;
+    vertexColors = nextColors;
+    revision++;
+  }
+
+  void _validate() {
+    if (points.length < 2) {
+      throw ArgumentError('A polyline needs at least two points');
+    }
+    if (width <= 0) throw ArgumentError.value(width, 'width', 'must be > 0');
+    if (vertexWidths != null && vertexWidths!.length != points.length) {
+      throw ArgumentError('vertexWidths must contain one value per point');
+    }
+    if (vertexColors != null && vertexColors!.length != points.length) {
+      throw ArgumentError('vertexColors must contain one value per point');
+    }
+    if ((dashLength == null) != (gapLength == null)) {
+      throw ArgumentError('dashLength and gapLength must be supplied together');
+    }
+    if ((dashLength ?? 1) <= 0 || (gapLength ?? 1) <= 0) {
+      throw ArgumentError('dash and gap lengths must be positive');
+    }
+  }
+}
+
 /// Selection-outline settings for an entity's primary scene node.
 class SceneHighlight3d {
   SceneHighlight3d({this.color = const <double>[0, 1, 1, 1]}) {

@@ -103,6 +103,32 @@
 ---@field normal_offset? number # Optional surface offset for derived edges.
 ---@field visible? boolean # Visibility.
 
+---@class ScenePolylineOptions
+---Native continuous camera-facing Flutter Scene polyline.
+---
+---@field points? Vec3[] # At least two local-space control points.
+---@field width? number # Default positive line width.
+---@field width_mode? "screen_pixels"|"world_units" # Whether width remains fixed on screen or in the world.
+---@field cap? "butt"|"round" # Polyline endpoint shape.
+---@field dash_length? number # Optional positive dash length in scene units.
+---@field gap_length? number # Optional positive gap length in scene units.
+---@field dash_cap? "butt"|"round" # Cap used on individual dashes.
+---@field vertex_widths? number[] # Optional taper width for every point.
+---@field vertex_colors? Vec4[] # Optional linear RGBA color for every point.
+---@field draw_start? number # Visible arc-length start fraction from zero to one.
+---@field draw_end? number # Visible arc-length end fraction from zero to one.
+---@field visible? boolean # Visibility.
+
+---@class ScenePolylineUpdate
+---Mutable retained-polyline values.
+---
+---@field points? Vec3[] # Replacement points.
+---@field vertex_widths? number[] # Replacement taper widths.
+---@field vertex_colors? Vec4[] # Replacement point colors.
+---@field draw_start? number # Start fraction.
+---@field draw_end? number # End fraction.
+---@field visible? boolean # Visibility.
+
 ---@class SceneCullingPlane
 ---Additional world-space view culling half-space.
 ---
@@ -1024,6 +1050,16 @@ function scene_set_line_segments(entity, options) end
 ---@param segments SceneLineSegment[] # New line segments.
 function scene_update_line_segments(entity, segments) end
 
+---Creates a native continuous Flutter Scene polyline.
+---@param entity integer # Entity identifier.
+---@param options ScenePolylineOptions # Polyline settings.
+function scene_set_polyline(entity, options) end
+
+---Updates points or animated draw range on a retained polyline.
+---@param entity integer # Entity identifier.
+---@param options ScenePolylineUpdate # Mutable values.
+function scene_update_polyline(entity, options) end
+
 ---Sets a Flutter Scene selection-outline color.
 ---@param entity integer # Entity identifier.
 ---@param color Vec4 # Linear RGBA color.
@@ -1803,6 +1839,16 @@ function Scene.line_segments(entity, options) end
 ---@param entity integer # Entity identifier.
 ---@param segments SceneLineSegment[] # New segments.
 function Scene.update_line_segments(entity, segments) end
+
+---Creates a native continuous camera-facing polyline.
+---@param entity integer # Entity identifier.
+---@param options ScenePolylineOptions # Polyline settings.
+function Scene.polyline(entity, options) end
+
+---Updates retained polyline points or draw range.
+---@param entity integer # Entity identifier.
+---@param options ScenePolylineUpdate # Mutable values.
+function Scene.update_polyline(entity, options) end
 
 ---Sets a selection-outline color on an entity.
 ---@param entity integer # Entity identifier.

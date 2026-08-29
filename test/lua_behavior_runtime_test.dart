@@ -74,6 +74,8 @@ void main() {
     expect(annotations, contains('function Scene.splat(entity, options)'));
     expect(annotations, contains('---@class SceneLineSegmentsOptions'));
     expect(annotations, contains('function Scene.update_line_segments('));
+    expect(annotations, contains('---@class ScenePolylineOptions'));
+    expect(annotations, contains('function Scene.update_polyline('));
     expect(annotations, contains('---@class SceneRenderViewOptions'));
     expect(annotations, contains('function Scene.request_render_target('));
     expect(annotations, contains('---@class SceneColorGradingOptions'));
@@ -93,6 +95,57 @@ void main() {
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
   });
+
+  test(
+    'Lua authors native continuous polylines and animated draw ranges',
+    () async {
+      final engine = EngineContext();
+      final app = GameApp(context: engine)
+        ..addPlugin(const SceneRenderPlugin());
+      final entity = engine.world.create([Transform3(2, 3, 4)]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(entity)
+        Scene.polyline(entity, {
+          points = {{0, 0, 0}, {1, 1, 0}, {2, 0, 0}},
+          width = 6, width_mode = 'screen_pixels', cap = 'round',
+          dash_length = 0.4, gap_length = 0.2, dash_cap = 'round',
+          vertex_widths = {2, 6, 3},
+          vertex_colors = {{1, 0, 0, 1}, {0, 1, 0, 1}, {0, 0, 1, 1}},
+          draw_start = 0.1, draw_end = 0.75,
+        })
+        Scene.update_polyline(entity, {draw_start = 0.25, draw_end = 0.9})
+      end
+    ''');
+
+      await lua.ready(entity);
+      app.update(1 / 60);
+
+      final line = engine.world.get<ScenePolyline3d>(entity);
+      expect(line.points, hasLength(3));
+      expect(line.width, 6);
+      expect(line.widthMode, ScenePolylineWidthMode.screenPixels);
+      expect(line.cap, ScenePolylineCap.round);
+      expect(line.dashLength, .4);
+      expect(line.gapLength, .2);
+      expect(line.dashCap, ScenePolylineCap.round);
+      expect(line.vertexWidths, [2, 6, 3]);
+      expect(line.vertexColors, hasLength(3));
+      expect(line.drawStart, .25);
+      expect(line.drawEnd, .9);
+
+      final extracted = engine.resources
+          .get<ExtractedScene>()
+          .entities
+          .singleWhere((item) => item.entity == entity)
+          .polyline!;
+      expect(extracted.points[1], Vector3(1, 1, 0));
+      expect(extracted.vertexWidths, [2, 6, 3]);
+      expect(extracted.vertexColors![2], Vector4(0, 0, 1, 1));
+      expect(extracted.drawStart, .25);
+      await app.dispose();
+    },
+  );
 
   test('Lua authors line batches, highlights, and offscreen views', () async {
     final engine = EngineContext();

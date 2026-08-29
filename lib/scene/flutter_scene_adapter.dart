@@ -194,6 +194,11 @@ class FlutterSceneAdapter {
     ({int revision, double normalOffset, LineSegmentsGeometry geometry})
   >
   _lineSegments = {};
+  final Map<
+    Entity,
+    ({int signature, Matrix4 transform, PolylineGeometry geometry})
+  >
+  _polylines = {};
   final Map<Entity, _HighlightComponent> _highlights = {};
   final Map<String, ({int signature, RenderTexture texture, int request})>
   _renderTargets = {};
@@ -312,6 +317,8 @@ class FlutterSceneAdapter {
         ? 'swept'
         : entity.lineSegments != null
         ? 'lines'
+        : entity.polyline != null
+        ? 'polyline'
         : 'standalone';
     return [
       if (entity.light case final sceneLight?)
@@ -401,6 +408,15 @@ class FlutterSceneAdapter {
           entity.transform,
           semanticTarget == 'lines' ? semantics : null,
           semanticTarget == 'lines' ? highlight : null,
+        ),
+      if (entity.polyline case final polyline?)
+        _polylineMesh(
+          entity.entity,
+          polyline,
+          entity.material,
+          entity.transform,
+          semanticTarget == 'polyline' ? semantics : null,
+          semanticTarget == 'polyline' ? highlight : null,
         ),
       if (entity.particle case final particle?)
         SceneNode(
@@ -535,6 +551,21 @@ class FlutterSceneAdapter {
         .firstOrNull;
     if (extracted == null || extracted.camera == null) return null;
     return _cameraFor(extracted);
+  }
+
+  /// Regenerates every retained native polyline for a render view.
+  ///
+  /// Flutter Scene polylines are camera-facing, so hosts call this immediately
+  /// before rendering each view (and again for offscreen views).
+  void preparePolylinesForView(Camera camera, ui.Size viewportSize) {
+    for (final retained in _polylines.values) {
+      final inverse = Matrix4.zero();
+      if (inverse.copyInverse(retained.transform) == 0) continue;
+      retained.geometry.updateForCamera(
+        _TransformedCamera(camera, inverse),
+        viewportSize,
+      );
+    }
   }
 
   PerspectiveCamera _cameraFor(ExtractedSceneEntity extracted) {
@@ -1813,6 +1844,85 @@ class FlutterSceneAdapter {
     );
   }
 
+  Widget _polylineMesh(
+    Entity entity,
+    ScenePolyline3d spec,
+    SceneMaterial3d? material,
+    Matrix4 transform,
+    SemanticsComponent? semantics,
+    _HighlightComponent? highlight,
+  ) {
+    final signature = Object.hash(
+      spec.revision,
+      spec.width,
+      spec.widthMode,
+      spec.cap,
+      spec.dashLength,
+      spec.gapLength,
+      spec.dashCap,
+      Object.hashAll(
+        spec.points.map((point) => Object.hash(point.x, point.y, point.z)),
+      ),
+      Object.hashAll(spec.vertexWidths ?? const <double>[]),
+      Object.hashAll(
+        (spec.vertexColors ?? const <Vector4>[]).map(
+          (color) => Object.hash(color.x, color.y, color.z, color.w),
+        ),
+      ),
+    );
+    var retained = _polylines[entity];
+    if (retained == null || retained.signature != signature) {
+      final dash = spec.dashLength == null
+          ? null
+          : DashPattern(
+              dashLength: spec.dashLength!,
+              gapLength: spec.gapLength!,
+              cap: spec.dashCap == ScenePolylineCap.round
+                  ? PolylineCap.round
+                  : PolylineCap.butt,
+            );
+      final geometry =
+          PolylineGeometry(
+              spec.points,
+              width: spec.width,
+              widthMode: spec.widthMode == ScenePolylineWidthMode.screenPixels
+                  ? PolylineWidthMode.screenPixels
+                  : PolylineWidthMode.worldUnits,
+              cap: spec.cap == ScenePolylineCap.round
+                  ? PolylineCap.round
+                  : PolylineCap.butt,
+              dash: dash,
+              perVertexWidth: spec.vertexWidths,
+              perVertexColor: spec.vertexColors,
+            )
+            ..drawStart = spec.drawStart.clamp(0, 1).toDouble()
+            ..drawEnd = spec.drawEnd.clamp(0, 1).toDouble();
+      retained = (
+        signature: signature,
+        transform: Matrix4.copy(transform),
+        geometry: geometry,
+      );
+      _polylines[entity] = retained;
+    } else {
+      retained.transform.setFrom(transform);
+      retained.geometry
+        ..drawStart = spec.drawStart.clamp(0, 1).toDouble()
+        ..drawEnd = spec.drawEnd.clamp(0, 1).toDouble();
+    }
+    return SceneMesh(
+      key: ValueKey<String>('ecs-polyline-${entity.id}'),
+      name: 'ecs-polyline-${entity.id}',
+      geometry: retained.geometry,
+      material: _resolveMaterial(
+        material,
+        SceneMesh3d(primitive: ScenePrimitive.plane),
+      ),
+      transform: transform,
+      visible: spec.visible,
+      components: [?semantics, ?highlight],
+    );
+  }
+
   _HighlightComponent _highlightComponent(
     Entity entity,
     SceneHighlight3d spec,
@@ -2058,6 +2168,30 @@ class FlutterSceneAdapter {
         : 1.0;
     return Vector4(color.x, color.y, color.z, alpha);
   }
+}
+
+class _TransformedCamera extends Camera {
+  _TransformedCamera(this.source, Matrix4 worldToLocal)
+    : position = worldToLocal.transform3(source.position.clone()),
+      forward = worldToLocal.rotate3(source.forward.clone()).normalized(),
+      up = worldToLocal.rotate3(source.up.clone()).normalized();
+
+  final Camera source;
+
+  @override
+  final Vector3 position;
+
+  @override
+  final Vector3 forward;
+
+  @override
+  final Vector3 up;
+
+  @override
+  CameraProjection get projection => source.projection;
+
+  @override
+  Matrix4 getViewMatrix() => makeViewMatrix(position, position + forward, up);
 }
 
 class _FlutterScenePointerBackend implements ScenePointerBackend {

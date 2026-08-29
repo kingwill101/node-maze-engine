@@ -274,6 +274,20 @@ class LuaBehaviorRuntime {
               DocParam('segments', 'SceneLineSegment[]', 'New segments.'),
             ]),
           ),
+          'polyline': (
+            callback: native('scene_set_polyline'),
+            doc: doc('Creates a native continuous camera-facing polyline.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('options', 'ScenePolylineOptions', 'Polyline settings.'),
+            ]),
+          ),
+          'update_polyline': (
+            callback: native('scene_update_polyline'),
+            doc: doc('Updates retained polyline points or draw range.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('options', 'ScenePolylineUpdate', 'Mutable values.'),
+            ]),
+          ),
           'highlight': (
             callback: native('scene_set_highlight'),
             doc: doc('Sets a selection-outline color on an entity.', [
@@ -1443,6 +1457,79 @@ class LuaBehaviorRuntime {
       engine.world
           .get<SceneLineSegments3d>(entity)
           .replaceSegments(_sceneLineSegments(_argument(args, 1)));
+      return entity.id;
+    });
+    _expose('scene_set_polyline', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      final widths = data['vertex_widths'] == null
+          ? null
+          : [
+              for (final value in _objectList(data['vertex_widths']))
+                (value as num).toDouble(),
+            ];
+      final colors = data['vertex_colors'] == null
+          ? null
+          : [
+              for (final value in _objectList(data['vertex_colors']))
+                _vector4(value),
+            ];
+      _ensureLocalTransform(entity);
+      _replaceComponent(
+        entity,
+        ScenePolyline3d(
+          points: [
+            for (final value in _objectList(data['points'])) _vector3(value),
+          ],
+          width: _mapNumber(data, 'width', 8),
+          widthMode: data['width_mode']?.toString() == 'world_units'
+              ? ScenePolylineWidthMode.worldUnits
+              : ScenePolylineWidthMode.screenPixels,
+          cap: data['cap']?.toString() == 'round'
+              ? ScenePolylineCap.round
+              : ScenePolylineCap.butt,
+          dashLength: (data['dash_length'] as num?)?.toDouble(),
+          gapLength: (data['gap_length'] as num?)?.toDouble(),
+          dashCap: data['dash_cap']?.toString() == 'round'
+              ? ScenePolylineCap.round
+              : ScenePolylineCap.butt,
+          vertexWidths: widths,
+          vertexColors: colors,
+          drawStart: _mapNumber(data, 'draw_start', 0),
+          drawEnd: _mapNumber(data, 'draw_end', 1),
+          visible: data['visible'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_update_polyline', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      final polyline = engine.world.get<ScenePolyline3d>(entity);
+      if (data['points'] != null) {
+        polyline.replacePoints(
+          [for (final value in _objectList(data['points'])) _vector3(value)],
+          widths: data['vertex_widths'] == null
+              ? null
+              : [
+                  for (final value in _objectList(data['vertex_widths']))
+                    (value as num).toDouble(),
+                ],
+          colors: data['vertex_colors'] == null
+              ? null
+              : [
+                  for (final value in _objectList(data['vertex_colors']))
+                    _vector4(value),
+                ],
+        );
+      }
+      if (data['draw_start'] case final num value) {
+        polyline.drawStart = value.toDouble();
+      }
+      if (data['draw_end'] case final num value) {
+        polyline.drawEnd = value.toDouble();
+      }
+      if (data['visible'] case final bool value) polyline.visible = value;
       return entity.id;
     });
     _expose('scene_set_highlight', (args) {

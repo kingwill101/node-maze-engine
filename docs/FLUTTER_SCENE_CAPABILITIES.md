@@ -31,7 +31,7 @@ dependency changes.
 | Particles | Supported | standard and mesh particles, modules, shapes, distributions and transport controls |
 | Trails and swept geometry | Supported | ribbon/tube/extrude paths and mutable trail emitters |
 | Line segments | Supported | disconnected GPU-expanded lines |
-| Continuous polylines | Pending | needs a per-view camera update hook for `PolylineGeometry.updateForCamera` |
+| Continuous polylines | Supported | native `PolylineGeometry`; screen/world width, caps, dashes, taper/colors, animated draw range, local-transform-aware `preparePolylinesForView` hook, ECS + Lua |
 | Gaussian splats | Supported | registered assets, crop, SH degree, tint and antialiasing |
 | World-space Flutter widgets | Supported | capture policies, input and semantic occlusion |
 | 3D semantics and highlighting | Supported | projected accessibility actions and selection outline style |

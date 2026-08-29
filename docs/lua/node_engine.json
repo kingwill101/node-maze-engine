@@ -724,6 +724,52 @@
           ]
         },
         {
+          "name": "scene_set_polyline",
+          "qualifiedName": "scene_set_polyline",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_polyline entity options",
+          "summary": "Creates a native continuous Flutter Scene polyline.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ScenePolylineOptions",
+              "description": "Polyline settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_update_polyline",
+          "qualifiedName": "scene_update_polyline",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_update_polyline entity options",
+          "summary": "Updates points or animated draw range on a retained polyline.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ScenePolylineUpdate",
+              "description": "Mutable values.",
+              "optional": false
+            }
+          ]
+        },
+        {
           "name": "scene_set_highlight",
           "qualifiedName": "scene_set_highlight",
           "kind": "function",
@@ -3473,6 +3519,126 @@
               "key": "normal_offset",
               "type": "number",
               "description": "Optional surface offset for derived edges.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Visibility.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScenePolylineOptions",
+          "description": "Native continuous camera-facing Flutter Scene polyline.",
+          "fields": [
+            {
+              "key": "points",
+              "type": "Vec3[]",
+              "description": "At least two local-space control points.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "number",
+              "description": "Default positive line width.",
+              "required": false
+            },
+            {
+              "key": "width_mode",
+              "type": "\"screen_pixels\"|\"world_units\"",
+              "description": "Whether width remains fixed on screen or in the world.",
+              "required": false
+            },
+            {
+              "key": "cap",
+              "type": "\"butt\"|\"round\"",
+              "description": "Polyline endpoint shape.",
+              "required": false
+            },
+            {
+              "key": "dash_length",
+              "type": "number",
+              "description": "Optional positive dash length in scene units.",
+              "required": false
+            },
+            {
+              "key": "gap_length",
+              "type": "number",
+              "description": "Optional positive gap length in scene units.",
+              "required": false
+            },
+            {
+              "key": "dash_cap",
+              "type": "\"butt\"|\"round\"",
+              "description": "Cap used on individual dashes.",
+              "required": false
+            },
+            {
+              "key": "vertex_widths",
+              "type": "number[]",
+              "description": "Optional taper width for every point.",
+              "required": false
+            },
+            {
+              "key": "vertex_colors",
+              "type": "Vec4[]",
+              "description": "Optional linear RGBA color for every point.",
+              "required": false
+            },
+            {
+              "key": "draw_start",
+              "type": "number",
+              "description": "Visible arc-length start fraction from zero to one.",
+              "required": false
+            },
+            {
+              "key": "draw_end",
+              "type": "number",
+              "description": "Visible arc-length end fraction from zero to one.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Visibility.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScenePolylineUpdate",
+          "description": "Mutable retained-polyline values.",
+          "fields": [
+            {
+              "key": "points",
+              "type": "Vec3[]",
+              "description": "Replacement points.",
+              "required": false
+            },
+            {
+              "key": "vertex_widths",
+              "type": "number[]",
+              "description": "Replacement taper widths.",
+              "required": false
+            },
+            {
+              "key": "vertex_colors",
+              "type": "Vec4[]",
+              "description": "Replacement point colors.",
+              "required": false
+            },
+            {
+              "key": "draw_start",
+              "type": "number",
+              "description": "Start fraction.",
+              "required": false
+            },
+            {
+              "key": "draw_end",
+              "type": "number",
+              "description": "End fraction.",
               "required": false
             },
             {
@@ -7319,6 +7485,52 @@
               "name": "segments",
               "type": "SceneLineSegment[]",
               "description": "New segments.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "polyline",
+          "qualifiedName": "Scene.polyline",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "polyline entity options",
+          "summary": "Creates a native continuous camera-facing polyline.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ScenePolylineOptions",
+              "description": "Polyline settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "update_polyline",
+          "qualifiedName": "Scene.update_polyline",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "update_polyline entity options",
+          "summary": "Updates retained polyline points or draw range.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ScenePolylineUpdate",
+              "description": "Mutable values.",
               "optional": false
             }
           ]

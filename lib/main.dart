@@ -1182,6 +1182,10 @@ class _MazeGameViewState extends State<MazeGameView> {
                       renderScene,
                       camera: sceneCamera,
                       onTick: (elapsed, deltaSeconds) {
+                        ecsSceneAdapter.preparePolylinesForView(
+                          sceneCamera,
+                          Size(constraints.maxWidth, constraints.maxHeight),
+                        );
                         animationSeconds = elapsed.inMicroseconds / 1000000;
                         final yawBlend = (deltaSeconds * 10).clamp(0.0, 1.0);
                         cameraYaw += (targetCameraYaw - cameraYaw) * yawBlend;

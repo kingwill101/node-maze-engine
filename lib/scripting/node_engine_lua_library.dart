@@ -275,6 +275,22 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
       category: 'rendering',
     ),
+    'scene_set_polyline': FunctionDoc(
+      summary: 'Creates a native continuous Flutter Scene polyline.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'ScenePolylineOptions', 'Polyline settings.'),
+      ],
+      category: 'rendering',
+    ),
+    'scene_update_polyline': FunctionDoc(
+      summary: 'Updates points or animated draw range on a retained polyline.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'ScenePolylineUpdate', 'Mutable values.'),
+      ],
+      category: 'rendering',
+    ),
     'scene_set_highlight': FunctionDoc(
       summary: 'Sets a Flutter Scene selection-outline color.',
       params: [
@@ -633,6 +649,96 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           type: 'number',
           description: 'Optional surface offset for derived edges.',
         ),
+        FieldDoc(key: 'visible', type: 'boolean', description: 'Visibility.'),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePolylineOptions',
+      description: 'Native continuous camera-facing Flutter Scene polyline.',
+      fields: [
+        FieldDoc(
+          key: 'points',
+          type: 'Vec3[]',
+          description: 'At least two local-space control points.',
+        ),
+        FieldDoc(
+          key: 'width',
+          type: 'number',
+          description: 'Default positive line width.',
+        ),
+        FieldDoc(
+          key: 'width_mode',
+          type: '"screen_pixels"|"world_units"',
+          description: 'Whether width remains fixed on screen or in the world.',
+        ),
+        FieldDoc(
+          key: 'cap',
+          type: '"butt"|"round"',
+          description: 'Polyline endpoint shape.',
+        ),
+        FieldDoc(
+          key: 'dash_length',
+          type: 'number',
+          description: 'Optional positive dash length in scene units.',
+        ),
+        FieldDoc(
+          key: 'gap_length',
+          type: 'number',
+          description: 'Optional positive gap length in scene units.',
+        ),
+        FieldDoc(
+          key: 'dash_cap',
+          type: '"butt"|"round"',
+          description: 'Cap used on individual dashes.',
+        ),
+        FieldDoc(
+          key: 'vertex_widths',
+          type: 'number[]',
+          description: 'Optional taper width for every point.',
+        ),
+        FieldDoc(
+          key: 'vertex_colors',
+          type: 'Vec4[]',
+          description: 'Optional linear RGBA color for every point.',
+        ),
+        FieldDoc(
+          key: 'draw_start',
+          type: 'number',
+          description: 'Visible arc-length start fraction from zero to one.',
+        ),
+        FieldDoc(
+          key: 'draw_end',
+          type: 'number',
+          description: 'Visible arc-length end fraction from zero to one.',
+        ),
+        FieldDoc(key: 'visible', type: 'boolean', description: 'Visibility.'),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePolylineUpdate',
+      description: 'Mutable retained-polyline values.',
+      fields: [
+        FieldDoc(
+          key: 'points',
+          type: 'Vec3[]',
+          description: 'Replacement points.',
+        ),
+        FieldDoc(
+          key: 'vertex_widths',
+          type: 'number[]',
+          description: 'Replacement taper widths.',
+        ),
+        FieldDoc(
+          key: 'vertex_colors',
+          type: 'Vec4[]',
+          description: 'Replacement point colors.',
+        ),
+        FieldDoc(
+          key: 'draw_start',
+          type: 'number',
+          description: 'Start fraction.',
+        ),
+        FieldDoc(key: 'draw_end', type: 'number', description: 'End fraction.'),
         FieldDoc(key: 'visible', type: 'boolean', description: 'Visibility.'),
       ],
     ),
