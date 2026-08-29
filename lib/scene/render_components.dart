@@ -155,20 +155,22 @@ class SceneProceduralMesh3d {
   void markDirty() => revision++;
 }
 
-/// A portable texture slot. Exactly one of [asset] and [renderTarget] may be
-/// set. The backend resolves assets asynchronously and render targets live.
+/// A portable texture slot. At most one source may be set. Assets resolve
+/// asynchronously, render targets are renderer-owned, and [liveSource] names
+/// a host-owned camera, video, widget, or native texture stream.
 class SceneTexture3d {
   SceneTexture3d({
     this.asset,
     this.renderTarget,
+    this.liveSource,
     this.texCoord = 0,
     Vector2? offset,
     Vector2? scale,
     this.rotation = 0,
   }) : offset = offset ?? Vector2.zero(),
        scale = scale ?? Vector2.all(1) {
-    if (asset != null && renderTarget != null) {
-      throw ArgumentError('A texture cannot name both asset and render target');
+    if ([asset, renderTarget, liveSource].whereType<String>().length > 1) {
+      throw ArgumentError('A texture cannot name more than one source');
     }
     if (texCoord < 0 || texCoord > 1) {
       throw ArgumentError.value(texCoord, 'texCoord', 'must be 0 or 1');
@@ -177,6 +179,7 @@ class SceneTexture3d {
 
   String? asset;
   String? renderTarget;
+  String? liveSource;
   int texCoord;
   Vector2 offset;
   Vector2 scale;
@@ -1394,6 +1397,8 @@ class SceneEnvironment3d {
     this.agxWhite = 16.29,
     this.agxContrast = 1.25,
     this.colorGrading = false,
+    this.colorGradingLutAsset,
+    this.colorGradingLutBlend = 1,
     this.brightness = 1,
     this.contrast = 1,
     this.saturation = 1,
@@ -1479,6 +1484,8 @@ class SceneEnvironment3d {
   double agxWhite;
   double agxContrast;
   bool colorGrading;
+  String? colorGradingLutAsset;
+  double colorGradingLutBlend;
   double brightness;
   double contrast;
   double saturation;

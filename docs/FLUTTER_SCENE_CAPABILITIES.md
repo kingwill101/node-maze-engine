@@ -16,7 +16,7 @@ dependency changes.
 | Unlit and PBR materials | Supported | alpha, UV transforms, normal/occlusion/lightmaps, specular/IOR, clearcoat, sheen, transmission, volume, dispersion, iridescence, anisotropy |
 | Sprite materials and billboards | Supported | alpha/additive sprites, fades, flipbooks, velocity stretching and facing modes |
 | Shadow catcher | Supported | live/baked modes, AO, softness and radial fade |
-| Texture sources | Supported | async cooked assets and live named render targets |
+| Texture sources | Supported | async cooked assets, live named render targets, and host-registered camera/video/widget/native `TextureSource` slots |
 | Custom shader/FMAT materials | Supported | asynchronous shader-bundle entries and FMAT assets; Lua/ECS controls environment binding, opacity scheduling, scene color/depth inputs, named textures, and std140 float blocks; hosts may still override resolution |
 | Directional, point, spot and area lights | Supported | portable light components and shadows |
 | Procedural skies | Supported | gradient and physical atmosphere sources |
@@ -24,7 +24,7 @@ dependency changes.
 | Sky-driven sun | Supported | synchronized direction/color/intensity, cascaded and contact shadows |
 | HDR/equirectangular sky assets | Supported | deduplicated async HDR/EXR/LDR equirectangular and pre-baked KTX2 registry, SH sidecars, load state/errors, skybox blur/visibility/yaw, ECS + Lua |
 | Fog | Supported | linear/exponential modes, height fog and sun scattering |
-| Post processing | Supported | tone mapping, grading, bloom, flare, vignette, chromatic aberration, grain, DOF and auto exposure |
+| Post processing | Supported | tone mapping, parametric grading, async `.cube` LUT assets/blending, bloom, flare, vignette, chromatic aberration, grain, DOF and auto exposure |
 | Antialiasing | Supported | MSAA, FXAA, SMAA and TAA settings |
 | AO, SSR and GI | Supported | detailed settings, debug modes, probes and irradiance volumes |
 | Reflection and planar probes | Supported | local captures, refresh requests and planar reflectors |

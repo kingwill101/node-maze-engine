@@ -258,10 +258,11 @@
 ---@field error? string # Last failure message.
 
 ---@class SceneTextureOptions
----Texture asset or live render target plus glTF-style UV transform.
+---One texture source plus a glTF-style UV transform.
 ---
 ---@field asset? string # Texture asset path.
 ---@field render_target? string # Named Scene render target sampled live.
+---@field live_source? string # Host-registered camera, video, widget, or native texture source.
 ---@field tex_coord? 0|1 # UV channel index.
 ---@field offset? Vec2 # UV offset.
 ---@field scale? Vec2 # UV scale.
@@ -488,6 +489,8 @@
 ---@field lift? Vec3 # Shadow lift.
 ---@field gamma? Vec3 # Midtone gamma.
 ---@field gain? Vec3 # Highlight gain.
+---@field lut_asset? string # Adobe/IRIDAS .cube asset applied after tone mapping.
+---@field lut_blend? number # Lookup-table blend strength from zero to one.
 
 ---@class SceneBloomOptions
 ---HDR bloom controls.

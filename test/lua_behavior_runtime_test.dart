@@ -1178,6 +1178,7 @@ void main() {
               offset = { 0.25, 0.5 }, scale = { 2, 3 }, rotation = 0.2,
             },
             emissive = { render_target = 'magic_portal' },
+            normal = { live_source = 'camera.front' },
           },
           parameters = { glow = 3 },
         })
@@ -1210,6 +1211,7 @@ void main() {
             saturation = 0.9, temperature = 0.15, tint = -0.1,
             lift = { 0.01, 0.02, 0.03 }, gamma = { 1, 0.95, 0.9 },
             gain = { 1.2, 1.1, 1 },
+            lut_asset = 'assets/luts/moonfall.cube', lut_blend = 0.65,
           },
           bloom_settings = {
             enabled = true, threshold = 1.5, intensity = 0.6, scatter = 0.85,
@@ -1299,6 +1301,7 @@ void main() {
     expect(material.textures['base_color']?.offset, Vector2(.25, .5));
     expect(material.textures['base_color']?.scale, Vector2(2, 3));
     expect(material.textures['emissive']?.renderTarget, 'magic_portal');
+    expect(material.textures['normal']?.liveSource, 'camera.front');
     expect(material.parameters['glow'], 3);
     expect(engine.world.get<SceneCamera3d>(entity).fovRadians, .9);
     expect(engine.world.get<SceneAsset3d>(entity).animation, 'run');
@@ -1328,6 +1331,8 @@ void main() {
     expect(environment.toneMapping, SceneToneMapping.agx);
     expect(environment.colorGrading, isTrue);
     expect(environment.brightness, 1.1);
+    expect(environment.colorGradingLutAsset, 'assets/luts/moonfall.cube');
+    expect(environment.colorGradingLutBlend, .65);
     expect(environment.lift, Vector3(.01, .02, .03));
     expect(environment.bloomThreshold, 1.5);
     expect(environment.skySettings.kind, SceneSkyKind.physical);

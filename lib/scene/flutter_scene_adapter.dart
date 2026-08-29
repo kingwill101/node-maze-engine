@@ -117,6 +117,49 @@ class SceneTextureRegistry extends ChangeNotifier {
       });
 }
 
+/// Host-owned live texture slots referenced by portable scene materials.
+///
+/// A video/camera plugin, widget capture, or native integration registers the
+/// concrete Flutter Scene [TextureSource]; ECS and Lua only retain its name.
+class SceneLiveTextureRegistry extends ChangeNotifier {
+  final Map<String, TextureSource> _sources = {};
+
+  TextureSource? resolve(String name) => _sources[name];
+  Iterable<String> get names => _sources.keys;
+
+  void register(String name, TextureSource source) {
+    if (name.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'must not be empty');
+    }
+    _sources[name] = source;
+    notifyListeners();
+  }
+
+  void unregister(String name) {
+    if (_sources.remove(name) != null) notifyListeners();
+  }
+}
+
+/// Asynchronous `.cube` color-grading asset cache.
+class SceneColorLutRegistry extends ChangeNotifier {
+  final Map<String, ColorLut> _assets = {};
+  final Map<String, Future<ColorLut>> _loading = {};
+
+  ColorLut? resolve(String asset) => _assets[asset];
+
+  Future<ColorLut> loadAsset(String asset) =>
+      _loading.putIfAbsent(asset, () async {
+        try {
+          final lut = await ColorLut.fromCubeAsset(asset);
+          _assets[asset] = lut;
+          notifyListeners();
+          return lut;
+        } finally {
+          _loading.remove(asset);
+        }
+      });
+}
+
 /// Async shader-bundle and FMAT cache used by portable custom materials.
 class SceneShaderMaterialRegistry extends ChangeNotifier {
   final Map<String, scene_gpu.Shader> _shaders = {};
@@ -263,6 +306,8 @@ class FlutterSceneAdapter {
     this.widgetRegistry,
     this.splatRegistry,
     this.textureRegistry,
+    this.liveTextureRegistry,
+    this.colorLutRegistry,
     this.environmentRegistry,
     this.shaderMaterialRegistry,
   });
@@ -274,6 +319,8 @@ class FlutterSceneAdapter {
   final SceneWidgetRegistry? widgetRegistry;
   final SceneSplatRegistry? splatRegistry;
   final SceneTextureRegistry? textureRegistry;
+  final SceneLiveTextureRegistry? liveTextureRegistry;
+  final SceneColorLutRegistry? colorLutRegistry;
   final SceneEnvironmentRegistry? environmentRegistry;
   final SceneShaderMaterialRegistry? shaderMaterialRegistry;
   late final SceneResourceBackend _resourceBackend =
@@ -908,6 +955,8 @@ class FlutterSceneAdapter {
     lift: spec.lift,
     gamma: spec.gamma,
     gain: spec.gain,
+    colorGradingLut: _resolveColorLut(spec.colorGradingLutAsset),
+    colorGradingLutBlend: spec.colorGradingLutBlend.clamp(0, 1),
     bloomEnabled: spec.bloom,
     bloomThreshold: spec.bloomThreshold,
     bloomIntensity: spec.bloomIntensity,
@@ -1320,6 +1369,7 @@ class FlutterSceneAdapter {
         entry.key,
         entry.value.asset,
         entry.value.renderTarget,
+        entry.value.liveSource,
         entry.value.texCoord,
         entry.value.offset.x,
         entry.value.offset.y,
@@ -1399,9 +1449,21 @@ class FlutterSceneAdapter {
   TextureSource? _resolveTexture(SceneTexture3d texture) {
     final target = texture.renderTarget;
     if (target != null) return _renderTargets[target]?.texture;
+    final live = texture.liveSource;
+    if (live != null) return liveTextureRegistry?.resolve(live);
     final asset = texture.asset;
     final registry = textureRegistry;
     if (asset == null || registry == null) return null;
+    final resolved = registry.resolve(asset);
+    if (resolved == null) {
+      unawaited(registry.loadAsset(asset).then<void>((_) {}, onError: (_) {}));
+    }
+    return resolved;
+  }
+
+  ColorLut? _resolveColorLut(String? asset) {
+    final registry = colorLutRegistry;
+    if (asset == null || asset.isEmpty || registry == null) return null;
     final resolved = registry.resolve(asset);
     if (resolved == null) {
       unawaited(registry.loadAsset(asset).then<void>((_) {}, onError: (_) {}));

@@ -141,6 +141,10 @@ function ready(root)
   if platformer_config ~= nil then
     Scene.environment(root, {
       tone_mapping = 'agx', exposure = 1.05,
+      color_grading = {
+        enabled = true, saturation = 1.08,
+        lut_asset = 'assets/luts/moonfall.cube', lut_blend = 0.28,
+      },
       sky_settings = {
         kind = 'physical', sun_direction = { 0.35, 0.72, 0.42 },
         turbidity = 6.5, energy = 1.15, refresh = 'manual',
@@ -153,6 +157,9 @@ function ready(root)
   end
   Scene.environment(root, {
     tone_mapping = 'agx', exposure = 1.0,
+    color_grading = {
+      lut_asset = 'assets/luts/moonfall.cube', lut_blend = 0.42,
+    },
     sky_settings = {
       kind = 'gradient', zenith_color = '#09052b',
       horizon_color = '#342d82', ground_color = '#080617',

@@ -3955,6 +3955,7 @@ end
       textures[entry.key] = SceneTexture3d(
         asset: data['asset']?.toString(),
         renderTarget: data['render_target']?.toString(),
+        liveSource: data['live_source']?.toString(),
         texCoord: _mapNumber(data, 'tex_coord', 0).toInt(),
         offset: _vector2(data['offset'], Vector2.zero()),
         scale: _vector2(data['scale'], Vector2.all(1)),
@@ -4075,6 +4076,8 @@ end
       agxWhite: _mapNumber(data, 'agx_white', 16.29),
       agxContrast: _mapNumber(data, 'agx_contrast', 1.25),
       colorGrading: data['color_grading'] == true || grading['enabled'] == true,
+      colorGradingLutAsset: grading['lut_asset']?.toString(),
+      colorGradingLutBlend: _mapNumber(grading, 'lut_blend', 1),
       brightness: _mapNumber(grading, 'brightness', 1),
       contrast: _mapNumber(grading, 'contrast', 1),
       saturation: _mapNumber(grading, 'saturation', 1),

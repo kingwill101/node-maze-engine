@@ -37,6 +37,8 @@ void main() {
           environmentShowSkybox: false,
           environmentSkyBlur: .4,
           environmentRotationY: 1.2,
+          colorGradingLutAsset: 'assets/luts/studio.cube',
+          colorGradingLutBlend: .4,
           fog: true,
           temporalAntiAliasing: true,
         ),
@@ -73,6 +75,7 @@ void main() {
               offset: Vector2(.2, .3),
               scale: Vector2(2, 2),
             ),
+            'emissive': SceneTexture3d(liveSource: 'video.intro'),
           },
         ),
         SceneLight3d(kind: SceneLightKind.point, intensity: 3),
@@ -155,6 +158,11 @@ void main() {
       expect(extractedCamera.environment?.environmentShowSkybox, isFalse);
       expect(extractedCamera.environment?.environmentSkyBlur, .4);
       expect(extractedCamera.environment?.environmentRotationY, 1.2);
+      expect(
+        extractedCamera.environment?.colorGradingLutAsset,
+        'assets/luts/studio.cube',
+      );
+      expect(extractedCamera.environment?.colorGradingLutBlend, .4);
       final extracted = scene.entities.singleWhere(
         (item) => item.entity == actor,
       );
@@ -169,6 +177,10 @@ void main() {
       expect(extracted.material?.clearcoat, .7);
       expect(extracted.material?.transmission, .25);
       expect(extracted.material?.textures['base_color']?.texCoord, 1);
+      expect(
+        extracted.material?.textures['emissive']?.liveSource,
+        'video.intro',
+      );
       expect(
         extracted.material?.textures['base_color']?.offset,
         Vector2(.2, .3),

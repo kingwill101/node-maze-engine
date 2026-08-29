@@ -801,6 +801,8 @@ class _MazeGameViewState extends State<MazeGameView> {
   final SphereGeometry scriptSphereGeometry = SphereGeometry(radius: 1);
   final CuboidGeometry scriptBoxGeometry = CuboidGeometry(vm.Vector3.all(1));
   late final SceneTextureRegistry sceneTextureRegistry;
+  late final SceneLiveTextureRegistry sceneLiveTextureRegistry;
+  late final SceneColorLutRegistry sceneColorLutRegistry;
   late final SceneEnvironmentRegistry sceneEnvironmentRegistry;
   late final SceneShaderMaterialRegistry sceneShaderMaterialRegistry;
   late final FlutterSceneAdapter ecsSceneAdapter;
@@ -849,12 +851,18 @@ class _MazeGameViewState extends State<MazeGameView> {
     super.initState();
     sceneTextureRegistry = SceneTextureRegistry()
       ..addListener(_onSceneTextureReady);
+    sceneLiveTextureRegistry = SceneLiveTextureRegistry()
+      ..addListener(_onSceneTextureReady);
+    sceneColorLutRegistry = SceneColorLutRegistry()
+      ..addListener(_onSceneTextureReady);
     sceneEnvironmentRegistry = SceneEnvironmentRegistry()
       ..addListener(_onSceneTextureReady);
     sceneShaderMaterialRegistry = SceneShaderMaterialRegistry()
       ..addListener(_onSceneTextureReady);
     ecsSceneAdapter = FlutterSceneAdapter(
       textureRegistry: sceneTextureRegistry,
+      liveTextureRegistry: sceneLiveTextureRegistry,
+      colorLutRegistry: sceneColorLutRegistry,
       environmentRegistry: sceneEnvironmentRegistry,
       shaderMaterialRegistry: sceneShaderMaterialRegistry,
     );
@@ -970,6 +978,10 @@ class _MazeGameViewState extends State<MazeGameView> {
     sceneCustomEffectsBackend.clear();
     sceneTextureRegistry.removeListener(_onSceneTextureReady);
     sceneTextureRegistry.dispose();
+    sceneLiveTextureRegistry.removeListener(_onSceneTextureReady);
+    sceneLiveTextureRegistry.dispose();
+    sceneColorLutRegistry.removeListener(_onSceneTextureReady);
+    sceneColorLutRegistry.dispose();
     sceneEnvironmentRegistry.removeListener(_onSceneTextureReady);
     sceneEnvironmentRegistry.dispose();
     sceneShaderMaterialRegistry.removeListener(_onSceneTextureReady);

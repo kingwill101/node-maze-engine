@@ -349,6 +349,7 @@ class ExtractSceneSystem implements EngineSystem {
         entry.key: SceneTexture3d(
           asset: entry.value.asset,
           renderTarget: entry.value.renderTarget,
+          liveSource: entry.value.liveSource,
           texCoord: entry.value.texCoord,
           offset: entry.value.offset.clone(),
           scale: entry.value.scale.clone(),
@@ -619,6 +620,8 @@ class ExtractSceneSystem implements EngineSystem {
         agxWhite: value.agxWhite,
         agxContrast: value.agxContrast,
         colorGrading: value.colorGrading,
+        colorGradingLutAsset: value.colorGradingLutAsset,
+        colorGradingLutBlend: value.colorGradingLutBlend,
         brightness: value.brightness,
         contrast: value.contrast,
         saturation: value.saturation,

@@ -1096,7 +1096,7 @@
         },
         {
           "name": "SceneTextureOptions",
-          "description": "Texture asset or live render target plus glTF-style UV transform.",
+          "description": "One texture source plus a glTF-style UV transform.",
           "fields": [
             {
               "key": "asset",
@@ -1108,6 +1108,12 @@
               "key": "render_target",
               "type": "string",
               "description": "Named Scene render target sampled live.",
+              "required": false
+            },
+            {
+              "key": "live_source",
+              "type": "string",
+              "description": "Host-registered camera, video, widget, or native texture source.",
               "required": false
             },
             {
@@ -2176,6 +2182,18 @@
               "key": "gain",
               "type": "Vec3",
               "description": "Highlight gain.",
+              "required": false
+            },
+            {
+              "key": "lut_asset",
+              "type": "string",
+              "description": "Adobe/IRIDAS .cube asset applied after tone mapping.",
+              "required": false
+            },
+            {
+              "key": "lut_blend",
+              "type": "number",
+              "description": "Lookup-table blend strength from zero to one.",
               "required": false
             }
           ]

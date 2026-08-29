@@ -189,6 +189,32 @@ be injected into `PhysicsPlugin`.
 
 ## Assets
 
+### Scene textures and color looks
+
+Material texture slots accept exactly one of `asset`, `render_target`, or
+`live_source`. A live source is a stable name registered by the Flutter host
+in `SceneLiveTextureRegistry`; this is the boundary for camera/video plugins,
+widget captures, and native texture producers whose concrete `TextureSource`
+cannot be serialized into Lua:
+
+```lua
+Scene.material(screen, {
+  kind = 'unlit',
+  textures = { base_color = { live_source = 'camera.front' } },
+})
+
+Scene.environment(world, {
+  color_grading = {
+    lut_asset = 'assets/luts/moonfall.cube',
+    lut_blend = 0.4,
+  },
+})
+```
+
+`.cube` lookup tables load asynchronously and trigger a render rebuild when
+ready. Lua owns the portable asset reference and blend; the adapter owns the
+Flutter GPU upload.
+
 `Assets` uses the engine's typed asynchronous `AssetServer`. Handles remain
 stable across reloads and duplicate paths share one cached load:
 

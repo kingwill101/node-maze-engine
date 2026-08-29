@@ -1302,8 +1302,7 @@ class NodeEngineLuaLibrary extends Library {
     ),
     TableDoc(
       name: 'SceneTextureOptions',
-      description:
-          'Texture asset or live render target plus glTF-style UV transform.',
+      description: 'One texture source plus a glTF-style UV transform.',
       fields: [
         FieldDoc(
           key: 'asset',
@@ -1314,6 +1313,11 @@ class NodeEngineLuaLibrary extends Library {
           key: 'render_target',
           type: 'string',
           description: 'Named Scene render target sampled live.',
+        ),
+        FieldDoc(
+          key: 'live_source',
+          type: 'string',
+          description: 'Host-registered camera, video, widget, or native texture source.',
         ),
         FieldDoc(
           key: 'tex_coord',
@@ -2142,6 +2146,16 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(key: 'lift', type: 'Vec3', description: 'Shadow lift.'),
         FieldDoc(key: 'gamma', type: 'Vec3', description: 'Midtone gamma.'),
         FieldDoc(key: 'gain', type: 'Vec3', description: 'Highlight gain.'),
+        FieldDoc(
+          key: 'lut_asset',
+          type: 'string',
+          description: 'Adobe/IRIDAS .cube asset applied after tone mapping.',
+        ),
+        FieldDoc(
+          key: 'lut_blend',
+          type: 'number',
+          description: 'Lookup-table blend strength from zero to one.',
+        ),
       ],
     ),
     TableDoc(
