@@ -199,6 +199,24 @@ class LuaBehaviorRuntime {
               DocParam('options', 'table', 'Emitter and module settings.'),
             ]),
           ),
+          'mesh_particles': (
+            callback: native('scene_set_mesh_particles'),
+            doc: doc('Creates particles rendered as instanced 3D meshes.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneMeshParticleOptions',
+                'Simulation and mesh settings.',
+              ),
+            ]),
+          ),
+          'mesh_particles_paused': (
+            callback: native('scene_set_mesh_particles_paused'),
+            doc: doc('Pauses or resumes a retained mesh-particle simulation.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('paused', 'boolean', 'Whether simulation is held.'),
+            ]),
+          ),
           'trail': (
             callback: native('scene_set_trail'),
             doc: doc('Adds or updates a world-space ribbon trail.', [
@@ -908,6 +926,9 @@ class LuaBehaviorRuntime {
     _expose('scene_set_particles', (args) {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
+      if (engine.world.has<SceneMeshParticle3d>(entity)) {
+        engine.world.remove<SceneMeshParticle3d>(entity);
+      }
       _replaceComponent(
         entity,
         SceneParticle3d(
@@ -920,6 +941,46 @@ class LuaBehaviorRuntime {
           modules: _stringList(data['modules']),
         ),
       );
+      return entity.id;
+    });
+    _expose('scene_set_mesh_particles', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      if (engine.world.has<SceneParticle3d>(entity)) {
+        engine.world.remove<SceneParticle3d>(entity);
+      }
+      final geometryNames = _stringList(data['geometries']);
+      _replaceComponent(
+        entity,
+        SceneMeshParticle3d(
+          particle: SceneParticle3d(
+            maxParticles: _mapNumber(data, 'max_particles', 128).toInt(),
+            rate: _mapNumber(data, 'rate', 10),
+            lifetime: _mapNumber(data, 'lifetime', 1),
+            shape: data['shape']?.toString() ?? 'point',
+            color: data['color']?.toString() ?? '#ffffff',
+            size: _mapNumber(data, 'size', .1),
+            modules: _stringList(data['modules']),
+          ),
+          geometries: [
+            if (geometryNames.isEmpty)
+              ScenePrimitive.icosphere
+            else
+              for (final primitive in geometryNames) _scenePrimitive(primitive),
+          ],
+          facing: data['facing']?.toString() == 'velocity_aligned'
+              ? SceneMeshParticleFacing.velocityAligned
+              : SceneMeshParticleFacing.tumble,
+          paused: data['paused'] == true,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_set_mesh_particles_paused', (args) {
+      final entity = _entity(args);
+      engine.world.get<SceneMeshParticle3d>(entity).paused =
+          _argument(args, 1) == true;
       return entity.id;
     });
     _expose('scene_set_trail', (args) {

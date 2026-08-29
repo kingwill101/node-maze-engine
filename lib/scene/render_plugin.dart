@@ -20,6 +20,7 @@ class ExtractedSceneEntity {
     this.camera,
     this.asset,
     this.particle,
+    this.meshParticle,
     this.trail,
     this.instancedMesh,
     this.lod,
@@ -42,6 +43,7 @@ class ExtractedSceneEntity {
   final SceneCamera3d? camera;
   final SceneAsset3d? asset;
   final SceneParticle3d? particle;
+  final SceneMeshParticle3d? meshParticle;
   final SceneTrail3d? trail;
   final SceneInstancedMesh3d? instancedMesh;
   final SceneLod3d? lod;
@@ -99,6 +101,7 @@ class ExtractSceneSystem implements EngineSystem {
       final camera = context.world.maybeGet<SceneCamera3d>(entity);
       final asset = context.world.maybeGet<SceneAsset3d>(entity);
       final particle = context.world.maybeGet<SceneParticle3d>(entity);
+      final meshParticle = context.world.maybeGet<SceneMeshParticle3d>(entity);
       final trail = context.world.maybeGet<SceneTrail3d>(entity);
       final instancedMesh = context.world.maybeGet<SceneInstancedMesh3d>(
         entity,
@@ -128,6 +131,7 @@ class ExtractSceneSystem implements EngineSystem {
           camera == null &&
           asset == null &&
           particle == null &&
+          meshParticle == null &&
           trail == null &&
           instancedMesh == null &&
           lod == null &&
@@ -155,6 +159,9 @@ class ExtractSceneSystem implements EngineSystem {
           camera: camera == null ? null : _camera(camera),
           asset: asset == null ? null : _asset(asset),
           particle: particle == null ? null : _particle(particle),
+          meshParticle: meshParticle == null
+              ? null
+              : _meshParticle(meshParticle),
           trail: trail == null ? null : _trail(trail),
           instancedMesh: instancedMesh == null
               ? null
@@ -248,6 +255,14 @@ class ExtractSceneSystem implements EngineSystem {
     size: value.size,
     modules: List.of(value.modules),
   );
+
+  static SceneMeshParticle3d _meshParticle(SceneMeshParticle3d value) =>
+      SceneMeshParticle3d(
+        particle: _particle(value.particle),
+        geometries: List.of(value.geometries),
+        facing: value.facing,
+        paused: value.paused,
+      );
 
   static SceneTrail3d _trail(SceneTrail3d value) {
     final copy = SceneTrail3d(

@@ -134,6 +134,27 @@ class SceneParticle3d {
   List<String> modules;
 }
 
+enum SceneMeshParticleFacing { tumble, velocityAligned }
+
+/// Particle simulation rendered as instanced 3D primitive geometry.
+class SceneMeshParticle3d {
+  SceneMeshParticle3d({
+    required this.particle,
+    Iterable<ScenePrimitive> geometries = const [ScenePrimitive.icosphere],
+    this.facing = SceneMeshParticleFacing.tumble,
+    this.paused = false,
+  }) : geometries = List.unmodifiable(geometries) {
+    if (this.geometries.isEmpty) {
+      throw ArgumentError.value(geometries, 'geometries', 'Cannot be empty');
+    }
+  }
+
+  SceneParticle3d particle;
+  final List<ScenePrimitive> geometries;
+  SceneMeshParticleFacing facing;
+  bool paused;
+}
+
 /// Backend-neutral description of a world-space ribbon trail.
 class SceneTrail3d {
   SceneTrail3d({

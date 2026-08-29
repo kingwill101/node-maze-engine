@@ -22,6 +22,12 @@ void main() {
         SceneMaterial3d(color: '#44ccff', metallic: .8),
         SceneLight3d(kind: SceneLightKind.point, intensity: 3),
         SceneParticle3d(rate: 20, modules: ['gravity', 'trails']),
+        SceneMeshParticle3d(
+          particle: SceneParticle3d(maxParticles: 32, rate: 4),
+          geometries: const [ScenePrimitive.box, ScenePrimitive.wedge],
+          facing: SceneMeshParticleFacing.velocityAligned,
+          paused: true,
+        ),
         SceneTrail3d(width: .3, lifetime: 2, maxPoints: 64),
         SceneInstancedMesh3d(
           mesh: SceneMesh3d(primitive: ScenePrimitive.icosphere),
@@ -87,6 +93,11 @@ void main() {
       expect(extracted.material?.metallic, .8);
       expect(extracted.light?.intensity, 3);
       expect(extracted.particle?.modules, ['gravity', 'trails']);
+      expect(extracted.meshParticle?.geometries, [
+        ScenePrimitive.box,
+        ScenePrimitive.wedge,
+      ]);
+      expect(extracted.meshParticle?.paused, isTrue);
       expect(extracted.trail?.width, .3);
       expect(extracted.trail?.maxPoints, 64);
       expect(extracted.instancedMesh?.mesh.primitive, ScenePrimitive.icosphere);

@@ -33,6 +33,8 @@ class FlutterSceneAdapter {
   final WedgeGeometry _wedge = WedgeGeometry(Vector3.all(1));
   final Map<Entity, ({int signature, ParticleEmitterComponent component})>
   _particleEmitters = {};
+  final Map<Entity, ({int signature, MeshParticleEmitterComponent component})>
+  _meshParticleEmitters = {};
   final Map<
     Entity,
     ({int maxPoints, int clearRevision, TrailComponent component})
@@ -139,6 +141,13 @@ class FlutterSceneAdapter {
         name: 'ecs-scene-particles-${entity.entity.id}',
         transform: entity.transform,
         components: [_particle(entity.entity, particle)],
+      ),
+    if (entity.meshParticle case final particle?)
+      SceneNode(
+        key: ValueKey<String>('ecs-mesh-particles-${entity.entity.id}'),
+        name: 'ecs-mesh-particles-${entity.entity.id}',
+        transform: entity.transform,
+        components: [_meshParticle(entity.entity, particle, entity.material)],
       ),
     if (entity.trail case final trail?)
       SceneNode(
@@ -349,30 +358,86 @@ class FlutterSceneAdapter {
     if (cached != null && cached.signature == signature) {
       return cached.component;
     }
-    final system = ParticleSystem(
-      maxParticles: spec.maxParticles,
-      shape: switch (spec.shape) {
-        'sphere' => const SphereEmitterShape(radius: .5),
-        'box' => BoxEmitterShape(halfExtents: Vector3.all(.5)),
-        'cone' => const ConeEmitterShape(angle: .5, radius: .1),
-        _ => PointEmitterShape(),
-      },
-      spawner: Spawner(rate: spec.rate),
-      lifetime: ConstantFloat(spec.lifetime),
-      startSpeed: const ConstantFloat(1),
-      startSize: ConstantFloat(spec.size),
-      startColor: ConstantColor(_linearColor4(spec.color)),
-      gravity: spec.modules.contains('gravity') ? Vector3(0, -9.8, 0) : null,
-      modules: [
-        if (spec.modules.contains('turbulence')) TurbulenceModule(),
-        if (spec.modules.contains('rotation')) const RotationModule(),
-        if (spec.modules.contains('drag')) LinearDragModule(1),
-      ],
-      seed: entity.id,
-    );
+    final system = _particleSystem(entity, spec);
     final component = ParticleEmitterComponent(system: system);
     _particleEmitters[entity] = (signature: signature, component: component);
     return component;
+  }
+
+  ParticleSystem _particleSystem(Entity entity, SceneParticle3d spec) =>
+      ParticleSystem(
+        maxParticles: spec.maxParticles,
+        shape: switch (spec.shape) {
+          'sphere' => const SphereEmitterShape(radius: .5),
+          'box' => BoxEmitterShape(halfExtents: Vector3.all(.5)),
+          'cone' => const ConeEmitterShape(angle: .5, radius: .1),
+          _ => PointEmitterShape(),
+        },
+        spawner: Spawner(rate: spec.rate),
+        lifetime: ConstantFloat(spec.lifetime),
+        startSpeed: const ConstantFloat(1),
+        startSize: ConstantFloat(spec.size),
+        startColor: ConstantColor(_linearColor4(spec.color)),
+        gravity: spec.modules.contains('gravity') ? Vector3(0, -9.8, 0) : null,
+        modules: [
+          if (spec.modules.contains('turbulence')) TurbulenceModule(),
+          if (spec.modules.contains('rotation')) const RotationModule(),
+          if (spec.modules.contains('drag')) LinearDragModule(1),
+        ],
+        seed: entity.id,
+      );
+
+  MeshParticleEmitterComponent _meshParticle(
+    Entity entity,
+    SceneMeshParticle3d spec,
+    SceneMaterial3d? material,
+  ) {
+    final particle = spec.particle;
+    final signature = Object.hash(
+      particle.maxParticles,
+      particle.rate,
+      particle.lifetime,
+      particle.shape,
+      particle.color,
+      particle.size,
+      Object.hashAll(particle.modules),
+      Object.hashAll(spec.geometries),
+      material?.kind,
+      material?.color,
+      material?.asset,
+      material?.metallic,
+      material?.roughness,
+      material?.emissive,
+      material?.opacity,
+      Object.hashAllUnordered(
+        material?.parameters.entries.map(
+              (entry) => Object.hash(entry.key, entry.value),
+            ) ??
+            const <int>[],
+      ),
+    );
+    var cached = _meshParticleEmitters[entity];
+    if (cached == null || cached.signature != signature) {
+      final meshSpec = SceneMesh3d(primitive: spec.geometries.first);
+      final component = MeshParticleEmitterComponent(
+        system: _particleSystem(entity, particle),
+        geometries: [
+          for (final primitive in spec.geometries) geometry(primitive),
+        ],
+        material: materialResolver(material, meshSpec),
+        facing: spec.facing == SceneMeshParticleFacing.velocityAligned
+            ? MeshParticleFacing.velocityAligned
+            : MeshParticleFacing.tumble,
+      );
+      cached = (signature: signature, component: component);
+      _meshParticleEmitters[entity] = cached;
+    }
+    cached.component
+      ..facing = spec.facing == SceneMeshParticleFacing.velocityAligned
+          ? MeshParticleFacing.velocityAligned
+          : MeshParticleFacing.tumble
+      ..paused = spec.paused;
+    return cached.component;
   }
 
   TrailComponent _trail(Entity entity, SceneTrail3d spec) {

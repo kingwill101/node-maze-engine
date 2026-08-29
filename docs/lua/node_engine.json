@@ -558,6 +558,49 @@
           "scope": "private"
         },
         {
+          "name": "scene_set_mesh_particles",
+          "qualifiedName": "scene_set_mesh_particles",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_mesh_particles entity options",
+          "summary": "Creates Flutter Scene particles drawn as instanced 3D meshes.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneMeshParticleOptions",
+              "description": "Emitter settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_set_mesh_particles_paused",
+          "qualifiedName": "scene_set_mesh_particles_paused",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_set_mesh_particles_paused ...",
+          "summary": "Internal Node Engine compatibility binding `scene_set_mesh_particles_paused`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "scene_set_trail",
           "qualifiedName": "scene_set_trail",
           "kind": "function",
@@ -2886,6 +2929,72 @@
           ]
         },
         {
+          "name": "SceneMeshParticleOptions",
+          "description": "Particle simulation rendered with instanced 3D geometry.",
+          "fields": [
+            {
+              "key": "max_particles",
+              "type": "integer",
+              "description": "Fixed simulation/storage capacity.",
+              "required": false
+            },
+            {
+              "key": "rate",
+              "type": "number",
+              "description": "Particles spawned per second.",
+              "required": false
+            },
+            {
+              "key": "lifetime",
+              "type": "number",
+              "description": "Particle lifetime in seconds.",
+              "required": false
+            },
+            {
+              "key": "shape",
+              "type": "\"point\"|\"sphere\"|\"box\"|\"cone\"",
+              "description": "Emitter volume.",
+              "required": false
+            },
+            {
+              "key": "size",
+              "type": "number",
+              "description": "Starting uniform mesh scale.",
+              "required": false
+            },
+            {
+              "key": "color",
+              "type": "string",
+              "description": "Simulation start color; mesh color comes from material in Flutter Scene 0.23.",
+              "required": false
+            },
+            {
+              "key": "modules",
+              "type": "string[]",
+              "description": "Optional gravity, turbulence, rotation, and drag modules.",
+              "required": false
+            },
+            {
+              "key": "geometries",
+              "type": "string[]",
+              "description": "Primitive variants selected stably per particle.",
+              "required": false
+            },
+            {
+              "key": "facing",
+              "type": "\"tumble\"|\"velocity_aligned\"",
+              "description": "Particle mesh orientation.",
+              "required": false
+            },
+            {
+              "key": "paused",
+              "type": "boolean",
+              "description": "Holds simulation while keeping live particles visible.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "Vec3",
           "description": "Three-dimensional vector accepted by engine APIs.",
           "fields": [
@@ -3745,6 +3854,52 @@
               "name": "options",
               "type": "table",
               "description": "Emitter and module settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "mesh_particles",
+          "qualifiedName": "Scene.mesh_particles",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "mesh_particles entity options",
+          "summary": "Creates particles rendered as instanced 3D meshes.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneMeshParticleOptions",
+              "description": "Simulation and mesh settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "mesh_particles_paused",
+          "qualifiedName": "Scene.mesh_particles_paused",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "mesh_particles_paused entity paused",
+          "summary": "Pauses or resumes a retained mesh-particle simulation.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "paused",
+              "type": "boolean",
+              "description": "Whether simulation is held.",
               "optional": false
             }
           ]

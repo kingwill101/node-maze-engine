@@ -129,6 +129,12 @@ Path revisions update existing GPU buffers; topology and tessellation changes
 rebuild the retained geometry. Lua supplies paths, profiles, caps, alignment,
 and sampling density through its generated `SceneSweptGeometryOptions` schema.
 
+`SceneMeshParticle3d` reuses the deterministic particle specification but
+renders live particles as Flutter Scene instanced primitive meshes. Multiple
+geometry variants, tumble/velocity-aligned facing, simulation pause, emitter
+shapes, gravity, turbulence, rotation, and drag are Lua-authored through the
+generated `SceneMeshParticleOptions` schema.
+
 The current game loop also includes ECS-owned session state, power pellets,
 frightened ghost scoring, lives and respawning, win/game-over phases, restart
 controls, a Lua-driven ghost, and a composed 3D heroine based on the checked-in

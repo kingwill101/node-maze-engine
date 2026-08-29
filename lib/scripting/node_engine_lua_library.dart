@@ -182,6 +182,14 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
       category: 'rendering',
     ),
+    'scene_set_mesh_particles': FunctionDoc(
+      summary: 'Creates Flutter Scene particles drawn as instanced 3D meshes.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneMeshParticleOptions', 'Emitter settings.'),
+      ],
+      category: 'rendering',
+    ),
     'scene_remove_mesh': FunctionDoc(
       summary: 'Removes the mesh from an entity.',
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
@@ -682,6 +690,63 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'visible',
           type: 'boolean',
           description: 'Geometry visibility.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneMeshParticleOptions',
+      description: 'Particle simulation rendered with instanced 3D geometry.',
+      fields: [
+        FieldDoc(
+          key: 'max_particles',
+          type: 'integer',
+          description: 'Fixed simulation/storage capacity.',
+        ),
+        FieldDoc(
+          key: 'rate',
+          type: 'number',
+          description: 'Particles spawned per second.',
+        ),
+        FieldDoc(
+          key: 'lifetime',
+          type: 'number',
+          description: 'Particle lifetime in seconds.',
+        ),
+        FieldDoc(
+          key: 'shape',
+          type: '"point"|"sphere"|"box"|"cone"',
+          description: 'Emitter volume.',
+        ),
+        FieldDoc(
+          key: 'size',
+          type: 'number',
+          description: 'Starting uniform mesh scale.',
+        ),
+        FieldDoc(
+          key: 'color',
+          type: 'string',
+          description: 'Simulation start color; mesh color comes from material in Flutter Scene 0.23.',
+        ),
+        FieldDoc(
+          key: 'modules',
+          type: 'string[]',
+          description:
+              'Optional gravity, turbulence, rotation, and drag modules.',
+        ),
+        FieldDoc(
+          key: 'geometries',
+          type: 'string[]',
+          description: 'Primitive variants selected stably per particle.',
+        ),
+        FieldDoc(
+          key: 'facing',
+          type: '"tumble"|"velocity_aligned"',
+          description: 'Particle mesh orientation.',
+        ),
+        FieldDoc(
+          key: 'paused',
+          type: 'boolean',
+          description: 'Holds simulation while keeping live particles visible.',
         ),
       ],
     ),

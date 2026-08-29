@@ -43,6 +43,8 @@ void main() {
     expect(annotations, contains('function Scene.update_billboards('));
     expect(annotations, contains('---@class SceneSweptGeometryOptions'));
     expect(annotations, contains('function Scene.update_swept_path('));
+    expect(annotations, contains('---@class SceneMeshParticleOptions'));
+    expect(annotations, contains('function Scene.mesh_particles_paused('));
     expect(
       annotations,
       contains(
@@ -52,6 +54,46 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors instanced 3D mesh particles and transport state', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.particles(entity, { max_particles = 2 })
+        Scene.material(entity, { kind = 'unlit', color = '#ff8833' })
+        Scene.mesh_particles(entity, {
+          max_particles = 96, rate = 18, lifetime = 2.5,
+          shape = 'cone', size = 0.2,
+          modules = { 'gravity', 'rotation', 'drag' },
+          geometries = { 'icosphere', 'box', 'wedge' },
+          facing = 'velocity_aligned',
+        })
+        Scene.mesh_particles_paused(entity, true)
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+
+    final meshParticles = engine.world.get<SceneMeshParticle3d>(entity);
+    expect(meshParticles.particle.maxParticles, 96);
+    expect(meshParticles.particle.rate, 18);
+    expect(meshParticles.particle.modules, ['gravity', 'rotation', 'drag']);
+    expect(meshParticles.geometries, [
+      ScenePrimitive.icosphere,
+      ScenePrimitive.box,
+      ScenePrimitive.wedge,
+    ]);
+    expect(meshParticles.facing, SceneMeshParticleFacing.velocityAligned);
+    expect(meshParticles.paused, isTrue);
+    expect(engine.world.has<SceneParticle3d>(entity), isFalse);
+    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    expect(extracted.meshParticle?.particle.lifetime, 2.5);
+    await app.dispose();
   });
 
   test('Lua authors and updates swept tube paths', () async {

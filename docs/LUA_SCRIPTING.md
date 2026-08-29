@@ -333,6 +333,34 @@ ectoplasm, spawn fountains, spell shards, boss rage, and projectile trails.
 Arcane meshes use the compiled `arcane_energy.fmat` heartbeat/interference
 shader; its phase and power intensity are updated every Flutter Scene frame.
 
+### Instanced mesh particles
+
+Particles can render actual 3D geometry instead of camera-facing sprites. Each
+particle chooses one primitive variant for life using its deterministic random
+value, and all live particles are packed into Flutter Scene instanced draws:
+
+```lua
+Scene.material(entity, { kind = 'unlit', color = '#ff8833' })
+Scene.mesh_particles(entity, {
+  max_particles = 128,
+  rate = 24,
+  lifetime = 2,
+  shape = 'cone',
+  size = 0.18,
+  modules = { 'gravity', 'rotation', 'drag', 'turbulence' },
+  geometries = { 'icosphere', 'box', 'wedge' },
+  facing = 'velocity_aligned', -- or tumble
+})
+
+Scene.mesh_particles_paused(entity, true)
+```
+
+Pausing holds simulation while keeping existing particles visible. Flutter
+Scene 0.23 does not apply the particle system's per-particle color to mesh
+instances, so the entity's material supplies their visible color. Calling
+`Scene.particles` and `Scene.mesh_particles` switches between the billboard
+and mesh renderer without running both simulations.
+
 ## World-space trails
 
 Moving entities can record renderer-owned Flutter Scene ribbon trails. Lua

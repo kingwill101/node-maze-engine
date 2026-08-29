@@ -146,6 +146,20 @@
 ---@field up? Vec3 # Ground ribbon reference up direction.
 ---@field visible? boolean # Geometry visibility.
 
+---@class SceneMeshParticleOptions
+---Particle simulation rendered with instanced 3D geometry.
+---
+---@field max_particles? integer # Fixed simulation/storage capacity.
+---@field rate? number # Particles spawned per second.
+---@field lifetime? number # Particle lifetime in seconds.
+---@field shape? "point"|"sphere"|"box"|"cone" # Emitter volume.
+---@field size? number # Starting uniform mesh scale.
+---@field color? string # Simulation start color; mesh color comes from material in Flutter Scene 0.23.
+---@field modules? string[] # Optional gravity, turbulence, rotation, and drag modules.
+---@field geometries? string[] # Primitive variants selected stably per particle.
+---@field facing? "tumble"|"velocity_aligned" # Particle mesh orientation.
+---@field paused? boolean # Holds simulation while keeping live particles visible.
+
 ---@class Vec3
 ---Three-dimensional vector accepted by engine APIs.
 ---
@@ -427,6 +441,17 @@ function scene_set_asset(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function scene_set_particles(...) end
+
+---Creates Flutter Scene particles drawn as instanced 3D meshes.
+---@param entity integer # Entity identifier.
+---@param options SceneMeshParticleOptions # Emitter settings.
+function scene_set_mesh_particles(entity, options) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_set_mesh_particles_paused`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_set_mesh_particles_paused(...) end
 
 ---Creates or updates a world-space Flutter Scene ribbon trail.
 ---@param entity integer # Entity identifier.
@@ -997,6 +1022,16 @@ function Scene.model(entity, options) end
 ---@param entity integer # Entity identifier.
 ---@param options table # Emitter and module settings.
 function Scene.particles(entity, options) end
+
+---Creates particles rendered as instanced 3D meshes.
+---@param entity integer # Entity identifier.
+---@param options SceneMeshParticleOptions # Simulation and mesh settings.
+function Scene.mesh_particles(entity, options) end
+
+---Pauses or resumes a retained mesh-particle simulation.
+---@param entity integer # Entity identifier.
+---@param paused boolean # Whether simulation is held.
+function Scene.mesh_particles_paused(entity, paused) end
 
 ---Adds or updates a world-space ribbon trail.
 ---@param entity integer # Entity identifier.
