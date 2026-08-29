@@ -591,6 +591,37 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'SceneRenderPolicyOptions',
+      description: 'Per-entity renderer scheduling and lighting policy.',
+      fields: [
+        FieldDoc(
+          key: 'frustum_culled',
+          type: 'boolean',
+          description: 'Skips bounded subtrees outside the camera frustum.',
+        ),
+        FieldDoc(
+          key: 'light_channel_mask',
+          type: 'integer',
+          description: 'Eight-bit mask selecting lights that affect meshes.',
+        ),
+        FieldDoc(
+          key: 'shadow_static',
+          type: 'boolean',
+          description: 'Caches stable shadow casters across frames.',
+        ),
+        FieldDoc(
+          key: 'casts_shadows',
+          type: 'boolean',
+          description: 'Whether meshes render into shadow maps.',
+        ),
+        FieldDoc(
+          key: 'recursive',
+          type: 'boolean',
+          description: 'Applies policy to imported descendants.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneVertexAttribute',
       description: 'One named custom per-vertex float stream.',
       fields: [

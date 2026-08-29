@@ -28,6 +28,8 @@ void main() {
     final metadata = lua.renderLuaApiJson();
 
     expect(annotations, contains('---@class SceneMeshOptions'));
+    expect(annotations, contains('---@class SceneRenderPolicyOptions'));
+    expect(annotations, contains('function Scene.render_policy('));
     expect(annotations, contains('---@class SceneTextureOptions'));
     expect(annotations, contains('---@class SceneMaterialTextures'));
     expect(annotations, contains('---@field textures? SceneMaterialTextures'));
@@ -437,6 +439,10 @@ void main() {
             lazy_subtrees = { 'north_chunk', 'boss_room' },
             stream_all_lazy_subtrees = false,
           })
+          Scene.render_policy(entity, {
+            frustum_culled = false, light_channel_mask = 5,
+            shadow_static = true, casts_shadows = false,
+          })
         end
       end
     ''');
@@ -472,6 +478,11 @@ void main() {
     expect(authoredScene.applyStage, isTrue);
     expect(authoredScene.lazySubtrees, ['north_chunk', 'boss_room']);
     expect(authoredScene.streamAllLazySubtrees, isFalse);
+    final policy = engine.world.get<SceneRenderPolicy3d>(fsceneEntity);
+    expect(policy.frustumCulled, isFalse);
+    expect(policy.lightChannelMask, 5);
+    expect(policy.shadowStatic, isTrue);
+    expect(policy.castsShadows, isFalse);
     final extracted = engine.resources.get<ExtractedScene>().entities;
     expect(
       extracted

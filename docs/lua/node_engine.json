@@ -129,6 +129,42 @@
           ]
         },
         {
+          "name": "SceneRenderPolicyOptions",
+          "description": "Per-entity renderer scheduling and lighting policy.",
+          "fields": [
+            {
+              "key": "frustum_culled",
+              "type": "boolean",
+              "description": "Skips bounded subtrees outside the camera frustum.",
+              "required": false
+            },
+            {
+              "key": "light_channel_mask",
+              "type": "integer",
+              "description": "Eight-bit mask selecting lights that affect meshes.",
+              "required": false
+            },
+            {
+              "key": "shadow_static",
+              "type": "boolean",
+              "description": "Caches stable shadow casters across frames.",
+              "required": false
+            },
+            {
+              "key": "casts_shadows",
+              "type": "boolean",
+              "description": "Whether meshes render into shadow maps.",
+              "required": false
+            },
+            {
+              "key": "recursive",
+              "type": "boolean",
+              "description": "Applies policy to imported descendants.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneVertexAttribute",
           "description": "One named custom per-vertex float stream.",
           "fields": [
@@ -5067,6 +5103,29 @@
               "name": "entity",
               "type": "integer",
               "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "render_policy",
+          "qualifiedName": "Scene.render_policy",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "render_policy entity options",
+          "summary": "Configures culling, light channels, and shadow policy.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Visual entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneRenderPolicyOptions",
+              "description": "Renderer scheduling policy.",
               "optional": false
             }
           ]

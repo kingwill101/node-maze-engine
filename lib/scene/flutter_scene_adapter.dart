@@ -70,6 +70,7 @@ class _FsceneAssetWidget extends StatefulWidget {
     required this.applyStage,
     required this.lazySubtrees,
     required this.streamAllLazySubtrees,
+    required this.renderPolicy,
     super.key,
   });
 
@@ -82,6 +83,7 @@ class _FsceneAssetWidget extends StatefulWidget {
   final bool applyStage;
   final List<String> lazySubtrees;
   final bool streamAllLazySubtrees;
+  final SceneRenderPolicy3d? renderPolicy;
 
   @override
   State<_FsceneAssetWidget> createState() => _FsceneAssetWidgetState();
@@ -120,6 +122,10 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
         oldWidget.streamAllLazySubtrees != widget.streamAllLazySubtrees ||
         !_sameStrings(oldWidget.lazySubtrees, widget.lazySubtrees)) {
       _load();
+    } else if (!identical(oldWidget.renderPolicy, widget.renderPolicy)) {
+      final root = _root;
+      final policy = widget.renderPolicy;
+      if (root != null && policy != null) applySceneRenderPolicy(root, policy);
     }
   }
 
@@ -140,6 +146,12 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
     for (final node in selected) {
       await loadSceneSubtree(node, package: widget.assetPackage);
     }
+  }
+
+  Future<void> _streamAndApplyPolicy(Node root) async {
+    await _streamRequested(root);
+    final policy = widget.renderPolicy;
+    if (policy != null) applySceneRenderPolicy(root, policy);
   }
 
   Future<void> _load() async {
@@ -163,12 +175,12 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
         applyStageTo: widget.applyStage ? _scene : null,
         onReload: (_) {
           if (mounted && generation == _generation) {
-            unawaited(_streamRequested(loadedRoot));
+            unawaited(_streamAndApplyPolicy(loadedRoot));
             setState(() {});
           }
         },
       );
-      await _streamRequested(root);
+      await _streamAndApplyPolicy(root);
       if (!mounted || generation != _generation) {
         await releaseScene(path, package: assetPackage);
         return;
@@ -230,6 +242,39 @@ class _EcsEntityMetadata extends Component {
   void onAttach() {
     node.layers = layer;
     node.raycastable = raycastable;
+    enabled = false;
+  }
+}
+
+void applySceneRenderPolicy(Node root, SceneRenderPolicy3d policy) {
+  void apply(Node node) {
+    node
+      ..frustumCulled = policy.frustumCulled
+      ..lightChannelMask = policy.lightChannelMask
+      ..shadowStatic = policy.shadowStatic
+      ..castsShadows = policy.castsShadows;
+    if (policy.recursive) {
+      for (final child in node.children) {
+        apply(child);
+      }
+    }
+  }
+
+  apply(root);
+}
+
+class _RenderPolicyComponent extends Component {
+  SceneRenderPolicy3d? _policy;
+
+  void applyPolicy(SceneRenderPolicy3d policy) {
+    _policy = policy;
+    if (isAttached) applySceneRenderPolicy(node, policy);
+  }
+
+  @override
+  void onAttach() {
+    final policy = _policy;
+    if (policy != null) applySceneRenderPolicy(node, policy);
     enabled = false;
   }
 }
@@ -672,6 +717,7 @@ class FlutterSceneAdapter {
   _proceduralMeshes = {};
   final Map<Entity, _MorphWeightsComponent> _morphWeights = {};
   final Map<Entity, _HighlightComponent> _highlights = {};
+  final Map<Entity, _RenderPolicyComponent> _renderPolicies = {};
   final Map<String, ({int signature, RenderTexture texture, int request})>
   _renderTargets = {};
   final Map<int, Material> _materials = {};
@@ -777,6 +823,9 @@ class FlutterSceneAdapter {
   );
 
   List<Widget> entity(ExtractedSceneEntity entity) {
+    final renderPolicy = entity.renderPolicy == null
+        ? null
+        : _renderPolicyComponent(entity.entity, entity.renderPolicy!);
     final semantics = entity.semantics == null
         ? null
         : _semanticsComponent(entity.entity, entity.semantics!);
@@ -827,6 +876,7 @@ class FlutterSceneAdapter {
             ),
             if (semanticTarget == 'mesh' && semantics != null) semantics,
             if (semanticTarget == 'mesh' && highlight != null) highlight,
+            ?renderPolicy,
           ],
         ),
       if (entity.proceduralMesh case final procedural?)
@@ -837,6 +887,7 @@ class FlutterSceneAdapter {
           entity.transform,
           semanticTarget == 'procedural_mesh' ? semantics : null,
           semanticTarget == 'procedural_mesh' ? highlight : null,
+          renderPolicy,
         ),
       if (entity.asset case final asset?)
         _sceneModel(
@@ -852,7 +903,9 @@ class FlutterSceneAdapter {
             ),
             if (semanticTarget == 'asset' && semantics != null) semantics,
             if (semanticTarget == 'asset' && highlight != null) highlight,
+            ?renderPolicy,
           ],
+          renderPolicy: entity.renderPolicy,
         ),
       if (entity.widgetSurface case final surface?)
         if (_widgetSurface(entity.entity, surface) case final component?)
@@ -1030,6 +1083,7 @@ class FlutterSceneAdapter {
     required String name,
     required Matrix4 transform,
     required List<Component> components,
+    required SceneRenderPolicy3d? renderPolicy,
   }) {
     if (asset.kind == SceneAssetKind3d.fscene) {
       return _FsceneAssetWidget(
@@ -1043,6 +1097,7 @@ class FlutterSceneAdapter {
         applyStage: asset.applyStage,
         lazySubtrees: List.of(asset.lazySubtrees),
         streamAllLazySubtrees: asset.streamAllLazySubtrees,
+        renderPolicy: renderPolicy,
       );
     }
     final animations = [
@@ -1079,6 +1134,9 @@ class FlutterSceneAdapter {
         animations: animations,
         transform: transform,
         components: components,
+        onLoaded: (root) {
+          if (renderPolicy != null) applySceneRenderPolicy(root, renderPolicy);
+        },
       );
     }
     return SceneModel(
@@ -1089,6 +1147,9 @@ class FlutterSceneAdapter {
       animations: animations,
       transform: transform,
       components: components,
+      onLoaded: (root) {
+        if (renderPolicy != null) applySceneRenderPolicy(root, renderPolicy);
+      },
     );
   }
 
@@ -2506,6 +2567,7 @@ class FlutterSceneAdapter {
     Matrix4 transform,
     SemanticsComponent? semantics,
     _HighlightComponent? highlight,
+    _RenderPolicyComponent? renderPolicy,
   ) {
     final data = MeshData.build(
       positions: Float32List.fromList(spec.positions),
@@ -2591,6 +2653,7 @@ class FlutterSceneAdapter {
           _morphWeightsComponent(entity, spec.morphWeights),
         ?semantics,
         ?highlight,
+        ?renderPolicy,
       ],
     );
   }
@@ -2851,6 +2914,18 @@ class FlutterSceneAdapter {
       spec.color[2],
       spec.color[3],
     );
+    return retained;
+  }
+
+  _RenderPolicyComponent _renderPolicyComponent(
+    Entity entity,
+    SceneRenderPolicy3d policy,
+  ) {
+    final retained = _renderPolicies.putIfAbsent(
+      entity,
+      _RenderPolicyComponent.new,
+    );
+    retained.applyPolicy(policy);
     return retained;
   }
 

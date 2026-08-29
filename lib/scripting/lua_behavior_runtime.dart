@@ -177,6 +177,17 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
             ]),
           ),
+          'render_policy': (
+            callback: native('scene_set_render_policy'),
+            doc: doc('Configures culling, light channels, and shadow policy.', [
+              DocParam('entity', 'integer', 'Visual entity identifier.'),
+              DocParam(
+                'options',
+                'SceneRenderPolicyOptions',
+                'Renderer scheduling policy.',
+              ),
+            ]),
+          ),
           'material': (
             callback: native('scene_set_material'),
             doc: doc('Creates or updates an entity material.', [
@@ -1486,6 +1497,25 @@ class LuaBehaviorRuntime {
           receiveShadows: data['receive_shadows'] != false,
           renderLayer: _mapNumber(data, 'render_layer', 1).toInt(),
           raycastable: data['raycastable'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_set_render_policy', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _replaceComponent(
+        entity,
+        SceneRenderPolicy3d(
+          frustumCulled: data['frustum_culled'] != false,
+          lightChannelMask: _mapNumber(
+            data,
+            'light_channel_mask',
+            0xFF,
+          ).toInt(),
+          shadowStatic: data['shadow_static'] == true,
+          castsShadows: data['casts_shadows'] != false,
+          recursive: data['recursive'] != false,
         ),
       );
       return entity.id;

@@ -8,6 +8,7 @@ dependency changes.
 | Flutter Scene area | Engine status | Portable surface |
 |---|---|---|
 | Scene graph and transforms | Supported | `LocalTransform`, `Parent`, `Children`, `SceneTree`, `SceneNode` realization |
+| Per-node render policy | Supported | reusable `SceneRenderPolicy3d` component for frustum-culling overrides, 8-bit light channels, static shadow caching and shadow casting; recursive imported GLB/fscene application, ECS + Lua |
 | Primitive geometry | Supported | box, sphere, icosphere, plane, cylinder, capsule, torus, disc, ring, wedge |
 | Arbitrary procedural geometry | Supported | immutable or updatable structure-of-arrays meshes; triangle/strip/line/point topology, generated normals, indices, two UV sets, colors, tangents, custom shader attributes, raycasting, ECS + Lua |
 | Morph targets | Supported | procedural additive position/normal/tangent targets with names/defaults and per-entity live weights; Flutter Scene selects its GPU path or CPU fallback |

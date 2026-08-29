@@ -41,6 +41,7 @@ class ExtractedSceneEntity {
     this.polyline,
     this.highlight,
     this.renderView,
+    this.renderPolicy,
   });
 
   final Entity entity;
@@ -72,6 +73,7 @@ class ExtractedSceneEntity {
   final ScenePolyline3d? polyline;
   final SceneHighlight3d? highlight;
   final SceneRenderView3d? renderView;
+  final SceneRenderPolicy3d? renderPolicy;
 }
 
 /// Double-buffer friendly render snapshot produced after gameplay updates.
@@ -153,6 +155,7 @@ class ExtractSceneSystem implements EngineSystem {
       final polyline = context.world.maybeGet<ScenePolyline3d>(entity);
       final highlight = context.world.maybeGet<SceneHighlight3d>(entity);
       final renderView = context.world.maybeGet<SceneRenderView3d>(entity);
+      final renderPolicy = context.world.maybeGet<SceneRenderPolicy3d>(entity);
       if (mesh == null &&
           proceduralMesh == null &&
           material == null &&
@@ -236,6 +239,9 @@ class ExtractSceneSystem implements EngineSystem {
           polyline: polyline == null ? null : _polyline(polyline),
           highlight: highlight == null ? null : _highlight(highlight),
           renderView: renderView == null ? null : _renderView(renderView),
+          renderPolicy: renderPolicy == null
+              ? null
+              : _renderPolicy(renderPolicy),
         ),
       );
     }
@@ -895,6 +901,15 @@ class ExtractSceneSystem implements EngineSystem {
     visibility: value.visibility,
     bakeSource: value.bakeSource,
   )..invalidationRevision = value.invalidationRevision;
+
+  static SceneRenderPolicy3d _renderPolicy(SceneRenderPolicy3d value) =>
+      SceneRenderPolicy3d(
+        frustumCulled: value.frustumCulled,
+        lightChannelMask: value.lightChannelMask,
+        shadowStatic: value.shadowStatic,
+        castsShadows: value.castsShadows,
+        recursive: value.recursive,
+      );
 
   static SceneSemantics3d _semantics(SceneSemantics3d value) =>
       SceneSemantics3d(

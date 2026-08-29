@@ -39,6 +39,15 @@
 ---@field render_layer? integer # Render and picking layer mask.
 ---@field raycastable? boolean # Whether render-geometry picking tests this mesh.
 
+---@class SceneRenderPolicyOptions
+---Per-entity renderer scheduling and lighting policy.
+---
+---@field frustum_culled? boolean # Skips bounded subtrees outside the camera frustum.
+---@field light_channel_mask? integer # Eight-bit mask selecting lights that affect meshes.
+---@field shadow_static? boolean # Caches stable shadow casters across frames.
+---@field casts_shadows? boolean # Whether meshes render into shadow maps.
+---@field recursive? boolean # Applies policy to imported descendants.
+
 ---@class SceneVertexAttribute
 ---One named custom per-vertex float stream.
 ---
@@ -1129,6 +1138,11 @@ function Scene.procedural_mesh(entity, options) end
 ---Removes an arbitrary procedural mesh.
 ---@param entity integer # Entity identifier.
 function Scene.remove_procedural_mesh(entity) end
+
+---Configures culling, light channels, and shadow policy.
+---@param entity integer # Visual entity identifier.
+---@param options SceneRenderPolicyOptions # Renderer scheduling policy.
+function Scene.render_policy(entity, options) end
 
 ---Creates or updates an entity material.
 ---@param entity integer # Entity identifier.

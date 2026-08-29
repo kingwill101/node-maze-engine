@@ -34,6 +34,28 @@ enum SceneShadowCatcherMode { live, baked }
 
 enum SceneMeshTopology { triangles, triangleStrip, lines, lineStrip, points }
 
+/// Renderer scheduling and lighting policy shared by every visual component
+/// attached to an entity.
+class SceneRenderPolicy3d {
+  SceneRenderPolicy3d({
+    this.frustumCulled = true,
+    this.lightChannelMask = 0xFF,
+    this.shadowStatic = false,
+    this.castsShadows = true,
+    this.recursive = true,
+  }) {
+    if (lightChannelMask < 0 || lightChannelMask > 0xFF) {
+      throw RangeError.range(lightChannelMask, 0, 0xFF, 'lightChannelMask');
+    }
+  }
+
+  bool frustumCulled;
+  int lightChannelMask;
+  bool shadowStatic;
+  bool castsShadows;
+  bool recursive;
+}
+
 class SceneVertexAttribute3d {
   SceneVertexAttribute3d({required this.components, required List<double> data})
     : data = List<double>.from(data) {

@@ -272,6 +272,23 @@ tone mapping, skybox, and sky lighting into the active renderer. Named
 `stream_all_lazy_subtrees = true` expands all of them. Requested subtrees are
 re-streamed after a source hot reload without exposing renderer nodes to Lua.
 
+Rendering policy is a separate ECS component, so the same optimization surface
+works for primitive meshes, procedural geometry, GLB models, and fscene trees:
+
+```lua
+Scene.render_policy(level_art, {
+  frustum_culled = true,
+  light_channel_mask = 0x03,
+  shadow_static = true,
+  casts_shadows = true,
+  recursive = true,
+})
+```
+
+`shadow_static` is a performance promise: use it only for geometry, materials,
+and transforms that stay fixed while mounted. `recursive` applies the policy to
+every imported descendant and reapplies it after fscene hot reload.
+
 `Assets` uses the engine's typed asynchronous `AssetServer`. Handles remain
 stable across reloads and duplicate paths share one cached load:
 

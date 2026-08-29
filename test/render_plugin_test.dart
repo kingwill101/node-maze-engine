@@ -155,6 +155,11 @@ void main() {
           streamAllLazySubtrees: true,
           lazySubtrees: ['north_chunk'],
         ),
+        SceneRenderPolicy3d(
+          frustumCulled: false,
+          lightChannelMask: 3,
+          shadowStatic: true,
+        ),
       ]);
 
       app.update(1 / 60);
@@ -242,6 +247,9 @@ void main() {
       expect(extracted.asset?.applyStage, isTrue);
       expect(extracted.asset?.streamAllLazySubtrees, isTrue);
       expect(extracted.asset?.lazySubtrees, ['north_chunk']);
+      expect(extracted.renderPolicy?.frustumCulled, isFalse);
+      expect(extracted.renderPolicy?.lightChannelMask, 3);
+      expect(extracted.renderPolicy?.shadowStatic, isTrue);
 
       app.context.world.get<SceneMesh3d>(actor).height = 99;
       app.context.world.get<SceneParticle3d>(actor).modules.add('noise');
