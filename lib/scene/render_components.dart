@@ -845,6 +845,27 @@ enum SceneAntiAliasing { inherit, none, msaa, fxaa, smaa, taa, auto }
 
 enum SceneFilterQuality { inherit, none, low, medium, high }
 
+/// Root Flutter Scene rendering policy, independent from environment effects.
+class SceneRenderer3d {
+  SceneRenderer3d({
+    this.antiAliasing = SceneAntiAliasing.auto,
+    this.renderScale = 1,
+    this.filterQuality = SceneFilterQuality.medium,
+  }) {
+    if (!renderScale.isFinite || renderScale <= 0) {
+      throw ArgumentError.value(
+        renderScale,
+        'renderScale',
+        'Must be positive and finite',
+      );
+    }
+  }
+
+  SceneAntiAliasing antiAliasing;
+  double renderScale;
+  SceneFilterQuality filterQuality;
+}
+
 class SceneCullingPlane3d {
   SceneCullingPlane3d(this.normal, this.constant);
   Vector3 normal;

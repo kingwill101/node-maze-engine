@@ -42,6 +42,7 @@ class ExtractedSceneEntity {
     this.highlight,
     this.renderView,
     this.renderPolicy,
+    this.renderer,
   });
 
   final Entity entity;
@@ -74,6 +75,7 @@ class ExtractedSceneEntity {
   final SceneHighlight3d? highlight;
   final SceneRenderView3d? renderView;
   final SceneRenderPolicy3d? renderPolicy;
+  final SceneRenderer3d? renderer;
 }
 
 /// Double-buffer friendly render snapshot produced after gameplay updates.
@@ -156,6 +158,7 @@ class ExtractSceneSystem implements EngineSystem {
       final highlight = context.world.maybeGet<SceneHighlight3d>(entity);
       final renderView = context.world.maybeGet<SceneRenderView3d>(entity);
       final renderPolicy = context.world.maybeGet<SceneRenderPolicy3d>(entity);
+      final renderer = context.world.maybeGet<SceneRenderer3d>(entity);
       if (mesh == null &&
           proceduralMesh == null &&
           material == null &&
@@ -182,7 +185,8 @@ class ExtractSceneSystem implements EngineSystem {
           lineSegments == null &&
           polyline == null &&
           highlight == null &&
-          renderView == null) {
+          renderView == null &&
+          renderer == null) {
         continue;
       }
       if (camera?.active ?? false) activeCamera ??= entity;
@@ -242,6 +246,7 @@ class ExtractSceneSystem implements EngineSystem {
           renderPolicy: renderPolicy == null
               ? null
               : _renderPolicy(renderPolicy),
+          renderer: renderer == null ? null : _renderer(renderer),
         ),
       );
     }
@@ -618,6 +623,12 @@ class ExtractSceneSystem implements EngineSystem {
             SceneCullingPlane3d(plane.normal.clone(), plane.constant),
         ],
       )..requestRevision = value.requestRevision;
+
+  static SceneRenderer3d _renderer(SceneRenderer3d value) => SceneRenderer3d(
+    antiAliasing: value.antiAliasing,
+    renderScale: value.renderScale,
+    filterQuality: value.filterQuality,
+  );
 
   static SceneTrail3d _trail(SceneTrail3d value) {
     final copy = SceneTrail3d(

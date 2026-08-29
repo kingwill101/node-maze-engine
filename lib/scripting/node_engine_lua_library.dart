@@ -318,6 +318,19 @@ class NodeEngineLuaLibrary extends Library {
       ],
       category: 'rendering',
     ),
+    'scene_set_renderer': FunctionDoc(
+      summary: 'Configures root Flutter Scene rendering independently from the environment.',
+      params: [
+        DocParam('entity', 'integer', 'Settings entity identifier.'),
+        DocParam('options', 'SceneRendererOptions', 'Renderer settings.'),
+      ],
+      category: 'rendering',
+    ),
+    'scene_remove_renderer': FunctionDoc(
+      summary: 'Removes root Flutter Scene rendering policy.',
+      params: [DocParam('entity', 'integer', 'Settings entity identifier.')],
+      category: 'rendering',
+    ),
     'scene_request_render_target': FunctionDoc(
       summary: 'Requests an update from a manual render target.',
       params: [DocParam('entity', 'integer', 'Camera entity identifier.')],
@@ -1324,6 +1337,28 @@ class NodeEngineLuaLibrary extends Library {
           key: 'constant',
           type: 'number',
           description: 'Plane constant in normal dot point + constant.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneRendererOptions',
+      description: 'Root renderer quality and resolution policy.',
+      fields: [
+        FieldDoc(
+          key: 'anti_aliasing',
+          type: '"none"|"msaa"|"fxaa"|"smaa"|"taa"|"auto"',
+          description:
+              'Root antialiasing mode; auto resolves against GPU support.',
+        ),
+        FieldDoc(
+          key: 'render_scale',
+          type: 'number',
+          description: 'Positive display-relative screen rendering scale.',
+        ),
+        FieldDoc(
+          key: 'filter_quality',
+          type: '"none"|"low"|"medium"|"high"',
+          description: 'Screen-view composition sampling quality.',
         ),
       ],
     ),

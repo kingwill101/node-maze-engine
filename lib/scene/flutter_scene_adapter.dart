@@ -1509,25 +1509,49 @@ class FlutterSceneAdapter {
   );
 
   void configureScene(Scene scene, ExtractedScene extracted) {
-    final spec = extracted.entities
+    final environment = extracted.entities
         .map((entity) => entity.environment)
         .whereType<SceneEnvironment3d>()
         .firstOrNull;
-    if (spec == null) return;
-    configureEnvironment(scene, spec);
+    final renderer = extracted.entities
+        .map((entity) => entity.renderer)
+        .whereType<SceneRenderer3d>()
+        .firstOrNull;
+    if (environment != null) {
+      configureEnvironment(
+        scene,
+        environment,
+        configureAntiAliasing: renderer == null,
+      );
+    }
+    if (renderer != null) configureRenderer(scene, renderer);
+  }
+
+  /// Applies root rendering policy independently from lighting/environment.
+  void configureRenderer(Scene scene, SceneRenderer3d spec) {
+    scene
+      ..antiAliasingMode = _antiAliasingMode(spec.antiAliasing)
+      ..renderScale = spec.renderScale
+      ..filterQuality = _filterQuality(spec.filterQuality);
   }
 
   /// Applies one portable environment directly. Useful to legacy hosts while
   /// they migrate their game loop to [ExtractedScene].
-  void configureEnvironment(Scene scene, SceneEnvironment3d spec) {
+  void configureEnvironment(
+    Scene scene,
+    SceneEnvironment3d spec, {
+    bool configureAntiAliasing = true,
+  }) {
     scene.environmentSettings = _environmentSettings(spec);
     scene
       ..exposure = spec.exposure
       ..environmentIntensity = spec.environmentIntensity
-      ..antiAliasingMode = spec.temporalAntiAliasing
-          ? AntiAliasingMode.taa
-          : AntiAliasingMode.msaa
       ..highlightStyle.thickness = spec.highlightThickness;
+    if (configureAntiAliasing) {
+      scene.antiAliasingMode = spec.temporalAntiAliasing
+          ? AntiAliasingMode.taa
+          : AntiAliasingMode.msaa;
+    }
     if (!_configureEnvironmentAsset(scene, spec)) {
       _configureSky(scene, spec.skySettings);
     }
@@ -1554,6 +1578,25 @@ class FlutterSceneAdapter {
       scene.autoExposure.reset();
     }
   }
+
+  AntiAliasingMode _antiAliasingMode(SceneAntiAliasing value) =>
+      switch (value) {
+        SceneAntiAliasing.inherit ||
+        SceneAntiAliasing.auto => AntiAliasingMode.auto,
+        SceneAntiAliasing.none => AntiAliasingMode.none,
+        SceneAntiAliasing.msaa => AntiAliasingMode.msaa,
+        SceneAntiAliasing.fxaa => AntiAliasingMode.fxaa,
+        SceneAntiAliasing.smaa => AntiAliasingMode.smaa,
+        SceneAntiAliasing.taa => AntiAliasingMode.taa,
+      };
+
+  ui.FilterQuality _filterQuality(SceneFilterQuality value) => switch (value) {
+    SceneFilterQuality.inherit ||
+    SceneFilterQuality.medium => ui.FilterQuality.medium,
+    SceneFilterQuality.none => ui.FilterQuality.none,
+    SceneFilterQuality.low => ui.FilterQuality.low,
+    SceneFilterQuality.high => ui.FilterQuality.high,
+  };
 
   bool _configureEnvironmentAsset(Scene scene, SceneEnvironment3d spec) {
     final asset = spec.environmentAsset ?? spec.skyAsset;

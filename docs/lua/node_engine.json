@@ -831,6 +831,30 @@
           ]
         },
         {
+          "name": "SceneRendererOptions",
+          "description": "Root renderer quality and resolution policy.",
+          "fields": [
+            {
+              "key": "anti_aliasing",
+              "type": "\"none\"|\"msaa\"|\"fxaa\"|\"smaa\"|\"taa\"|\"auto\"",
+              "description": "Root antialiasing mode; auto resolves against GPU support.",
+              "required": false
+            },
+            {
+              "key": "render_scale",
+              "type": "number",
+              "description": "Positive display-relative screen rendering scale.",
+              "required": false
+            },
+            {
+              "key": "filter_quality",
+              "type": "\"none\"|\"low\"|\"medium\"|\"high\"",
+              "description": "Screen-view composition sampling quality.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneRenderViewOptions",
           "description": "Screen viewport or named offscreen render target.",
           "fields": [
@@ -6254,6 +6278,46 @@
               "name": "options",
               "type": "SceneRenderViewOptions",
               "description": "View settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "renderer",
+          "qualifiedName": "Scene.renderer",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "renderer entity options",
+          "summary": "Configures root Flutter Scene rendering policy.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Settings entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneRendererOptions",
+              "description": "Renderer settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove_renderer",
+          "qualifiedName": "Scene.remove_renderer",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_renderer entity",
+          "summary": "Removes root rendering policy from an entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Settings entity identifier.",
               "optional": false
             }
           ]

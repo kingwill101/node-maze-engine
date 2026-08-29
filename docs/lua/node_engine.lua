@@ -198,6 +198,13 @@
 ---@field normal? Vec3 # Half-space normal.
 ---@field constant? number # Plane constant in normal dot point + constant.
 
+---@class SceneRendererOptions
+---Root renderer quality and resolution policy.
+---
+---@field anti_aliasing? "none"|"msaa"|"fxaa"|"smaa"|"taa"|"auto" # Root antialiasing mode; auto resolves against GPU support.
+---@field render_scale? number # Positive display-relative screen rendering scale.
+---@field filter_quality? "none"|"low"|"medium"|"high" # Screen-view composition sampling quality.
+
 ---@class SceneRenderViewOptions
 ---Screen viewport or named offscreen render target.
 ---
@@ -1370,6 +1377,15 @@ function Scene.remove_highlight(entity) end
 ---@param entity integer # Camera entity identifier.
 ---@param options SceneRenderViewOptions # View settings.
 function Scene.render_view(entity, options) end
+
+---Configures root Flutter Scene rendering policy.
+---@param entity integer # Settings entity identifier.
+---@param options SceneRendererOptions # Renderer settings.
+function Scene.renderer(entity, options) end
+
+---Removes root rendering policy from an entity.
+---@param entity integer # Settings entity identifier.
+function Scene.remove_renderer(entity) end
 
 ---Requests the next frame for a manual render target.
 ---@param entity integer # Camera entity identifier.

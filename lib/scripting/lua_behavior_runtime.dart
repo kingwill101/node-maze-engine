@@ -348,6 +348,19 @@ class LuaBehaviorRuntime {
               DocParam('options', 'SceneRenderViewOptions', 'View settings.'),
             ]),
           ),
+          'renderer': (
+            callback: native('scene_set_renderer'),
+            doc: doc('Configures root Flutter Scene rendering policy.', [
+              DocParam('entity', 'integer', 'Settings entity identifier.'),
+              DocParam('options', 'SceneRendererOptions', 'Renderer settings.'),
+            ]),
+          ),
+          'remove_renderer': (
+            callback: native('scene_remove_renderer'),
+            doc: doc('Removes root rendering policy from an entity.', [
+              DocParam('entity', 'integer', 'Settings entity identifier.'),
+            ]),
+          ),
           'request_render_target': (
             callback: native('scene_request_render_target'),
             doc: doc('Requests the next frame for a manual render target.', [
@@ -2050,6 +2063,25 @@ class LuaBehaviorRuntime {
           0;
       _replaceComponent(entity, view);
       return entity.id;
+    });
+    _expose('scene_set_renderer', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _replaceComponent(
+        entity,
+        SceneRenderer3d(
+          antiAliasing: _sceneAntiAliasing(data['anti_aliasing']?.toString()),
+          renderScale: _mapNumber(data, 'render_scale', 1),
+          filterQuality: _sceneFilterQuality(
+            data['filter_quality']?.toString(),
+          ),
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_remove_renderer', (args) {
+      engine.world.remove<SceneRenderer3d>(_entity(args));
+      return null;
     });
     _expose('scene_request_render_target', (args) {
       final entity = _entity(args);

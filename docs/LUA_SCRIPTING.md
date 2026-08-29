@@ -476,6 +476,23 @@ end
 
 ## Offscreen views and render textures
 
+Root rendering quality is independent from lighting and post-processing. Put a
+single renderer component on a settings or autoload entity; the first one in
+stable entity order controls the Flutter Scene root:
+
+```lua
+Scene.renderer(settings, {
+  anti_aliasing = 'smaa', render_scale = 0.8,
+  filter_quality = 'medium',
+})
+```
+
+Antialiasing accepts `none`, `msaa`, `fxaa`, `smaa`, `taa`, or `auto`.
+`auto` lets Flutter Scene select a supported technique for the active GPU.
+Render scale is a positive display-relative multiplier and can be reduced for
+performance or raised for supersampling. Without this component, the legacy
+environment TAA switch continues to choose the root antialiasing mode.
+
 An ECS camera can render into a named Flutter Scene texture for mirrors,
 portals, minimaps, or in-world screens. The target's sampling policy travels
 with the portable component, so consumers see the intended pixel or smooth

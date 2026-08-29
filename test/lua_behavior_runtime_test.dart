@@ -31,6 +31,8 @@ void main() {
     expect(annotations, contains('---@class SceneMeshOptions'));
     expect(annotations, contains('---@class SceneLightOptions'));
     expect(annotations, contains('---@class SceneParticleOptions'));
+    expect(annotations, contains('---@class SceneRendererOptions'));
+    expect(annotations, contains('function Scene.renderer(entity, options)'));
     expect(
       annotations,
       contains('---@field lifetime_distribution? SceneParticleFloat'),
@@ -403,6 +405,10 @@ void main() {
           Scene.highlight(entity, { 0.2, 0.8, 1, 0.9 })
         else
           Scene.camera(entity, { active = true, fov = 0.9 })
+          Scene.renderer(entity, {
+            anti_aliasing = 'fxaa', render_scale = 0.75,
+            filter_quality = 'none',
+          })
           Scene.render_view(entity, {
             target = 'security_feed', target_width = 1024,
             target_height = 512, update = 'manual',
@@ -443,11 +449,17 @@ void main() {
     expect(view.antiAliasing, SceneAntiAliasing.smaa);
     expect(view.cullingPlanes.single.constant, -.5);
     expect(view.requestRevision, 1);
+    final renderer = engine.world.get<SceneRenderer3d>(cameraEntity);
+    expect(renderer.antiAliasing, SceneAntiAliasing.fxaa);
+    expect(renderer.renderScale, .75);
+    expect(renderer.filterQuality, SceneFilterQuality.none);
     final extracted = engine.resources
         .get<ExtractedScene>()
         .entities
         .singleWhere((item) => item.entity == cameraEntity);
     expect(extracted.renderView?.requestRevision, 1);
+    expect(extracted.renderer?.antiAliasing, SceneAntiAliasing.fxaa);
+    expect(extracted.renderer?.renderScale, .75);
     final sampling = realizeRenderTextureSampling(extracted.renderView!);
     expect(sampling.filter.name, 'nearest');
     expect(sampling.wrap.name, 'repeat');

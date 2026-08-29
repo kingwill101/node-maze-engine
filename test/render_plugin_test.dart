@@ -17,6 +17,11 @@ void main() {
     expect(() => SceneParticle3d(flipbookFrames: 0), throwsArgumentError);
   });
 
+  test('root renderer settings reject invalid render scales', () {
+    expect(() => SceneRenderer3d(renderScale: 0), throwsArgumentError);
+    expect(() => SceneRenderer3d(renderScale: double.nan), throwsArgumentError);
+  });
+
   test('procedural meshes reject mismatched vertex streams', () {
     expect(
       () => SceneProceduralMesh3d(
