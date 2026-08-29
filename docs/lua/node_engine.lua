@@ -387,6 +387,32 @@
 ---@field range? number # Maximum influence distance.
 ---@field inner_angle? number # Spot inner angle in radians.
 ---@field outer_angle? number # Spot outer angle in radians.
+---@field direction? Vec3 # Local directional or spot-light aim vector.
+---@field falloff_exponent? number # Point and spot distance falloff exponent.
+---@field width? number # Area-light width.
+---@field height? number # Area-light height.
+---@field priority? integer # Directional-light shadow scheduling priority.
+---@field channel_mask? integer # Eight-bit mask selecting illuminated meshes.
+---@field cast_shadows? boolean # Enable directional or spot shadow maps.
+---@field shadow_caster_channel_mask? integer # Directional-light mask selecting shadow casters.
+---@field cache_static_shadows? boolean # Cache the static portion of directional shadows.
+---@field shadow_fade_range? number # Directional-shadow fade distance.
+---@field shadow_softness? number # Directional or spot shadow softness.
+---@field shadow_cascade_count? integer # Directional cascade count from one through four.
+---@field shadow_max_distance? number # Maximum directional-shadow distance.
+---@field shadow_cascade_split_lambda? number # Directional cascade split distribution.
+---@field first_cascade_far_bound? number # Optional explicit first-cascade far distance.
+---@field cascade_overlap? number # Directional cascade blend overlap.
+---@field shadow_map_resolution? integer # Directional or spot shadow-map edge resolution.
+---@field shadow_near? number # Spot shadow-camera near plane.
+---@field shadow_depth_bias? number # Directional or spot shadow depth bias.
+---@field shadow_normal_bias? number # Directional or spot shadow normal bias.
+---@field shadow_ambient_strength? number # Ambient contribution inside directional shadows.
+---@field shadow_filter? "rotated_poisson"|"fixed_pcf"|"pcss"|"bilinear_pcf" # Directional shadow filtering algorithm.
+---@field shadow_caster_faces? "front"|"back"|"both" # Directional or spot faces rendered into shadows.
+---@field contact_shadows? boolean # Enable directional screen-space contact shadows.
+---@field contact_shadow_distance? number # Directional contact-shadow ray distance.
+---@field angular_radius? number # Directional source angular radius in radians.
 
 ---@class SceneTrailOptions
 ---World-space ribbon trail rendered behind a moving entity.

@@ -452,6 +452,15 @@ class SceneMaterial3d {
 
 enum SceneLightKind { directional, point, spot, area }
 
+enum SceneShadowCasterFaces { front, back, both }
+
+enum SceneDirectionalShadowFilter {
+  rotatedPoisson,
+  fixedPcf,
+  pcss,
+  bilinearPcf,
+}
+
 class SceneLight3d {
   SceneLight3d({
     required this.kind,
@@ -463,7 +472,45 @@ class SceneLight3d {
     this.castShadows = false,
     this.width = 1,
     this.height = 1,
-  });
+    Vector3? localDirection,
+    this.falloffExponent = 2,
+    this.priority = 0,
+    this.channelMask = 0xFF,
+    this.shadowCasterChannelMask = 0xFF,
+    this.cacheStaticShadows = true,
+    this.shadowFadeRange = 2,
+    this.shadowSoftness = .08,
+    this.shadowCascadeCount = 4,
+    this.shadowMaxDistance = 150,
+    this.shadowCascadeSplitLambda = .6,
+    this.firstCascadeFarBound,
+    this.cascadeOverlap = 0,
+    this.shadowMapResolution = 1024,
+    this.shadowNear = .1,
+    this.shadowDepthBias = .02,
+    this.shadowNormalBias = .02,
+    this.shadowAmbientStrength = 0,
+    this.shadowFilter = SceneDirectionalShadowFilter.rotatedPoisson,
+    this.shadowCasterFaces = SceneShadowCasterFaces.front,
+    this.contactShadows = false,
+    this.contactShadowDistance = .3,
+    this.angularRadius = .005,
+  }) : localDirection = localDirection ?? Vector3(0, 0, 1) {
+    if (channelMask < 0 || channelMask > 0xFF) {
+      throw RangeError.range(channelMask, 0, 0xFF, 'channelMask');
+    }
+    if (shadowCasterChannelMask < 0 || shadowCasterChannelMask > 0xFF) {
+      throw RangeError.range(
+        shadowCasterChannelMask,
+        0,
+        0xFF,
+        'shadowCasterChannelMask',
+      );
+    }
+    if (shadowCascadeCount < 1 || shadowCascadeCount > 4) {
+      throw RangeError.range(shadowCascadeCount, 1, 4, 'shadowCascadeCount');
+    }
+  }
 
   SceneLightKind kind;
   String color;
@@ -474,6 +521,29 @@ class SceneLight3d {
   bool castShadows;
   double width;
   double height;
+  Vector3 localDirection;
+  double falloffExponent;
+  int priority;
+  int channelMask;
+  int shadowCasterChannelMask;
+  bool cacheStaticShadows;
+  double shadowFadeRange;
+  double shadowSoftness;
+  int shadowCascadeCount;
+  double shadowMaxDistance;
+  double shadowCascadeSplitLambda;
+  double? firstCascadeFarBound;
+  double cascadeOverlap;
+  int shadowMapResolution;
+  double shadowNear;
+  double shadowDepthBias;
+  double shadowNormalBias;
+  double shadowAmbientStrength;
+  SceneDirectionalShadowFilter shadowFilter;
+  SceneShadowCasterFaces shadowCasterFaces;
+  bool contactShadows;
+  double contactShadowDistance;
+  double angularRadius;
 }
 
 class SceneCamera3d {

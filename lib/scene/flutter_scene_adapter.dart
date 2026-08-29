@@ -2071,15 +2071,37 @@ class FlutterSceneAdapter {
         DirectionalLight(
           color: color,
           intensity: light.intensity,
+          priority: light.priority,
           castsShadow: light.castShadows,
+          cacheStaticShadows: light.cacheStaticShadows,
+          shadowFadeRange: light.shadowFadeRange,
+          shadowSoftness: light.shadowSoftness,
+          shadowCascadeCount: light.shadowCascadeCount,
+          shadowMaxDistance: light.shadowMaxDistance,
+          shadowCascadeSplitLambda: light.shadowCascadeSplitLambda,
+          firstCascadeFarBound: light.firstCascadeFarBound,
+          cascadeOverlap: light.cascadeOverlap,
+          shadowMapResolution: light.shadowMapResolution,
+          shadowDepthBias: light.shadowDepthBias,
+          shadowNormalBias: light.shadowNormalBias,
+          shadowAmbientStrength: light.shadowAmbientStrength,
+          shadowFilter: _directionalShadowFilter(light.shadowFilter),
+          shadowCasterFaces: _shadowCasterFaces(light.shadowCasterFaces),
+          contactShadows: light.contactShadows,
+          contactShadowDistance: light.contactShadowDistance,
+          angularRadius: light.angularRadius,
+          channelMask: light.channelMask,
+          shadowCasterChannelMask: light.shadowCasterChannelMask,
         ),
-        Vector3(0, 0, 1),
+        light.localDirection,
       ),
       SceneLightKind.point => PointLightComponent(
         PointLight(
           color: color,
           intensity: light.intensity,
           range: light.range,
+          falloffExponent: light.falloffExponent,
+          channelMask: light.channelMask,
         ),
       ),
       SceneLightKind.spot => SpotLightComponent(
@@ -2090,6 +2112,15 @@ class FlutterSceneAdapter {
           innerConeAngle: light.innerAngle,
           outerConeAngle: light.outerAngle,
           castsShadow: light.castShadows,
+          direction: light.localDirection,
+          falloffExponent: light.falloffExponent,
+          shadowMapResolution: light.shadowMapResolution,
+          shadowNear: light.shadowNear,
+          shadowDepthBias: light.shadowDepthBias,
+          shadowNormalBias: light.shadowNormalBias,
+          shadowSoftness: light.shadowSoftness,
+          shadowCasterFaces: _shadowCasterFaces(light.shadowCasterFaces),
+          channelMask: light.channelMask,
         ),
       ),
       SceneLightKind.area => RectAreaLightComponent(
@@ -2099,10 +2130,29 @@ class FlutterSceneAdapter {
           range: light.range,
           width: light.width,
           height: light.height,
+          channelMask: light.channelMask,
         ),
       ),
     };
   }
+
+  DirectionalShadowFilter _directionalShadowFilter(
+    SceneDirectionalShadowFilter value,
+  ) => switch (value) {
+    SceneDirectionalShadowFilter.rotatedPoisson =>
+      DirectionalShadowFilter.rotatedPoisson,
+    SceneDirectionalShadowFilter.fixedPcf => DirectionalShadowFilter.fixedPcf,
+    SceneDirectionalShadowFilter.pcss => DirectionalShadowFilter.pcss,
+    SceneDirectionalShadowFilter.bilinearPcf =>
+      DirectionalShadowFilter.bilinearPcf,
+  };
+
+  ShadowCasterFaces _shadowCasterFaces(SceneShadowCasterFaces value) =>
+      switch (value) {
+        SceneShadowCasterFaces.front => ShadowCasterFaces.front,
+        SceneShadowCasterFaces.back => ShadowCasterFaces.back,
+        SceneShadowCasterFaces.both => ShadowCasterFaces.both,
+      };
 
   ParticleEmitterComponent _particle(Entity entity, SceneParticle3d spec) {
     final signature = Object.hash(

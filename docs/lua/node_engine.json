@@ -1751,6 +1751,162 @@
               "type": "number",
               "description": "Spot outer angle in radians.",
               "required": false
+            },
+            {
+              "key": "direction",
+              "type": "Vec3",
+              "description": "Local directional or spot-light aim vector.",
+              "required": false
+            },
+            {
+              "key": "falloff_exponent",
+              "type": "number",
+              "description": "Point and spot distance falloff exponent.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "number",
+              "description": "Area-light width.",
+              "required": false
+            },
+            {
+              "key": "height",
+              "type": "number",
+              "description": "Area-light height.",
+              "required": false
+            },
+            {
+              "key": "priority",
+              "type": "integer",
+              "description": "Directional-light shadow scheduling priority.",
+              "required": false
+            },
+            {
+              "key": "channel_mask",
+              "type": "integer",
+              "description": "Eight-bit mask selecting illuminated meshes.",
+              "required": false
+            },
+            {
+              "key": "cast_shadows",
+              "type": "boolean",
+              "description": "Enable directional or spot shadow maps.",
+              "required": false
+            },
+            {
+              "key": "shadow_caster_channel_mask",
+              "type": "integer",
+              "description": "Directional-light mask selecting shadow casters.",
+              "required": false
+            },
+            {
+              "key": "cache_static_shadows",
+              "type": "boolean",
+              "description": "Cache the static portion of directional shadows.",
+              "required": false
+            },
+            {
+              "key": "shadow_fade_range",
+              "type": "number",
+              "description": "Directional-shadow fade distance.",
+              "required": false
+            },
+            {
+              "key": "shadow_softness",
+              "type": "number",
+              "description": "Directional or spot shadow softness.",
+              "required": false
+            },
+            {
+              "key": "shadow_cascade_count",
+              "type": "integer",
+              "description": "Directional cascade count from one through four.",
+              "required": false
+            },
+            {
+              "key": "shadow_max_distance",
+              "type": "number",
+              "description": "Maximum directional-shadow distance.",
+              "required": false
+            },
+            {
+              "key": "shadow_cascade_split_lambda",
+              "type": "number",
+              "description": "Directional cascade split distribution.",
+              "required": false
+            },
+            {
+              "key": "first_cascade_far_bound",
+              "type": "number",
+              "description": "Optional explicit first-cascade far distance.",
+              "required": false
+            },
+            {
+              "key": "cascade_overlap",
+              "type": "number",
+              "description": "Directional cascade blend overlap.",
+              "required": false
+            },
+            {
+              "key": "shadow_map_resolution",
+              "type": "integer",
+              "description": "Directional or spot shadow-map edge resolution.",
+              "required": false
+            },
+            {
+              "key": "shadow_near",
+              "type": "number",
+              "description": "Spot shadow-camera near plane.",
+              "required": false
+            },
+            {
+              "key": "shadow_depth_bias",
+              "type": "number",
+              "description": "Directional or spot shadow depth bias.",
+              "required": false
+            },
+            {
+              "key": "shadow_normal_bias",
+              "type": "number",
+              "description": "Directional or spot shadow normal bias.",
+              "required": false
+            },
+            {
+              "key": "shadow_ambient_strength",
+              "type": "number",
+              "description": "Ambient contribution inside directional shadows.",
+              "required": false
+            },
+            {
+              "key": "shadow_filter",
+              "type": "\"rotated_poisson\"|\"fixed_pcf\"|\"pcss\"|\"bilinear_pcf\"",
+              "description": "Directional shadow filtering algorithm.",
+              "required": false
+            },
+            {
+              "key": "shadow_caster_faces",
+              "type": "\"front\"|\"back\"|\"both\"",
+              "description": "Directional or spot faces rendered into shadows.",
+              "required": false
+            },
+            {
+              "key": "contact_shadows",
+              "type": "boolean",
+              "description": "Enable directional screen-space contact shadows.",
+              "required": false
+            },
+            {
+              "key": "contact_shadow_distance",
+              "type": "number",
+              "description": "Directional contact-shadow ray distance.",
+              "required": false
+            },
+            {
+              "key": "angular_radius",
+              "type": "number",
+              "description": "Directional source angular radius in radians.",
+              "required": false
             }
           ]
         },

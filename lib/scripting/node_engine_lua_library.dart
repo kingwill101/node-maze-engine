@@ -1846,6 +1846,136 @@ class NodeEngineLuaLibrary extends Library {
           type: 'number',
           description: 'Spot outer angle in radians.',
         ),
+        FieldDoc(
+          key: 'direction',
+          type: 'Vec3',
+          description: 'Local directional or spot-light aim vector.',
+        ),
+        FieldDoc(
+          key: 'falloff_exponent',
+          type: 'number',
+          description: 'Point and spot distance falloff exponent.',
+        ),
+        FieldDoc(
+          key: 'width',
+          type: 'number',
+          description: 'Area-light width.',
+        ),
+        FieldDoc(
+          key: 'height',
+          type: 'number',
+          description: 'Area-light height.',
+        ),
+        FieldDoc(
+          key: 'priority',
+          type: 'integer',
+          description: 'Directional-light shadow scheduling priority.',
+        ),
+        FieldDoc(
+          key: 'channel_mask',
+          type: 'integer',
+          description: 'Eight-bit mask selecting illuminated meshes.',
+        ),
+        FieldDoc(
+          key: 'cast_shadows',
+          type: 'boolean',
+          description: 'Enable directional or spot shadow maps.',
+        ),
+        FieldDoc(
+          key: 'shadow_caster_channel_mask',
+          type: 'integer',
+          description: 'Directional-light mask selecting shadow casters.',
+        ),
+        FieldDoc(
+          key: 'cache_static_shadows',
+          type: 'boolean',
+          description: 'Cache the static portion of directional shadows.',
+        ),
+        FieldDoc(
+          key: 'shadow_fade_range',
+          type: 'number',
+          description: 'Directional-shadow fade distance.',
+        ),
+        FieldDoc(
+          key: 'shadow_softness',
+          type: 'number',
+          description: 'Directional or spot shadow softness.',
+        ),
+        FieldDoc(
+          key: 'shadow_cascade_count',
+          type: 'integer',
+          description: 'Directional cascade count from one through four.',
+        ),
+        FieldDoc(
+          key: 'shadow_max_distance',
+          type: 'number',
+          description: 'Maximum directional-shadow distance.',
+        ),
+        FieldDoc(
+          key: 'shadow_cascade_split_lambda',
+          type: 'number',
+          description: 'Directional cascade split distribution.',
+        ),
+        FieldDoc(
+          key: 'first_cascade_far_bound',
+          type: 'number',
+          description: 'Optional explicit first-cascade far distance.',
+        ),
+        FieldDoc(
+          key: 'cascade_overlap',
+          type: 'number',
+          description: 'Directional cascade blend overlap.',
+        ),
+        FieldDoc(
+          key: 'shadow_map_resolution',
+          type: 'integer',
+          description: 'Directional or spot shadow-map edge resolution.',
+        ),
+        FieldDoc(
+          key: 'shadow_near',
+          type: 'number',
+          description: 'Spot shadow-camera near plane.',
+        ),
+        FieldDoc(
+          key: 'shadow_depth_bias',
+          type: 'number',
+          description: 'Directional or spot shadow depth bias.',
+        ),
+        FieldDoc(
+          key: 'shadow_normal_bias',
+          type: 'number',
+          description: 'Directional or spot shadow normal bias.',
+        ),
+        FieldDoc(
+          key: 'shadow_ambient_strength',
+          type: 'number',
+          description: 'Ambient contribution inside directional shadows.',
+        ),
+        FieldDoc(
+          key: 'shadow_filter',
+          type: '"rotated_poisson"|"fixed_pcf"|"pcss"|"bilinear_pcf"',
+          description: 'Directional shadow filtering algorithm.',
+        ),
+        FieldDoc(
+          key: 'shadow_caster_faces',
+          type: '"front"|"back"|"both"',
+          description: 'Directional or spot faces rendered into shadows.',
+        ),
+        FieldDoc(
+          key: 'contact_shadows',
+          type: 'boolean',
+          description: 'Enable directional screen-space contact shadows.',
+        ),
+        FieldDoc(
+          key: 'contact_shadow_distance',
+          type: 'number',
+          description: 'Directional contact-shadow ray distance.',
+        ),
+        FieldDoc(
+          key: 'angular_radius',
+          type: 'number',
+          description: 'Directional source angular radius in radians.',
+        ),
       ],
     ),
     TableDoc(

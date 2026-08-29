@@ -19,7 +19,7 @@ dependency changes.
 | Shadow catcher | Supported | live/baked modes, AO, softness and radial fade |
 | Texture sources | Supported | async cooked assets with mip/filter/anisotropy/address policies, uniform padded atlas tiles, live named render targets, and host-registered camera/video/widget/native `TextureSource` slots |
 | Custom shader/FMAT materials | Supported | asynchronous shader-bundle entries and FMAT assets; Lua/ECS controls environment binding, opacity scheduling, scene color/depth inputs, named textures, and std140 float blocks; hosts may still override resolution |
-| Directional, point, spot and area lights | Supported | portable light components and shadows |
+| Directional, point, spot and area lights | Supported | ECS + Lua direction/falloff/area sizing and 8-bit channels; directional priority, caster masks, static caching, cascades, PCF/PCSS filters, face selection and contact shadows; spot shadow maps and bias controls |
 | Procedural skies | Supported | gradient and physical atmosphere sources |
 | Sky image-based lighting | Supported | manual, interval and continuous time-sliced rebaking, explicit Lua invalidation |
 | Sky-driven sun | Supported | synchronized direction/color/intensity, cascaded and contact shadows |

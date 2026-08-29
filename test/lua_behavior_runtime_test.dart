@@ -28,6 +28,9 @@ void main() {
     final metadata = lua.renderLuaApiJson();
 
     expect(annotations, contains('---@class SceneMeshOptions'));
+    expect(annotations, contains('---@class SceneLightOptions'));
+    expect(annotations, contains('---@field shadow_filter?'));
+    expect(annotations, contains('---@field channel_mask? integer'));
     expect(annotations, contains('---@class SceneRenderPolicyOptions'));
     expect(annotations, contains('function Scene.render_policy('));
     expect(annotations, contains('---@class SceneTextureOptions'));
@@ -126,6 +129,47 @@ void main() {
     expect(metadata, isNot(contains('query_components')));
     expect(metadata, contains('"World"'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors advanced Flutter Scene lights', () async {
+    final engine = EngineContext();
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.light(entity, {
+          kind = 'directional', direction = { 0, -1, 0.25 },
+          intensity = 4, priority = 7, cast_shadows = true,
+          channel_mask = 3, shadow_caster_channel_mask = 1,
+          cache_static_shadows = false, shadow_fade_range = 5,
+          shadow_softness = 0.25, shadow_cascade_count = 3,
+          shadow_max_distance = 90, shadow_cascade_split_lambda = 0.75,
+          first_cascade_far_bound = 12, cascade_overlap = 0.15,
+          shadow_map_resolution = 2048, shadow_depth_bias = 0.01,
+          shadow_normal_bias = 0.04, shadow_ambient_strength = 0.5,
+          shadow_filter = 'pcss', shadow_caster_faces = 'back',
+          contact_shadows = true, contact_shadow_distance = 0.4,
+          angular_radius = 0.02,
+        })
+      end
+    ''');
+
+    await lua.ready(entity);
+    final light = engine.world.get<SceneLight3d>(entity);
+    expect(light.localDirection, Vector3(0, -1, .25));
+    expect(light.priority, 7);
+    expect(light.channelMask, 3);
+    expect(light.shadowCasterChannelMask, 1);
+    expect(light.cacheStaticShadows, isFalse);
+    expect(light.shadowCascadeCount, 3);
+    expect(light.shadowMaxDistance, 90);
+    expect(light.firstCascadeFarBound, 12);
+    expect(light.shadowMapResolution, 2048);
+    expect(light.shadowFilter, SceneDirectionalShadowFilter.pcss);
+    expect(light.shadowCasterFaces, SceneShadowCasterFaces.back);
+    expect(light.contactShadows, isTrue);
+    expect(light.contactShadowDistance, .4);
+    expect(light.angularRadius, .02);
   });
 
   test(

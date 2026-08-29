@@ -90,7 +90,20 @@ void main() {
             'emissive': SceneTexture3d(liveSource: 'video.intro'),
           },
         ),
-        SceneLight3d(kind: SceneLightKind.point, intensity: 3),
+        SceneLight3d(
+          kind: SceneLightKind.directional,
+          intensity: 3,
+          localDirection: Vector3(0, -1, .25),
+          priority: 7,
+          channelMask: 3,
+          shadowCasterChannelMask: 1,
+          castShadows: true,
+          cacheStaticShadows: false,
+          shadowCascadeCount: 3,
+          shadowFilter: SceneDirectionalShadowFilter.pcss,
+          shadowCasterFaces: SceneShadowCasterFaces.back,
+          contactShadows: true,
+        ),
         SceneParticle3d(rate: 20, modules: ['gravity', 'trails']),
         SceneMeshParticle3d(
           particle: SceneParticle3d(maxParticles: 32, rate: 4),
@@ -216,6 +229,15 @@ void main() {
         Vector2(.2, .3),
       );
       expect(extracted.light?.intensity, 3);
+      expect(extracted.light?.localDirection, Vector3(0, -1, .25));
+      expect(extracted.light?.priority, 7);
+      expect(extracted.light?.channelMask, 3);
+      expect(extracted.light?.shadowCasterChannelMask, 1);
+      expect(extracted.light?.cacheStaticShadows, isFalse);
+      expect(extracted.light?.shadowCascadeCount, 3);
+      expect(extracted.light?.shadowFilter, SceneDirectionalShadowFilter.pcss);
+      expect(extracted.light?.shadowCasterFaces, SceneShadowCasterFaces.back);
+      expect(extracted.light?.contactShadows, isTrue);
       expect(extracted.particle?.modules, ['gravity', 'trails']);
       expect(extracted.meshParticle?.geometries, [
         ScenePrimitive.box,

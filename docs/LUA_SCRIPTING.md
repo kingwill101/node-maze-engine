@@ -417,6 +417,24 @@ options table, including `SceneEnvironmentVolumeOptions`,
 `SceneReflectionProbeOptions`, `ScenePlanarReflectorOptions`, and
 `SceneIrradianceVolumeOptions`:
 
+Lights use the same portable path. Flutter Scene's light channels and advanced
+directional shadow controls are available without a Dart adapter per game:
+
+```lua
+Scene.light(sun, {
+  kind = 'directional', direction = { 0.2, -1, 0.1 }, intensity = 4,
+  channel_mask = 0x03, shadow_caster_channel_mask = 0x01,
+  cast_shadows = true, cache_static_shadows = true,
+  shadow_cascade_count = 4, shadow_max_distance = 120,
+  shadow_filter = 'pcss', shadow_caster_faces = 'front',
+  contact_shadows = true, contact_shadow_distance = 0.35,
+})
+```
+
+Point and spot lights accept `falloff_exponent`; spot lights also accept their
+aim direction and shadow-map settings. Area lights accept `width` and `height`.
+Channel masks are eight-bit values and match `Scene.render_policy` on meshes.
+
 ```lua
 Scene.environment_volume(entity, {
   shape = 'sphere', radius = 8, blend_distance = 2,
