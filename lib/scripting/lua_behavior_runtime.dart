@@ -18,6 +18,7 @@ import '../scene/environment_assets.dart';
 import '../scene/picking.dart';
 import '../scene/render_components.dart';
 import '../scene/render_diagnostics.dart';
+import '../scene/resource_diagnostics.dart';
 import 'node_engine_lua_library.dart';
 
 /// LuaLike bridge for Godot-style behavior callbacks.
@@ -682,6 +683,75 @@ class LuaBehaviorRuntime {
               const [],
               returns: 'Current diagnostics state.',
               returnType: 'RenderGraphCaptureState',
+            ),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'GpuResources',
+        summary:
+            'Named Flutter Scene asset scopes and resident-memory diagnostics.',
+        functions: {
+          'group': (
+            callback: native('gpu_resource_group_create'),
+            doc: doc('Creates or reuses a named ownership scope.', [
+              DocParam('name', 'string', 'Stable scope name.'),
+            ], returnType: 'string'),
+          ),
+          'preload': (
+            callback: native('gpu_resource_preload'),
+            doc: doc(
+              'Loads an asset and assigns its cache claim to a scope.',
+              [
+                DocParam('group', 'string', 'Existing scope name.'),
+                DocParam('kind', 'GpuAssetKind', 'Asset loader kind.'),
+                DocParam('asset', 'string', 'Flutter asset path.'),
+              ],
+              returnType: 'boolean',
+              async: true,
+            ),
+          ),
+          'wait': (
+            callback: native('gpu_resource_wait'),
+            doc: doc(
+              'Waits for every load currently tracked by a scope.',
+              [DocParam('group', 'string', 'Existing scope name.')],
+              returnType: 'boolean',
+              async: true,
+            ),
+          ),
+          'status': (
+            callback: native('gpu_resource_group_status'),
+            doc: doc('Returns loading progress and failures for a scope.', [
+              DocParam('group', 'string', 'Existing scope name.'),
+            ], returnType: 'GpuResourceGroupStatus'),
+          ),
+          'release': (
+            callback: native('gpu_resource_group_release'),
+            doc: doc(
+              'Returns every cache claim owned by a scope.',
+              [DocParam('group', 'string', 'Scope name.')],
+              returnType: 'boolean',
+              async: true,
+            ),
+          ),
+          'memory_report': (
+            callback: native('gpu_memory_report'),
+            doc: doc(
+              'Returns a snapshot of shared GPU cache residency.',
+              const [],
+              returnType: 'GpuMemoryReport',
+            ),
+          ),
+          'clear_caches': (
+            callback: native('gpu_resource_clear_caches'),
+            doc: doc(
+              'Releases all scopes and force-clears shared scene caches.',
+              const [],
+              returnType: 'boolean',
+              async: true,
             ),
           ),
         },
@@ -2486,6 +2556,61 @@ class LuaBehaviorRuntime {
           ?.error(_environmentAssetRequest(args))
           ?.toString(),
     );
+    _expose('gpu_resource_group_create', (args) {
+      final name = _string(args, 0);
+      engine.resources.get<SceneResources>().createGroup(name);
+      return name;
+    });
+    _expose('gpu_resource_preload', (args) async {
+      final resources = engine.resources.get<SceneResources>();
+      final kind = switch (_string(args, 1)) {
+        'texture' => SceneGpuAssetKind.texture,
+        'scene' => SceneGpuAssetKind.scene,
+        final value => throw ArgumentError('Unknown GPU asset kind: $value'),
+      };
+      await resources.preload(_string(args, 0), kind, _string(args, 2));
+      return true;
+    });
+    _expose('gpu_resource_wait', (args) async {
+      await engine.resources.get<SceneResources>().wait(_string(args, 0));
+      return true;
+    });
+    _expose('gpu_resource_group_status', (args) {
+      final status = engine.resources.get<SceneResources>().status(
+        _string(args, 0),
+      );
+      return Value.wrap(<String, Object?>{
+        'total': status.total,
+        'completed': status.completed,
+        'progress': status.progress,
+        'is_ready': status.isReady,
+        'has_failures': status.failures.isNotEmpty,
+        'failures': status.failures,
+      });
+    });
+    _expose(
+      'gpu_resource_group_release',
+      (args) =>
+          engine.resources.get<SceneResources>().release(_string(args, 0)),
+    );
+    _expose('gpu_memory_report', (args) {
+      final report = engine.resources.get<SceneResources>().memoryReport();
+      return Value.wrap(<String, Object?>{
+        'total_bytes': report.totalBytes,
+        'categories': [
+          for (final category in report.categories)
+            {
+              'name': category.name,
+              'bytes': category.bytes,
+              'count': category.count,
+            },
+        ],
+      });
+    });
+    _expose('gpu_resource_clear_caches', (args) async {
+      await engine.resources.get<SceneResources>().clearCaches();
+      return true;
+    });
     _expose('audio_set_source', (args) {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));

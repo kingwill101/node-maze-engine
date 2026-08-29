@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias GpuAssetKind "texture"|"scene" Shared-cache loader used by GpuResources.preload.
+
 ---@alias EnvironmentAssetState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous HDR environment residency state.
 
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
@@ -682,6 +684,29 @@
 ---@field kind? "auto"|"equirectangular"|"ktx2" # Source format selection.
 ---@field max_width? integer # HDR/EXR working-width cap.
 ---@field diffuse_sh_asset? string # Optional KTX2 diffuse SH sidecar asset.
+
+---@class GpuResourceGroupStatus
+---Aggregate loading state for a named ownership scope.
+---
+---@field total? integer # Tracked loads.
+---@field completed? integer # Settled loads, including failures.
+---@field progress? number # Completion fraction from zero to one.
+---@field is_ready? boolean # Whether every current load has settled.
+---@field has_failures? boolean # Whether any tracked load failed.
+---@field failures? string[] # Failure messages in completion order.
+
+---@class GpuMemoryCategory
+---One category of resident shared GPU resources.
+---
+---@field name? string # Category name.
+---@field bytes? integer|nil # Known resident bytes, or nil when unavailable.
+---@field count? integer # Resource count.
+
+---@class GpuMemoryReport
+---Snapshot of Flutter Scene shared-cache residency.
+---
+---@field total_bytes? integer # Total bytes across measurable categories.
+---@field categories? GpuMemoryCategory[] # Stable memory categories.
 
 ---@class SceneEnvironmentVolumeOptions
 ---Blended local environment volume.
@@ -1509,6 +1534,47 @@ function environment_asset_state(asset, options) end
 ---@return string|nil # Failure message, or nil.
 function environment_asset_error(asset, options) end
 
+---@nodiscard
+---Creates or reuses a named GPU asset ownership scope.
+---@param name string # Stable scope name.
+---@return string # The scope name.
+function gpu_resource_group_create(name) end
+
+---@async
+---@nodiscard
+---Loads an asset and assigns its cache claim to a scope.
+---@param group string # Existing scope name.
+---@param kind GpuAssetKind # Asset loader kind.
+---@param asset string # Flutter asset path.
+---@return boolean # True when ready to render.
+function gpu_resource_preload(group, kind, asset) end
+
+---@async
+---@nodiscard
+---Waits for all current loads in a GPU resource scope.
+---@param group string # Existing scope name.
+function gpu_resource_wait(group) end
+
+---@nodiscard
+---Returns progress and failures for a GPU resource scope.
+---@param group string # Existing scope name.
+function gpu_resource_group_status(group) end
+
+---@async
+---@nodiscard
+---Returns every shared-cache claim owned by a scope.
+---@param group string # Scope name.
+function gpu_resource_group_release(group) end
+
+---@nodiscard
+---Reports shared Flutter Scene GPU cache residency.
+function gpu_memory_report() end
+
+---@async
+---@nodiscard
+---Releases all scopes and force-clears shared scene caches.
+function gpu_resource_clear_caches() end
+
 ---@private
 ---Internal Node Engine compatibility binding `audio_set_source`.
 ---@param ... any # Native function arguments.
@@ -2193,6 +2259,48 @@ function RenderDiagnostics.latest() end
 ---Returns capture progress, revision, and last error.
 ---@return RenderGraphCaptureState # Current diagnostics state.
 function RenderDiagnostics.state() end
+
+---@type table
+GpuResources = GpuResources or {}
+
+---@nodiscard
+---Creates or reuses a named ownership scope.
+---@param name string # Stable scope name.
+function GpuResources.group(name) end
+
+---@async
+---@nodiscard
+---Loads an asset and assigns its cache claim to a scope.
+---@param group string # Existing scope name.
+---@param kind GpuAssetKind # Asset loader kind.
+---@param asset string # Flutter asset path.
+function GpuResources.preload(group, kind, asset) end
+
+---@async
+---@nodiscard
+---Waits for every load currently tracked by a scope.
+---@param group string # Existing scope name.
+function GpuResources.wait(group) end
+
+---@nodiscard
+---Returns loading progress and failures for a scope.
+---@param group string # Existing scope name.
+function GpuResources.status(group) end
+
+---@async
+---@nodiscard
+---Returns every cache claim owned by a scope.
+---@param group string # Scope name.
+function GpuResources.release(group) end
+
+---@nodiscard
+---Returns a snapshot of shared GPU cache residency.
+function GpuResources.memory_report() end
+
+---@async
+---@nodiscard
+---Releases all scopes and force-clears shared scene caches.
+function GpuResources.clear_caches() end
 
 ---@type table
 Physics = Physics or {}

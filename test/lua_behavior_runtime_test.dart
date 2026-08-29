@@ -13,6 +13,7 @@ import 'package:node/physics/physics_plugin.dart';
 import 'package:node/scene/render_components.dart';
 import 'package:node/scene/render_diagnostics.dart';
 import 'package:node/scene/render_plugin.dart';
+import 'package:node/scene/resource_diagnostics.dart';
 import 'package:node/scene/camera_plugin.dart';
 import 'package:node/scene/environment_assets.dart';
 import 'package:node/scene/picking.dart';
@@ -84,6 +85,10 @@ void main() {
     expect(annotations, contains('---@class EnvironmentAssetOptions'));
     expect(annotations, contains('---@alias EnvironmentAssetState'));
     expect(annotations, contains('function EnvironmentAssets.preload('));
+    expect(annotations, contains('---@class GpuResourceGroupStatus'));
+    expect(annotations, contains('---@class GpuMemoryReport'));
+    expect(annotations, contains('---@alias GpuAssetKind'));
+    expect(annotations, contains('function GpuResources.preload('));
     expect(annotations, contains('---@class SceneRenderViewOptions'));
     expect(annotations, contains('function Scene.request_render_target('));
     expect(annotations, contains('---@class SceneColorGradingOptions'));
@@ -141,6 +146,40 @@ void main() {
       expect(values['environment_state'], 'loaded');
     },
   );
+
+  test('Lua owns GPU assets in named scopes and reports memory', () async {
+    final engine = EngineContext();
+    final backend = _FakeSceneResourceBackend();
+    engine.resources.insert(SceneResources(backend));
+    final entity = engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        GpuResources.group('level-one')
+        GpuResources.preload('level-one', 'texture', 'assets/wall.png')
+        GpuResources.preload('level-one', 'scene', 'assets/hero.glb')
+        GpuResources.wait('level-one')
+        local status = GpuResources.status('level-one')
+        local memory = GpuResources.memory_report()
+        entity_set_property(entity, 'loads', status.completed)
+        entity_set_property(entity, 'resident', memory.total_bytes)
+        entity_set_property(entity, 'released',
+          GpuResources.release('level-one'))
+      end
+    ''');
+
+    await lua.ready(entity);
+
+    expect(backend.loads, [
+      (SceneGpuAssetKind.texture, 'assets/wall.png'),
+      (SceneGpuAssetKind.scene, 'assets/hero.glb'),
+    ]);
+    final values = engine.world.get<ScriptProperties>(entity).values;
+    expect(values['loads'], 2);
+    expect(values['resident'], 4096);
+    expect(values['released'], isTrue);
+    expect(backend.hasGroup('level-one'), isFalse);
+  });
 
   test('Lua captures portable render graph diagnostics', () async {
     final engine = EngineContext();
@@ -1585,6 +1624,51 @@ class _FakeEnvironmentAssetBackend implements SceneEnvironmentAssetBackend {
 
   @override
   Object? error(SceneEnvironmentAssetRequest request) => null;
+}
+
+class _FakeSceneResourceBackend implements SceneResourceBackend {
+  final Set<String> groups = {};
+  final List<(SceneGpuAssetKind, String)> loads = [];
+
+  @override
+  void createGroup(String name) => groups.add(name);
+
+  @override
+  bool hasGroup(String name) => groups.contains(name);
+
+  @override
+  Future<void> preload(
+    String group,
+    SceneGpuAssetKind kind,
+    String asset,
+  ) async {
+    if (!hasGroup(group)) throw StateError('Unknown group');
+    loads.add((kind, asset));
+  }
+
+  @override
+  Future<void> wait(String group) async {}
+
+  @override
+  SceneResourceGroupStatus status(String group) => SceneResourceGroupStatus(
+    total: loads.length,
+    completed: loads.length,
+    progress: 1,
+    isReady: true,
+    failures: const [],
+  );
+
+  @override
+  Future<bool> release(String group) async => groups.remove(group);
+
+  @override
+  SceneMemorySnapshot memoryReport() => const SceneMemorySnapshot(
+    totalBytes: 4096,
+    categories: [SceneMemoryCategory(name: 'textures', bytes: 4096, count: 1)],
+  );
+
+  @override
+  Future<void> clearCaches() async => groups.clear();
 }
 
 class _LuaPointerBackend implements ScenePointerBackend {

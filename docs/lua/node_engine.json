@@ -2091,6 +2091,143 @@
           "nodiscard": true
         },
         {
+          "name": "gpu_resource_group_create",
+          "qualifiedName": "gpu_resource_group_create",
+          "kind": "function",
+          "library": "base",
+          "category": "assets",
+          "signature": "gpu_resource_group_create name",
+          "summary": "Creates or reuses a named GPU asset ownership scope.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Stable scope name.",
+              "optional": false
+            }
+          ],
+          "returns": "The scope name.",
+          "returnType": "string",
+          "nodiscard": true
+        },
+        {
+          "name": "gpu_resource_preload",
+          "qualifiedName": "gpu_resource_preload",
+          "kind": "function",
+          "library": "base",
+          "category": "assets",
+          "signature": "gpu_resource_preload group kind asset",
+          "summary": "Loads an asset and assigns its cache claim to a scope.",
+          "params": [
+            {
+              "name": "group",
+              "type": "string",
+              "description": "Existing scope name.",
+              "optional": false
+            },
+            {
+              "name": "kind",
+              "type": "GpuAssetKind",
+              "description": "Asset loader kind.",
+              "optional": false
+            },
+            {
+              "name": "asset",
+              "type": "string",
+              "description": "Flutter asset path.",
+              "optional": false
+            }
+          ],
+          "returns": "True when ready to render.",
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "gpu_resource_wait",
+          "qualifiedName": "gpu_resource_wait",
+          "kind": "function",
+          "library": "base",
+          "category": "assets",
+          "signature": "gpu_resource_wait group",
+          "summary": "Waits for all current loads in a GPU resource scope.",
+          "params": [
+            {
+              "name": "group",
+              "type": "string",
+              "description": "Existing scope name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "gpu_resource_group_status",
+          "qualifiedName": "gpu_resource_group_status",
+          "kind": "function",
+          "library": "base",
+          "category": "assets",
+          "signature": "gpu_resource_group_status group",
+          "summary": "Returns progress and failures for a GPU resource scope.",
+          "params": [
+            {
+              "name": "group",
+              "type": "string",
+              "description": "Existing scope name.",
+              "optional": false
+            }
+          ],
+          "returnType": "GpuResourceGroupStatus",
+          "nodiscard": true
+        },
+        {
+          "name": "gpu_resource_group_release",
+          "qualifiedName": "gpu_resource_group_release",
+          "kind": "function",
+          "library": "base",
+          "category": "assets",
+          "signature": "gpu_resource_group_release group",
+          "summary": "Returns every shared-cache claim owned by a scope.",
+          "params": [
+            {
+              "name": "group",
+              "type": "string",
+              "description": "Scope name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "gpu_memory_report",
+          "qualifiedName": "gpu_memory_report",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering-diagnostics",
+          "signature": "gpu_memory_report",
+          "summary": "Reports shared Flutter Scene GPU cache residency.",
+          "params": [],
+          "returnType": "GpuMemoryReport",
+          "nodiscard": true
+        },
+        {
+          "name": "gpu_resource_clear_caches",
+          "qualifiedName": "gpu_resource_clear_caches",
+          "kind": "function",
+          "library": "base",
+          "category": "assets",
+          "signature": "gpu_resource_clear_caches",
+          "summary": "Releases all scopes and force-clears shared scene caches.",
+          "params": [],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
           "name": "audio_set_source",
           "qualifiedName": "audio_set_source",
           "kind": "function",
@@ -3228,6 +3365,11 @@
         }
       ],
       "aliases": [
+        {
+          "name": "GpuAssetKind",
+          "type": "\"texture\"|\"scene\"",
+          "description": "Shared-cache loader used by GpuResources.preload."
+        },
         {
           "name": "EnvironmentAssetState",
           "type": "\"not_loaded\"|\"loading\"|\"loaded\"|\"failed\"",
@@ -6391,6 +6533,90 @@
           ]
         },
         {
+          "name": "GpuResourceGroupStatus",
+          "description": "Aggregate loading state for a named ownership scope.",
+          "fields": [
+            {
+              "key": "total",
+              "type": "integer",
+              "description": "Tracked loads.",
+              "required": false
+            },
+            {
+              "key": "completed",
+              "type": "integer",
+              "description": "Settled loads, including failures.",
+              "required": false
+            },
+            {
+              "key": "progress",
+              "type": "number",
+              "description": "Completion fraction from zero to one.",
+              "required": false
+            },
+            {
+              "key": "is_ready",
+              "type": "boolean",
+              "description": "Whether every current load has settled.",
+              "required": false
+            },
+            {
+              "key": "has_failures",
+              "type": "boolean",
+              "description": "Whether any tracked load failed.",
+              "required": false
+            },
+            {
+              "key": "failures",
+              "type": "string[]",
+              "description": "Failure messages in completion order.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "GpuMemoryCategory",
+          "description": "One category of resident shared GPU resources.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Category name.",
+              "required": false
+            },
+            {
+              "key": "bytes",
+              "type": "integer|nil",
+              "description": "Known resident bytes, or nil when unavailable.",
+              "required": false
+            },
+            {
+              "key": "count",
+              "type": "integer",
+              "description": "Resource count.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "GpuMemoryReport",
+          "description": "Snapshot of Flutter Scene shared-cache residency.",
+          "fields": [
+            {
+              "key": "total_bytes",
+              "type": "integer",
+              "description": "Total bytes across measurable categories.",
+              "required": false
+            },
+            {
+              "key": "categories",
+              "type": "GpuMemoryCategory[]",
+              "description": "Stable memory categories.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneEnvironmentVolumeOptions",
           "description": "Blended local environment volume.",
           "fields": [
@@ -8948,6 +9174,147 @@
           "params": [],
           "returns": "Current diagnostics state.",
           "returnType": "RenderGraphCaptureState",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "GpuResources",
+      "description": "Named Flutter Scene asset scopes and resident-memory diagnostics.",
+      "functions": [
+        {
+          "name": "group",
+          "qualifiedName": "GpuResources.group",
+          "kind": "function",
+          "library": "GpuResources",
+          "category": "scripting",
+          "signature": "group name",
+          "summary": "Creates or reuses a named ownership scope.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Stable scope name.",
+              "optional": false
+            }
+          ],
+          "returnType": "string",
+          "nodiscard": true
+        },
+        {
+          "name": "preload",
+          "qualifiedName": "GpuResources.preload",
+          "kind": "function",
+          "library": "GpuResources",
+          "category": "scripting",
+          "signature": "preload group kind asset",
+          "summary": "Loads an asset and assigns its cache claim to a scope.",
+          "params": [
+            {
+              "name": "group",
+              "type": "string",
+              "description": "Existing scope name.",
+              "optional": false
+            },
+            {
+              "name": "kind",
+              "type": "GpuAssetKind",
+              "description": "Asset loader kind.",
+              "optional": false
+            },
+            {
+              "name": "asset",
+              "type": "string",
+              "description": "Flutter asset path.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "wait",
+          "qualifiedName": "GpuResources.wait",
+          "kind": "function",
+          "library": "GpuResources",
+          "category": "scripting",
+          "signature": "wait group",
+          "summary": "Waits for every load currently tracked by a scope.",
+          "params": [
+            {
+              "name": "group",
+              "type": "string",
+              "description": "Existing scope name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "status",
+          "qualifiedName": "GpuResources.status",
+          "kind": "function",
+          "library": "GpuResources",
+          "category": "scripting",
+          "signature": "status group",
+          "summary": "Returns loading progress and failures for a scope.",
+          "params": [
+            {
+              "name": "group",
+              "type": "string",
+              "description": "Existing scope name.",
+              "optional": false
+            }
+          ],
+          "returnType": "GpuResourceGroupStatus",
+          "nodiscard": true
+        },
+        {
+          "name": "release",
+          "qualifiedName": "GpuResources.release",
+          "kind": "function",
+          "library": "GpuResources",
+          "category": "scripting",
+          "signature": "release group",
+          "summary": "Returns every cache claim owned by a scope.",
+          "params": [
+            {
+              "name": "group",
+              "type": "string",
+              "description": "Scope name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "memory_report",
+          "qualifiedName": "GpuResources.memory_report",
+          "kind": "function",
+          "library": "GpuResources",
+          "category": "scripting",
+          "signature": "memory_report",
+          "summary": "Returns a snapshot of shared GPU cache residency.",
+          "params": [],
+          "returnType": "GpuMemoryReport",
+          "nodiscard": true
+        },
+        {
+          "name": "clear_caches",
+          "qualifiedName": "GpuResources.clear_caches",
+          "kind": "function",
+          "library": "GpuResources",
+          "category": "scripting",
+          "signature": "clear_caches",
+          "summary": "Releases all scopes and force-clears shared scene caches.",
+          "params": [],
+          "returnType": "boolean",
+          "async": true,
           "nodiscard": true
         }
       ]

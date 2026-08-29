@@ -25,6 +25,7 @@ import 'scene/render_components.dart';
 import 'scene/flutter_scene_adapter.dart';
 import 'scene/environment_assets.dart';
 import 'scene/render_diagnostics.dart';
+import 'scene/resource_diagnostics.dart';
 import 'scripting/lua_game_package_loader.dart';
 
 CameraMode nextCameraMode(CameraMode active, CameraMode levelMode) {
@@ -891,6 +892,9 @@ class _MazeGameViewState extends State<MazeGameView> {
     );
     game.runtime.context.resources.insert(
       SceneEnvironmentAssets(sceneEnvironmentRegistry),
+    );
+    game.runtime.context.resources.insert(
+      SceneResources(ecsSceneAdapter.resourceBackend()),
     );
   }
 

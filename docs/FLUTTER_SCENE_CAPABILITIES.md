@@ -44,7 +44,7 @@ dependency changes.
 | Camera controllers | Supported | scheduled, intent-driven orbit/fly/follow components with smoothing, targeting, pan, dolly, boost and Lua control |
 | Custom render passes/post effects | Pending | requires a host registry because Dart shader/pass objects are not portable data |
 | Render graph capture | Supported | metadata-first one-frame capture backend; pass timings/data flow/resource metadata, opt-in snapshots, ECS resource + async documented Lua/editor API |
-| Memory reporting/resource groups | Pending | diagnostics and deterministic GPU-resource lifetime integration remain |
+| Memory reporting/resource groups | Supported | named ECS/Lua ownership scopes wrap `ResourceGroup`; texture/scene claims are released deterministically, with progress, failures, force-clear, and resident-memory reports |
 
 “Host extension” is intentional for objects that inherently contain Dart or
 GPU callbacks. The portable component should name a registered capability;

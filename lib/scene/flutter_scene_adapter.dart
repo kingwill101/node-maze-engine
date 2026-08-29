@@ -13,6 +13,7 @@ import 'environment_assets.dart';
 import 'render_components.dart';
 import 'render_diagnostics.dart';
 import 'render_plugin.dart';
+import 'resource_diagnostics.dart';
 import 'picking.dart';
 
 typedef SceneMaterialResolver = Material Function(
@@ -205,6 +206,8 @@ class FlutterSceneAdapter {
   final SceneSplatRegistry? splatRegistry;
   final SceneTextureRegistry? textureRegistry;
   final SceneEnvironmentRegistry? environmentRegistry;
+  late final SceneResourceBackend _resourceBackend =
+      _FlutterSceneResourceBackend();
   final CuboidGeometry _box = CuboidGeometry(Vector3.all(1));
   final SphereGeometry _sphere = SphereGeometry(radius: .5);
   final IcosphereGeometry _icosphere = IcosphereGeometry(radius: .5);
@@ -333,6 +336,9 @@ class FlutterSceneAdapter {
   /// Creates the backend used by the portable render-diagnostics resource.
   SceneRenderDiagnosticsBackend renderDiagnosticsBackend(Scene scene) =>
       _FlutterSceneRenderDiagnosticsBackend(scene);
+
+  /// Returns the retained backend for named, deterministic asset scopes.
+  SceneResourceBackend resourceBackend() => _resourceBackend;
 
   /// Creates a multi-pointer bridge that retains Flutter Scene capture state.
   ScenePointerBackend pointerBackend(Scene scene) =>
@@ -2322,6 +2328,102 @@ class _TransformedCamera extends Camera {
 
   @override
   Matrix4 getViewMatrix() => makeViewMatrix(position, position + forward, up);
+}
+
+class _FlutterSceneResourceBackend implements SceneResourceBackend {
+  final Map<String, ResourceGroup> _groups = {};
+
+  @override
+  void createGroup(String name) {
+    if (name.trim().isEmpty) {
+      throw ArgumentError.value(name, 'name', 'must not be empty');
+    }
+    _groups.putIfAbsent(name, ResourceGroup.new);
+  }
+
+  @override
+  bool hasGroup(String name) => _groups.containsKey(name);
+
+  ResourceGroup _group(String name) =>
+      _groups[name] ?? (throw StateError('Unknown resource group: $name'));
+
+  @override
+  Future<void> preload(
+    String group,
+    SceneGpuAssetKind kind,
+    String asset,
+  ) async {
+    if (asset.trim().isEmpty) {
+      throw ArgumentError.value(asset, 'asset', 'must not be empty');
+    }
+    final resources = _group(group);
+    switch (kind) {
+      case SceneGpuAssetKind.texture:
+        await resources.track(
+          loadTexture(asset),
+          release: () async {
+            await releaseTexture(asset);
+          },
+        );
+      case SceneGpuAssetKind.scene:
+        await resources.track(
+          loadScene(asset),
+          release: () async {
+            await releaseScene(asset);
+          },
+        );
+    }
+  }
+
+  @override
+  Future<void> wait(String group) => _group(group).ready;
+
+  @override
+  SceneResourceGroupStatus status(String group) {
+    final resources = _group(group);
+    return SceneResourceGroupStatus(
+      total: resources.total,
+      completed: resources.completed,
+      progress: resources.progress.value,
+      isReady: resources.isReady,
+      failures: resources.failures.map((error) => error.toString()).toList(),
+    );
+  }
+
+  @override
+  Future<bool> release(String group) async {
+    final resources = _groups.remove(group);
+    if (resources == null) return false;
+    resources.dispose();
+    return true;
+  }
+
+  @override
+  SceneMemorySnapshot memoryReport() {
+    final report = takeMemoryReport();
+    return SceneMemorySnapshot(
+      totalBytes: report.totalBytes,
+      categories: [
+        for (final category in report.categories)
+          SceneMemoryCategory(
+            name: category.name,
+            bytes: category.bytes,
+            count: category.count,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<void> clearCaches() async {
+    final groups = _groups.values.toList(growable: false);
+    _groups.clear();
+    for (final group in groups) {
+      group.dispose();
+    }
+    clearTextureCache();
+    clearSceneTemplateCache();
+  }
 }
 
 class _FlutterSceneRenderDiagnosticsBackend

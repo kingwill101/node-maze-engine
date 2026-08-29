@@ -396,6 +396,63 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       category: 'assets',
       nodiscard: true,
     ),
+    'gpu_resource_group_create': FunctionDoc(
+      summary: 'Creates or reuses a named GPU asset ownership scope.',
+      params: [DocParam('name', 'string', 'Stable scope name.')],
+      returns: 'The scope name.',
+      returnType: 'string',
+      category: 'assets',
+      nodiscard: true,
+    ),
+    'gpu_resource_preload': FunctionDoc(
+      summary: 'Loads an asset and assigns its cache claim to a scope.',
+      params: [
+        DocParam('group', 'string', 'Existing scope name.'),
+        DocParam('kind', 'GpuAssetKind', 'Asset loader kind.'),
+        DocParam('asset', 'string', 'Flutter asset path.'),
+      ],
+      returns: 'True when ready to render.',
+      returnType: 'boolean',
+      category: 'assets',
+      async: true,
+      nodiscard: true,
+    ),
+    'gpu_resource_wait': FunctionDoc(
+      summary: 'Waits for all current loads in a GPU resource scope.',
+      params: [DocParam('group', 'string', 'Existing scope name.')],
+      returnType: 'boolean',
+      category: 'assets',
+      async: true,
+      nodiscard: true,
+    ),
+    'gpu_resource_group_status': FunctionDoc(
+      summary: 'Returns progress and failures for a GPU resource scope.',
+      params: [DocParam('group', 'string', 'Existing scope name.')],
+      returnType: 'GpuResourceGroupStatus',
+      category: 'assets',
+      nodiscard: true,
+    ),
+    'gpu_resource_group_release': FunctionDoc(
+      summary: 'Returns every shared-cache claim owned by a scope.',
+      params: [DocParam('group', 'string', 'Scope name.')],
+      returnType: 'boolean',
+      category: 'assets',
+      async: true,
+      nodiscard: true,
+    ),
+    'gpu_memory_report': FunctionDoc(
+      summary: 'Reports shared Flutter Scene GPU cache residency.',
+      returnType: 'GpuMemoryReport',
+      category: 'rendering-diagnostics',
+      nodiscard: true,
+    ),
+    'gpu_resource_clear_caches': FunctionDoc(
+      summary: 'Releases all scopes and force-clears shared scene caches.',
+      returnType: 'boolean',
+      category: 'assets',
+      async: true,
+      nodiscard: true,
+    ),
     'scene_reset_auto_exposure': FunctionDoc(
       summary: 'Clears automatic-exposure temporal adaptation.',
       params: [DocParam('entity', 'integer', 'Environment entity identifier.')],
@@ -2774,6 +2831,67 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'GpuResourceGroupStatus',
+      description: 'Aggregate loading state for a named ownership scope.',
+      fields: [
+        FieldDoc(key: 'total', type: 'integer', description: 'Tracked loads.'),
+        FieldDoc(
+          key: 'completed',
+          type: 'integer',
+          description: 'Settled loads, including failures.',
+        ),
+        FieldDoc(
+          key: 'progress',
+          type: 'number',
+          description: 'Completion fraction from zero to one.',
+        ),
+        FieldDoc(
+          key: 'is_ready',
+          type: 'boolean',
+          description: 'Whether every current load has settled.',
+        ),
+        FieldDoc(
+          key: 'has_failures',
+          type: 'boolean',
+          description: 'Whether any tracked load failed.',
+        ),
+        FieldDoc(
+          key: 'failures',
+          type: 'string[]',
+          description: 'Failure messages in completion order.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'GpuMemoryCategory',
+      description: 'One category of resident shared GPU resources.',
+      fields: [
+        FieldDoc(key: 'name', type: 'string', description: 'Category name.'),
+        FieldDoc(
+          key: 'bytes',
+          type: 'integer|nil',
+          description: 'Known resident bytes, or nil when unavailable.',
+        ),
+        FieldDoc(key: 'count', type: 'integer', description: 'Resource count.'),
+      ],
+    ),
+    TableDoc(
+      name: 'GpuMemoryReport',
+      description: 'Snapshot of Flutter Scene shared-cache residency.',
+      fields: [
+        FieldDoc(
+          key: 'total_bytes',
+          type: 'integer',
+          description: 'Total bytes across measurable categories.',
+        ),
+        FieldDoc(
+          key: 'categories',
+          type: 'GpuMemoryCategory[]',
+          description: 'Stable memory categories.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneEnvironmentVolumeOptions',
       description: 'Blended local environment volume.',
       fields: [
@@ -3670,6 +3788,11 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'GpuAssetKind',
+      type: '"texture"|"scene"',
+      description: 'Shared-cache loader used by GpuResources.preload.',
+    ),
     AliasDoc(
       name: 'EnvironmentAssetState',
       type: '"not_loaded"|"loading"|"loaded"|"failed"',
