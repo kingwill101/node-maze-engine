@@ -451,7 +451,76 @@ class ExtractSceneSystem implements EngineSystem {
     color: value.color,
     size: value.size,
     modules: List.of(value.modules),
+    lifetimeDistribution: _particleFloat(value.lifetimeDistribution),
+    startSpeed: _particleFloat(value.startSpeed),
+    startSize: _particleFloat(value.startSize),
+    startRotation: _particleFloat(value.startRotation),
+    startAngularVelocity: _particleFloat(value.startAngularVelocity),
+    gravity: value.gravity,
+    looping: value.looping,
+    duration: value.duration,
+    fixedStep: value.fixedStep,
+    maxFrameTime: value.maxFrameTime,
+    seed: value.seed,
+    prewarm: value.prewarm,
+    shapeDirection: value.shapeDirection,
+    shapeRadius: value.shapeRadius,
+    shapeAngle: value.shapeAngle,
+    shapeHalfExtents: value.shapeHalfExtents,
+    shapeSurfaceOnly: value.shapeSurfaceOnly,
+    shapeHemisphere: value.shapeHemisphere,
+    bursts: [
+      for (final burst in value.bursts)
+        SceneParticleBurst3d(
+          time: burst.time,
+          count: burst.count,
+          interval: burst.interval,
+          cycles: burst.cycles,
+        ),
+    ],
+    acceleration: value.acceleration,
+    dragCoefficient: value.dragCoefficient,
+    sizeOverLife: value.sizeOverLife == null
+        ? null
+        : _particleFloat(value.sizeOverLife!),
+    colorOverLife: [
+      for (final stop in value.colorOverLife)
+        SceneParticleColorStop3d(stop.time, stop.color),
+    ],
+    flipbookFrames: value.flipbookFrames,
+    flipbookFramesPerSecond: value.flipbookFramesPerSecond,
+    flipbookRandomStart: value.flipbookRandomStart,
+    turbulenceStrength: value.turbulenceStrength,
+    turbulenceFrequency: value.turbulenceFrequency,
+    turbulenceScroll: value.turbulenceScroll,
+    turbulenceSeed: value.turbulenceSeed,
   );
+
+  static SceneParticleFloat3d _particleFloat(SceneParticleFloat3d value) =>
+      switch (value.kind) {
+        SceneParticleFloatKind3d.constant => SceneParticleFloat3d.constant(
+          value.value,
+        ),
+        SceneParticleFloatKind3d.uniform => SceneParticleFloat3d.uniform(
+          value.min,
+          value.max,
+        ),
+        SceneParticleFloatKind3d.curve => SceneParticleFloat3d.curve(
+          _particleCurve(value.curve!),
+          scale: value.scale,
+        ),
+        SceneParticleFloatKind3d.uniformCurve =>
+          SceneParticleFloat3d.uniformCurve(
+            _particleCurve(value.minCurve!),
+            _particleCurve(value.maxCurve!),
+          ),
+      };
+
+  static SceneParticleCurve3d _particleCurve(SceneParticleCurve3d value) =>
+      SceneParticleCurve3d([
+        for (final keyframe in value.keyframes)
+          SceneParticleKeyframe3d(keyframe.time, keyframe.value),
+      ]);
 
   static SceneMeshParticle3d _meshParticle(SceneMeshParticle3d value) =>
       SceneMeshParticle3d(

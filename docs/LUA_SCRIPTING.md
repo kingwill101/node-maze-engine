@@ -479,6 +479,34 @@ end
 Lua can attach deterministic, renderer-side particle fields without owning GPU
 resources. Emitters update by name and are safe to create during signals:
 
+Flutter Scene's structured particle simulation is also exposed directly for
+billboard or instanced-mesh effects. Scalar fields accept numbers for constants
+or documented `SceneParticleFloat` tables for ranges and curves:
+
+```lua
+Scene.particles(entity, {
+  max_particles = 512, rate = 24, shape = 'cone',
+  shape_radius = 0.2, shape_angle = 0.45,
+  lifetime_distribution = { kind = 'uniform', min = 1.2, max = 2.4 },
+  start_speed = { kind = 'uniform', min = 2, max = 5 },
+  start_size = { kind = 'curve', keys = {
+    { time = 0, value = 0.05 }, { time = 1, value = 0.4 },
+  } },
+  gravity = { 0, -1.5, 0 }, seed = 42, prewarm = 0.5,
+  bursts = { { time = 0, count = 40 } },
+  modules = { 'turbulence', 'rotation' },
+  turbulence_strength = 2, turbulence_scroll = { 0, 1, 0 },
+  color_over_life = {
+    { time = 0, color = '#ffffcc' },
+    { time = 1, color = '#00ff4400' },
+  },
+})
+```
+
+The same simulation fields work with `Scene.mesh_particles`. Fixed steps,
+explicit seeds, and prewarming make an effect reproducible across frame rates;
+the renderer keeps the live particle storage and GPU instances outside Lua.
+
 ```lua
 particle_emitter(entity, 'aura', 24, 1.2, 2.0, 0.05, '#31e7ff', 'orbit')
 particle_emitter(entity, 'impact', 32, 1.5, 4.0, 0.06, '#ff3970', 'burst')

@@ -2096,18 +2096,7 @@ class LuaBehaviorRuntime {
       if (engine.world.has<SceneMeshParticle3d>(entity)) {
         engine.world.remove<SceneMeshParticle3d>(entity);
       }
-      _replaceComponent(
-        entity,
-        SceneParticle3d(
-          maxParticles: _mapNumber(data, 'max_particles', 128).toInt(),
-          rate: _mapNumber(data, 'rate', 10),
-          lifetime: _mapNumber(data, 'lifetime', 1),
-          shape: data['shape']?.toString() ?? 'point',
-          color: data['color']?.toString() ?? '#ffffff',
-          size: _mapNumber(data, 'size', .1),
-          modules: _stringList(data['modules']),
-        ),
-      );
+      _replaceComponent(entity, _sceneParticle(data));
       return entity.id;
     });
     _expose('scene_set_mesh_particles', (args) {
@@ -2121,15 +2110,7 @@ class LuaBehaviorRuntime {
       _replaceComponent(
         entity,
         SceneMeshParticle3d(
-          particle: SceneParticle3d(
-            maxParticles: _mapNumber(data, 'max_particles', 128).toInt(),
-            rate: _mapNumber(data, 'rate', 10),
-            lifetime: _mapNumber(data, 'lifetime', 1),
-            shape: data['shape']?.toString() ?? 'point',
-            color: data['color']?.toString() ?? '#ffffff',
-            size: _mapNumber(data, 'size', .1),
-            modules: _stringList(data['modules']),
-          ),
+          particle: _sceneParticle(data),
           geometries: [
             if (geometryNames.isEmpty)
               ScenePrimitive.icosphere
@@ -4046,6 +4027,109 @@ end
       ),
     );
   }
+
+  SceneParticle3d _sceneParticle(Map<String, Object?> data) {
+    final modules = _stringList(data['modules']);
+    final lifetime = _mapNumber(data, 'lifetime', 1);
+    final size = _mapNumber(data, 'size', .1);
+    return SceneParticle3d(
+      maxParticles: _mapNumber(data, 'max_particles', 128).toInt(),
+      rate: _mapNumber(data, 'rate', 10),
+      lifetime: lifetime,
+      shape: data['shape']?.toString() ?? 'point',
+      color: data['color']?.toString() ?? '#ffffff',
+      size: size,
+      modules: modules,
+      lifetimeDistribution: _particleFloat(
+        data['lifetime_distribution'],
+        lifetime,
+      ),
+      startSpeed: _particleFloat(data['start_speed'], 1),
+      startSize: _particleFloat(data['start_size'], size),
+      startRotation: _particleFloat(data['start_rotation'], 0),
+      startAngularVelocity: _particleFloat(data['start_angular_velocity'], 0),
+      gravity: data['gravity'] == null
+          ? (modules.contains('gravity') ? Vector3(0, -9.8, 0) : Vector3.zero())
+          : _vector3(data['gravity']),
+      looping: data['looping'] != false,
+      duration: _mapNumber(data, 'duration', 5),
+      fixedStep: _mapNumber(data, 'fixed_step', 1 / 60),
+      maxFrameTime: _mapNumber(data, 'max_frame_time', .25),
+      seed: (data['seed'] as num?)?.toInt(),
+      prewarm: _mapNumber(data, 'prewarm', 0),
+      shapeDirection: _vector3(data['shape_direction'], Vector3(0, 1, 0)),
+      shapeRadius: _mapNumber(data, 'shape_radius', .5),
+      shapeAngle: _mapNumber(data, 'shape_angle', .5),
+      shapeHalfExtents: _vector3(data['shape_half_extents'], Vector3.all(.5)),
+      shapeSurfaceOnly: data['shape_surface_only'] == true,
+      shapeHemisphere: data['shape_hemisphere'] == true,
+      bursts: _particleBursts(data['bursts']),
+      acceleration: data['acceleration'] == null
+          ? null
+          : _vector3(data['acceleration']),
+      dragCoefficient: (data['drag_coefficient'] as num?)?.toDouble(),
+      sizeOverLife: data['size_over_life'] == null
+          ? null
+          : _particleFloat(data['size_over_life'], 1),
+      colorOverLife: _particleColorStops(data['color_over_life']),
+      flipbookFrames: (data['flipbook_frames'] as num?)?.toInt(),
+      flipbookFramesPerSecond: (data['flipbook_frames_per_second'] as num?)
+          ?.toDouble(),
+      flipbookRandomStart: data['flipbook_random_start'] == true,
+      turbulenceStrength: _mapNumber(data, 'turbulence_strength', 1),
+      turbulenceFrequency: _mapNumber(data, 'turbulence_frequency', 1),
+      turbulenceScroll: _vector3(data['turbulence_scroll']),
+      turbulenceSeed: _mapNumber(data, 'turbulence_seed', 1337).toInt(),
+    );
+  }
+
+  SceneParticleFloat3d _particleFloat(Object? value, double fallback) {
+    final raw = _deepUnwrap(value);
+    if (raw is num) return SceneParticleFloat3d.constant(raw.toDouble());
+    if (raw == null) return SceneParticleFloat3d.constant(fallback);
+    final data = _stringObjectMap(raw);
+    return switch (data['kind']?.toString()) {
+      'uniform' => SceneParticleFloat3d.uniform(
+        _mapNumber(data, 'min', fallback),
+        _mapNumber(data, 'max', fallback),
+      ),
+      'curve' => SceneParticleFloat3d.curve(
+        _particleCurve(data['keys']),
+        scale: _mapNumber(data, 'scale', 1),
+      ),
+      'uniform_curve' => SceneParticleFloat3d.uniformCurve(
+        _particleCurve(data['min_keys']),
+        _particleCurve(data['max_keys']),
+      ),
+      _ => SceneParticleFloat3d.constant(_mapNumber(data, 'value', fallback)),
+    };
+  }
+
+  SceneParticleCurve3d _particleCurve(Object? value) => SceneParticleCurve3d([
+    for (final raw in _objectList(value))
+      SceneParticleKeyframe3d(
+        _mapNumber(_stringObjectMap(raw), 'time', 0),
+        _mapNumber(_stringObjectMap(raw), 'value', 0),
+      ),
+  ]);
+
+  List<SceneParticleBurst3d> _particleBursts(Object? value) => [
+    for (final raw in _objectList(value))
+      SceneParticleBurst3d(
+        time: _mapNumber(_stringObjectMap(raw), 'time', 0),
+        count: _mapNumber(_stringObjectMap(raw), 'count', 0).toInt(),
+        interval: _mapNumber(_stringObjectMap(raw), 'interval', 0),
+        cycles: (_stringObjectMap(raw)['cycles'] as num?)?.toInt(),
+      ),
+  ];
+
+  List<SceneParticleColorStop3d> _particleColorStops(Object? value) => [
+    for (final raw in _objectList(value))
+      SceneParticleColorStop3d(
+        _mapNumber(_stringObjectMap(raw), 'time', 0),
+        _stringObjectMap(raw)['color']?.toString() ?? '#ffffff',
+      ),
+  ];
 
   Vector3 _vector3(Object? value, [Vector3? fallback]) {
     final raw = _deepUnwrap(value);

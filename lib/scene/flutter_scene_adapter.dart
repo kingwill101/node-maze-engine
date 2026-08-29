@@ -2155,7 +2155,7 @@ class FlutterSceneAdapter {
       };
 
   ParticleEmitterComponent _particle(Entity entity, SceneParticle3d spec) {
-    final signature = Object.hash(
+    final signature = Object.hashAll([
       spec.maxParticles,
       spec.rate,
       spec.lifetime,
@@ -2163,7 +2163,45 @@ class FlutterSceneAdapter {
       spec.color,
       spec.size,
       Object.hashAll(spec.modules),
-    );
+      _particleFloatSignature(spec.lifetimeDistribution),
+      _particleFloatSignature(spec.startSpeed),
+      _particleFloatSignature(spec.startSize),
+      _particleFloatSignature(spec.startRotation),
+      _particleFloatSignature(spec.startAngularVelocity),
+      spec.gravity,
+      spec.looping,
+      spec.duration,
+      spec.fixedStep,
+      spec.maxFrameTime,
+      spec.seed,
+      spec.prewarm,
+      spec.shapeDirection,
+      spec.shapeRadius,
+      spec.shapeAngle,
+      spec.shapeHalfExtents,
+      spec.shapeSurfaceOnly,
+      spec.shapeHemisphere,
+      Object.hashAll(
+        spec.bursts.map(
+          (v) => Object.hash(v.time, v.count, v.interval, v.cycles),
+        ),
+      ),
+      spec.acceleration,
+      spec.dragCoefficient,
+      spec.sizeOverLife == null
+          ? null
+          : _particleFloatSignature(spec.sizeOverLife!),
+      Object.hashAll(
+        spec.colorOverLife.map((v) => Object.hash(v.time, v.color)),
+      ),
+      spec.flipbookFrames,
+      spec.flipbookFramesPerSecond,
+      spec.flipbookRandomStart,
+      spec.turbulenceStrength,
+      spec.turbulenceFrequency,
+      spec.turbulenceScroll,
+      spec.turbulenceSeed,
+    ]);
     final cached = _particleEmitters[entity];
     if (cached != null && cached.signature == signature) {
       return cached.component;
@@ -2178,24 +2216,113 @@ class FlutterSceneAdapter {
       ParticleSystem(
         maxParticles: spec.maxParticles,
         shape: switch (spec.shape) {
-          'sphere' => const SphereEmitterShape(radius: .5),
-          'box' => BoxEmitterShape(halfExtents: Vector3.all(.5)),
-          'cone' => const ConeEmitterShape(angle: .5, radius: .1),
-          _ => PointEmitterShape(),
+          'sphere' => SphereEmitterShape(
+            radius: spec.shapeRadius,
+            surfaceOnly: spec.shapeSurfaceOnly,
+            hemisphere: spec.shapeHemisphere,
+          ),
+          'box' => BoxEmitterShape(
+            halfExtents: spec.shapeHalfExtents,
+            direction: spec.shapeDirection,
+          ),
+          'cone' => ConeEmitterShape(
+            angle: spec.shapeAngle,
+            radius: spec.shapeRadius,
+          ),
+          _ => PointEmitterShape(direction: spec.shapeDirection),
         },
-        spawner: Spawner(rate: spec.rate),
-        lifetime: ConstantFloat(spec.lifetime),
-        startSpeed: const ConstantFloat(1),
-        startSize: ConstantFloat(spec.size),
+        spawner: Spawner(
+          rate: spec.rate,
+          bursts: [
+            for (final burst in spec.bursts)
+              ParticleBurst(
+                time: burst.time,
+                count: burst.count,
+                interval: burst.interval,
+                cycles: burst.cycles,
+              ),
+          ],
+        ),
+        lifetime: _particleFloat(spec.lifetimeDistribution),
+        startSpeed: _particleFloat(spec.startSpeed),
+        startSize: _particleFloat(spec.startSize),
+        startRotation: _particleFloat(spec.startRotation),
+        startAngularVelocity: _particleFloat(spec.startAngularVelocity),
         startColor: ConstantColor(_linearColor4(spec.color)),
-        gravity: spec.modules.contains('gravity') ? Vector3(0, -9.8, 0) : null,
+        gravity: spec.gravity,
+        looping: spec.looping,
+        duration: spec.duration,
+        fixedStep: spec.fixedStep,
+        maxFrameTime: spec.maxFrameTime,
+        prewarm: spec.prewarm,
         modules: [
-          if (spec.modules.contains('turbulence')) TurbulenceModule(),
+          if (spec.acceleration != null) AccelerationModule(spec.acceleration!),
+          if (spec.sizeOverLife != null)
+            SizeOverLifeModule(_particleFloat(spec.sizeOverLife!)),
+          if (spec.colorOverLife.isNotEmpty)
+            ColorOverLifeModule(
+              GradientColor(
+                ColorGradient([
+                  for (final stop in spec.colorOverLife)
+                    ColorStop(stop.time, _linearColor4(stop.color)),
+                ]),
+              ),
+            ),
+          if (spec.flipbookFrames != null)
+            FlipbookModule(
+              frameCount: spec.flipbookFrames!,
+              framesPerSecond: spec.flipbookFramesPerSecond,
+              randomStartFrame: spec.flipbookRandomStart,
+            ),
+          if (spec.modules.contains('turbulence'))
+            TurbulenceModule(
+              strength: spec.turbulenceStrength,
+              frequency: spec.turbulenceFrequency,
+              scroll: spec.turbulenceScroll,
+              seed: spec.turbulenceSeed,
+            ),
           if (spec.modules.contains('rotation')) const RotationModule(),
-          if (spec.modules.contains('drag')) LinearDragModule(1),
+          if (spec.dragCoefficient != null || spec.modules.contains('drag'))
+            LinearDragModule(spec.dragCoefficient ?? 1),
         ],
-        seed: entity.id,
+        seed: spec.seed ?? entity.id,
       );
+
+  int _particleFloatSignature(SceneParticleFloat3d value) => Object.hash(
+    value.kind,
+    value.value,
+    value.min,
+    value.max,
+    value.scale,
+    _particleCurveSignature(value.curve),
+    _particleCurveSignature(value.minCurve),
+    _particleCurveSignature(value.maxCurve),
+  );
+
+  int? _particleCurveSignature(SceneParticleCurve3d? curve) => curve == null
+      ? null
+      : Object.hashAll(
+          curve.keyframes.map((v) => Object.hash(v.time, v.value)),
+        );
+
+  FloatDistribution _particleFloat(SceneParticleFloat3d value) =>
+      switch (value.kind) {
+        SceneParticleFloatKind3d.constant => ConstantFloat(value.value),
+        SceneParticleFloatKind3d.uniform => UniformFloat(value.min, value.max),
+        SceneParticleFloatKind3d.curve => CurveFloat(
+          _particleCurve(value.curve!),
+          scale: value.scale,
+        ),
+        SceneParticleFloatKind3d.uniformCurve => UniformCurveFloat(
+          _particleCurve(value.minCurve!),
+          _particleCurve(value.maxCurve!),
+        ),
+      };
+
+  ParticleCurve _particleCurve(SceneParticleCurve3d value) => ParticleCurve([
+    for (final keyframe in value.keyframes)
+      ParticleKeyframe(keyframe.time, keyframe.value),
+  ]);
 
   MeshParticleEmitterComponent _meshParticle(
     Entity entity,

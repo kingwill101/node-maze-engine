@@ -8,6 +8,15 @@ import 'package:node/scene/render_plugin.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('portable particle settings reject invalid native configurations', () {
+    expect(() => SceneParticle3d(maxParticles: 0), throwsArgumentError);
+    expect(
+      () => SceneParticle3d(fixedStep: .2, maxFrameTime: .1),
+      throwsArgumentError,
+    );
+    expect(() => SceneParticle3d(flipbookFrames: 0), throwsArgumentError);
+  });
+
   test('procedural meshes reject mismatched vertex streams', () {
     expect(
       () => SceneProceduralMesh3d(

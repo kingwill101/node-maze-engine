@@ -31,7 +31,7 @@ dependency changes.
 | Reflection and planar probes | Supported | local captures, refresh requests and planar reflectors |
 | Multiple views/render textures | Supported | viewports, layer masks, culling planes, update policies and target sampling |
 | Instancing and LOD | Supported | mutable GPU instance batches and screen-size LOD |
-| Particles | Supported | standard and mesh particles, modules, shapes, distributions and transport controls |
+| Particles | Supported | billboard and instanced-mesh particles; deterministic seeds/fixed steps/prewarming, scalar ranges/curves, color gradients, bursts, detailed point/sphere/box/cone shapes, gravity/acceleration/drag/size/color/flipbook/turbulence/rotation modules, transport controls, ECS + Lua |
 | Trails and swept geometry | Supported | ribbon/tube/extrude paths and mutable trail emitters |
 | Line segments | Supported | disconnected GPU-expanded lines |
 | Continuous polylines | Supported | native `PolylineGeometry`; screen/world width, caps, dashes, taper/colors, animated draw range, local-transform-aware `preparePolylinesForView` hook, ECS + Lua |

@@ -29,6 +29,11 @@ void main() {
 
     expect(annotations, contains('---@class SceneMeshOptions'));
     expect(annotations, contains('---@class SceneLightOptions'));
+    expect(annotations, contains('---@class SceneParticleOptions'));
+    expect(
+      annotations,
+      contains('---@field lifetime_distribution? SceneParticleFloat'),
+    );
     expect(annotations, contains('---@field shadow_filter?'));
     expect(annotations, contains('---@field channel_mask? integer'));
     expect(annotations, contains('---@class SceneRenderPolicyOptions'));
@@ -595,7 +600,26 @@ void main() {
         Scene.mesh_particles(entity, {
           max_particles = 96, rate = 18, lifetime = 2.5,
           shape = 'cone', size = 0.2,
-          modules = { 'gravity', 'rotation', 'drag' },
+          shape_radius = 0.4, shape_angle = 0.7,
+          lifetime_distribution = { kind = 'uniform', min = 1.5, max = 3.5 },
+          start_speed = { kind = 'uniform', min = 2, max = 5 },
+          start_size = { kind = 'curve', scale = 2, keys = {
+            { time = 0, value = 0.1 }, { time = 1, value = 0.5 },
+          } },
+          gravity = { 0, -4, 0 }, looping = false, duration = 4,
+          fixed_step = 0.01, max_frame_time = 0.1, seed = 42, prewarm = 0.2,
+          bursts = { { time = 0.5, count = 12, interval = 1, cycles = 3 } },
+          modules = { 'turbulence', 'rotation', 'drag' },
+          acceleration = { 1, 2, 3 }, drag_coefficient = 0.4,
+          size_over_life = { kind = 'uniform', min = 0.5, max = 1 },
+          color_over_life = {
+            { time = 0, color = '#ffffff' },
+            { time = 1, color = '#ff000000' },
+          },
+          flipbook_frames = 16, flipbook_frames_per_second = 12,
+          flipbook_random_start = true,
+          turbulence_strength = 2.5, turbulence_frequency = 0.75,
+          turbulence_scroll = { 0, 1, 0 }, turbulence_seed = 99,
           geometries = { 'icosphere', 'box', 'wedge' },
           facing = 'velocity_aligned',
         })
@@ -609,7 +633,22 @@ void main() {
     final meshParticles = engine.world.get<SceneMeshParticle3d>(entity);
     expect(meshParticles.particle.maxParticles, 96);
     expect(meshParticles.particle.rate, 18);
-    expect(meshParticles.particle.modules, ['gravity', 'rotation', 'drag']);
+    expect(meshParticles.particle.modules, ['turbulence', 'rotation', 'drag']);
+    expect(
+      meshParticles.particle.lifetimeDistribution.kind,
+      SceneParticleFloatKind3d.uniform,
+    );
+    expect(meshParticles.particle.lifetimeDistribution.min, 1.5);
+    expect(meshParticles.particle.startSpeed.max, 5);
+    expect(meshParticles.particle.startSize.curve?.keyframes, hasLength(2));
+    expect(meshParticles.particle.gravity, Vector3(0, -4, 0));
+    expect(meshParticles.particle.looping, isFalse);
+    expect(meshParticles.particle.seed, 42);
+    expect(meshParticles.particle.bursts.single.count, 12);
+    expect(meshParticles.particle.acceleration, Vector3(1, 2, 3));
+    expect(meshParticles.particle.colorOverLife, hasLength(2));
+    expect(meshParticles.particle.flipbookFrames, 16);
+    expect(meshParticles.particle.turbulenceScroll, Vector3(0, 1, 0));
     expect(meshParticles.geometries, [
       ScenePrimitive.icosphere,
       ScenePrimitive.box,
@@ -620,6 +659,13 @@ void main() {
     expect(engine.world.has<SceneParticle3d>(entity), isFalse);
     final extracted = engine.resources.get<ExtractedScene>().entities.single;
     expect(extracted.meshParticle?.particle.lifetime, 2.5);
+    expect(extracted.meshParticle?.particle.seed, 42);
+    expect(extracted.meshParticle?.particle.gravity, Vector3(0, -4, 0));
+    expect(
+      extracted.meshParticle?.particle.gravity,
+      isNot(same(meshParticles.particle.gravity)),
+    );
+    expect(extracted.meshParticle?.particle.bursts.single.cycles, 3);
     await app.dispose();
   });
 

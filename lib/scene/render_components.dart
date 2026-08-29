@@ -895,6 +895,88 @@ class SceneRenderView3d {
   int requestRevision = 0;
 }
 
+class SceneParticleKeyframe3d {
+  const SceneParticleKeyframe3d(this.time, this.value);
+
+  final double time;
+  final double value;
+}
+
+class SceneParticleCurve3d {
+  SceneParticleCurve3d(Iterable<SceneParticleKeyframe3d> keyframes)
+    : keyframes = List.unmodifiable(keyframes);
+
+  final List<SceneParticleKeyframe3d> keyframes;
+}
+
+enum SceneParticleFloatKind3d { constant, uniform, curve, uniformCurve }
+
+class SceneParticleFloat3d {
+  const SceneParticleFloat3d.constant(double value)
+    : kind = SceneParticleFloatKind3d.constant,
+      value = value,
+      min = value,
+      max = value,
+      curve = null,
+      minCurve = null,
+      maxCurve = null,
+      scale = 1;
+
+  const SceneParticleFloat3d.uniform(this.min, this.max)
+    : kind = SceneParticleFloatKind3d.uniform,
+      value = min,
+      curve = null,
+      minCurve = null,
+      maxCurve = null,
+      scale = 1;
+
+  const SceneParticleFloat3d.curve(this.curve, {this.scale = 1})
+    : kind = SceneParticleFloatKind3d.curve,
+      value = 0,
+      min = 0,
+      max = 0,
+      minCurve = null,
+      maxCurve = null;
+
+  const SceneParticleFloat3d.uniformCurve(this.minCurve, this.maxCurve)
+    : kind = SceneParticleFloatKind3d.uniformCurve,
+      value = 0,
+      min = 0,
+      max = 0,
+      curve = null,
+      scale = 1;
+
+  final SceneParticleFloatKind3d kind;
+  final double value;
+  final double min;
+  final double max;
+  final SceneParticleCurve3d? curve;
+  final SceneParticleCurve3d? minCurve;
+  final SceneParticleCurve3d? maxCurve;
+  final double scale;
+}
+
+class SceneParticleColorStop3d {
+  const SceneParticleColorStop3d(this.time, this.color);
+
+  final double time;
+  final String color;
+}
+
+class SceneParticleBurst3d {
+  const SceneParticleBurst3d({
+    required this.time,
+    required this.count,
+    this.interval = 0,
+    this.cycles,
+  });
+
+  final double time;
+  final int count;
+  final double interval;
+  final int? cycles;
+}
+
 class SceneParticle3d {
   SceneParticle3d({
     this.maxParticles = 128,
@@ -904,7 +986,85 @@ class SceneParticle3d {
     this.color = '#ffffff',
     this.size = .1,
     this.modules = const <String>[],
-  });
+    SceneParticleFloat3d? lifetimeDistribution,
+    this.startSpeed = const SceneParticleFloat3d.constant(1),
+    SceneParticleFloat3d? startSize,
+    this.startRotation = const SceneParticleFloat3d.constant(0),
+    this.startAngularVelocity = const SceneParticleFloat3d.constant(0),
+    Vector3? gravity,
+    this.looping = true,
+    this.duration = 5,
+    this.fixedStep = 1 / 60,
+    this.maxFrameTime = .25,
+    this.seed,
+    this.prewarm = 0,
+    Vector3? shapeDirection,
+    this.shapeRadius = .5,
+    this.shapeAngle = .5,
+    Vector3? shapeHalfExtents,
+    this.shapeSurfaceOnly = false,
+    this.shapeHemisphere = false,
+    Iterable<SceneParticleBurst3d> bursts = const [],
+    Vector3? acceleration,
+    this.dragCoefficient,
+    this.sizeOverLife,
+    Iterable<SceneParticleColorStop3d> colorOverLife = const [],
+    this.flipbookFrames,
+    this.flipbookFramesPerSecond,
+    this.flipbookRandomStart = false,
+    this.turbulenceStrength = 1,
+    this.turbulenceFrequency = 1,
+    Vector3? turbulenceScroll,
+    this.turbulenceSeed = 1337,
+  }) : lifetimeDistribution =
+           lifetimeDistribution ?? SceneParticleFloat3d.constant(lifetime),
+       startSize = startSize ?? SceneParticleFloat3d.constant(size),
+       gravity =
+           gravity?.clone() ??
+           (modules.contains('gravity') ? Vector3(0, -9.8, 0) : Vector3.zero()),
+       shapeDirection = shapeDirection?.clone() ?? Vector3(0, 1, 0),
+       shapeHalfExtents = shapeHalfExtents?.clone() ?? Vector3.all(.5),
+       bursts = List.unmodifiable(bursts),
+       acceleration = acceleration?.clone(),
+       colorOverLife = List.unmodifiable(colorOverLife),
+       turbulenceScroll = turbulenceScroll?.clone() ?? Vector3.zero() {
+    if (maxParticles <= 0) {
+      throw ArgumentError.value(
+        maxParticles,
+        'maxParticles',
+        'Must be positive',
+      );
+    }
+    if (rate < 0 || duration <= 0 || fixedStep <= 0 || prewarm < 0) {
+      throw ArgumentError(
+        'Particle timing values are outside their valid range',
+      );
+    }
+    if (maxFrameTime < fixedStep) {
+      throw ArgumentError.value(
+        maxFrameTime,
+        'maxFrameTime',
+        'Must be at least fixedStep',
+      );
+    }
+    if (shapeRadius < 0 || shapeAngle < 0) {
+      throw ArgumentError('Particle shape radius and angle cannot be negative');
+    }
+    if (flipbookFrames != null && flipbookFrames! <= 0) {
+      throw ArgumentError.value(
+        flipbookFrames,
+        'flipbookFrames',
+        'Must be positive',
+      );
+    }
+    if (flipbookFramesPerSecond != null && flipbookFramesPerSecond! <= 0) {
+      throw ArgumentError.value(
+        flipbookFramesPerSecond,
+        'flipbookFramesPerSecond',
+        'Must be positive',
+      );
+    }
+  }
 
   int maxParticles;
   double rate;
@@ -913,6 +1073,36 @@ class SceneParticle3d {
   String color;
   double size;
   List<String> modules;
+  SceneParticleFloat3d lifetimeDistribution;
+  SceneParticleFloat3d startSpeed;
+  SceneParticleFloat3d startSize;
+  SceneParticleFloat3d startRotation;
+  SceneParticleFloat3d startAngularVelocity;
+  Vector3 gravity;
+  bool looping;
+  double duration;
+  double fixedStep;
+  double maxFrameTime;
+  int? seed;
+  double prewarm;
+  Vector3 shapeDirection;
+  double shapeRadius;
+  double shapeAngle;
+  Vector3 shapeHalfExtents;
+  bool shapeSurfaceOnly;
+  bool shapeHemisphere;
+  final List<SceneParticleBurst3d> bursts;
+  Vector3? acceleration;
+  double? dragCoefficient;
+  SceneParticleFloat3d? sizeOverLife;
+  final List<SceneParticleColorStop3d> colorOverLife;
+  int? flipbookFrames;
+  double? flipbookFramesPerSecond;
+  bool flipbookRandomStart;
+  double turbulenceStrength;
+  double turbulenceFrequency;
+  Vector3 turbulenceScroll;
+  int turbulenceSeed;
 }
 
 enum SceneMeshParticleFacing { tumble, velocityAligned }

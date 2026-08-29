@@ -518,16 +518,119 @@
 ---@field up? Vec3 # Ground ribbon reference up direction.
 ---@field visible? boolean # Geometry visibility.
 
+---@class SceneParticleKeyframe
+---Scalar curve key at normalized particle age.
+---
+---@field time? number # Normalized time from zero through one.
+---@field value? number # Value at this key.
+
+---@class SceneParticleFloat
+---Constant, random range, curve, or random curve-envelope distribution.
+---
+---@field kind? "constant"|"uniform"|"curve"|"uniform_curve" # Distribution mode.
+---@field value? number # Constant value.
+---@field min? number # Uniform lower bound.
+---@field max? number # Uniform upper bound.
+---@field keys? SceneParticleKeyframe[] # Curve keys.
+---@field scale? number # Curve result multiplier.
+---@field min_keys? SceneParticleKeyframe[] # Random envelope lower curve.
+---@field max_keys? SceneParticleKeyframe[] # Random envelope upper curve.
+
+---@class SceneParticleBurst
+---Scheduled one-shot or repeating particle burst.
+---
+---@field time? number # First burst time in seconds.
+---@field count? integer # Particles emitted per occurrence.
+---@field interval? number # Repeat interval; zero means one shot.
+---@field cycles? integer # Optional repeat count; omit for endless repeats.
+
+---@class SceneParticleColorStop
+---Color gradient stop at normalized particle age.
+---
+---@field time? number # Normalized time from zero through one.
+---@field color? string # Hexadecimal color at this stop.
+
+---@class SceneParticleOptions
+---Deterministic Flutter Scene particle simulation.
+---
+---@field max_particles? integer # Fixed simulation and storage capacity.
+---@field rate? number # Steady particles spawned per second.
+---@field lifetime? number # Legacy constant lifetime in seconds.
+---@field lifetime_distribution? SceneParticleFloat # Per-particle lifetime distribution.
+---@field start_speed? SceneParticleFloat # Initial emission speed distribution.
+---@field size? number # Legacy constant starting scale.
+---@field start_size? SceneParticleFloat # Initial size distribution.
+---@field start_rotation? SceneParticleFloat # Initial rotation in radians.
+---@field start_angular_velocity? SceneParticleFloat # Initial angular velocity distribution.
+---@field color? string # Initial hexadecimal color.
+---@field shape? "point"|"sphere"|"box"|"cone" # Emitter shape.
+---@field shape_direction? Vec3 # Point or box emission direction.
+---@field shape_radius? number # Sphere radius or cone base radius.
+---@field shape_angle? number # Cone half-angle in radians.
+---@field shape_half_extents? Vec3 # Box emitter half extents.
+---@field shape_surface_only? boolean # Spawn sphere particles on its shell.
+---@field shape_hemisphere? boolean # Restrict sphere emission to the positive-Y hemisphere.
+---@field gravity? Vec3 # Constant simulation gravity.
+---@field looping? boolean # Whether emission repeats after duration.
+---@field duration? number # Non-looping emission duration in seconds.
+---@field fixed_step? number # Deterministic simulation timestep.
+---@field max_frame_time? number # Maximum frame delta admitted to simulation.
+---@field seed? integer # Optional deterministic random seed.
+---@field prewarm? number # Seconds simulated before first display.
+---@field bursts? SceneParticleBurst[] # One-shot or repeating scheduled bursts.
+---@field modules? string[] # Compatibility flags: gravity, turbulence, rotation, and drag.
+---@field acceleration? Vec3 # Additional constant acceleration module.
+---@field drag_coefficient? number # Linear velocity drag per second.
+---@field size_over_life? SceneParticleFloat # Size multiplier sampled over normalized life.
+---@field color_over_life? SceneParticleColorStop[] # Linear color gradient over normalized life.
+---@field flipbook_frames? integer # Number of animation cells in a texture atlas.
+---@field flipbook_frames_per_second? number # Optional looping flipbook rate; omit for once over life.
+---@field flipbook_random_start? boolean # Randomize each particle flipbook start frame.
+---@field turbulence_strength? number # Curl-noise acceleration strength.
+---@field turbulence_frequency? number # Curl-noise spatial frequency.
+---@field turbulence_scroll? Vec3 # Curl-noise field scroll velocity.
+---@field turbulence_seed? integer # Curl-noise field seed.
+
 ---@class SceneMeshParticleOptions
 ---Particle simulation rendered with instanced 3D geometry.
 ---
----@field max_particles? integer # Fixed simulation/storage capacity.
----@field rate? number # Particles spawned per second.
----@field lifetime? number # Particle lifetime in seconds.
----@field shape? "point"|"sphere"|"box"|"cone" # Emitter volume.
----@field size? number # Starting uniform mesh scale.
----@field color? string # Simulation start color; mesh color comes from material in Flutter Scene 0.23.
----@field modules? string[] # Optional gravity, turbulence, rotation, and drag modules.
+---@field max_particles? integer # Fixed simulation and storage capacity.
+---@field rate? number # Steady particles spawned per second.
+---@field lifetime? number # Legacy constant lifetime in seconds.
+---@field lifetime_distribution? SceneParticleFloat # Per-particle lifetime distribution.
+---@field start_speed? SceneParticleFloat # Initial emission speed distribution.
+---@field size? number # Legacy constant starting scale.
+---@field start_size? SceneParticleFloat # Initial size distribution.
+---@field start_rotation? SceneParticleFloat # Initial rotation in radians.
+---@field start_angular_velocity? SceneParticleFloat # Initial angular velocity distribution.
+---@field color? string # Initial hexadecimal color.
+---@field shape? "point"|"sphere"|"box"|"cone" # Emitter shape.
+---@field shape_direction? Vec3 # Point or box emission direction.
+---@field shape_radius? number # Sphere radius or cone base radius.
+---@field shape_angle? number # Cone half-angle in radians.
+---@field shape_half_extents? Vec3 # Box emitter half extents.
+---@field shape_surface_only? boolean # Spawn sphere particles on its shell.
+---@field shape_hemisphere? boolean # Restrict sphere emission to the positive-Y hemisphere.
+---@field gravity? Vec3 # Constant simulation gravity.
+---@field looping? boolean # Whether emission repeats after duration.
+---@field duration? number # Non-looping emission duration in seconds.
+---@field fixed_step? number # Deterministic simulation timestep.
+---@field max_frame_time? number # Maximum frame delta admitted to simulation.
+---@field seed? integer # Optional deterministic random seed.
+---@field prewarm? number # Seconds simulated before first display.
+---@field bursts? SceneParticleBurst[] # One-shot or repeating scheduled bursts.
+---@field modules? string[] # Compatibility flags: gravity, turbulence, rotation, and drag.
+---@field acceleration? Vec3 # Additional constant acceleration module.
+---@field drag_coefficient? number # Linear velocity drag per second.
+---@field size_over_life? SceneParticleFloat # Size multiplier sampled over normalized life.
+---@field color_over_life? SceneParticleColorStop[] # Linear color gradient over normalized life.
+---@field flipbook_frames? integer # Number of animation cells in a texture atlas.
+---@field flipbook_frames_per_second? number # Optional looping flipbook rate; omit for once over life.
+---@field flipbook_random_start? boolean # Randomize each particle flipbook start frame.
+---@field turbulence_strength? number # Curl-noise acceleration strength.
+---@field turbulence_frequency? number # Curl-noise spatial frequency.
+---@field turbulence_scroll? Vec3 # Curl-noise field scroll velocity.
+---@field turbulence_seed? integer # Curl-noise field seed.
 ---@field geometries? string[] # Primitive variants selected stably per particle.
 ---@field facing? "tumble"|"velocity_aligned" # Particle mesh orientation.
 ---@field paused? boolean # Holds simulation while keeping live particles visible.

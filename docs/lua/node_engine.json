@@ -2355,49 +2355,577 @@
           ]
         },
         {
+          "name": "SceneParticleKeyframe",
+          "description": "Scalar curve key at normalized particle age.",
+          "fields": [
+            {
+              "key": "time",
+              "type": "number",
+              "description": "Normalized time from zero through one.",
+              "required": false
+            },
+            {
+              "key": "value",
+              "type": "number",
+              "description": "Value at this key.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneParticleFloat",
+          "description": "Constant, random range, curve, or random curve-envelope distribution.",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "\"constant\"|\"uniform\"|\"curve\"|\"uniform_curve\"",
+              "description": "Distribution mode.",
+              "required": false
+            },
+            {
+              "key": "value",
+              "type": "number",
+              "description": "Constant value.",
+              "required": false
+            },
+            {
+              "key": "min",
+              "type": "number",
+              "description": "Uniform lower bound.",
+              "required": false
+            },
+            {
+              "key": "max",
+              "type": "number",
+              "description": "Uniform upper bound.",
+              "required": false
+            },
+            {
+              "key": "keys",
+              "type": "SceneParticleKeyframe[]",
+              "description": "Curve keys.",
+              "required": false
+            },
+            {
+              "key": "scale",
+              "type": "number",
+              "description": "Curve result multiplier.",
+              "required": false
+            },
+            {
+              "key": "min_keys",
+              "type": "SceneParticleKeyframe[]",
+              "description": "Random envelope lower curve.",
+              "required": false
+            },
+            {
+              "key": "max_keys",
+              "type": "SceneParticleKeyframe[]",
+              "description": "Random envelope upper curve.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneParticleBurst",
+          "description": "Scheduled one-shot or repeating particle burst.",
+          "fields": [
+            {
+              "key": "time",
+              "type": "number",
+              "description": "First burst time in seconds.",
+              "required": false
+            },
+            {
+              "key": "count",
+              "type": "integer",
+              "description": "Particles emitted per occurrence.",
+              "required": false
+            },
+            {
+              "key": "interval",
+              "type": "number",
+              "description": "Repeat interval; zero means one shot.",
+              "required": false
+            },
+            {
+              "key": "cycles",
+              "type": "integer",
+              "description": "Optional repeat count; omit for endless repeats.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneParticleColorStop",
+          "description": "Color gradient stop at normalized particle age.",
+          "fields": [
+            {
+              "key": "time",
+              "type": "number",
+              "description": "Normalized time from zero through one.",
+              "required": false
+            },
+            {
+              "key": "color",
+              "type": "string",
+              "description": "Hexadecimal color at this stop.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneParticleOptions",
+          "description": "Deterministic Flutter Scene particle simulation.",
+          "fields": [
+            {
+              "key": "max_particles",
+              "type": "integer",
+              "description": "Fixed simulation and storage capacity.",
+              "required": false
+            },
+            {
+              "key": "rate",
+              "type": "number",
+              "description": "Steady particles spawned per second.",
+              "required": false
+            },
+            {
+              "key": "lifetime",
+              "type": "number",
+              "description": "Legacy constant lifetime in seconds.",
+              "required": false
+            },
+            {
+              "key": "lifetime_distribution",
+              "type": "SceneParticleFloat",
+              "description": "Per-particle lifetime distribution.",
+              "required": false
+            },
+            {
+              "key": "start_speed",
+              "type": "SceneParticleFloat",
+              "description": "Initial emission speed distribution.",
+              "required": false
+            },
+            {
+              "key": "size",
+              "type": "number",
+              "description": "Legacy constant starting scale.",
+              "required": false
+            },
+            {
+              "key": "start_size",
+              "type": "SceneParticleFloat",
+              "description": "Initial size distribution.",
+              "required": false
+            },
+            {
+              "key": "start_rotation",
+              "type": "SceneParticleFloat",
+              "description": "Initial rotation in radians.",
+              "required": false
+            },
+            {
+              "key": "start_angular_velocity",
+              "type": "SceneParticleFloat",
+              "description": "Initial angular velocity distribution.",
+              "required": false
+            },
+            {
+              "key": "color",
+              "type": "string",
+              "description": "Initial hexadecimal color.",
+              "required": false
+            },
+            {
+              "key": "shape",
+              "type": "\"point\"|\"sphere\"|\"box\"|\"cone\"",
+              "description": "Emitter shape.",
+              "required": false
+            },
+            {
+              "key": "shape_direction",
+              "type": "Vec3",
+              "description": "Point or box emission direction.",
+              "required": false
+            },
+            {
+              "key": "shape_radius",
+              "type": "number",
+              "description": "Sphere radius or cone base radius.",
+              "required": false
+            },
+            {
+              "key": "shape_angle",
+              "type": "number",
+              "description": "Cone half-angle in radians.",
+              "required": false
+            },
+            {
+              "key": "shape_half_extents",
+              "type": "Vec3",
+              "description": "Box emitter half extents.",
+              "required": false
+            },
+            {
+              "key": "shape_surface_only",
+              "type": "boolean",
+              "description": "Spawn sphere particles on its shell.",
+              "required": false
+            },
+            {
+              "key": "shape_hemisphere",
+              "type": "boolean",
+              "description": "Restrict sphere emission to the positive-Y hemisphere.",
+              "required": false
+            },
+            {
+              "key": "gravity",
+              "type": "Vec3",
+              "description": "Constant simulation gravity.",
+              "required": false
+            },
+            {
+              "key": "looping",
+              "type": "boolean",
+              "description": "Whether emission repeats after duration.",
+              "required": false
+            },
+            {
+              "key": "duration",
+              "type": "number",
+              "description": "Non-looping emission duration in seconds.",
+              "required": false
+            },
+            {
+              "key": "fixed_step",
+              "type": "number",
+              "description": "Deterministic simulation timestep.",
+              "required": false
+            },
+            {
+              "key": "max_frame_time",
+              "type": "number",
+              "description": "Maximum frame delta admitted to simulation.",
+              "required": false
+            },
+            {
+              "key": "seed",
+              "type": "integer",
+              "description": "Optional deterministic random seed.",
+              "required": false
+            },
+            {
+              "key": "prewarm",
+              "type": "number",
+              "description": "Seconds simulated before first display.",
+              "required": false
+            },
+            {
+              "key": "bursts",
+              "type": "SceneParticleBurst[]",
+              "description": "One-shot or repeating scheduled bursts.",
+              "required": false
+            },
+            {
+              "key": "modules",
+              "type": "string[]",
+              "description": "Compatibility flags: gravity, turbulence, rotation, and drag.",
+              "required": false
+            },
+            {
+              "key": "acceleration",
+              "type": "Vec3",
+              "description": "Additional constant acceleration module.",
+              "required": false
+            },
+            {
+              "key": "drag_coefficient",
+              "type": "number",
+              "description": "Linear velocity drag per second.",
+              "required": false
+            },
+            {
+              "key": "size_over_life",
+              "type": "SceneParticleFloat",
+              "description": "Size multiplier sampled over normalized life.",
+              "required": false
+            },
+            {
+              "key": "color_over_life",
+              "type": "SceneParticleColorStop[]",
+              "description": "Linear color gradient over normalized life.",
+              "required": false
+            },
+            {
+              "key": "flipbook_frames",
+              "type": "integer",
+              "description": "Number of animation cells in a texture atlas.",
+              "required": false
+            },
+            {
+              "key": "flipbook_frames_per_second",
+              "type": "number",
+              "description": "Optional looping flipbook rate; omit for once over life.",
+              "required": false
+            },
+            {
+              "key": "flipbook_random_start",
+              "type": "boolean",
+              "description": "Randomize each particle flipbook start frame.",
+              "required": false
+            },
+            {
+              "key": "turbulence_strength",
+              "type": "number",
+              "description": "Curl-noise acceleration strength.",
+              "required": false
+            },
+            {
+              "key": "turbulence_frequency",
+              "type": "number",
+              "description": "Curl-noise spatial frequency.",
+              "required": false
+            },
+            {
+              "key": "turbulence_scroll",
+              "type": "Vec3",
+              "description": "Curl-noise field scroll velocity.",
+              "required": false
+            },
+            {
+              "key": "turbulence_seed",
+              "type": "integer",
+              "description": "Curl-noise field seed.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneMeshParticleOptions",
           "description": "Particle simulation rendered with instanced 3D geometry.",
           "fields": [
             {
               "key": "max_particles",
               "type": "integer",
-              "description": "Fixed simulation/storage capacity.",
+              "description": "Fixed simulation and storage capacity.",
               "required": false
             },
             {
               "key": "rate",
               "type": "number",
-              "description": "Particles spawned per second.",
+              "description": "Steady particles spawned per second.",
               "required": false
             },
             {
               "key": "lifetime",
               "type": "number",
-              "description": "Particle lifetime in seconds.",
+              "description": "Legacy constant lifetime in seconds.",
               "required": false
             },
             {
-              "key": "shape",
-              "type": "\"point\"|\"sphere\"|\"box\"|\"cone\"",
-              "description": "Emitter volume.",
+              "key": "lifetime_distribution",
+              "type": "SceneParticleFloat",
+              "description": "Per-particle lifetime distribution.",
+              "required": false
+            },
+            {
+              "key": "start_speed",
+              "type": "SceneParticleFloat",
+              "description": "Initial emission speed distribution.",
               "required": false
             },
             {
               "key": "size",
               "type": "number",
-              "description": "Starting uniform mesh scale.",
+              "description": "Legacy constant starting scale.",
+              "required": false
+            },
+            {
+              "key": "start_size",
+              "type": "SceneParticleFloat",
+              "description": "Initial size distribution.",
+              "required": false
+            },
+            {
+              "key": "start_rotation",
+              "type": "SceneParticleFloat",
+              "description": "Initial rotation in radians.",
+              "required": false
+            },
+            {
+              "key": "start_angular_velocity",
+              "type": "SceneParticleFloat",
+              "description": "Initial angular velocity distribution.",
               "required": false
             },
             {
               "key": "color",
               "type": "string",
-              "description": "Simulation start color; mesh color comes from material in Flutter Scene 0.23.",
+              "description": "Initial hexadecimal color.",
+              "required": false
+            },
+            {
+              "key": "shape",
+              "type": "\"point\"|\"sphere\"|\"box\"|\"cone\"",
+              "description": "Emitter shape.",
+              "required": false
+            },
+            {
+              "key": "shape_direction",
+              "type": "Vec3",
+              "description": "Point or box emission direction.",
+              "required": false
+            },
+            {
+              "key": "shape_radius",
+              "type": "number",
+              "description": "Sphere radius or cone base radius.",
+              "required": false
+            },
+            {
+              "key": "shape_angle",
+              "type": "number",
+              "description": "Cone half-angle in radians.",
+              "required": false
+            },
+            {
+              "key": "shape_half_extents",
+              "type": "Vec3",
+              "description": "Box emitter half extents.",
+              "required": false
+            },
+            {
+              "key": "shape_surface_only",
+              "type": "boolean",
+              "description": "Spawn sphere particles on its shell.",
+              "required": false
+            },
+            {
+              "key": "shape_hemisphere",
+              "type": "boolean",
+              "description": "Restrict sphere emission to the positive-Y hemisphere.",
+              "required": false
+            },
+            {
+              "key": "gravity",
+              "type": "Vec3",
+              "description": "Constant simulation gravity.",
+              "required": false
+            },
+            {
+              "key": "looping",
+              "type": "boolean",
+              "description": "Whether emission repeats after duration.",
+              "required": false
+            },
+            {
+              "key": "duration",
+              "type": "number",
+              "description": "Non-looping emission duration in seconds.",
+              "required": false
+            },
+            {
+              "key": "fixed_step",
+              "type": "number",
+              "description": "Deterministic simulation timestep.",
+              "required": false
+            },
+            {
+              "key": "max_frame_time",
+              "type": "number",
+              "description": "Maximum frame delta admitted to simulation.",
+              "required": false
+            },
+            {
+              "key": "seed",
+              "type": "integer",
+              "description": "Optional deterministic random seed.",
+              "required": false
+            },
+            {
+              "key": "prewarm",
+              "type": "number",
+              "description": "Seconds simulated before first display.",
+              "required": false
+            },
+            {
+              "key": "bursts",
+              "type": "SceneParticleBurst[]",
+              "description": "One-shot or repeating scheduled bursts.",
               "required": false
             },
             {
               "key": "modules",
               "type": "string[]",
-              "description": "Optional gravity, turbulence, rotation, and drag modules.",
+              "description": "Compatibility flags: gravity, turbulence, rotation, and drag.",
+              "required": false
+            },
+            {
+              "key": "acceleration",
+              "type": "Vec3",
+              "description": "Additional constant acceleration module.",
+              "required": false
+            },
+            {
+              "key": "drag_coefficient",
+              "type": "number",
+              "description": "Linear velocity drag per second.",
+              "required": false
+            },
+            {
+              "key": "size_over_life",
+              "type": "SceneParticleFloat",
+              "description": "Size multiplier sampled over normalized life.",
+              "required": false
+            },
+            {
+              "key": "color_over_life",
+              "type": "SceneParticleColorStop[]",
+              "description": "Linear color gradient over normalized life.",
+              "required": false
+            },
+            {
+              "key": "flipbook_frames",
+              "type": "integer",
+              "description": "Number of animation cells in a texture atlas.",
+              "required": false
+            },
+            {
+              "key": "flipbook_frames_per_second",
+              "type": "number",
+              "description": "Optional looping flipbook rate; omit for once over life.",
+              "required": false
+            },
+            {
+              "key": "flipbook_random_start",
+              "type": "boolean",
+              "description": "Randomize each particle flipbook start frame.",
+              "required": false
+            },
+            {
+              "key": "turbulence_strength",
+              "type": "number",
+              "description": "Curl-noise acceleration strength.",
+              "required": false
+            },
+            {
+              "key": "turbulence_frequency",
+              "type": "number",
+              "description": "Curl-noise spatial frequency.",
+              "required": false
+            },
+            {
+              "key": "turbulence_scroll",
+              "type": "Vec3",
+              "description": "Curl-noise field scroll velocity.",
+              "required": false
+            },
+            {
+              "key": "turbulence_seed",
+              "type": "integer",
+              "description": "Curl-noise field seed.",
               "required": false
             },
             {

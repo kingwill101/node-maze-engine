@@ -203,6 +203,19 @@ class NodeEngineLuaLibrary extends Library {
       ],
       category: 'rendering',
     ),
+    'scene_set_particles': FunctionDoc(
+      summary:
+          'Creates a deterministic Flutter Scene billboard particle system.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam(
+          'options',
+          'SceneParticleOptions',
+          'Emitter and simulation settings.',
+        ),
+      ],
+      category: 'rendering',
+    ),
     'scene_remove_mesh': FunctionDoc(
       summary: 'Removes the mesh from an entity.',
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
@@ -521,6 +534,195 @@ class NodeEngineLuaLibrary extends Library {
       category: 'events',
     ),
   };
+
+  static const _particleFields = <FieldDoc>[
+    FieldDoc(
+      key: 'max_particles',
+      type: 'integer',
+      description: 'Fixed simulation and storage capacity.',
+    ),
+    FieldDoc(
+      key: 'rate',
+      type: 'number',
+      description: 'Steady particles spawned per second.',
+    ),
+    FieldDoc(
+      key: 'lifetime',
+      type: 'number',
+      description: 'Legacy constant lifetime in seconds.',
+    ),
+    FieldDoc(
+      key: 'lifetime_distribution',
+      type: 'SceneParticleFloat',
+      description: 'Per-particle lifetime distribution.',
+    ),
+    FieldDoc(
+      key: 'start_speed',
+      type: 'SceneParticleFloat',
+      description: 'Initial emission speed distribution.',
+    ),
+    FieldDoc(
+      key: 'size',
+      type: 'number',
+      description: 'Legacy constant starting scale.',
+    ),
+    FieldDoc(
+      key: 'start_size',
+      type: 'SceneParticleFloat',
+      description: 'Initial size distribution.',
+    ),
+    FieldDoc(
+      key: 'start_rotation',
+      type: 'SceneParticleFloat',
+      description: 'Initial rotation in radians.',
+    ),
+    FieldDoc(
+      key: 'start_angular_velocity',
+      type: 'SceneParticleFloat',
+      description: 'Initial angular velocity distribution.',
+    ),
+    FieldDoc(
+      key: 'color',
+      type: 'string',
+      description: 'Initial hexadecimal color.',
+    ),
+    FieldDoc(
+      key: 'shape',
+      type: '"point"|"sphere"|"box"|"cone"',
+      description: 'Emitter shape.',
+    ),
+    FieldDoc(
+      key: 'shape_direction',
+      type: 'Vec3',
+      description: 'Point or box emission direction.',
+    ),
+    FieldDoc(
+      key: 'shape_radius',
+      type: 'number',
+      description: 'Sphere radius or cone base radius.',
+    ),
+    FieldDoc(
+      key: 'shape_angle',
+      type: 'number',
+      description: 'Cone half-angle in radians.',
+    ),
+    FieldDoc(
+      key: 'shape_half_extents',
+      type: 'Vec3',
+      description: 'Box emitter half extents.',
+    ),
+    FieldDoc(
+      key: 'shape_surface_only',
+      type: 'boolean',
+      description: 'Spawn sphere particles on its shell.',
+    ),
+    FieldDoc(
+      key: 'shape_hemisphere',
+      type: 'boolean',
+      description: 'Restrict sphere emission to the positive-Y hemisphere.',
+    ),
+    FieldDoc(
+      key: 'gravity',
+      type: 'Vec3',
+      description: 'Constant simulation gravity.',
+    ),
+    FieldDoc(
+      key: 'looping',
+      type: 'boolean',
+      description: 'Whether emission repeats after duration.',
+    ),
+    FieldDoc(
+      key: 'duration',
+      type: 'number',
+      description: 'Non-looping emission duration in seconds.',
+    ),
+    FieldDoc(
+      key: 'fixed_step',
+      type: 'number',
+      description: 'Deterministic simulation timestep.',
+    ),
+    FieldDoc(
+      key: 'max_frame_time',
+      type: 'number',
+      description: 'Maximum frame delta admitted to simulation.',
+    ),
+    FieldDoc(
+      key: 'seed',
+      type: 'integer',
+      description: 'Optional deterministic random seed.',
+    ),
+    FieldDoc(
+      key: 'prewarm',
+      type: 'number',
+      description: 'Seconds simulated before first display.',
+    ),
+    FieldDoc(
+      key: 'bursts',
+      type: 'SceneParticleBurst[]',
+      description: 'One-shot or repeating scheduled bursts.',
+    ),
+    FieldDoc(
+      key: 'modules',
+      type: 'string[]',
+      description:
+          'Compatibility flags: gravity, turbulence, rotation, and drag.',
+    ),
+    FieldDoc(
+      key: 'acceleration',
+      type: 'Vec3',
+      description: 'Additional constant acceleration module.',
+    ),
+    FieldDoc(
+      key: 'drag_coefficient',
+      type: 'number',
+      description: 'Linear velocity drag per second.',
+    ),
+    FieldDoc(
+      key: 'size_over_life',
+      type: 'SceneParticleFloat',
+      description: 'Size multiplier sampled over normalized life.',
+    ),
+    FieldDoc(
+      key: 'color_over_life',
+      type: 'SceneParticleColorStop[]',
+      description: 'Linear color gradient over normalized life.',
+    ),
+    FieldDoc(
+      key: 'flipbook_frames',
+      type: 'integer',
+      description: 'Number of animation cells in a texture atlas.',
+    ),
+    FieldDoc(
+      key: 'flipbook_frames_per_second',
+      type: 'number',
+      description: 'Optional looping flipbook rate; omit for once over life.',
+    ),
+    FieldDoc(
+      key: 'flipbook_random_start',
+      type: 'boolean',
+      description: 'Randomize each particle flipbook start frame.',
+    ),
+    FieldDoc(
+      key: 'turbulence_strength',
+      type: 'number',
+      description: 'Curl-noise acceleration strength.',
+    ),
+    FieldDoc(
+      key: 'turbulence_frequency',
+      type: 'number',
+      description: 'Curl-noise spatial frequency.',
+    ),
+    FieldDoc(
+      key: 'turbulence_scroll',
+      type: 'Vec3',
+      description: 'Curl-noise field scroll velocity.',
+    ),
+    FieldDoc(
+      key: 'turbulence_seed',
+      type: 'integer',
+      description: 'Curl-noise field seed.',
+    ),
+  ];
 
   static const tables = <TableDoc>[
     TableDoc(
@@ -2326,45 +2528,115 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
-      name: 'SceneMeshParticleOptions',
-      description: 'Particle simulation rendered with instanced 3D geometry.',
+      name: 'SceneParticleKeyframe',
+      description: 'Scalar curve key at normalized particle age.',
       fields: [
         FieldDoc(
-          key: 'max_particles',
+          key: 'time',
+          type: 'number',
+          description: 'Normalized time from zero through one.',
+        ),
+        FieldDoc(
+          key: 'value',
+          type: 'number',
+          description: 'Value at this key.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneParticleFloat',
+      description: 'Constant, random range, curve, or random curve-envelope distribution.',
+      fields: [
+        FieldDoc(
+          key: 'kind',
+          type: '"constant"|"uniform"|"curve"|"uniform_curve"',
+          description: 'Distribution mode.',
+        ),
+        FieldDoc(key: 'value', type: 'number', description: 'Constant value.'),
+        FieldDoc(
+          key: 'min',
+          type: 'number',
+          description: 'Uniform lower bound.',
+        ),
+        FieldDoc(
+          key: 'max',
+          type: 'number',
+          description: 'Uniform upper bound.',
+        ),
+        FieldDoc(
+          key: 'keys',
+          type: 'SceneParticleKeyframe[]',
+          description: 'Curve keys.',
+        ),
+        FieldDoc(
+          key: 'scale',
+          type: 'number',
+          description: 'Curve result multiplier.',
+        ),
+        FieldDoc(
+          key: 'min_keys',
+          type: 'SceneParticleKeyframe[]',
+          description: 'Random envelope lower curve.',
+        ),
+        FieldDoc(
+          key: 'max_keys',
+          type: 'SceneParticleKeyframe[]',
+          description: 'Random envelope upper curve.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneParticleBurst',
+      description: 'Scheduled one-shot or repeating particle burst.',
+      fields: [
+        FieldDoc(
+          key: 'time',
+          type: 'number',
+          description: 'First burst time in seconds.',
+        ),
+        FieldDoc(
+          key: 'count',
           type: 'integer',
-          description: 'Fixed simulation/storage capacity.',
+          description: 'Particles emitted per occurrence.',
         ),
         FieldDoc(
-          key: 'rate',
+          key: 'interval',
           type: 'number',
-          description: 'Particles spawned per second.',
+          description: 'Repeat interval; zero means one shot.',
         ),
         FieldDoc(
-          key: 'lifetime',
+          key: 'cycles',
+          type: 'integer',
+          description: 'Optional repeat count; omit for endless repeats.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneParticleColorStop',
+      description: 'Color gradient stop at normalized particle age.',
+      fields: [
+        FieldDoc(
+          key: 'time',
           type: 'number',
-          description: 'Particle lifetime in seconds.',
-        ),
-        FieldDoc(
-          key: 'shape',
-          type: '"point"|"sphere"|"box"|"cone"',
-          description: 'Emitter volume.',
-        ),
-        FieldDoc(
-          key: 'size',
-          type: 'number',
-          description: 'Starting uniform mesh scale.',
+          description: 'Normalized time from zero through one.',
         ),
         FieldDoc(
           key: 'color',
           type: 'string',
-          description: 'Simulation start color; mesh color comes from material in Flutter Scene 0.23.',
+          description: 'Hexadecimal color at this stop.',
         ),
-        FieldDoc(
-          key: 'modules',
-          type: 'string[]',
-          description:
-              'Optional gravity, turbulence, rotation, and drag modules.',
-        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneParticleOptions',
+      description: 'Deterministic Flutter Scene particle simulation.',
+      fields: [..._particleFields],
+    ),
+    TableDoc(
+      name: 'SceneMeshParticleOptions',
+      description: 'Particle simulation rendered with instanced 3D geometry.',
+      fields: [
+        ..._particleFields,
         FieldDoc(
           key: 'geometries',
           type: 'string[]',
