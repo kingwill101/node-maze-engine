@@ -82,6 +82,24 @@
 ---@field receive_shadows? boolean # Whether instances receive shadows.
 ---@field render_layer? integer # Render layer mask.
 
+---@class SceneLodLevelOptions
+---One geometry variant and its minimum projected size.
+---
+---@field primitive? "box"|"sphere"|"icosphere"|"plane"|"cylinder"|"capsule"|"torus"|"disc"|"ring"|"wedge" # Geometry used at this detail level.
+---@field screen_size? number # Minimum fraction of viewport height; levels must strictly descend.
+
+---@class SceneLodOptions
+---Screen-size level-of-detail geometry and selection policy.
+---
+---@field levels? SceneLodLevelOptions[] # Highest detail first with descending thresholds.
+---@field width? number # Shared prototype width.
+---@field height? number # Shared prototype height.
+---@field depth? number # Shared prototype depth.
+---@field lod_bias? number # Projected-size multiplier; larger retains detail farther away.
+---@field hysteresis? number # Boundary dead-band preventing level oscillation.
+---@field blend_range? number # Dithered cross-fade band half-width; zero switches immediately.
+---@field visible? boolean # LOD node visibility.
+
 ---@class Vec3
 ---Three-dimensional vector accepted by engine APIs.
 ---
@@ -385,6 +403,17 @@ function scene_clear_trail(...) end
 ---@param entity integer # Entity identifier.
 ---@param options SceneInstancedMeshOptions # Batch settings.
 function scene_set_instances(entity, options) end
+
+---Creates a Flutter Scene screen-size LOD component.
+---@param entity integer # Entity identifier.
+---@param options SceneLodOptions # LOD levels and policy.
+function scene_set_lod(entity, options) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_set_lod_settings`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_set_lod_settings(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_update_instances`.
@@ -929,6 +958,17 @@ function Scene.update_instances(entity, instances) end
 ---@param entity integer # Entity identifier.
 ---@param options SceneEnvironmentOptions # Environment effect settings.
 function Scene.environment(entity, options) end
+
+---Creates screen-size-selected geometry levels.
+---@param entity integer # Entity identifier.
+---@param options SceneLodOptions # LOD levels and policy.
+function Scene.lod(entity, options) end
+
+---Updates mutable LOD selection settings.
+---@param entity integer # Entity identifier.
+---@param lod_bias number # Projected-size multiplier.
+---@param blend_range number # Cross-fade band half-width.
+function Scene.lod_settings(entity, lod_bias, blend_range) end
 
 ---Adds a blended local lighting environment.
 ---@param entity integer # Entity identifier.

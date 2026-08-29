@@ -198,6 +198,49 @@ class SceneInstancedMesh3d {
   void markDirty() => revision++;
 }
 
+class SceneLodLevel3d {
+  const SceneLodLevel3d({required this.primitive, required this.screenSize});
+
+  final ScenePrimitive primitive;
+  final double screenSize;
+}
+
+/// Screen-size-selected geometry variants for one renderable entity.
+class SceneLod3d {
+  SceneLod3d({
+    required Iterable<SceneLodLevel3d> levels,
+    this.width = 1,
+    this.height = 1,
+    this.depth = 1,
+    this.lodBias = 1,
+    this.hysteresis = .1,
+    this.blendRange = 0,
+    this.visible = true,
+  }) : levels = List.unmodifiable(levels) {
+    if (this.levels.isEmpty) {
+      throw ArgumentError.value(levels, 'levels', 'LOD requires a level');
+    }
+    for (var i = 1; i < this.levels.length; i++) {
+      if (this.levels[i].screenSize >= this.levels[i - 1].screenSize) {
+        throw ArgumentError.value(
+          levels,
+          'levels',
+          'LOD screen_size values must strictly descend',
+        );
+      }
+    }
+  }
+
+  final List<SceneLodLevel3d> levels;
+  double width;
+  double height;
+  double depth;
+  double lodBias;
+  double hysteresis;
+  double blendRange;
+  bool visible;
+}
+
 class SceneEnvironment3d {
   SceneEnvironment3d({
     this.environmentAsset,

@@ -48,6 +48,7 @@ class FlutterSceneAdapter {
     })
   >
   _instancedMeshes = {};
+  final Map<Entity, ({int signature, LodComponent component})> _lods = {};
   final Map<
     Entity,
     ({AudioPlayback playback, scene_audio.ClipAudioSource source})
@@ -138,6 +139,17 @@ class FlutterSceneAdapter {
         transform: entity.transform,
         visible: batch.mesh.visible,
         components: [_instancedMesh(entity.entity, batch, entity.material)],
+      ),
+    if (entity.lod case final lod?)
+      SceneNode(
+        key: ValueKey<String>('ecs-lod-${entity.entity.id}'),
+        name: 'ecs-lod-${entity.entity.id}',
+        transform: Matrix4.copy(entity.transform)
+          ..multiply(
+            Matrix4.diagonal3(Vector3(lod.width, lod.height, lod.depth)),
+          ),
+        visible: lod.visible,
+        components: [_lod(entity.entity, lod, entity.material)],
       ),
     if (entity.audioSource case final source?)
       SceneNode(
@@ -461,6 +473,53 @@ class FlutterSceneAdapter {
       Matrix4.copy(transform)..multiply(
         Matrix4.diagonal3(Vector3(mesh.width, mesh.height, mesh.depth)),
       );
+
+  LodComponent _lod(Entity entity, SceneLod3d spec, SceneMaterial3d? material) {
+    final signature = Object.hash(
+      spec.hysteresis,
+      Object.hashAll([
+        for (final level in spec.levels)
+          Object.hash(level.primitive, level.screenSize),
+      ]),
+      material?.kind,
+      material?.color,
+      material?.asset,
+      material?.metallic,
+      material?.roughness,
+      material?.emissive,
+      material?.opacity,
+      Object.hashAllUnordered(
+        material?.parameters.entries.map(
+              (entry) => Object.hash(entry.key, entry.value),
+            ) ??
+            const <int>[],
+      ),
+    );
+    var cached = _lods[entity];
+    if (cached == null || cached.signature != signature) {
+      final meshSpec = SceneMesh3d(primitive: spec.levels.first.primitive);
+      final resolvedMaterial = materialResolver(material, meshSpec);
+      final component = LodComponent(
+        [
+          for (final level in spec.levels)
+            LodLevel(
+              geometry: geometry(level.primitive),
+              material: resolvedMaterial,
+              screenSize: level.screenSize,
+            ),
+        ],
+        lodBias: spec.lodBias,
+        hysteresis: spec.hysteresis,
+        blendRange: spec.blendRange,
+      );
+      cached = (signature: signature, component: component);
+      _lods[entity] = cached;
+    }
+    cached.component
+      ..lodBias = spec.lodBias
+      ..blendRange = spec.blendRange;
+    return cached.component;
+  }
 
   scene_audio.ClipAudioSource _audioSource(Entity entity, AudioSource3d spec) {
     final existing = _audioSources[entity];

@@ -112,6 +112,12 @@ surface supports initial batches and live replacement, optional per-instance
 frustum culling, and transparent-instance sorting without creating a scene
 node for every copy.
 
+`SceneLod3d` exposes Flutter Scene's projected-screen-size `LodComponent` with
+validated descending thresholds, bias, hysteresis, distance culling, and
+dithered cross-fades. Lua can define levels and tune mutable selection policy
+at runtime; the Lua authoring calls replace any previous mesh, instancing, or
+LOD primary geometry mode on that entity.
+
 The current game loop also includes ECS-owned session state, power pellets,
 frightened ghost scoring, lives and respawning, win/game-over phases, restart
 controls, a Lua-driven ghost, and a composed 3D heroine based on the checked-in

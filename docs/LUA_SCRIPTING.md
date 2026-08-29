@@ -382,6 +382,34 @@ updates reuse it and update its transform/color buffers. Lua tables are copied
 into the extraction snapshot, so scripts cannot mutate an in-flight render
 frame.
 
+## Screen-size level of detail
+
+Single objects can choose different geometry based on their projected size.
+Levels are highest-detail first and `screen_size` values must strictly descend;
+the last value can be zero to prevent distance culling:
+
+```lua
+Scene.material(entity, { kind = 'unlit', color = '#8ad8ff' })
+Scene.lod(entity, {
+  width = 2, height = 3, depth = 2,
+  lod_bias = 1.0,
+  hysteresis = 0.1,
+  blend_range = 0.08,
+  levels = {
+    { primitive = 'icosphere', screen_size = 0.4 },
+    { primitive = 'sphere', screen_size = 0.12 },
+    { primitive = 'box', screen_size = 0.0 },
+  },
+})
+
+Scene.lod_settings(entity, 1.4, 0.12)
+```
+
+`lod_bias` above one retains detail farther away. `hysteresis` prevents
+oscillation at a hard boundary, while `blend_range` enables Flutter Scene's
+dithered cross-fade. A render entity has one primary geometry mode: setting a
+mesh, instance batch, or LOD component replaces the previous mode.
+
 ## Exported properties
 
 `ScriptProperties` is analogous to Godot exported script variables: Dart can

@@ -644,6 +644,49 @@
           ]
         },
         {
+          "name": "scene_set_lod",
+          "qualifiedName": "scene_set_lod",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_lod entity options",
+          "summary": "Creates a Flutter Scene screen-size LOD component.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneLodOptions",
+              "description": "LOD levels and policy.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_set_lod_settings",
+          "qualifiedName": "scene_set_lod_settings",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_set_lod_settings ...",
+          "summary": "Internal Node Engine compatibility binding `scene_set_lod_settings`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "scene_update_instances",
           "qualifiedName": "scene_update_instances",
           "kind": "function",
@@ -2481,6 +2524,78 @@
           ]
         },
         {
+          "name": "SceneLodLevelOptions",
+          "description": "One geometry variant and its minimum projected size.",
+          "fields": [
+            {
+              "key": "primitive",
+              "type": "\"box\"|\"sphere\"|\"icosphere\"|\"plane\"|\"cylinder\"|\"capsule\"|\"torus\"|\"disc\"|\"ring\"|\"wedge\"",
+              "description": "Geometry used at this detail level.",
+              "required": false
+            },
+            {
+              "key": "screen_size",
+              "type": "number",
+              "description": "Minimum fraction of viewport height; levels must strictly descend.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneLodOptions",
+          "description": "Screen-size level-of-detail geometry and selection policy.",
+          "fields": [
+            {
+              "key": "levels",
+              "type": "SceneLodLevelOptions[]",
+              "description": "Highest detail first with descending thresholds.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "number",
+              "description": "Shared prototype width.",
+              "required": false
+            },
+            {
+              "key": "height",
+              "type": "number",
+              "description": "Shared prototype height.",
+              "required": false
+            },
+            {
+              "key": "depth",
+              "type": "number",
+              "description": "Shared prototype depth.",
+              "required": false
+            },
+            {
+              "key": "lod_bias",
+              "type": "number",
+              "description": "Projected-size multiplier; larger retains detail farther away.",
+              "required": false
+            },
+            {
+              "key": "hysteresis",
+              "type": "number",
+              "description": "Boundary dead-band preventing level oscillation.",
+              "required": false
+            },
+            {
+              "key": "blend_range",
+              "type": "number",
+              "description": "Dithered cross-fade band half-width; zero switches immediately.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "LOD node visibility.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "Vec3",
           "description": "Three-dimensional vector accepted by engine APIs.",
           "fields": [
@@ -3472,6 +3587,58 @@
               "name": "options",
               "type": "SceneEnvironmentOptions",
               "description": "Environment effect settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "lod",
+          "qualifiedName": "Scene.lod",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "lod entity options",
+          "summary": "Creates screen-size-selected geometry levels.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneLodOptions",
+              "description": "LOD levels and policy.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "lod_settings",
+          "qualifiedName": "Scene.lod_settings",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "lod_settings entity lod_bias blend_range",
+          "summary": "Updates mutable LOD selection settings.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "lod_bias",
+              "type": "number",
+              "description": "Projected-size multiplier.",
+              "optional": false
+            },
+            {
+              "name": "blend_range",
+              "type": "number",
+              "description": "Cross-fade band half-width.",
               "optional": false
             }
           ]

@@ -22,6 +22,7 @@ class ExtractedSceneEntity {
     this.particle,
     this.trail,
     this.instancedMesh,
+    this.lod,
     this.environment,
     this.audioSource,
     this.audioListener,
@@ -41,6 +42,7 @@ class ExtractedSceneEntity {
   final SceneParticle3d? particle;
   final SceneTrail3d? trail;
   final SceneInstancedMesh3d? instancedMesh;
+  final SceneLod3d? lod;
   final SceneEnvironment3d? environment;
   final AudioSource3d? audioSource;
   final AudioListener3d? audioListener;
@@ -97,6 +99,7 @@ class ExtractSceneSystem implements EngineSystem {
       final instancedMesh = context.world.maybeGet<SceneInstancedMesh3d>(
         entity,
       );
+      final lod = context.world.maybeGet<SceneLod3d>(entity);
       final environment = context.world.maybeGet<SceneEnvironment3d>(entity);
       final audioSource = context.world.maybeGet<AudioSource3d>(entity);
       final audioListener = context.world.maybeGet<AudioListener3d>(entity);
@@ -119,6 +122,7 @@ class ExtractSceneSystem implements EngineSystem {
           particle == null &&
           trail == null &&
           instancedMesh == null &&
+          lod == null &&
           environment == null &&
           audioSource == null &&
           audioListener == null &&
@@ -145,6 +149,7 @@ class ExtractSceneSystem implements EngineSystem {
           instancedMesh: instancedMesh == null
               ? null
               : _instancedMesh(instancedMesh),
+          lod: lod == null ? null : _lod(lod),
           environment: environment == null ? null : _environment(environment),
           audioSource: audioSource == null ? null : _audioSource(audioSource),
           audioListener: audioListener == null ? null : const AudioListener3d(),
@@ -257,6 +262,23 @@ class ExtractSceneSystem implements EngineSystem {
       revision: value.revision,
     );
   }
+
+  static SceneLod3d _lod(SceneLod3d value) => SceneLod3d(
+    levels: [
+      for (final level in value.levels)
+        SceneLodLevel3d(
+          primitive: level.primitive,
+          screenSize: level.screenSize,
+        ),
+    ],
+    width: value.width,
+    height: value.height,
+    depth: value.depth,
+    lodBias: value.lodBias,
+    hysteresis: value.hysteresis,
+    blendRange: value.blendRange,
+    visible: value.visible,
+  );
 
   static SceneEnvironment3d _environment(SceneEnvironment3d value) =>
       SceneEnvironment3d(

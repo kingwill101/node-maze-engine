@@ -27,6 +27,16 @@ void main() {
           mesh: SceneMesh3d(primitive: ScenePrimitive.icosphere),
           instances: [SceneInstance3d(Matrix4.translationValues(2, 0, 1))],
         )..revision = 7,
+        SceneLod3d(
+          levels: const [
+            SceneLodLevel3d(
+              primitive: ScenePrimitive.icosphere,
+              screenSize: .3,
+            ),
+            SceneLodLevel3d(primitive: ScenePrimitive.box, screenSize: 0),
+          ],
+          blendRange: .1,
+        ),
         AudioSource3d(
           asset: 'assets/audio/steps.ogg',
           playback: AudioPlayback.playing,
@@ -63,6 +73,8 @@ void main() {
       expect(extracted.trail?.maxPoints, 64);
       expect(extracted.instancedMesh?.mesh.primitive, ScenePrimitive.icosphere);
       expect(extracted.instancedMesh?.revision, 7);
+      expect(extracted.lod?.levels, hasLength(2));
+      expect(extracted.lod?.blendRange, .1);
       expect(extracted.audioSource?.asset, 'assets/audio/steps.ogg');
       expect(extracted.audioSource?.playback, AudioPlayback.playing);
       expect(extracted.audioSource?.rolloff, AudioRolloff3d.linear);

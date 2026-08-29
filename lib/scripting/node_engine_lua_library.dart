@@ -158,6 +158,14 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
       category: 'rendering',
     ),
+    'scene_set_lod': FunctionDoc(
+      summary: 'Creates a Flutter Scene screen-size LOD component.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneLodOptions', 'LOD levels and policy.'),
+      ],
+      category: 'rendering',
+    ),
     'scene_remove_mesh': FunctionDoc(
       summary: 'Removes the mesh from an entity.',
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
@@ -436,6 +444,70 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'render_layer',
           type: 'integer',
           description: 'Render layer mask.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneLodLevelOptions',
+      description: 'One geometry variant and its minimum projected size.',
+      fields: [
+        FieldDoc(
+          key: 'primitive',
+          type: '"box"|"sphere"|"icosphere"|"plane"|"cylinder"|"capsule"|"torus"|"disc"|"ring"|"wedge"',
+          description: 'Geometry used at this detail level.',
+        ),
+        FieldDoc(
+          key: 'screen_size',
+          type: 'number',
+          description: 'Minimum fraction of viewport height; levels must strictly descend.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneLodOptions',
+      description: 'Screen-size level-of-detail geometry and selection policy.',
+      fields: [
+        FieldDoc(
+          key: 'levels',
+          type: 'SceneLodLevelOptions[]',
+          description: 'Highest detail first with descending thresholds.',
+        ),
+        FieldDoc(
+          key: 'width',
+          type: 'number',
+          description: 'Shared prototype width.',
+        ),
+        FieldDoc(
+          key: 'height',
+          type: 'number',
+          description: 'Shared prototype height.',
+        ),
+        FieldDoc(
+          key: 'depth',
+          type: 'number',
+          description: 'Shared prototype depth.',
+        ),
+        FieldDoc(
+          key: 'lod_bias',
+          type: 'number',
+          description:
+              'Projected-size multiplier; larger retains detail farther away.',
+        ),
+        FieldDoc(
+          key: 'hysteresis',
+          type: 'number',
+          description: 'Boundary dead-band preventing level oscillation.',
+        ),
+        FieldDoc(
+          key: 'blend_range',
+          type: 'number',
+          description:
+              'Dithered cross-fade band half-width; zero switches immediately.',
+        ),
+        FieldDoc(
+          key: 'visible',
+          type: 'boolean',
+          description: 'LOD node visibility.',
         ),
       ],
     ),

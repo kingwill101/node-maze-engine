@@ -37,6 +37,8 @@ void main() {
     expect(annotations, contains('function Scene.clear_trail(entity)'));
     expect(annotations, contains('---@class SceneInstancedMeshOptions'));
     expect(annotations, contains('function Scene.update_instances('));
+    expect(annotations, contains('---@class SceneLodOptions'));
+    expect(annotations, contains('function Scene.lod_settings('));
     expect(
       annotations,
       contains(
@@ -46,6 +48,55 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors validated screen-size LOD components', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.material(entity, { kind = 'unlit', color = '#8ad8ff' })
+        Scene.lod(entity, {
+          width = 2, height = 3, depth = 2,
+          lod_bias = 1.2, hysteresis = 0.15, blend_range = 0.1,
+          levels = {
+            { primitive = 'icosphere', screen_size = 0.4 },
+            { primitive = 'sphere', screen_size = 0.12 },
+            { primitive = 'box', screen_size = 0.0 },
+          },
+        })
+        Scene.lod_settings(entity, 1.6, 0.2)
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+
+    final lod = engine.world.get<SceneLod3d>(entity);
+    expect(lod.levels, hasLength(3));
+    expect(lod.levels.first.primitive, ScenePrimitive.icosphere);
+    expect(lod.levels.last.screenSize, 0);
+    expect(lod.lodBias, 1.6);
+    expect(lod.hysteresis, .15);
+    expect(lod.blendRange, .2);
+    expect(engine.world.has<SceneMesh3d>(entity), isFalse);
+    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    expect(extracted.lod?.levels[1].primitive, ScenePrimitive.sphere);
+    await app.dispose();
+  });
+
+  test('LOD rejects non-descending screen-size thresholds', () {
+    expect(
+      () => SceneLod3d(
+        levels: const [
+          SceneLodLevel3d(primitive: ScenePrimitive.sphere, screenSize: .2),
+          SceneLodLevel3d(primitive: ScenePrimitive.box, screenSize: .2),
+        ],
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('Lua authors and updates GPU-instanced mesh batches', () async {

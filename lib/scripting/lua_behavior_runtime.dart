@@ -255,6 +255,21 @@ class LuaBehaviorRuntime {
               ),
             ]),
           ),
+          'lod': (
+            callback: native('scene_set_lod'),
+            doc: doc('Creates screen-size-selected geometry levels.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('options', 'SceneLodOptions', 'LOD levels and policy.'),
+            ]),
+          ),
+          'lod_settings': (
+            callback: native('scene_set_lod_settings'),
+            doc: doc('Updates mutable LOD selection settings.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('lod_bias', 'number', 'Projected-size multiplier.'),
+              DocParam('blend_range', 'number', 'Cross-fade band half-width.'),
+            ]),
+          ),
           'environment_volume': (
             callback: native('scene_set_environment_volume'),
             doc: doc('Adds a blended local lighting environment.', [
@@ -759,6 +774,12 @@ class LuaBehaviorRuntime {
     _expose('scene_set_mesh', (args) {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
+      if (engine.world.has<SceneInstancedMesh3d>(entity)) {
+        engine.world.remove<SceneInstancedMesh3d>(entity);
+      }
+      if (engine.world.has<SceneLod3d>(entity)) {
+        engine.world.remove<SceneLod3d>(entity);
+      }
       _replaceComponent(
         entity,
         SceneMesh3d(
@@ -897,6 +918,12 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
       _ensureLocalTransform(entity);
+      if (engine.world.has<SceneMesh3d>(entity)) {
+        engine.world.remove<SceneMesh3d>(entity);
+      }
+      if (engine.world.has<SceneLod3d>(entity)) {
+        engine.world.remove<SceneLod3d>(entity);
+      }
       final batch = SceneInstancedMesh3d(
         mesh: SceneMesh3d(
           primitive: _scenePrimitive(data['primitive']?.toString()),
@@ -913,6 +940,49 @@ class LuaBehaviorRuntime {
         sortTransparentInstances: data['sort_transparent_instances'] != false,
       );
       _replaceComponent(entity, batch);
+      return entity.id;
+    });
+    _expose('scene_set_lod', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      if (engine.world.has<SceneMesh3d>(entity)) {
+        engine.world.remove<SceneMesh3d>(entity);
+      }
+      if (engine.world.has<SceneInstancedMesh3d>(entity)) {
+        engine.world.remove<SceneInstancedMesh3d>(entity);
+      }
+      final levels = <SceneLodLevel3d>[
+        for (final raw in _objectList(data['levels']))
+          () {
+            final level = _stringObjectMap(raw);
+            return SceneLodLevel3d(
+              primitive: _scenePrimitive(level['primitive']?.toString()),
+              screenSize: _mapNumber(level, 'screen_size', 0),
+            );
+          }(),
+      ];
+      _replaceComponent(
+        entity,
+        SceneLod3d(
+          levels: levels,
+          width: _mapNumber(data, 'width', 1),
+          height: _mapNumber(data, 'height', 1),
+          depth: _mapNumber(data, 'depth', 1),
+          lodBias: _mapNumber(data, 'lod_bias', 1),
+          hysteresis: _mapNumber(data, 'hysteresis', .1),
+          blendRange: _mapNumber(data, 'blend_range', 0),
+          visible: data['visible'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_set_lod_settings', (args) {
+      final entity = _entity(args);
+      final lod = engine.world.get<SceneLod3d>(entity);
+      lod
+        ..lodBias = (_argument(args, 1) as num).toDouble()
+        ..blendRange = (_argument(args, 2) as num).toDouble();
       return entity.id;
     });
     _expose('scene_update_instances', (args) {
