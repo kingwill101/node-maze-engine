@@ -174,6 +174,14 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
       category: 'rendering',
     ),
+    'scene_set_swept': FunctionDoc(
+      summary: 'Creates Flutter Scene ribbon, tube, or extrusion geometry.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneSweptGeometryOptions', 'Sweep settings.'),
+      ],
+      category: 'rendering',
+    ),
     'scene_remove_mesh': FunctionDoc(
       summary: 'Removes the mesh from an entity.',
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
@@ -608,6 +616,72 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'visible',
           type: 'boolean',
           description: 'Batch visibility.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'Vec2',
+      description: 'Two-dimensional vector used by extrusion profiles.',
+      fields: [
+        FieldDoc(key: 'x', type: 'number', description: 'X component.'),
+        FieldDoc(key: 'y', type: 'number', description: 'Y component.'),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneSweptGeometryOptions',
+      description: 'A ribbon, tube, or arbitrary profile swept along a curve.',
+      fields: [
+        FieldDoc(
+          key: 'kind',
+          type: '"ribbon"|"tube"|"extrude"',
+          description: 'Generated geometry family.',
+        ),
+        FieldDoc(
+          key: 'path_kind',
+          type: '"polyline"|"catmull_rom"|"bezier"',
+          description: 'Curve interpolation. Bezier needs 3n+1 points.',
+        ),
+        FieldDoc(
+          key: 'points',
+          type: 'Vec3[]',
+          description: 'Path or control points.',
+        ),
+        FieldDoc(key: 'width', type: 'number', description: 'Ribbon width.'),
+        FieldDoc(key: 'radius', type: 'number', description: 'Tube radius.'),
+        FieldDoc(
+          key: 'profile',
+          type: 'Vec2[]',
+          description: 'Closed extrusion profile of at least three points.',
+        ),
+        FieldDoc(
+          key: 'stations',
+          type: 'integer',
+          description: 'Cross-sections sampled along the curve.',
+        ),
+        FieldDoc(
+          key: 'radial_segments',
+          type: 'integer',
+          description: 'Tube circumference segments.',
+        ),
+        FieldDoc(
+          key: 'caps',
+          type: 'boolean',
+          description: 'Closes tube or extrusion ends.',
+        ),
+        FieldDoc(
+          key: 'alignment',
+          type: '"ground"|"path"',
+          description: 'Ribbon orientation across the path.',
+        ),
+        FieldDoc(
+          key: 'up',
+          type: 'Vec3',
+          description: 'Ground ribbon reference up direction.',
+        ),
+        FieldDoc(
+          key: 'visible',
+          type: 'boolean',
+          description: 'Geometry visibility.',
         ),
       ],
     ),

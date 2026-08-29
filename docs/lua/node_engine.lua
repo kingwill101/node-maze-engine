@@ -124,6 +124,28 @@
 ---@field velocity_stretch? number # Extra length per unit speed.
 ---@field visible? boolean # Batch visibility.
 
+---@class Vec2
+---Two-dimensional vector used by extrusion profiles.
+---
+---@field x? number # X component.
+---@field y? number # Y component.
+
+---@class SceneSweptGeometryOptions
+---A ribbon, tube, or arbitrary profile swept along a curve.
+---
+---@field kind? "ribbon"|"tube"|"extrude" # Generated geometry family.
+---@field path_kind? "polyline"|"catmull_rom"|"bezier" # Curve interpolation. Bezier needs 3n+1 points.
+---@field points? Vec3[] # Path or control points.
+---@field width? number # Ribbon width.
+---@field radius? number # Tube radius.
+---@field profile? Vec2[] # Closed extrusion profile of at least three points.
+---@field stations? integer # Cross-sections sampled along the curve.
+---@field radial_segments? integer # Tube circumference segments.
+---@field caps? boolean # Closes tube or extrusion ends.
+---@field alignment? "ground"|"path" # Ribbon orientation across the path.
+---@field up? Vec3 # Ground ribbon reference up direction.
+---@field visible? boolean # Geometry visibility.
+
 ---@class Vec3
 ---Three-dimensional vector accepted by engine APIs.
 ---
@@ -449,6 +471,17 @@ function scene_set_billboards(entity, options) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function scene_update_billboards(...) end
+
+---Creates Flutter Scene ribbon, tube, or extrusion geometry.
+---@param entity integer # Entity identifier.
+---@param options SceneSweptGeometryOptions # Sweep settings.
+function scene_set_swept(entity, options) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_update_swept_path`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_update_swept_path(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_update_instances`.
@@ -1014,6 +1047,16 @@ function Scene.billboards(entity, options) end
 ---@param entity integer # Entity identifier.
 ---@param instances SceneBillboardInstanceOptions[] # New sprite records.
 function Scene.update_billboards(entity, instances) end
+
+---Sweeps a ribbon, tube, or profile along a 3D path.
+---@param entity integer # Entity identifier.
+---@param options SceneSweptGeometryOptions # Path and topology settings.
+function Scene.swept(entity, options) end
+
+---Re-sweeps retained geometry along replacement points.
+---@param entity integer # Entity identifier.
+---@param points Vec3[] # Replacement path/control points.
+function Scene.update_swept_path(entity, points) end
 
 ---Adds a blended local lighting environment.
 ---@param entity integer # Entity identifier.

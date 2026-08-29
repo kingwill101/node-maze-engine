@@ -330,6 +330,110 @@ class SceneBillboardBatch3d {
   }
 }
 
+enum SceneSweptGeometryKind { ribbon, tube, extrude }
+
+enum ScenePathKind { polyline, catmullRom, bezier }
+
+enum SceneRibbonAlignment { ground, path }
+
+/// Ribbon, tube, or arbitrary profile swept along a 3D curve.
+class SceneSweptGeometry3d {
+  SceneSweptGeometry3d({
+    required this.kind,
+    required Iterable<Vector3> points,
+    this.pathKind = ScenePathKind.polyline,
+    this.width = 1,
+    this.radius = .5,
+    Iterable<Vector2> profile = const [],
+    this.stations = 64,
+    this.radialSegments = 12,
+    this.caps = true,
+    this.ribbonAlignment = SceneRibbonAlignment.ground,
+    Vector3? up,
+    this.visible = true,
+  }) : points = [for (final point in points) point.clone()],
+       profile = [for (final point in profile) point.clone()],
+       up = up ?? Vector3(0, 1, 0),
+       revision = ++_nextRevision {
+    _validate();
+  }
+
+  SceneSweptGeometry3d.snapshot({
+    required this.kind,
+    required this.pathKind,
+    required this.points,
+    required this.width,
+    required this.radius,
+    required this.profile,
+    required this.stations,
+    required this.radialSegments,
+    required this.caps,
+    required this.ribbonAlignment,
+    required this.up,
+    required this.visible,
+    required this.revision,
+  });
+
+  static int _nextRevision = 0;
+  SceneSweptGeometryKind kind;
+  ScenePathKind pathKind;
+  final List<Vector3> points;
+  double width;
+  double radius;
+  final List<Vector2> profile;
+  int stations;
+  int radialSegments;
+  bool caps;
+  SceneRibbonAlignment ribbonAlignment;
+  Vector3 up;
+  bool visible;
+  int revision;
+
+  void replacePath(Iterable<Vector3> values) {
+    points
+      ..clear()
+      ..addAll(values.map((point) => point.clone()));
+    _validatePath();
+    revision++;
+  }
+
+  void _validate() {
+    _validatePath();
+    if (stations < 2) {
+      throw ArgumentError.value(stations, 'stations', 'Must be at least 2');
+    }
+    if (kind == SceneSweptGeometryKind.tube && radialSegments < 3) {
+      throw ArgumentError.value(
+        radialSegments,
+        'radialSegments',
+        'Must be at least 3',
+      );
+    }
+    if (kind == SceneSweptGeometryKind.extrude && profile.length < 3) {
+      throw ArgumentError.value(
+        profile.length,
+        'profile',
+        'Extrusion profile needs at least 3 points',
+      );
+    }
+  }
+
+  void _validatePath() {
+    final valid = switch (pathKind) {
+      ScenePathKind.polyline || ScenePathKind.catmullRom => points.length >= 2,
+      ScenePathKind.bezier =>
+        points.length >= 4 && (points.length - 1) % 3 == 0,
+    };
+    if (!valid) {
+      throw ArgumentError.value(
+        points.length,
+        'points',
+        'Invalid $pathKind path',
+      );
+    }
+  }
+}
+
 class SceneEnvironment3d {
   SceneEnvironment3d({
     this.environmentAsset,

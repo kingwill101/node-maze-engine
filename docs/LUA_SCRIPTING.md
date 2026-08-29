@@ -446,6 +446,37 @@ Facing modes are `spherical`, upright `axis_locked`, and
 updating records reuses its Flutter GPU allocation and commits only when the
 ECS revision changes.
 
+## Swept path geometry
+
+Lua can generate roads, painted routes, pipes, cables, tentacles, rails, and
+custom beams by sweeping geometry along polyline, Catmull–Rom, or joined cubic
+Bézier paths:
+
+```lua
+Scene.material(entity, { kind = 'unlit', color = '#33ddff' })
+Scene.swept(entity, {
+  kind = 'tube',                 -- ribbon, tube, or extrude
+  path_kind = 'catmull_rom',     -- polyline, catmull_rom, or bezier
+  radius = 0.25,
+  stations = 48,
+  radial_segments = 10,
+  caps = true,
+  points = {
+    { x = 0, y = 0, z = 0 },
+    { x = 2, y = 1, z = 0 },
+    { x = 4, y = 0, z = 2 },
+  },
+})
+
+Scene.update_swept_path(entity, replacement_points)
+```
+
+Ribbons additionally accept `width`, `alignment = 'ground'|'path'`, and `up`.
+Extrusions accept a closed `profile` of at least three `Vec2` points. A Bézier
+path requires `3 * segments + 1` control points. Path-only changes call
+Flutter Scene's `updatePath` on updatable geometry buffers; topology, profile,
+tessellation, or material changes rebuild the cached geometry.
+
 ## Exported properties
 
 `ScriptProperties` is analogous to Godot exported script variables: Dart can

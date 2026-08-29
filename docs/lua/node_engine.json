@@ -730,6 +730,49 @@
           "scope": "private"
         },
         {
+          "name": "scene_set_swept",
+          "qualifiedName": "scene_set_swept",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_swept entity options",
+          "summary": "Creates Flutter Scene ribbon, tube, or extrusion geometry.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneSweptGeometryOptions",
+              "description": "Sweep settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_update_swept_path",
+          "qualifiedName": "scene_update_swept_path",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_update_swept_path ...",
+          "summary": "Internal Node Engine compatibility binding `scene_update_swept_path`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "scene_update_instances",
           "qualifiedName": "scene_update_instances",
           "kind": "function",
@@ -2747,6 +2790,102 @@
           ]
         },
         {
+          "name": "Vec2",
+          "description": "Two-dimensional vector used by extrusion profiles.",
+          "fields": [
+            {
+              "key": "x",
+              "type": "number",
+              "description": "X component.",
+              "required": false
+            },
+            {
+              "key": "y",
+              "type": "number",
+              "description": "Y component.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneSweptGeometryOptions",
+          "description": "A ribbon, tube, or arbitrary profile swept along a curve.",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "\"ribbon\"|\"tube\"|\"extrude\"",
+              "description": "Generated geometry family.",
+              "required": false
+            },
+            {
+              "key": "path_kind",
+              "type": "\"polyline\"|\"catmull_rom\"|\"bezier\"",
+              "description": "Curve interpolation. Bezier needs 3n+1 points.",
+              "required": false
+            },
+            {
+              "key": "points",
+              "type": "Vec3[]",
+              "description": "Path or control points.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "number",
+              "description": "Ribbon width.",
+              "required": false
+            },
+            {
+              "key": "radius",
+              "type": "number",
+              "description": "Tube radius.",
+              "required": false
+            },
+            {
+              "key": "profile",
+              "type": "Vec2[]",
+              "description": "Closed extrusion profile of at least three points.",
+              "required": false
+            },
+            {
+              "key": "stations",
+              "type": "integer",
+              "description": "Cross-sections sampled along the curve.",
+              "required": false
+            },
+            {
+              "key": "radial_segments",
+              "type": "integer",
+              "description": "Tube circumference segments.",
+              "required": false
+            },
+            {
+              "key": "caps",
+              "type": "boolean",
+              "description": "Closes tube or extrusion ends.",
+              "required": false
+            },
+            {
+              "key": "alignment",
+              "type": "\"ground\"|\"path\"",
+              "description": "Ribbon orientation across the path.",
+              "required": false
+            },
+            {
+              "key": "up",
+              "type": "Vec3",
+              "description": "Ground ribbon reference up direction.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Geometry visibility.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "Vec3",
           "description": "Three-dimensional vector accepted by engine APIs.",
           "fields": [
@@ -3836,6 +3975,52 @@
               "name": "instances",
               "type": "SceneBillboardInstanceOptions[]",
               "description": "New sprite records.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "swept",
+          "qualifiedName": "Scene.swept",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "swept entity options",
+          "summary": "Sweeps a ribbon, tube, or profile along a 3D path.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneSweptGeometryOptions",
+              "description": "Path and topology settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "update_swept_path",
+          "qualifiedName": "Scene.update_swept_path",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "update_swept_path entity points",
+          "summary": "Re-sweeps retained geometry along replacement points.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "points",
+              "type": "Vec3[]",
+              "description": "Replacement path/control points.",
               "optional": false
             }
           ]

@@ -61,6 +61,11 @@ class FlutterSceneAdapter {
   _billboards = {};
   final Map<
     Entity,
+    ({int signature, int revision, MeshGeometry geometry, Material material})
+  >
+  _sweptGeometries = {};
+  final Map<
+    Entity,
     ({AudioPlayback playback, scene_audio.ClipAudioSource source})
   >
   _audioSources = {};
@@ -170,6 +175,8 @@ class FlutterSceneAdapter {
         transform: entity.transform,
         components: [_audioSource(entity.entity, source)],
       ),
+    if (entity.sweptGeometry case final swept?)
+      _sweptGeometry(entity.entity, swept, entity.material, entity.transform),
     if (entity.audioListener != null)
       SceneNode(
         key: ValueKey<String>('ecs-audio-listener-${entity.entity.id}'),
@@ -611,6 +618,113 @@ class FlutterSceneAdapter {
       visible: spec.visible,
     );
   }
+
+  Widget _sweptGeometry(
+    Entity entity,
+    SceneSweptGeometry3d spec,
+    SceneMaterial3d? material,
+    Matrix4 transform,
+  ) {
+    final signature = Object.hash(
+      spec.kind,
+      spec.pathKind,
+      spec.width,
+      spec.radius,
+      spec.stations,
+      spec.radialSegments,
+      spec.caps,
+      spec.ribbonAlignment,
+      spec.up.x,
+      spec.up.y,
+      spec.up.z,
+      Object.hashAll([
+        for (final point in spec.profile) Object.hash(point.x, point.y),
+      ]),
+      material?.kind,
+      material?.color,
+      material?.asset,
+      material?.metallic,
+      material?.roughness,
+      material?.emissive,
+      material?.opacity,
+      Object.hashAllUnordered(
+        material?.parameters.entries.map(
+              (entry) => Object.hash(entry.key, entry.value),
+            ) ??
+            const <int>[],
+      ),
+    );
+    var cached = _sweptGeometries[entity];
+    if (cached == null || cached.signature != signature) {
+      final path = _scenePath(spec);
+      final geometry = switch (spec.kind) {
+        SceneSweptGeometryKind.ribbon => RibbonGeometry(
+          path,
+          width: spec.width,
+          stations: spec.stations,
+          alignment: spec.ribbonAlignment == SceneRibbonAlignment.path
+              ? RibbonAlignment.path
+              : RibbonAlignment.ground,
+          up: spec.up,
+          storage: GeometryStorage.updatable,
+        ),
+        SceneSweptGeometryKind.tube => TubeGeometry(
+          path,
+          radius: spec.radius,
+          radialSegments: spec.radialSegments,
+          stations: spec.stations,
+          caps: spec.caps,
+          storage: GeometryStorage.updatable,
+        ),
+        SceneSweptGeometryKind.extrude => ExtrudeGeometry(
+          path,
+          profile: spec.profile,
+          stations: spec.stations,
+          caps: spec.caps,
+          storage: GeometryStorage.updatable,
+        ),
+      };
+      final meshSpec = SceneMesh3d(primitive: ScenePrimitive.plane);
+      cached = (
+        signature: signature,
+        revision: spec.revision,
+        geometry: geometry,
+        material: materialResolver(material, meshSpec),
+      );
+      _sweptGeometries[entity] = cached;
+    } else if (cached.revision != spec.revision) {
+      final path = _scenePath(spec);
+      switch (cached.geometry) {
+        case final RibbonGeometry geometry:
+          geometry.updatePath(path);
+        case final TubeGeometry geometry:
+          geometry.updatePath(path);
+        case final ExtrudeGeometry geometry:
+          geometry.updatePath(path);
+      }
+      cached = (
+        signature: cached.signature,
+        revision: spec.revision,
+        geometry: cached.geometry,
+        material: cached.material,
+      );
+      _sweptGeometries[entity] = cached;
+    }
+    return SceneMesh(
+      key: ValueKey<String>('ecs-swept-${entity.id}'),
+      name: 'ecs-swept-${entity.id}',
+      geometry: cached.geometry,
+      material: cached.material,
+      transform: transform,
+      visible: spec.visible,
+    );
+  }
+
+  ScenePath _scenePath(SceneSweptGeometry3d spec) => switch (spec.pathKind) {
+    ScenePathKind.polyline => PolylinePath(spec.points),
+    ScenePathKind.catmullRom => CatmullRomPath(spec.points),
+    ScenePathKind.bezier => BezierPath(spec.points),
+  };
 
   scene_audio.ClipAudioSource _audioSource(Entity entity, AudioSource3d spec) {
     final existing = _audioSources[entity];

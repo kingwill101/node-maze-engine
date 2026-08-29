@@ -123,6 +123,12 @@ sprites and impostors. It supports spherical, axis-locked, and
 velocity-stretched facing, flipbook atlases with fractional-frame blending,
 and per-instance center, size, rotation, linear color, frame, and velocity.
 
+`SceneSweptGeometry3d` exposes Flutter Scene ribbons, tubes, and arbitrary
+closed-profile extrusions over polyline, Catmull–Rom, and cubic Bézier paths.
+Path revisions update existing GPU buffers; topology and tessellation changes
+rebuild the retained geometry. Lua supplies paths, profiles, caps, alignment,
+and sampling density through its generated `SceneSweptGeometryOptions` schema.
+
 The current game loop also includes ECS-owned session state, power pellets,
 frightened ghost scoring, lives and respawning, win/game-over phases, restart
 controls, a Lua-driven ghost, and a composed 3D heroine based on the checked-in

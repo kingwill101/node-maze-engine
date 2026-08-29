@@ -24,6 +24,7 @@ class ExtractedSceneEntity {
     this.instancedMesh,
     this.lod,
     this.billboards,
+    this.sweptGeometry,
     this.environment,
     this.audioSource,
     this.audioListener,
@@ -45,6 +46,7 @@ class ExtractedSceneEntity {
   final SceneInstancedMesh3d? instancedMesh;
   final SceneLod3d? lod;
   final SceneBillboardBatch3d? billboards;
+  final SceneSweptGeometry3d? sweptGeometry;
   final SceneEnvironment3d? environment;
   final AudioSource3d? audioSource;
   final AudioListener3d? audioListener;
@@ -103,6 +105,9 @@ class ExtractSceneSystem implements EngineSystem {
       );
       final lod = context.world.maybeGet<SceneLod3d>(entity);
       final billboards = context.world.maybeGet<SceneBillboardBatch3d>(entity);
+      final sweptGeometry = context.world.maybeGet<SceneSweptGeometry3d>(
+        entity,
+      );
       final environment = context.world.maybeGet<SceneEnvironment3d>(entity);
       final audioSource = context.world.maybeGet<AudioSource3d>(entity);
       final audioListener = context.world.maybeGet<AudioListener3d>(entity);
@@ -127,6 +132,7 @@ class ExtractSceneSystem implements EngineSystem {
           instancedMesh == null &&
           lod == null &&
           billboards == null &&
+          sweptGeometry == null &&
           environment == null &&
           audioSource == null &&
           audioListener == null &&
@@ -155,6 +161,9 @@ class ExtractSceneSystem implements EngineSystem {
               : _instancedMesh(instancedMesh),
           lod: lod == null ? null : _lod(lod),
           billboards: billboards == null ? null : _billboards(billboards),
+          sweptGeometry: sweptGeometry == null
+              ? null
+              : _sweptGeometry(sweptGeometry),
           environment: environment == null ? null : _environment(environment),
           audioSource: audioSource == null ? null : _audioSource(audioSource),
           audioListener: audioListener == null ? null : const AudioListener3d(),
@@ -306,6 +315,23 @@ class ExtractSceneSystem implements EngineSystem {
         flipbookRows: value.flipbookRows,
         flipbookBlend: value.flipbookBlend,
         velocityStretch: value.velocityStretch,
+        visible: value.visible,
+        revision: value.revision,
+      );
+
+  static SceneSweptGeometry3d _sweptGeometry(SceneSweptGeometry3d value) =>
+      SceneSweptGeometry3d.snapshot(
+        kind: value.kind,
+        pathKind: value.pathKind,
+        points: [for (final point in value.points) point.clone()],
+        width: value.width,
+        radius: value.radius,
+        profile: [for (final point in value.profile) point.clone()],
+        stations: value.stations,
+        radialSegments: value.radialSegments,
+        caps: value.caps,
+        ribbonAlignment: value.ribbonAlignment,
+        up: value.up.clone(),
         visible: value.visible,
         revision: value.revision,
       );

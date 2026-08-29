@@ -292,6 +292,24 @@ class LuaBehaviorRuntime {
               ),
             ]),
           ),
+          'swept': (
+            callback: native('scene_set_swept'),
+            doc: doc('Sweeps a ribbon, tube, or profile along a 3D path.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneSweptGeometryOptions',
+                'Path and topology settings.',
+              ),
+            ]),
+          ),
+          'update_swept_path': (
+            callback: native('scene_update_swept_path'),
+            doc: doc('Re-sweeps retained geometry along replacement points.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('points', 'Vec3[]', 'Replacement path/control points.'),
+            ]),
+          ),
           'environment_volume': (
             callback: native('scene_set_environment_volume'),
             doc: doc('Adds a blended local lighting environment.', [
@@ -1028,6 +1046,47 @@ class LuaBehaviorRuntime {
       engine.world
           .get<SceneBillboardBatch3d>(entity)
           .replaceInstances(_sceneBillboardInstances(_argument(args, 1)));
+      return entity.id;
+    });
+    _expose('scene_set_swept', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      _removePrimaryGeometry(entity);
+      _replaceComponent(
+        entity,
+        SceneSweptGeometry3d(
+          kind: switch (data['kind']?.toString()) {
+            'tube' => SceneSweptGeometryKind.tube,
+            'extrude' => SceneSweptGeometryKind.extrude,
+            _ => SceneSweptGeometryKind.ribbon,
+          },
+          pathKind: switch (data['path_kind']?.toString()) {
+            'catmull_rom' => ScenePathKind.catmullRom,
+            'bezier' => ScenePathKind.bezier,
+            _ => ScenePathKind.polyline,
+          },
+          points: _scenePoints(data['points']),
+          width: _mapNumber(data, 'width', 1),
+          radius: _mapNumber(data, 'radius', .5),
+          profile: _sceneProfile(data['profile']),
+          stations: _mapNumber(data, 'stations', 64).toInt(),
+          radialSegments: _mapNumber(data, 'radial_segments', 12).toInt(),
+          caps: data['caps'] != false,
+          ribbonAlignment: data['alignment']?.toString() == 'path'
+              ? SceneRibbonAlignment.path
+              : SceneRibbonAlignment.ground,
+          up: _vector3(data['up'], Vector3(0, 1, 0)),
+          visible: data['visible'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_update_swept_path', (args) {
+      final entity = _entity(args);
+      engine.world
+          .get<SceneSweptGeometry3d>(entity)
+          .replacePath(_scenePoints(_argument(args, 1)));
       return entity.id;
     });
     _expose('scene_update_instances', (args) {
@@ -2016,6 +2075,30 @@ end
     );
   }
 
+  List<Vector3> _scenePoints(Object? value) => [
+    for (final raw in _objectList(value)) _vector3(raw),
+  ];
+
+  List<Vector2> _sceneProfile(Object? value) => [
+    for (final raw in _objectList(value)) _vector2(raw),
+  ];
+
+  Vector2 _vector2(Object? value, [Vector2? fallback]) {
+    final raw = _deepUnwrap(value);
+    if (raw is List && raw.length >= 2) {
+      return Vector2((raw[0] as num).toDouble(), (raw[1] as num).toDouble());
+    }
+    if (raw is Map) {
+      num coordinate(String key, int index, num fallbackValue) =>
+          raw[key] as num? ?? raw['${index + 1}'] as num? ?? fallbackValue;
+      return Vector2(
+        coordinate('x', 0, fallback?.x ?? 0).toDouble(),
+        coordinate('y', 1, fallback?.y ?? 0).toDouble(),
+      );
+    }
+    return fallback?.clone() ?? Vector2.zero();
+  }
+
   Vector4 _vector4(Object? value, [Vector4? fallback]) {
     final raw = _deepUnwrap(value);
     if (raw is List && raw.length >= 4) {
@@ -2164,6 +2247,9 @@ end
     }
     if (engine.world.has<SceneBillboardBatch3d>(entity)) {
       engine.world.remove<SceneBillboardBatch3d>(entity);
+    }
+    if (engine.world.has<SceneSweptGeometry3d>(entity)) {
+      engine.world.remove<SceneSweptGeometry3d>(entity);
     }
   }
 

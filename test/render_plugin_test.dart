@@ -44,6 +44,17 @@ void main() {
             SceneBillboardInstance3d(center: Vector3(1, 2, 3), frame: 2),
           ],
         ),
+        SceneSweptGeometry3d(
+          kind: SceneSweptGeometryKind.ribbon,
+          pathKind: ScenePathKind.bezier,
+          points: [
+            Vector3(0, 0, 0),
+            Vector3(1, 1, 0),
+            Vector3(2, 1, 0),
+            Vector3(3, 0, 0),
+          ],
+          width: .4,
+        ),
         AudioSource3d(
           asset: 'assets/audio/steps.ogg',
           playback: AudioPlayback.playing,
@@ -84,6 +95,8 @@ void main() {
       expect(extracted.lod?.blendRange, .1);
       expect(extracted.billboards?.facing, SceneBillboardFacing.axisLocked);
       expect(extracted.billboards?.instances.single.frame, 2);
+      expect(extracted.sweptGeometry?.pathKind, ScenePathKind.bezier);
+      expect(extracted.sweptGeometry?.width, .4);
       expect(extracted.audioSource?.asset, 'assets/audio/steps.ogg');
       expect(extracted.audioSource?.playback, AudioPlayback.playing);
       expect(extracted.audioSource?.rolloff, AudioRolloff3d.linear);

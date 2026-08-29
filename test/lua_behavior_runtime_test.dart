@@ -41,6 +41,8 @@ void main() {
     expect(annotations, contains('function Scene.lod_settings('));
     expect(annotations, contains('---@class SceneBillboardBatchOptions'));
     expect(annotations, contains('function Scene.update_billboards('));
+    expect(annotations, contains('---@class SceneSweptGeometryOptions'));
+    expect(annotations, contains('function Scene.update_swept_path('));
     expect(
       annotations,
       contains(
@@ -50,6 +52,65 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors and updates swept tube paths', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.material(entity, { kind = 'unlit', color = '#33ddff' })
+        Scene.swept(entity, {
+          kind = 'tube', path_kind = 'catmull_rom',
+          radius = 0.25, stations = 32, radial_segments = 8, caps = false,
+          points = {
+            { x = 0, y = 0, z = 0 }, { x = 1, y = 1, z = 0 },
+            { x = 2, y = 0, z = 1 },
+          },
+        })
+        Scene.update_swept_path(entity, {
+          { x = 0, y = 0, z = 0 }, { x = 2, y = 2, z = 0 },
+          { x = 4, y = 0, z = 2 },
+        })
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+
+    final swept = engine.world.get<SceneSweptGeometry3d>(entity);
+    expect(swept.kind, SceneSweptGeometryKind.tube);
+    expect(swept.pathKind, ScenePathKind.catmullRom);
+    expect(swept.radius, .25);
+    expect(swept.radialSegments, 8);
+    expect(swept.caps, isFalse);
+    expect(swept.points[1], Vector3(2, 2, 0));
+    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    expect(extracted.sweptGeometry?.points[2], Vector3(4, 0, 2));
+    swept.points[2].setValues(99, 99, 99);
+    expect(extracted.sweptGeometry?.points[2], Vector3(4, 0, 2));
+    await app.dispose();
+  });
+
+  test('swept geometry validates Bezier paths and extrusion profiles', () {
+    expect(
+      () => SceneSweptGeometry3d(
+        kind: SceneSweptGeometryKind.ribbon,
+        pathKind: ScenePathKind.bezier,
+        points: [Vector3.zero(), Vector3.all(1), Vector3(2, 0, 0)],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => SceneSweptGeometry3d(
+        kind: SceneSweptGeometryKind.extrude,
+        points: [Vector3.zero(), Vector3.all(1)],
+        profile: [Vector2.zero(), Vector2.all(1)],
+      ),
+      throwsArgumentError,
+    );
   });
 
   test(
