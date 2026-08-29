@@ -58,9 +58,20 @@
 ---@field topology? SceneMeshTopology # Primitive assembly mode.
 ---@field dynamic? boolean # Use reusable updatable GPU buffers.
 ---@field attributes? table<string|SceneVertexAttribute> # Custom shader vertex streams.
+---@field morph_targets? SceneMorphTarget[] # Additive blend-shape deltas.
+---@field morph_weights? number[] # Per-entity live blend-shape weights.
 ---@field visible? boolean # Whether the mesh draws.
 ---@field render_layer? integer # Render and picking layer mask.
 ---@field raycastable? boolean # Retain CPU data for triangle picking.
+
+---@class SceneMorphTarget
+---One additive morph target aligned to the base vertices.
+---
+---@field name? string # Target name.
+---@field position_deltas? number[] # XYZ position deltas.
+---@field normal_deltas? number[] # Optional XYZ normal deltas.
+---@field tangent_deltas? number[] # Optional XYZ tangent deltas.
+---@field default_weight? number # Initial weight when live weights are absent.
 
 ---@class SceneSemanticsOptions
 ---Projected accessibility metadata for a 3D entity.

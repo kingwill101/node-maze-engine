@@ -3731,6 +3731,18 @@
               "required": false
             },
             {
+              "key": "morph_targets",
+              "type": "SceneMorphTarget[]",
+              "description": "Additive blend-shape deltas.",
+              "required": false
+            },
+            {
+              "key": "morph_weights",
+              "type": "number[]",
+              "description": "Per-entity live blend-shape weights.",
+              "required": false
+            },
+            {
               "key": "visible",
               "type": "boolean",
               "description": "Whether the mesh draws.",
@@ -3746,6 +3758,42 @@
               "key": "raycastable",
               "type": "boolean",
               "description": "Retain CPU data for triangle picking.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneMorphTarget",
+          "description": "One additive morph target aligned to the base vertices.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Target name.",
+              "required": false
+            },
+            {
+              "key": "position_deltas",
+              "type": "number[]",
+              "description": "XYZ position deltas.",
+              "required": false
+            },
+            {
+              "key": "normal_deltas",
+              "type": "number[]",
+              "description": "Optional XYZ normal deltas.",
+              "required": false
+            },
+            {
+              "key": "tangent_deltas",
+              "type": "number[]",
+              "description": "Optional XYZ tangent deltas.",
+              "required": false
+            },
+            {
+              "key": "default_weight",
+              "type": "number",
+              "description": "Initial weight when live weights are absent.",
               "required": false
             }
           ]

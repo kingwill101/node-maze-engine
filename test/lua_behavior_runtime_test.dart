@@ -96,6 +96,7 @@ void main() {
     expect(annotations, contains('function RenderEffects.custom_pass('));
     expect(annotations, contains('---@alias ShaderMaterialSceneInput'));
     expect(annotations, contains('---@class SceneProceduralMeshOptions'));
+    expect(annotations, contains('---@class SceneMorphTarget'));
     expect(annotations, contains('---@alias SceneMeshTopology'));
     expect(annotations, contains('function Scene.procedural_mesh('));
     expect(annotations, contains('---@class SceneRenderViewOptions'));
@@ -1427,6 +1428,13 @@ void main() {
           attributes = {
             triangle_seed = {components = 1, data = {0.2, 0.2, 0.2}},
           },
+          morph_targets = {
+            {
+              name = 'inflate', default_weight = 0.1,
+              position_deltas = {0,0,0, 0.2,0,0, 0,0.2,0},
+            },
+          },
+          morph_weights = {0.75},
         })
       end
     ''');
@@ -1442,6 +1450,9 @@ void main() {
     expect(mesh.renderLayer, 16);
     expect(mesh.attributes['triangle_seed']?.components, 1);
     expect(mesh.attributes['triangle_seed']?.data, [0.2, 0.2, 0.2]);
+    expect(mesh.morphTargets.single.name, 'inflate');
+    expect(mesh.morphTargets.single.defaultWeight, .1);
+    expect(mesh.morphWeights, [.75]);
   });
 
   test(

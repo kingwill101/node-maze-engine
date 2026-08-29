@@ -50,6 +50,28 @@ class SceneVertexAttribute3d {
   final List<double> data;
 }
 
+class SceneMorphTarget3d {
+  SceneMorphTarget3d({
+    this.name = '',
+    required List<double> positionDeltas,
+    List<double>? normalDeltas,
+    List<double>? tangentDeltas,
+    this.defaultWeight = 0,
+  }) : positionDeltas = List<double>.from(positionDeltas),
+       normalDeltas = normalDeltas == null
+           ? null
+           : List<double>.from(normalDeltas),
+       tangentDeltas = tangentDeltas == null
+           ? null
+           : List<double>.from(tangentDeltas);
+
+  String name;
+  final List<double> positionDeltas;
+  final List<double>? normalDeltas;
+  final List<double>? tangentDeltas;
+  double defaultWeight;
+}
+
 /// Arbitrary structure-of-arrays mesh data authored by gameplay or Lua.
 class SceneProceduralMesh3d {
   SceneProceduralMesh3d({
@@ -66,6 +88,8 @@ class SceneProceduralMesh3d {
     this.renderLayer = 1,
     this.raycastable = true,
     Map<String, SceneVertexAttribute3d>? attributes,
+    List<SceneMorphTarget3d>? morphTargets,
+    List<double>? morphWeights,
     this.revision = 0,
   }) : positions = List<double>.from(positions),
        normals = normals == null ? null : List<double>.from(normals),
@@ -74,7 +98,11 @@ class SceneProceduralMesh3d {
        colors = colors == null ? null : List<double>.from(colors),
        tangents = tangents == null ? null : List<double>.from(tangents),
        indices = indices == null ? null : List<int>.from(indices),
-       attributes = attributes ?? <String, SceneVertexAttribute3d>{} {
+       attributes = attributes ?? <String, SceneVertexAttribute3d>{},
+       morphTargets = morphTargets ?? <SceneMorphTarget3d>[],
+       morphWeights = morphWeights == null
+           ? null
+           : List<double>.from(morphWeights) {
     if (this.positions.length % 3 != 0) {
       throw ArgumentError('positions must contain one XYZ triple per vertex');
     }
@@ -94,6 +122,11 @@ class SceneProceduralMesh3d {
     expectLength('tangents', this.tangents, 4);
     for (final entry in this.attributes.entries) {
       expectLength(entry.key, entry.value.data, entry.value.components);
+    }
+    for (final target in this.morphTargets) {
+      expectLength('morph position deltas', target.positionDeltas, 3);
+      expectLength('morph normal deltas', target.normalDeltas, 3);
+      expectLength('morph tangent deltas', target.tangentDeltas, 3);
     }
     for (final index in this.indices ?? const <int>[]) {
       if (index < 0 || index >= vertices) {
@@ -115,6 +148,8 @@ class SceneProceduralMesh3d {
   int renderLayer;
   bool raycastable;
   final Map<String, SceneVertexAttribute3d> attributes;
+  final List<SceneMorphTarget3d> morphTargets;
+  final List<double>? morphWeights;
   int revision;
 
   void markDirty() => revision++;

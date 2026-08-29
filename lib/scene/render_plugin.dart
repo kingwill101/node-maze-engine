@@ -281,6 +281,17 @@ class ExtractSceneSystem implements EngineSystem {
               data: entry.value.data,
             ),
         },
+        morphTargets: [
+          for (final target in value.morphTargets)
+            SceneMorphTarget3d(
+              name: target.name,
+              positionDeltas: target.positionDeltas,
+              normalDeltas: target.normalDeltas,
+              tangentDeltas: target.tangentDeltas,
+              defaultWeight: target.defaultWeight,
+            ),
+        ],
+        morphWeights: value.morphWeights,
         revision: value.revision,
       );
 

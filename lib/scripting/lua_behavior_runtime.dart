@@ -1494,6 +1494,13 @@ class LuaBehaviorRuntime {
           renderLayer: _mapNumber(data, 'render_layer', 1).round(),
           raycastable: data['raycastable'] != false,
           attributes: attributes,
+          morphTargets: [
+            for (final value in _objectList(data['morph_targets']))
+              _sceneMorphTarget(value),
+          ],
+          morphWeights: data['morph_weights'] == null
+              ? null
+              : _numberList(data['morph_weights']),
           revision: (previous?.revision ?? -1) + 1,
         ),
       );
@@ -3552,6 +3559,21 @@ end
         entry: data['entry']?.toString() ?? '',
         package: data['package']?.toString(),
       );
+
+  SceneMorphTarget3d _sceneMorphTarget(Object? value) {
+    final target = _stringObjectMap(value);
+    return SceneMorphTarget3d(
+      name: target['name']?.toString() ?? '',
+      positionDeltas: _numberList(target['position_deltas']),
+      normalDeltas: target['normal_deltas'] == null
+          ? null
+          : _numberList(target['normal_deltas']),
+      tangentDeltas: target['tangent_deltas'] == null
+          ? null
+          : _numberList(target['tangent_deltas']),
+      defaultWeight: _mapNumber(target, 'default_weight', 0),
+    );
+  }
 
   List<Object?> _objectList(Object? value) {
     final raw = _deepUnwrap(value);

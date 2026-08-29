@@ -686,6 +686,16 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           description: 'Custom shader vertex streams.',
         ),
         FieldDoc(
+          key: 'morph_targets',
+          type: 'SceneMorphTarget[]',
+          description: 'Additive blend-shape deltas.',
+        ),
+        FieldDoc(
+          key: 'morph_weights',
+          type: 'number[]',
+          description: 'Per-entity live blend-shape weights.',
+        ),
+        FieldDoc(
           key: 'visible',
           type: 'boolean',
           description: 'Whether the mesh draws.',
@@ -699,6 +709,33 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'raycastable',
           type: 'boolean',
           description: 'Retain CPU data for triangle picking.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneMorphTarget',
+      description: 'One additive morph target aligned to the base vertices.',
+      fields: [
+        FieldDoc(key: 'name', type: 'string', description: 'Target name.'),
+        FieldDoc(
+          key: 'position_deltas',
+          type: 'number[]',
+          description: 'XYZ position deltas.',
+        ),
+        FieldDoc(
+          key: 'normal_deltas',
+          type: 'number[]',
+          description: 'Optional XYZ normal deltas.',
+        ),
+        FieldDoc(
+          key: 'tangent_deltas',
+          type: 'number[]',
+          description: 'Optional XYZ tangent deltas.',
+        ),
+        FieldDoc(
+          key: 'default_weight',
+          type: 'number',
+          description: 'Initial weight when live weights are absent.',
         ),
       ],
     ),

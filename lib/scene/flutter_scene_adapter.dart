@@ -356,10 +356,12 @@ class FlutterSceneAdapter {
       int revision,
       SceneMeshTopology topology,
       bool dynamic,
-      MeshGeometry geometry,
+      int morphTargets,
+      Geometry geometry,
     })
   >
   _proceduralMeshes = {};
+  final Map<Entity, _MorphWeightsComponent> _morphWeights = {};
   final Map<Entity, _HighlightComponent> _highlights = {};
   final Map<String, ({int signature, RenderTexture texture, int request})>
   _renderTargets = {};
@@ -2127,26 +2129,24 @@ class FlutterSceneAdapter {
     var retained = _proceduralMeshes[entity];
     if (retained == null ||
         retained.topology != spec.topology ||
-        retained.dynamic != spec.dynamic) {
+        retained.dynamic != spec.dynamic ||
+        retained.morphTargets != spec.morphTargets.length) {
       retained = (
         revision: spec.revision,
         topology: spec.topology,
         dynamic: spec.dynamic,
-        geometry: MeshGeometry.fromMeshData(
-          data,
-          storage: spec.dynamic
-              ? GeometryStorage.updatable
-              : GeometryStorage.fixed,
-        ),
+        morphTargets: spec.morphTargets.length,
+        geometry: _createProceduralGeometry(data, spec),
       );
       _proceduralMeshes[entity] = retained;
     } else if (retained.revision != spec.revision) {
-      if (spec.dynamic) {
-        retained.geometry.applyMeshData(data);
+      if (spec.dynamic && retained.geometry is MeshGeometry) {
+        (retained.geometry as MeshGeometry).applyMeshData(data);
         retained = (
           revision: spec.revision,
           topology: spec.topology,
           dynamic: spec.dynamic,
+          morphTargets: spec.morphTargets.length,
           geometry: retained.geometry,
         );
       } else {
@@ -2154,7 +2154,8 @@ class FlutterSceneAdapter {
           revision: spec.revision,
           topology: spec.topology,
           dynamic: spec.dynamic,
-          geometry: MeshGeometry.fromMeshData(data),
+          morphTargets: spec.morphTargets.length,
+          geometry: _createProceduralGeometry(data, spec),
         );
       }
       _proceduralMeshes[entity] = retained;
@@ -2171,9 +2172,110 @@ class FlutterSceneAdapter {
       visible: spec.visible,
       components: [
         _EcsEntityMetadata(entity, spec.renderLayer, spec.raycastable),
+        if (spec.morphTargets.isNotEmpty)
+          _morphWeightsComponent(entity, spec.morphWeights),
         ?semantics,
         ?highlight,
       ],
+    );
+  }
+
+  Geometry _createProceduralGeometry(
+    MeshData data,
+    SceneProceduralMesh3d spec,
+  ) {
+    if (spec.morphTargets.isEmpty) {
+      return MeshGeometry.fromMeshData(
+        data,
+        storage: spec.dynamic
+            ? GeometryStorage.updatable
+            : GeometryStorage.fixed,
+      );
+    }
+    final positionDeltas = <double>[];
+    final normalDeltas = <double>[];
+    final tangentDeltas = <double>[];
+    var hasNormals = true;
+    var hasTangents = true;
+    for (final target in spec.morphTargets) {
+      positionDeltas.addAll(target.positionDeltas);
+      if (target.normalDeltas case final values?) {
+        normalDeltas.addAll(values);
+      } else {
+        hasNormals = false;
+      }
+      if (target.tangentDeltas case final values?) {
+        tangentDeltas.addAll(values);
+      } else {
+        hasTangents = false;
+      }
+    }
+    final geometry = MorphedUnskinnedGeometry(
+      MorphTargetData(
+        vertexCount: data.vertexCount,
+        targetCount: spec.morphTargets.length,
+        positionDeltas: Float32List.fromList(positionDeltas),
+        normalDeltas: hasNormals ? Float32List.fromList(normalDeltas) : null,
+        tangentDeltas: hasTangents ? Float32List.fromList(tangentDeltas) : null,
+        targetNames: [for (final target in spec.morphTargets) target.name],
+        defaultWeights: [
+          for (final target in spec.morphTargets) target.defaultWeight,
+        ],
+      ),
+    );
+    final encodedIndices = _encodeMeshIndices(data.indices, data.vertexCount);
+    // Flutter Scene exposes public morph constructors but currently marks its
+    // structure-of-arrays upload entry point internal.
+    // ignore: invalid_use_of_internal_member
+    geometry.uploadUnskinnedAttributes(
+      positions: data.positions,
+      vertexCount: data.vertexCount,
+      normals: data.normals,
+      texCoords: data.texCoords,
+      texCoords1: data.texCoords1,
+      colors: data.colors,
+      tangents: data.tangents,
+      indices: encodedIndices.$1,
+      indexType: encodedIndices.$2,
+      retainCpuData: spec.raycastable,
+    );
+    geometry.primitiveType = data.primitiveType;
+    for (final entry in data.customAttributes.entries) {
+      geometry.setCustomAttribute(
+        entry.key,
+        entry.value.data,
+        components: entry.value.components,
+      );
+    }
+    return geometry;
+  }
+
+  _MorphWeightsComponent _morphWeightsComponent(
+    Entity entity,
+    List<double>? weights,
+  ) {
+    final component = _morphWeights.putIfAbsent(
+      entity,
+      _MorphWeightsComponent.new,
+    );
+    component.weights = weights;
+    return component;
+  }
+
+  (ByteData?, scene_internal_gpu.IndexType) _encodeMeshIndices(
+    List<int>? indices,
+    int vertexCount,
+  ) {
+    if (indices == null) return (null, scene_internal_gpu.IndexType.int16);
+    if (vertexCount <= 0xffff) {
+      return (
+        ByteData.sublistView(Uint16List.fromList(indices)),
+        scene_internal_gpu.IndexType.int16,
+      );
+    }
+    return (
+      ByteData.sublistView(Uint32List.fromList(indices)),
+      scene_internal_gpu.IndexType.int32,
     );
   }
 
@@ -3067,6 +3169,21 @@ class _RetainedSemantics {
           spec.actions.contains(SceneSemanticAction.focusLost)
           ? focusLost
           : null;
+  }
+}
+
+class _MorphWeightsComponent extends Component {
+  List<double>? _weights;
+
+  set weights(List<double>? value) {
+    _weights = value == null ? null : List<double>.from(value);
+    if (isAttached && _weights != null) node.setMorphWeights(_weights!);
+  }
+
+  @override
+  void onAttach() {
+    final values = _weights;
+    if (values != null) node.setMorphWeights(values);
   }
 }
 
