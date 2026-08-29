@@ -2739,6 +2739,84 @@
           ]
         },
         {
+          "name": "ScenePathOptions",
+          "description": "A reusable Flutter Scene curve definition.",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "\"polyline\"|\"catmull_rom\"|\"bezier\"",
+              "description": "Curve interpolation. Bezier needs 3n+1 points.",
+              "required": false
+            },
+            {
+              "key": "points",
+              "type": "Vec3[]",
+              "description": "Path vertices or cubic Bezier control points.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScenePathState",
+          "description": "Metadata for one named reusable path.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Stable path name.",
+              "required": false
+            },
+            {
+              "key": "kind",
+              "type": "\"polyline\"|\"catmull_rom\"|\"bezier\"",
+              "description": "Curve interpolation.",
+              "required": false
+            },
+            {
+              "key": "point_count",
+              "type": "integer",
+              "description": "Source or control-point count.",
+              "required": false
+            },
+            {
+              "key": "length",
+              "type": "number",
+              "description": "Baked approximate arc length in world units.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScenePathFrame",
+          "description": "Rotation-minimizing coordinate frame along a path.",
+          "fields": [
+            {
+              "key": "position",
+              "type": "Vec3",
+              "description": "Path position.",
+              "required": false
+            },
+            {
+              "key": "tangent",
+              "type": "Vec3",
+              "description": "Forward unit axis.",
+              "required": false
+            },
+            {
+              "key": "normal",
+              "type": "Vec3",
+              "description": "Stable normal unit axis.",
+              "required": false
+            },
+            {
+              "key": "binormal",
+              "type": "Vec3",
+              "description": "Third unit axis.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneSweptGeometryOptions",
           "description": "A ribbon, tube, or arbitrary profile swept along a curve.",
           "fields": [
@@ -7383,6 +7461,181 @@
               "optional": false
             }
           ]
+        },
+        {
+          "name": "define_path",
+          "qualifiedName": "Scene.define_path",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "define_path name options",
+          "summary": "Defines or hot-reloads a named reusable 3D path.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Stable path name.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ScenePathOptions",
+              "description": "Curve and control points.",
+              "optional": false
+            }
+          ],
+          "returns": "Path summary.",
+          "returnType": "ScenePathState",
+          "nodiscard": true
+        },
+        {
+          "name": "remove_path",
+          "qualifiedName": "Scene.remove_path",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_path name",
+          "summary": "Removes a named reusable path.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Path name.",
+              "optional": false
+            }
+          ],
+          "returns": "Whether a path was removed.",
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "paths",
+          "qualifiedName": "Scene.paths",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "paths",
+          "summary": "Lists defined reusable path names.",
+          "params": [],
+          "returns": "Sorted path names.",
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "path_state",
+          "qualifiedName": "Scene.path_state",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "path_state name",
+          "summary": "Inspects a named reusable path.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Path name.",
+              "optional": false
+            }
+          ],
+          "returns": "Path summary.",
+          "returnType": "ScenePathState",
+          "nodiscard": true
+        },
+        {
+          "name": "path_position",
+          "qualifiedName": "Scene.path_position",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "path_position name value [by_distance]",
+          "summary": "Evaluates a position on a named path.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Path name.",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "description": "Normalized parameter or distance.",
+              "optional": false
+            },
+            {
+              "name": "by_distance",
+              "type": "boolean",
+              "description": "Treat value as world distance.",
+              "optional": true
+            }
+          ],
+          "returns": "World-space path position.",
+          "returnType": "Vec3",
+          "nodiscard": true
+        },
+        {
+          "name": "path_frame",
+          "qualifiedName": "Scene.path_frame",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "path_frame name value [by_distance]",
+          "summary": "Evaluates an oriented frame on a named path.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Path name.",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "description": "Normalized parameter or distance.",
+              "optional": false
+            },
+            {
+              "name": "by_distance",
+              "type": "boolean",
+              "description": "Treat value as world distance.",
+              "optional": true
+            }
+          ],
+          "returns": "Position and rotation-minimizing axes.",
+          "returnType": "ScenePathFrame",
+          "nodiscard": true
+        },
+        {
+          "name": "sample_path",
+          "qualifiedName": "Scene.sample_path",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "sample_path name count [evenly_spaced]",
+          "summary": "Samples points from a named path.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Path name.",
+              "optional": false
+            },
+            {
+              "name": "count",
+              "type": "integer",
+              "description": "Number of samples, at least two.",
+              "optional": false
+            },
+            {
+              "name": "evenly_spaced",
+              "type": "boolean",
+              "description": "Use equal arc-length spacing.",
+              "optional": true
+            }
+          ],
+          "returns": "Sampled world-space positions.",
+          "returnType": "Vec3[]",
+          "nodiscard": true
         },
         {
           "name": "environment_volume",

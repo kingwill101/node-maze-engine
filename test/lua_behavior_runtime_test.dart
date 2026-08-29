@@ -19,6 +19,7 @@ import 'package:node/scene/custom_effects.dart';
 import 'package:node/scene/environment_assets.dart';
 import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/picking.dart';
+import 'package:node/scene/path_registry.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -78,6 +79,10 @@ void main() {
     expect(annotations, contains('---@class SceneEnvironmentVolumeOptions'));
     expect(annotations, contains('function Scene.reflection_probe('));
     expect(annotations, contains('function Scene.invalidate_irradiance('));
+    expect(annotations, contains('---@class ScenePathOptions'));
+    expect(annotations, contains('---@class ScenePathFrame'));
+    expect(annotations, contains('function Scene.define_path('));
+    expect(annotations, contains('function Scene.sample_path('));
     expect(annotations, contains('---@class SceneTrailOptions'));
     expect(annotations, contains('function Scene.clear_trail(entity)'));
     expect(annotations, contains('---@class SceneInstancedMeshOptions'));
@@ -793,6 +798,38 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  test('Lua defines and evaluates reusable Flutter Scene paths', () async {
+    final engine = EngineContext();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        local state = Scene.define_path('patrol', {
+          kind = 'catmull_rom',
+          points = {
+            { x = 0, y = 0, z = 0 },
+            { x = 2, y = 1, z = 0 },
+            { x = 4, y = 0, z = 2 },
+          },
+        })
+        local middle = Scene.path_position('patrol', 0.5)
+        local frame = Scene.path_frame('patrol', state.length * 0.5, true)
+        local samples = Scene.sample_path('patrol', 5, true)
+        local names = Scene.paths()
+        assert(state.point_count == 3)
+        assert(middle.x > 0)
+        assert(frame.tangent.x ~= nil)
+        assert(#samples == 5)
+        assert(names[1] == 'patrol')
+      end
+    ''');
+
+    final entity = engine.world.create();
+    await lua.ready(entity);
+    final registry = engine.resources.get<ScenePathRegistry3d>();
+    expect(registry.names, ['patrol']);
+    expect(registry.get('patrol').path.length, greaterThan(4));
   });
 
   test(

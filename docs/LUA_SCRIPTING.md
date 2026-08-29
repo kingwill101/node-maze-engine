@@ -839,6 +839,34 @@ path requires `3 * segments + 1` control points. Path-only changes call
 Flutter Scene's `updatePath` on updatable geometry buffers; topology, profile,
 tessellation, or material changes rebuild the cached geometry.
 
+The same Flutter Scene path types are available as named reusable resources,
+independent of rendered geometry. This lets Lua drive patrols, moving
+platforms, cameras, cinematics, or evenly spaced procedural placement from one
+curve definition:
+
+```lua
+local route = Scene.define_path('courtyard_patrol', {
+  kind = 'catmull_rom',
+  points = {
+    { x = 0, y = 0, z = 0 },
+    { x = 4, y = 1, z = 1 },
+    { x = 8, y = 0, z = -2 },
+  },
+})
+
+-- Constant-speed movement uses distance instead of the curve parameter.
+local distance = (elapsed_seconds * 2.5) % route.length
+local frame = Scene.path_frame('courtyard_patrol', distance, true)
+Node.set_position(enemy, frame.position.x, frame.position.y, frame.position.z)
+
+local evenly_spaced_props = Scene.sample_path('courtyard_patrol', 16, true)
+```
+
+`Scene.path_position` evaluates only position, while `Scene.path_frame`
+returns position, tangent, normal, and binormal. `Scene.paths` lists names,
+`Scene.path_state` reports curve metadata, and redefining a name hot-reloads
+it for every script VM sharing the ECS world resource.
+
 ## Exported properties
 
 `ScriptProperties` is analogous to Godot exported script variables: Dart can

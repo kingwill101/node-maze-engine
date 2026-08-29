@@ -35,6 +35,7 @@ dependency changes.
 | Instancing and LOD | Supported | mutable GPU instance batches and screen-size LOD |
 | Particles | Supported | billboard and instanced-mesh particles; deterministic seeds/fixed steps/prewarming, scalar ranges/curves, color gradients, bursts, detailed point/sphere/box/cone shapes, gravity/acceleration/drag/size/color/flipbook/turbulence/rotation modules, transport controls, ECS + Lua |
 | Trails and swept geometry | Supported | ribbon/tube/extrude paths and mutable trail emitters |
+| Reusable scene paths | Supported | named polyline, Catmull–Rom, and cubic Bézier resources; arc-length position/sample queries and rotation-minimizing frames from Lua for patrols, platforms, cameras, cinematics, and procedural geometry |
 | Line segments | Supported | disconnected GPU-expanded lines |
 | Continuous polylines | Supported | native `PolylineGeometry`; screen/world width, caps, dashes, taper/colors, animated draw range, local-transform-aware `preparePolylinesForView` hook, ECS + Lua |
 | Gaussian splats | Supported | registered assets, crop, SH degree, tint and antialiasing |

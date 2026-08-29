@@ -612,6 +612,28 @@
 ---@field x? number # X component.
 ---@field y? number # Y component.
 
+---@class ScenePathOptions
+---A reusable Flutter Scene curve definition.
+---
+---@field kind? "polyline"|"catmull_rom"|"bezier" # Curve interpolation. Bezier needs 3n+1 points.
+---@field points? Vec3[] # Path vertices or cubic Bezier control points.
+
+---@class ScenePathState
+---Metadata for one named reusable path.
+---
+---@field name? string # Stable path name.
+---@field kind? "polyline"|"catmull_rom"|"bezier" # Curve interpolation.
+---@field point_count? integer # Source or control-point count.
+---@field length? number # Baked approximate arc length in world units.
+
+---@class ScenePathFrame
+---Rotation-minimizing coordinate frame along a path.
+---
+---@field position? Vec3 # Path position.
+---@field tangent? Vec3 # Forward unit axis.
+---@field normal? Vec3 # Stable normal unit axis.
+---@field binormal? Vec3 # Third unit axis.
+
 ---@class SceneSweptGeometryOptions
 ---A ribbon, tube, or arbitrary profile swept along a curve.
 ---
@@ -1629,6 +1651,54 @@ function Scene.swept(entity, options) end
 ---@param entity integer # Entity identifier.
 ---@param points Vec3[] # Replacement path/control points.
 function Scene.update_swept_path(entity, points) end
+
+---@nodiscard
+---Defines or hot-reloads a named reusable 3D path.
+---@param name string # Stable path name.
+---@param options ScenePathOptions # Curve and control points.
+---@return ScenePathState # Path summary.
+function Scene.define_path(name, options) end
+
+---@nodiscard
+---Removes a named reusable path.
+---@param name string # Path name.
+---@return boolean # Whether a path was removed.
+function Scene.remove_path(name) end
+
+---@nodiscard
+---Lists defined reusable path names.
+---@return string[] # Sorted path names.
+function Scene.paths() end
+
+---@nodiscard
+---Inspects a named reusable path.
+---@param name string # Path name.
+---@return ScenePathState # Path summary.
+function Scene.path_state(name) end
+
+---@nodiscard
+---Evaluates a position on a named path.
+---@param name string # Path name.
+---@param value number # Normalized parameter or distance.
+---@param by_distance? boolean # Treat value as world distance.
+---@return Vec3 # World-space path position.
+function Scene.path_position(name, value, by_distance) end
+
+---@nodiscard
+---Evaluates an oriented frame on a named path.
+---@param name string # Path name.
+---@param value number # Normalized parameter or distance.
+---@param by_distance? boolean # Treat value as world distance.
+---@return ScenePathFrame # Position and rotation-minimizing axes.
+function Scene.path_frame(name, value, by_distance) end
+
+---@nodiscard
+---Samples points from a named path.
+---@param name string # Path name.
+---@param count integer # Number of samples, at least two.
+---@param evenly_spaced? boolean # Use equal arc-length spacing.
+---@return Vec3[] # Sampled world-space positions.
+function Scene.sample_path(name, count, evenly_spaced) end
 
 ---Adds a blended local lighting environment.
 ---@param entity integer # Entity identifier.

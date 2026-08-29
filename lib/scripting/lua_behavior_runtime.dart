@@ -22,6 +22,7 @@ import '../scene/camera_plugin.dart';
 import '../scene/environment_assets.dart';
 import '../scene/custom_effects.dart';
 import '../scene/picking.dart';
+import '../scene/path_registry.dart';
 import '../scene/render_components.dart';
 import '../scene/render_diagnostics.dart';
 import '../scene/resource_diagnostics.dart';
@@ -620,6 +621,115 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam('points', 'Vec3[]', 'Replacement path/control points.'),
             ]),
+          ),
+          'define_path': (
+            callback: native('scene_define_path'),
+            doc: doc(
+              'Defines or hot-reloads a named reusable 3D path.',
+              [
+                DocParam('name', 'string', 'Stable path name.'),
+                DocParam(
+                  'options',
+                  'ScenePathOptions',
+                  'Curve and control points.',
+                ),
+              ],
+              returns: 'Path summary.',
+              returnType: 'ScenePathState',
+            ),
+          ),
+          'remove_path': (
+            callback: native('scene_remove_path'),
+            doc: doc(
+              'Removes a named reusable path.',
+              [DocParam('name', 'string', 'Path name.')],
+              returns: 'Whether a path was removed.',
+              returnType: 'boolean',
+            ),
+          ),
+          'paths': (
+            callback: native('scene_paths'),
+            doc: doc(
+              'Lists defined reusable path names.',
+              const [],
+              returns: 'Sorted path names.',
+              returnType: 'string[]',
+            ),
+          ),
+          'path_state': (
+            callback: native('scene_path_state'),
+            doc: doc(
+              'Inspects a named reusable path.',
+              [DocParam('name', 'string', 'Path name.')],
+              returns: 'Path summary.',
+              returnType: 'ScenePathState',
+            ),
+          ),
+          'path_position': (
+            callback: native('scene_path_position'),
+            doc: doc(
+              'Evaluates a position on a named path.',
+              [
+                DocParam('name', 'string', 'Path name.'),
+                DocParam(
+                  'value',
+                  'number',
+                  'Normalized parameter or distance.',
+                ),
+                DocParam(
+                  'by_distance',
+                  'boolean',
+                  'Treat value as world distance.',
+                  optional: true,
+                ),
+              ],
+              returns: 'World-space path position.',
+              returnType: 'Vec3',
+            ),
+          ),
+          'path_frame': (
+            callback: native('scene_path_frame'),
+            doc: doc(
+              'Evaluates an oriented frame on a named path.',
+              [
+                DocParam('name', 'string', 'Path name.'),
+                DocParam(
+                  'value',
+                  'number',
+                  'Normalized parameter or distance.',
+                ),
+                DocParam(
+                  'by_distance',
+                  'boolean',
+                  'Treat value as world distance.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Position and rotation-minimizing axes.',
+              returnType: 'ScenePathFrame',
+            ),
+          ),
+          'sample_path': (
+            callback: native('scene_sample_path'),
+            doc: doc(
+              'Samples points from a named path.',
+              [
+                DocParam('name', 'string', 'Path name.'),
+                DocParam(
+                  'count',
+                  'integer',
+                  'Number of samples, at least two.',
+                ),
+                DocParam(
+                  'evenly_spaced',
+                  'boolean',
+                  'Use equal arc-length spacing.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Sampled world-space positions.',
+              returnType: 'Vec3[]',
+            ),
           ),
           'environment_volume': (
             callback: native('scene_set_environment_volume'),
@@ -2577,6 +2687,57 @@ class LuaBehaviorRuntime {
           .get<SceneSweptGeometry3d>(entity)
           .replacePath(_scenePoints(_argument(args, 1)));
       return entity.id;
+    });
+    _expose('scene_define_path', (args) {
+      final name = _argument(args, 0).toString();
+      final data = _stringObjectMap(_argument(args, 1));
+      return _pathState(
+        _paths.define(name, switch (data['kind']?.toString()) {
+          'catmull_rom' => ScenePathKind.catmullRom,
+          'bezier' => ScenePathKind.bezier,
+          _ => ScenePathKind.polyline,
+        }, _scenePoints(data['points'])),
+      );
+    });
+    _expose('scene_remove_path', (args) {
+      return _paths.remove(_argument(args, 0).toString());
+    });
+    _expose('scene_paths', (args) {
+      return _paths.names.toList()..sort();
+    });
+    _expose('scene_path_state', (args) {
+      return _pathState(_paths.get(_argument(args, 0).toString()));
+    });
+    _expose('scene_path_position', (args) {
+      final path = _paths.get(_argument(args, 0).toString()).path;
+      final value = (_argument(args, 1) as num).toDouble();
+      final byDistance = args.length > 2 && args[2] == true;
+      return _vectorTable(
+        byDistance ? path.positionAtDistance(value) : path.positionAt(value),
+      );
+    });
+    _expose('scene_path_frame', (args) {
+      final path = _paths.get(_argument(args, 0).toString()).path;
+      final value = (_argument(args, 1) as num).toDouble();
+      final byDistance = args.length > 2 && args[2] == true;
+      final frame = byDistance
+          ? path.frameAtDistance(value)
+          : path.frameAt(value);
+      return {
+        'position': _vectorTable(frame.position),
+        'tangent': _vectorTable(frame.tangent),
+        'normal': _vectorTable(frame.normal),
+        'binormal': _vectorTable(frame.binormal),
+      };
+    });
+    _expose('scene_sample_path', (args) {
+      final path = _paths.get(_argument(args, 0).toString()).path;
+      final count = (_argument(args, 1) as num).toInt();
+      final evenlySpaced = args.length <= 2 || args[2] != false;
+      return [
+        for (final point in path.sample(count, evenlySpaced: evenlySpaced))
+          _vectorTable(point),
+      ];
     });
     _expose('scene_update_instances', (args) {
       final entity = _entity(args);
@@ -4550,6 +4711,25 @@ end
     'x': value.x,
     'y': value.y,
     'z': value.z,
+  };
+
+  ScenePathRegistry3d get _paths {
+    final installed = engine.resources.maybeGet<ScenePathRegistry3d>();
+    if (installed != null) return installed;
+    final paths = ScenePathRegistry3d();
+    engine.resources.insert(paths);
+    return paths;
+  }
+
+  Map<String, Object?> _pathState(ScenePathAsset3d asset) => {
+    'name': asset.name,
+    'kind': switch (asset.kind) {
+      ScenePathKind.polyline => 'polyline',
+      ScenePathKind.catmullRom => 'catmull_rom',
+      ScenePathKind.bezier => 'bezier',
+    },
+    'point_count': asset.points.length,
+    'length': asset.path.length,
   };
 
   ScenePrimitive _scenePrimitive(String? value) => switch (value) {

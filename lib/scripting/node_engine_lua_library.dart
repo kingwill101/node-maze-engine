@@ -195,6 +195,91 @@ class NodeEngineLuaLibrary extends Library {
       ],
       category: 'rendering',
     ),
+    'scene_define_path': FunctionDoc(
+      summary: 'Defines or hot-reloads a reusable Flutter Scene path.',
+      params: [
+        DocParam('name', 'string', 'Stable path name.'),
+        DocParam('options', 'ScenePathOptions', 'Curve definition.'),
+      ],
+      returns: 'Path summary.',
+      returnType: 'ScenePathState',
+      category: 'scene-path',
+      nodiscard: true,
+    ),
+    'scene_remove_path': FunctionDoc(
+      summary: 'Removes a reusable Flutter Scene path.',
+      params: [DocParam('name', 'string', 'Path name.')],
+      returns: 'Whether a path was removed.',
+      returnType: 'boolean',
+      category: 'scene-path',
+    ),
+    'scene_paths': FunctionDoc(
+      summary: 'Lists reusable Flutter Scene path names.',
+      params: [],
+      returns: 'Sorted path names.',
+      returnType: 'string[]',
+      category: 'scene-path',
+      nodiscard: true,
+    ),
+    'scene_path_state': FunctionDoc(
+      summary: 'Inspects a reusable Flutter Scene path.',
+      params: [DocParam('name', 'string', 'Path name.')],
+      returns: 'Path summary.',
+      returnType: 'ScenePathState',
+      category: 'scene-path',
+      nodiscard: true,
+    ),
+    'scene_path_position': FunctionDoc(
+      summary: 'Evaluates a position on a reusable Flutter Scene path.',
+      params: [
+        DocParam('name', 'string', 'Path name.'),
+        DocParam('value', 'number', 'Normalized parameter or distance.'),
+        DocParam(
+          'by_distance',
+          'boolean',
+          'Use arc-length distance.',
+          optional: true,
+        ),
+      ],
+      returns: 'World-space position.',
+      returnType: 'Vec3',
+      category: 'scene-path',
+      nodiscard: true,
+    ),
+    'scene_path_frame': FunctionDoc(
+      summary: 'Evaluates a rotation-minimizing frame on a path.',
+      params: [
+        DocParam('name', 'string', 'Path name.'),
+        DocParam('value', 'number', 'Normalized parameter or distance.'),
+        DocParam(
+          'by_distance',
+          'boolean',
+          'Use arc-length distance.',
+          optional: true,
+        ),
+      ],
+      returns: 'Position, tangent, normal, and binormal.',
+      returnType: 'ScenePathFrame',
+      category: 'scene-path',
+      nodiscard: true,
+    ),
+    'scene_sample_path': FunctionDoc(
+      summary: 'Samples a reusable Flutter Scene path.',
+      params: [
+        DocParam('name', 'string', 'Path name.'),
+        DocParam('count', 'integer', 'Sample count.'),
+        DocParam(
+          'evenly_spaced',
+          'boolean',
+          'Use equal arc-length spacing.',
+          optional: true,
+        ),
+      ],
+      returns: 'Sampled positions.',
+      returnType: 'Vec3[]',
+      category: 'scene-path',
+      nodiscard: true,
+    ),
     'scene_set_mesh_particles': FunctionDoc(
       summary: 'Creates Flutter Scene particles drawn as instanced 3D meshes.',
       params: [
@@ -2927,6 +3012,66 @@ class NodeEngineLuaLibrary extends Library {
       fields: [
         FieldDoc(key: 'x', type: 'number', description: 'X component.'),
         FieldDoc(key: 'y', type: 'number', description: 'Y component.'),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePathOptions',
+      description: 'A reusable Flutter Scene curve definition.',
+      fields: [
+        FieldDoc(
+          key: 'kind',
+          type: '"polyline"|"catmull_rom"|"bezier"',
+          description: 'Curve interpolation. Bezier needs 3n+1 points.',
+        ),
+        FieldDoc(
+          key: 'points',
+          type: 'Vec3[]',
+          description: 'Path vertices or cubic Bezier control points.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePathState',
+      description: 'Metadata for one named reusable path.',
+      fields: [
+        FieldDoc(key: 'name', type: 'string', description: 'Stable path name.'),
+        FieldDoc(
+          key: 'kind',
+          type: '"polyline"|"catmull_rom"|"bezier"',
+          description: 'Curve interpolation.',
+        ),
+        FieldDoc(
+          key: 'point_count',
+          type: 'integer',
+          description: 'Source or control-point count.',
+        ),
+        FieldDoc(
+          key: 'length',
+          type: 'number',
+          description: 'Baked approximate arc length in world units.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePathFrame',
+      description: 'Rotation-minimizing coordinate frame along a path.',
+      fields: [
+        FieldDoc(key: 'position', type: 'Vec3', description: 'Path position.'),
+        FieldDoc(
+          key: 'tangent',
+          type: 'Vec3',
+          description: 'Forward unit axis.',
+        ),
+        FieldDoc(
+          key: 'normal',
+          type: 'Vec3',
+          description: 'Stable normal unit axis.',
+        ),
+        FieldDoc(
+          key: 'binormal',
+          type: 'Vec3',
+          description: 'Third unit axis.',
+        ),
       ],
     ),
     TableDoc(
