@@ -459,6 +459,22 @@ class ExtractSceneSystem implements EngineSystem {
           seekRevision: animation.seekRevision,
         ),
     ],
+    authoredAnimations: [
+      for (final animation in value.authoredAnimations)
+        SceneAuthoredAnimation3d(
+          animation.name,
+          revision: animation.revision,
+          channels: [
+            for (final channel in animation.channels)
+              SceneAnimationChannel3d(
+                node: channel.node,
+                property: channel.property,
+                times: List.of(channel.times),
+                values: [for (final value in channel.values) List.of(value)],
+              ),
+          ],
+        ),
+    ],
   );
 
   static SceneParticle3d _particle(SceneParticle3d value) => SceneParticle3d(

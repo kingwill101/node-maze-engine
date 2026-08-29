@@ -72,4 +72,73 @@ void main() {
     controller.apply(const []);
     expect(controller.clip('run'), isNull);
   });
+
+  test('authored animation timelines interpolate and hot reload', () {
+    final imported = Animation(name: 'dash');
+    final root = Node(name: 'hero')..addParsedAnimation(imported);
+    final controller = SceneModelAnimationController()..bind(root);
+    SceneAuthoredAnimation3d authored(double end, int revision) =>
+        SceneAuthoredAnimation3d(
+          'dash',
+          revision: revision,
+          channels: [
+            SceneAnimationChannel3d(
+              node: '',
+              property: SceneAnimationProperty3d.translation,
+              times: const [0, 1],
+              values: [
+                const [0, 0, 0],
+                [end, 0, 0],
+              ],
+            ),
+          ],
+        );
+    final playback = SceneAnimation3d('dash', loop: false);
+
+    controller.apply([playback], authored: [authored(10, 0)]);
+    root.scenePrePass(.5);
+    expect(root.position.x, closeTo(5, 1e-6));
+    expect(root.findAnimationByName('dash')?.endTime, 1);
+
+    playback.replay();
+    controller.apply([playback], authored: [authored(20, 1)]);
+    root.scenePrePass(.5);
+    expect(root.position.x, closeTo(10, 1e-6));
+    expect(
+      root.parsedAnimations.where((item) => item.name == 'dash'),
+      hasLength(1),
+    );
+    final authoredClip = controller.clip('dash');
+
+    controller.apply([playback]);
+    expect(root.findAnimationByName('dash'), same(imported));
+    expect(controller.clip('dash'), isNotNull);
+    expect(controller.clip('dash'), isNot(same(authoredClip)));
+  });
+
+  test('authored animation data rejects unsafe timelines', () {
+    expect(
+      () => SceneAnimationChannel3d(
+        node: '',
+        property: SceneAnimationProperty3d.translation,
+        times: const [1, 0],
+        values: const [
+          [0, 0, 0],
+          [1, 0, 0],
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => SceneAnimationChannel3d(
+        node: '',
+        property: SceneAnimationProperty3d.rotation,
+        times: const [0],
+        values: const [
+          [0, 0, 0, 0],
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
 }

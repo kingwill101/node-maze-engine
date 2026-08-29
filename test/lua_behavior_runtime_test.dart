@@ -89,6 +89,9 @@ void main() {
     expect(annotations, contains('---@field culling_mode?'));
     expect(annotations, contains('---@field winding_order?'));
     expect(annotations, contains('---@field depth_bias? number'));
+    expect(annotations, contains('---@class SceneAuthoredAnimationOptions'));
+    expect(annotations, contains('function Scene.define_animation('));
+    expect(annotations, contains('function Scene.remove_defined_animation('));
     expect(
       annotations,
       contains('---@field attributes? table<string|number|number[]>'),
@@ -1750,6 +1753,70 @@ void main() {
     expect(run.seekTime, 0);
     expect(run.seekRevision, 2);
   });
+
+  test(
+    'Lua authors reusable transform and morph animation timelines',
+    () async {
+      final engine = EngineContext();
+      final entity = engine.world.create([Transform3(0, 0, 0)]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(entity)
+        Scene.model(entity, {
+          path = 'assets/models/hero.glb',
+          authored_animations = {{
+            name = 'breathe', channels = {{
+              node = 'Chest', property = 'scale', keys = {
+                { time = 0, value = {1, 1, 1} },
+                { time = 1, value = {1.05, 1.1, 1.05} },
+              },
+            }},
+          }},
+        })
+        Scene.define_animation(entity, {
+          name = 'emote', channels = {
+            { node = '', property = 'rotation', keys = {
+              { time = 0, value = {0, 0, 0, 1} },
+              { time = 0.5, value = {0, 0.382683, 0, 0.92388} },
+            }},
+            { node = 'Face', property = 'weights', keys = {
+              { time = 0, value = {0, 0} },
+              { time = 0.5, value = {1, 0.5} },
+            }},
+          },
+        })
+        Scene.animation(entity, 'emote', { playing = true, loop = false })
+      end
+    ''');
+
+      await lua.ready(entity);
+      final asset = engine.world.get<SceneAsset3d>(entity);
+      expect(asset.authoredAnimations, hasLength(2));
+      final emote = asset.authoredAnimations.last;
+      expect(emote.name, 'emote');
+      expect(emote.channels, hasLength(2));
+      expect(emote.channels.first.property, SceneAnimationProperty3d.rotation);
+      expect(emote.channels.last.property, SceneAnimationProperty3d.weights);
+      expect(emote.channels.last.values.last, [1, .5]);
+      expect(asset.animations.single.name, 'emote');
+
+      await lua.load('''
+      function update(entity, delta)
+        Scene.define_animation(entity, {
+          name = 'emote', channels = {{ property = 'translation', keys = {
+            { time = 0, value = {0, 0, 0} },
+            { time = 2, value = {4, 0, 0} },
+          }}},
+        })
+        Scene.remove_defined_animation(entity, 'breathe')
+      end
+    ''');
+      await lua.update(entity, 1 / 60);
+      expect(asset.authoredAnimations, hasLength(1));
+      expect(asset.authoredAnimations.single.revision, 1);
+      expect(asset.authoredAnimations.single.channels.single.times.last, 2);
+    },
+  );
 
   test('Lua authors arbitrary dynamic mesh buffers and attributes', () async {
     final engine = EngineContext();

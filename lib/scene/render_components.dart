@@ -728,6 +728,87 @@ class SceneAnimation3d {
   void replay() => seek(0, play: true);
 }
 
+enum SceneAnimationProperty3d { translation, rotation, scale, weights }
+
+/// One portable keyframed channel in a script-authored animation.
+class SceneAnimationChannel3d {
+  SceneAnimationChannel3d({
+    required this.node,
+    required this.property,
+    required List<double> times,
+    required List<List<double>> values,
+  }) : times = List.unmodifiable(times),
+       values = List.unmodifiable(values.map(List<double>.unmodifiable)) {
+    if (this.times.isEmpty || this.times.length != this.values.length) {
+      throw ArgumentError('Animation times and values must be equally sized');
+    }
+    var previous = -double.infinity;
+    for (final time in this.times) {
+      if (!time.isFinite || time < 0 || time < previous) {
+        throw ArgumentError.value(
+          times,
+          'times',
+          'Times must be finite, non-negative, and ordered',
+        );
+      }
+      previous = time;
+    }
+    final width = property == SceneAnimationProperty3d.rotation ? 4 : 3;
+    if (property != SceneAnimationProperty3d.weights &&
+        this.values.any((value) => value.length != width)) {
+      throw ArgumentError.value(values, 'values', 'Expected $width values');
+    }
+    if (property == SceneAnimationProperty3d.rotation &&
+        this.values.any(
+          (value) =>
+              value.fold<double>(0, (sum, item) => sum + item * item) <= 1e-12,
+        )) {
+      throw ArgumentError.value(
+        values,
+        'values',
+        'Rotation quaternions cannot have zero length',
+      );
+    }
+    if (property == SceneAnimationProperty3d.weights) {
+      final targetCount = this.values.first.length;
+      if (targetCount == 0 ||
+          this.values.any((value) => value.length != targetCount)) {
+        throw ArgumentError.value(
+          values,
+          'values',
+          'Morph keyframes need one consistent, non-empty weight vector',
+        );
+      }
+    }
+    if (this.values.expand((value) => value).any((value) => !value.isFinite)) {
+      throw ArgumentError.value(values, 'values', 'Values must be finite');
+    }
+  }
+
+  /// Empty targets the imported model root; otherwise resolves by node name.
+  final String node;
+  final SceneAnimationProperty3d property;
+  final List<double> times;
+  final List<List<double>> values;
+}
+
+/// A reusable animation clip authored by Dart or Lua instead of an asset.
+class SceneAuthoredAnimation3d {
+  SceneAuthoredAnimation3d(
+    this.name, {
+    required List<SceneAnimationChannel3d> channels,
+    this.revision = 0,
+  }) : channels = List.unmodifiable(channels) {
+    if (name.trim().isEmpty || this.channels.isEmpty) {
+      throw ArgumentError('Authored animations need a name and channels');
+    }
+  }
+
+  final String name;
+  final List<SceneAnimationChannel3d> channels;
+  final int revision;
+}
+
 enum SceneAssetKind3d { model, fscene }
 
 class SceneAsset3d {
@@ -746,7 +827,9 @@ class SceneAsset3d {
     this.renderLayer = 1,
     this.raycastable = true,
     List<SceneAnimation3d>? animations,
+    List<SceneAuthoredAnimation3d>? authoredAnimations,
   }) : animations = animations ?? <SceneAnimation3d>[],
+       authoredAnimations = authoredAnimations ?? <SceneAuthoredAnimation3d>[],
        lazySubtrees = lazySubtrees ?? <String>[];
 
   String path;
@@ -763,6 +846,7 @@ class SceneAsset3d {
   int renderLayer;
   bool raycastable;
   final List<SceneAnimation3d> animations;
+  final List<SceneAuthoredAnimation3d> authoredAnimations;
 }
 
 enum SceneWidgetUpdatePolicy { everyFrame, interval, manual }

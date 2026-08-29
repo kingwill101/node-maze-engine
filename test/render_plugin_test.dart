@@ -212,6 +212,23 @@ void main() {
           applyStage: true,
           streamAllLazySubtrees: true,
           lazySubtrees: ['north_chunk'],
+          authoredAnimations: [
+            SceneAuthoredAnimation3d(
+              'float',
+              revision: 2,
+              channels: [
+                SceneAnimationChannel3d(
+                  node: '',
+                  property: SceneAnimationProperty3d.translation,
+                  times: const [0, 1],
+                  values: const [
+                    [0, 0, 0],
+                    [0, 1, 0],
+                  ],
+                ),
+              ],
+            ),
+          ],
         ),
         SceneRenderPolicy3d(
           frustumCulled: false,
@@ -316,6 +333,12 @@ void main() {
       expect(extracted.asset?.applyStage, isTrue);
       expect(extracted.asset?.streamAllLazySubtrees, isTrue);
       expect(extracted.asset?.lazySubtrees, ['north_chunk']);
+      expect(extracted.asset?.authoredAnimations.single.name, 'float');
+      expect(extracted.asset?.authoredAnimations.single.revision, 2);
+      expect(
+        extracted.asset?.authoredAnimations.single.channels.single.values.last,
+        [0, 1, 0],
+      );
       expect(extracted.renderPolicy?.frustumCulled, isFalse);
       expect(extracted.renderPolicy?.lightChannelMask, 3);
       expect(extracted.renderPolicy?.shadowStatic, isTrue);

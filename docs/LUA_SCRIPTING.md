@@ -273,6 +273,31 @@ Seek operations carry a monotonic revision, so seeking to the same timestamp
 twice still reaches the retained native clip. Model reloads bind fresh clips
 and reapply the current ECS state.
 
+Scripts may also create clips without changing Dart or rebuilding a GLB. Each
+channel targets the model root (`node = ''`) or a named imported node and can
+drive translation, quaternion rotation, scale, or all facial morph weights:
+
+```lua
+Scene.define_animation(hero, {
+  name = 'surprised_wave',
+  channels = {
+    { node = 'Hand.R', property = 'rotation', keys = {
+      { time = 0.0, value = { 0, 0, 0, 1 } },
+      { time = 0.4, value = { 0, 0, 0.38, 0.92 } },
+    }},
+    { node = 'Face', property = 'weights', keys = {
+      { time = 0.0, value = { 0, 0 } },
+      { time = 0.4, value = { 1, 0.6 } },
+    }},
+  },
+})
+Scene.animation(hero, 'surprised_wave', { replay = true, loop = false })
+```
+
+Defining the same name again hot-reloads the clip and preserves its playback
+API. `Scene.remove_defined_animation(hero, name)` removes the authored
+definition and restores an imported clip it temporarily overrode.
+
 Generated Flutter Scene documents are also first-class. They use Flutter
 Scene's manifest-backed `SceneRegistry`, share realized templates across
 instances, patch live node graphs during debug hot reload, and release their

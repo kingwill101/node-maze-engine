@@ -11,6 +11,10 @@ import 'package:flutter_scene/fscene.dart' as fscene;
 // by flutter_scene/gpu.dart in 0.23.0.
 // ignore: implementation_imports
 import 'package:flutter_scene/src/gpu/gpu.dart' as scene_internal_gpu;
+// Animation channel primitives are public classes in flutter_scene 0.23.0,
+// but scene.dart currently exports only Animation/Clip/Player.
+// ignore: implementation_imports
+import 'package:flutter_scene/src/animation.dart' as scene_animation;
 import 'package:vector_math/vector_math.dart';
 
 import '../engine/entity.dart';
@@ -566,6 +570,9 @@ class SceneModelAnimationController {
   final Map<String, AnimationClip> _clips = {};
   final Map<String, SceneAnimation3d> _previous = {};
   final Map<String, int> _seekRevisions = {};
+  final Map<String, scene_animation.Animation> _authored = {};
+  final Map<String, int> _authoredRevisions = {};
+  final Map<String, List<scene_animation.Animation>> _shadowedAnimations = {};
 
   void bind(Node? root) {
     final previousRoot = _root;
@@ -574,16 +581,29 @@ class SceneModelAnimationController {
         clip.stop();
         previousRoot.removeAnimationClip(clip);
       }
+      for (final animation in _authored.values) {
+        previousRoot.parsedAnimations.remove(animation);
+      }
+      for (final animations in _shadowedAnimations.values) {
+        previousRoot.parsedAnimations.addAll(animations);
+      }
     }
     _root = root;
     _clips.clear();
     _previous.clear();
     _seekRevisions.clear();
+    _authored.clear();
+    _authoredRevisions.clear();
+    _shadowedAnimations.clear();
   }
 
-  void apply(Iterable<SceneAnimation3d> animations) {
+  void apply(
+    Iterable<SceneAnimation3d> animations, {
+    Iterable<SceneAuthoredAnimation3d> authored = const [],
+  }) {
     final root = _root;
     if (root == null) return;
+    _reconcileAuthored(root, authored);
     final specs = {
       for (final animation in animations) animation.name: animation,
     };
@@ -639,7 +659,110 @@ class SceneModelAnimationController {
   }
 
   AnimationClip? clip(String name) => _clips[name];
+
+  void _reconcileAuthored(
+    Node root,
+    Iterable<SceneAuthoredAnimation3d> definitions,
+  ) {
+    final next = {
+      for (final definition in definitions) definition.name: definition,
+    };
+    for (final name in _authored.keys.toList()) {
+      if (next.containsKey(name)) continue;
+      _removeAuthored(root, name);
+    }
+    for (final definition in next.values) {
+      if (_authoredRevisions[definition.name] == definition.revision) continue;
+      _removeAuthored(root, definition.name);
+      final shadowed = root.parsedAnimations
+          .where((animation) => animation.name == definition.name)
+          .toList();
+      root.parsedAnimations.removeWhere(
+        (animation) => animation.name == definition.name,
+      );
+      if (shadowed.isNotEmpty) {
+        _shadowedAnimations[definition.name] = shadowed;
+      }
+      final animation = realizeSceneAuthoredAnimation(definition, root.name);
+      root.addParsedAnimation(animation);
+      _authored[definition.name] = animation;
+      _authoredRevisions[definition.name] = definition.revision;
+    }
+  }
+
+  void _removeAuthored(Node root, String name) {
+    final clip = _clips.remove(name);
+    if (clip != null) {
+      clip.stop();
+      root.removeAnimationClip(clip);
+    }
+    final animation = _authored.remove(name);
+    if (animation != null) root.parsedAnimations.remove(animation);
+    final shadowed = _shadowedAnimations.remove(name);
+    if (shadowed != null) root.parsedAnimations.addAll(shadowed);
+    _authoredRevisions.remove(name);
+    _previous.remove(name);
+    _seekRevisions.remove(name);
+  }
 }
+
+/// Converts one backend-neutral authored clip to Flutter Scene timelines.
+scene_animation.Animation realizeSceneAuthoredAnimation(
+  SceneAuthoredAnimation3d spec,
+  String rootName,
+) => scene_animation.Animation(
+  name: spec.name,
+  channels: [
+    for (final channel in spec.channels)
+      scene_animation.AnimationChannel(
+        bindTarget: scene_animation.BindKey(
+          nodeName: channel.node.isEmpty ? rootName : channel.node,
+          property: switch (channel.property) {
+            SceneAnimationProperty3d.translation =>
+              scene_animation.AnimationProperty.translation,
+            SceneAnimationProperty3d.rotation =>
+              scene_animation.AnimationProperty.rotation,
+            SceneAnimationProperty3d.scale =>
+              scene_animation.AnimationProperty.scale,
+            SceneAnimationProperty3d.weights =>
+              scene_animation.AnimationProperty.weights,
+          },
+        ),
+        resolver: switch (channel.property) {
+          SceneAnimationProperty3d.translation =>
+            scene_animation.PropertyResolver.makeTranslationTimeline(
+              channel.times,
+              [
+                for (final value in channel.values)
+                  Vector3(value[0], value[1], value[2]),
+              ],
+            ),
+          SceneAnimationProperty3d.rotation =>
+            scene_animation.PropertyResolver.makeRotationTimeline(
+              channel.times,
+              [
+                for (final value in channel.values)
+                  Quaternion(value[0], value[1], value[2], value[3])
+                    ..normalize(),
+              ],
+            ),
+          SceneAnimationProperty3d.scale =>
+            scene_animation.PropertyResolver.makeScaleTimeline(channel.times, [
+              for (final value in channel.values)
+                Vector3(value[0], value[1], value[2]),
+            ]),
+          SceneAnimationProperty3d.weights =>
+            scene_animation.PropertyResolver.makeMorphWeightsTimeline(
+              channel.times,
+              Float32List.fromList(
+                channel.values.expand((value) => value).toList(),
+              ),
+              targetCount: channel.values.first.length,
+            ),
+        },
+      ),
+  ],
+);
 
 /// Shared async cache for equirectangular HDR/EXR/LDR and pre-baked KTX2 IBL.
 class SceneEnvironmentRegistry extends ChangeNotifier
@@ -1237,7 +1360,7 @@ class FlutterSceneAdapter {
     final animationController = _modelAnimations.putIfAbsent(
       entity,
       SceneModelAnimationController.new,
-    )..apply(animations);
+    )..apply(animations, authored: asset.authoredAnimations);
     final sourceName = asset.modelSource;
     final source = sourceName == null
         ? null
@@ -1263,7 +1386,7 @@ class FlutterSceneAdapter {
           if (renderPolicy != null) applySceneRenderPolicy(root, renderPolicy);
           animationController
             ..bind(root)
-            ..apply(animations);
+            ..apply(animations, authored: asset.authoredAnimations);
         },
       );
     }
@@ -1279,7 +1402,7 @@ class FlutterSceneAdapter {
         if (renderPolicy != null) applySceneRenderPolicy(root, renderPolicy);
         animationController
           ..bind(root)
-          ..apply(animations);
+          ..apply(animations, authored: asset.authoredAnimations);
       },
     );
   }

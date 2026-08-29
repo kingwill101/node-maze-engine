@@ -97,14 +97,33 @@
 ---@field actions? ("tap"|"long_press"|"increase"|"decrease"|"focus_gained"|"focus_lost")[] # Actions dispatched to the host action handler.
 
 ---@class SceneAnimationOptions
----One concurrently blendable imported animation clip.
+---One concurrently blendable model animation clip.
 ---
----@field name string # Imported clip name.
+---@field name string # Imported or script-authored clip name.
 ---@field playing? boolean # Whether playback advances.
 ---@field loop? boolean # Whether playback wraps.
 ---@field weight? number # Blend weight from 0 to 1.
 ---@field speed? number # Playback rate; negative reverses.
 ---@field time? number # Initial playback position in seconds.
+
+---@class SceneAnimationKeyframe
+---One key in a script-authored animation timeline.
+---
+---@field time number # Non-negative time in seconds.
+---@field value number[] # XYZ, XYZW quaternion, or a vector of morph weights.
+
+---@class SceneAnimationChannelOptions
+---A named-node property timeline.
+---
+---@field node? string # Target node name; empty targets the model root.
+---@field property "translation"|"rotation"|"scale"|"weights" # Animated local property.
+---@field keys SceneAnimationKeyframe[] # Ordered keyframes.
+
+---@class SceneAuthoredAnimationOptions
+---A reusable animation authored entirely in Lua.
+---
+---@field name string # Unique clip name.
+---@field channels SceneAnimationChannelOptions[] # Transform and morph timelines.
 
 ---@class SceneAnimationControlOptions
 ---Partial update for an imported animation clip.
@@ -117,9 +136,9 @@
 ---@field replay? boolean # Seek to zero and start playback.
 
 ---@class SceneAnimationState
----Requested ECS playback state for an imported clip.
+---Requested ECS playback state for a model clip.
 ---
----@field name string # Imported clip name.
+---@field name string # Imported or script-authored clip name.
 ---@field playing boolean # Whether playback advances.
 ---@field loop boolean # Whether playback wraps.
 ---@field weight number # Blend weight.
@@ -142,6 +161,7 @@
 ---@field animation? string # Animation clip name.
 ---@field auto_play? boolean # Starts the selected animation automatically.
 ---@field animations? SceneAnimationOptions[] # Concurrent clips blended by weight.
+---@field authored_animations? SceneAuthoredAnimationOptions[] # Reusable transform and morph clips defined in Lua.
 ---@field render_layer? integer # Render and picking layer mask.
 ---@field raycastable? boolean # Whether picking tests this imported subtree.
 
@@ -1387,15 +1407,25 @@ function Scene.pick(origin, direction, options) end
 function Scene.model(entity, options) end
 
 ---@nodiscard
----Creates or updates an imported model animation clip.
+---Creates or updates a model animation clip.
 ---@param entity integer # Model entity identifier.
----@param name string # Imported animation name.
+---@param name string # Imported or authored animation name.
 ---@param options SceneAnimationControlOptions # Playback, blending, and seek controls.
 function Scene.animation(entity, name, options) end
 
----Stops and removes an imported model animation clip.
+---Defines or hot-reloads a script-authored model clip.
 ---@param entity integer # Model entity identifier.
----@param name string # Imported animation name.
+---@param options SceneAuthoredAnimationOptions # Named transform or morph timelines.
+function Scene.define_animation(entity, options) end
+
+---Removes a script-authored animation definition.
+---@param entity integer # Model entity identifier.
+---@param name string # Authored animation name.
+function Scene.remove_defined_animation(entity, name) end
+
+---Stops and removes a model animation playback request.
+---@param entity integer # Model entity identifier.
+---@param name string # Imported or authored animation name.
 function Scene.remove_animation(entity, name) end
 
 ---@nodiscard

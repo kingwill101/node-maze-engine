@@ -382,12 +382,12 @@
         },
         {
           "name": "SceneAnimationOptions",
-          "description": "One concurrently blendable imported animation clip.",
+          "description": "One concurrently blendable model animation clip.",
           "fields": [
             {
               "key": "name",
               "type": "string",
-              "description": "Imported clip name.",
+              "description": "Imported or script-authored clip name.",
               "required": true
             },
             {
@@ -419,6 +419,66 @@
               "type": "number",
               "description": "Initial playback position in seconds.",
               "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneAnimationKeyframe",
+          "description": "One key in a script-authored animation timeline.",
+          "fields": [
+            {
+              "key": "time",
+              "type": "number",
+              "description": "Non-negative time in seconds.",
+              "required": true
+            },
+            {
+              "key": "value",
+              "type": "number[]",
+              "description": "XYZ, XYZW quaternion, or a vector of morph weights.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "SceneAnimationChannelOptions",
+          "description": "A named-node property timeline.",
+          "fields": [
+            {
+              "key": "node",
+              "type": "string",
+              "description": "Target node name; empty targets the model root.",
+              "required": false
+            },
+            {
+              "key": "property",
+              "type": "\"translation\"|\"rotation\"|\"scale\"|\"weights\"",
+              "description": "Animated local property.",
+              "required": true
+            },
+            {
+              "key": "keys",
+              "type": "SceneAnimationKeyframe[]",
+              "description": "Ordered keyframes.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "SceneAuthoredAnimationOptions",
+          "description": "A reusable animation authored entirely in Lua.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Unique clip name.",
+              "required": true
+            },
+            {
+              "key": "channels",
+              "type": "SceneAnimationChannelOptions[]",
+              "description": "Transform and morph timelines.",
+              "required": true
             }
           ]
         },
@@ -466,12 +526,12 @@
         },
         {
           "name": "SceneAnimationState",
-          "description": "Requested ECS playback state for an imported clip.",
+          "description": "Requested ECS playback state for a model clip.",
           "fields": [
             {
               "key": "name",
               "type": "string",
-              "description": "Imported clip name.",
+              "description": "Imported or script-authored clip name.",
               "required": true
             },
             {
@@ -586,6 +646,12 @@
               "key": "animations",
               "type": "SceneAnimationOptions[]",
               "description": "Concurrent clips blended by weight.",
+              "required": false
+            },
+            {
+              "key": "authored_animations",
+              "type": "SceneAuthoredAnimationOptions[]",
+              "description": "Reusable transform and morph clips defined in Lua.",
               "required": false
             },
             {
@@ -6313,7 +6379,7 @@
           "library": "Scene",
           "category": "scripting",
           "signature": "animation entity name options",
-          "summary": "Creates or updates an imported model animation clip.",
+          "summary": "Creates or updates a model animation clip.",
           "params": [
             {
               "name": "entity",
@@ -6324,7 +6390,7 @@
             {
               "name": "name",
               "type": "string",
-              "description": "Imported animation name.",
+              "description": "Imported or authored animation name.",
               "optional": false
             },
             {
@@ -6338,13 +6404,36 @@
           "nodiscard": true
         },
         {
-          "name": "remove_animation",
-          "qualifiedName": "Scene.remove_animation",
+          "name": "define_animation",
+          "qualifiedName": "Scene.define_animation",
           "kind": "function",
           "library": "Scene",
           "category": "scripting",
-          "signature": "remove_animation entity name",
-          "summary": "Stops and removes an imported model animation clip.",
+          "signature": "define_animation entity options",
+          "summary": "Defines or hot-reloads a script-authored model clip.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Model entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneAuthoredAnimationOptions",
+              "description": "Named transform or morph timelines.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove_defined_animation",
+          "qualifiedName": "Scene.remove_defined_animation",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_defined_animation entity name",
+          "summary": "Removes a script-authored animation definition.",
           "params": [
             {
               "name": "entity",
@@ -6355,7 +6444,30 @@
             {
               "name": "name",
               "type": "string",
-              "description": "Imported animation name.",
+              "description": "Authored animation name.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove_animation",
+          "qualifiedName": "Scene.remove_animation",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_animation entity name",
+          "summary": "Stops and removes a model animation playback request.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Model entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Imported or authored animation name.",
               "optional": false
             }
           ]

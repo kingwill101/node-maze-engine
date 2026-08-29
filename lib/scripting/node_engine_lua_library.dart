@@ -1029,12 +1029,12 @@ class NodeEngineLuaLibrary extends Library {
     ),
     TableDoc(
       name: 'SceneAnimationOptions',
-      description: 'One concurrently blendable imported animation clip.',
+      description: 'One concurrently blendable model animation clip.',
       fields: [
         FieldDoc(
           key: 'name',
           type: 'string',
-          description: 'Imported clip name.',
+          description: 'Imported or script-authored clip name.',
           required: true,
         ),
         FieldDoc(
@@ -1061,6 +1061,65 @@ class NodeEngineLuaLibrary extends Library {
           key: 'time',
           type: 'number',
           description: 'Initial playback position in seconds.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneAnimationKeyframe',
+      description: 'One key in a script-authored animation timeline.',
+      fields: [
+        FieldDoc(
+          key: 'time',
+          type: 'number',
+          description: 'Non-negative time in seconds.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'value',
+          type: 'number[]',
+          description: 'XYZ, XYZW quaternion, or a vector of morph weights.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneAnimationChannelOptions',
+      description: 'A named-node property timeline.',
+      fields: [
+        FieldDoc(
+          key: 'node',
+          type: 'string',
+          description: 'Target node name; empty targets the model root.',
+        ),
+        FieldDoc(
+          key: 'property',
+          type: '"translation"|"rotation"|"scale"|"weights"',
+          description: 'Animated local property.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'keys',
+          type: 'SceneAnimationKeyframe[]',
+          description: 'Ordered keyframes.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneAuthoredAnimationOptions',
+      description: 'A reusable animation authored entirely in Lua.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Unique clip name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'channels',
+          type: 'SceneAnimationChannelOptions[]',
+          description: 'Transform and morph timelines.',
+          required: true,
         ),
       ],
     ),
@@ -1102,12 +1161,12 @@ class NodeEngineLuaLibrary extends Library {
     ),
     TableDoc(
       name: 'SceneAnimationState',
-      description: 'Requested ECS playback state for an imported clip.',
+      description: 'Requested ECS playback state for a model clip.',
       fields: [
         FieldDoc(
           key: 'name',
           type: 'string',
-          description: 'Imported clip name.',
+          description: 'Imported or script-authored clip name.',
           required: true,
         ),
         FieldDoc(
@@ -1209,6 +1268,11 @@ class NodeEngineLuaLibrary extends Library {
           key: 'animations',
           type: 'SceneAnimationOptions[]',
           description: 'Concurrent clips blended by weight.',
+        ),
+        FieldDoc(
+          key: 'authored_animations',
+          type: 'SceneAuthoredAnimationOptions[]',
+          description: 'Reusable transform and morph clips defined in Lua.',
         ),
         FieldDoc(
           key: 'render_layer',

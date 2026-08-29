@@ -290,9 +290,13 @@ class LuaBehaviorRuntime {
           ),
           'animation': (
             callback: native('scene_control_animation'),
-            doc: doc('Creates or updates an imported model animation clip.', [
+            doc: doc('Creates or updates a model animation clip.', [
               DocParam('entity', 'integer', 'Model entity identifier.'),
-              DocParam('name', 'string', 'Imported animation name.'),
+              DocParam(
+                'name',
+                'string',
+                'Imported or authored animation name.',
+              ),
               DocParam(
                 'options',
                 'SceneAnimationControlOptions',
@@ -300,11 +304,33 @@ class LuaBehaviorRuntime {
               ),
             ], returnType: 'SceneAnimationState'),
           ),
+          'define_animation': (
+            callback: native('scene_define_animation'),
+            doc: doc('Defines or hot-reloads a script-authored model clip.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+              DocParam(
+                'options',
+                'SceneAuthoredAnimationOptions',
+                'Named transform or morph timelines.',
+              ),
+            ]),
+          ),
+          'remove_defined_animation': (
+            callback: native('scene_remove_defined_animation'),
+            doc: doc('Removes a script-authored animation definition.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+              DocParam('name', 'string', 'Authored animation name.'),
+            ]),
+          ),
           'remove_animation': (
             callback: native('scene_remove_animation'),
-            doc: doc('Stops and removes an imported model animation clip.', [
+            doc: doc('Stops and removes a model animation playback request.', [
               DocParam('entity', 'integer', 'Model entity identifier.'),
-              DocParam('name', 'string', 'Imported animation name.'),
+              DocParam(
+                'name',
+                'string',
+                'Imported or authored animation name.',
+              ),
             ]),
           ),
           'animation_state': (
@@ -1925,6 +1951,10 @@ class LuaBehaviorRuntime {
                   seekRevision: animation.containsKey('time') ? 1 : 0,
                 ),
           ],
+          authoredAnimations: [
+            for (final raw in _objectList(data['authored_animations']))
+              _sceneAuthoredAnimation(raw),
+          ],
         ),
       );
       return entity.id;
@@ -1959,6 +1989,31 @@ class LuaBehaviorRuntime {
       }
       if (options['replay'] == true) animation.replay();
       return _sceneAnimationState(animation);
+    });
+    _expose('scene_define_animation', (args) {
+      final asset = engine.world.get<SceneAsset3d>(_entity(args));
+      final data = _stringObjectMap(_argument(args, 1));
+      final name = data['name']?.toString() ?? '';
+      final previous = asset.authoredAnimations
+          .where((animation) => animation.name == name)
+          .firstOrNull;
+      final definition = _sceneAuthoredAnimation(
+        data,
+        revision: (previous?.revision ?? -1) + 1,
+      );
+      asset.authoredAnimations.removeWhere(
+        (animation) => animation.name == definition.name,
+      );
+      asset.authoredAnimations.add(definition);
+      return definition.name;
+    });
+    _expose('scene_remove_defined_animation', (args) {
+      final asset = engine.world.get<SceneAsset3d>(_entity(args));
+      final name = _string(args, 1);
+      asset.authoredAnimations.removeWhere(
+        (animation) => animation.name == name,
+      );
+      return null;
     });
     _expose('scene_remove_animation', (args) {
       final asset = engine.world.get<SceneAsset3d>(_entity(args));
@@ -3929,6 +3984,38 @@ end
     'time': animation.seekTime,
     'seek_revision': animation.seekRevision,
   };
+
+  SceneAuthoredAnimation3d _sceneAuthoredAnimation(
+    Object? value, {
+    int revision = 0,
+  }) {
+    final data = _stringObjectMap(value);
+    return SceneAuthoredAnimation3d(
+      data['name']?.toString() ?? '',
+      revision: revision,
+      channels: [
+        for (final rawChannel in _objectList(data['channels']))
+          if (_stringObjectMap(rawChannel) case final channel)
+            SceneAnimationChannel3d(
+              node: channel['node']?.toString() ?? '',
+              property: switch (channel['property']?.toString()) {
+                'rotation' => SceneAnimationProperty3d.rotation,
+                'scale' => SceneAnimationProperty3d.scale,
+                'weights' => SceneAnimationProperty3d.weights,
+                _ => SceneAnimationProperty3d.translation,
+              },
+              times: [
+                for (final rawKey in _objectList(channel['keys']))
+                  _mapNumber(_stringObjectMap(rawKey), 'time', 0),
+              ],
+              values: [
+                for (final rawKey in _objectList(channel['keys']))
+                  _numberList(_stringObjectMap(rawKey)['value']),
+              ],
+            ),
+      ],
+    );
+  }
 
   Map<String, List<double>> _sceneInstanceAttributes(Object? value) {
     final data = _stringObjectMap(value);
