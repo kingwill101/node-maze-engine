@@ -11,6 +11,7 @@ import '../engine/entity.dart';
 import '../audio/audio_components.dart';
 import 'render_components.dart';
 import 'render_plugin.dart';
+import 'picking.dart';
 
 typedef SceneMaterialResolver = Material Function(
   SceneMaterial3d? material,
@@ -40,6 +41,21 @@ class SceneWidgetRegistry extends ChangeNotifier {
 
   SceneWidgetFactory? factory(String slot) => _slots[slot]?.factory;
   int revision(String slot) => _slots[slot]?.revision ?? -1;
+}
+
+class _EcsEntityMetadata extends Component {
+  _EcsEntityMetadata(this.entity, this.layer, this.raycastable);
+
+  final Entity entity;
+  final int layer;
+  final bool raycastable;
+
+  @override
+  void onAttach() {
+    node.layers = layer;
+    node.raycastable = raycastable;
+    enabled = false;
+  }
 }
 
 /// Async Gaussian-splat cache. Listen to this registry to rebuild on loads.
@@ -208,6 +224,49 @@ class FlutterSceneAdapter {
     components: components,
   );
 
+  /// Casts against realized render geometry and resolves the hit back to ECS.
+  ScenePickHit3d? raycast(
+    Scene scene,
+    Vector3 origin,
+    Vector3 direction, {
+    double maxDistance = double.infinity,
+    int layerMask = 0xFFFFFFFF,
+    bool includeInvisible = false,
+  }) {
+    final hit = scene.raycast(
+      Ray.originDirection(origin, direction.normalized()),
+      maxDistance: maxDistance,
+      where: (node) {
+        final metadata = _metadataFor(node);
+        return metadata != null &&
+            metadata.raycastable &&
+            (metadata.layer & layerMask) != 0;
+      },
+      includeInvisible: includeInvisible,
+    );
+    if (hit == null) return null;
+    final metadata = _metadataFor(hit.node);
+    if (metadata == null) return null;
+    return ScenePickHit3d(
+      entity: metadata.entity,
+      point: hit.worldPoint,
+      normal: hit.worldNormal,
+      distance: hit.distance,
+      uv: hit.uv,
+      barycentrics: hit.barycentrics,
+      triangleIndex: hit.triangleIndex,
+      primitiveIndex: hit.primitiveIndex,
+    );
+  }
+
+  _EcsEntityMetadata? _metadataFor(Node node) {
+    for (Node? current = node; current != null; current = current.parent) {
+      final metadata = current.getComponent<_EcsEntityMetadata>();
+      if (metadata != null) return metadata;
+    }
+    return null;
+  }
+
   Widget light({
     required Entity entity,
     required SceneLight3d light,
@@ -261,6 +320,11 @@ class FlutterSceneAdapter {
           material: entity.material,
           transform: entity.transform,
           components: [
+            _EcsEntityMetadata(
+              entity.entity,
+              sceneMesh.renderLayer,
+              sceneMesh.raycastable,
+            ),
             if (semanticTarget == 'mesh' && semantics != null) semantics,
             if (semanticTarget == 'mesh' && highlight != null) highlight,
           ],
@@ -286,6 +350,11 @@ class FlutterSceneAdapter {
           ],
           transform: entity.transform,
           components: [
+            _EcsEntityMetadata(
+              entity.entity,
+              asset.renderLayer,
+              asset.raycastable,
+            ),
             if (semanticTarget == 'asset' && semantics != null) semantics,
             if (semanticTarget == 'asset' && highlight != null) highlight,
           ],

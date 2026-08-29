@@ -243,6 +243,7 @@ class ExtractSceneSystem implements EngineSystem {
     castShadows: value.castShadows,
     receiveShadows: value.receiveShadows,
     renderLayer: value.renderLayer,
+    raycastable: value.raycastable,
   );
 
   static SceneMaterial3d _material(SceneMaterial3d value) => SceneMaterial3d(
@@ -324,6 +325,8 @@ class ExtractSceneSystem implements EngineSystem {
     materialVariant: value.materialVariant,
     animation: value.animation,
     autoPlay: value.autoPlay,
+    renderLayer: value.renderLayer,
+    raycastable: value.raycastable,
     animations: [
       for (final animation in value.animations)
         SceneAnimation3d(

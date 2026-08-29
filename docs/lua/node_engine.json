@@ -558,6 +558,26 @@
           "scope": "private"
         },
         {
+          "name": "scene_pick",
+          "qualifiedName": "scene_pick",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_pick ...",
+          "summary": "Internal Node Engine compatibility binding `scene_pick`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "scene_set_asset",
           "qualifiedName": "scene_set_asset",
           "kind": "function",
@@ -1546,6 +1566,126 @@
           "category": "engine-internal",
           "signature": "physics_apply_force ...",
           "summary": "Internal Node Engine compatibility binding `physics_apply_force`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "camera_set_controller",
+          "qualifiedName": "camera_set_controller",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "camera_set_controller ...",
+          "summary": "Internal Node Engine compatibility binding `camera_set_controller`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "camera_look",
+          "qualifiedName": "camera_look",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "camera_look ...",
+          "summary": "Internal Node Engine compatibility binding `camera_look`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "camera_move",
+          "qualifiedName": "camera_move",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "camera_move ...",
+          "summary": "Internal Node Engine compatibility binding `camera_move`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "camera_dolly",
+          "qualifiedName": "camera_dolly",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "camera_dolly ...",
+          "summary": "Internal Node Engine compatibility binding `camera_dolly`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "camera_pan",
+          "qualifiedName": "camera_pan",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "camera_pan ...",
+          "summary": "Internal Node Engine compatibility binding `camera_pan`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "camera_set_target",
+          "qualifiedName": "camera_set_target",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "camera_set_target ...",
+          "summary": "Internal Node Engine compatibility binding `camera_set_target`.",
           "params": [
             {
               "name": "...",
@@ -2846,6 +2986,18 @@
               "type": "number",
               "description": "Radius for rounded primitives.",
               "required": false
+            },
+            {
+              "key": "render_layer",
+              "type": "integer",
+              "description": "Render and picking layer mask.",
+              "required": false
+            },
+            {
+              "key": "raycastable",
+              "type": "boolean",
+              "description": "Whether render-geometry picking tests this mesh.",
+              "required": false
             }
           ]
         },
@@ -2989,6 +3141,18 @@
               "key": "animations",
               "type": "SceneAnimationOptions[]",
               "description": "Concurrent clips blended by weight.",
+              "required": false
+            },
+            {
+              "key": "render_layer",
+              "type": "integer",
+              "description": "Render and picking layer mask.",
+              "required": false
+            },
+            {
+              "key": "raycastable",
+              "type": "boolean",
+              "description": "Whether picking tests this imported subtree.",
               "required": false
             }
           ]
@@ -6102,6 +6266,192 @@
           ]
         },
         {
+          "name": "CameraControllerOptions",
+          "description": "Portable orbit, follow, or fly camera configuration.",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "\"orbit\"|\"follow\"|\"fly\"",
+              "description": "Controller behavior.",
+              "required": false
+            },
+            {
+              "key": "target_entity",
+              "type": "integer",
+              "description": "Entity followed by follow/orbit modes.",
+              "required": false
+            },
+            {
+              "key": "target",
+              "type": "Vec3",
+              "description": "Fallback world-space target.",
+              "required": false
+            },
+            {
+              "key": "distance",
+              "type": "number",
+              "description": "Orbit/follow distance.",
+              "required": false
+            },
+            {
+              "key": "yaw",
+              "type": "number",
+              "description": "Initial azimuth in radians.",
+              "required": false
+            },
+            {
+              "key": "pitch",
+              "type": "number",
+              "description": "Initial elevation in radians.",
+              "required": false
+            },
+            {
+              "key": "min_distance",
+              "type": "number",
+              "description": "Closest dolly distance.",
+              "required": false
+            },
+            {
+              "key": "max_distance",
+              "type": "number",
+              "description": "Farthest dolly distance.",
+              "required": false
+            },
+            {
+              "key": "min_pitch",
+              "type": "number",
+              "description": "Minimum elevation.",
+              "required": false
+            },
+            {
+              "key": "max_pitch",
+              "type": "number",
+              "description": "Maximum elevation.",
+              "required": false
+            },
+            {
+              "key": "look_height",
+              "type": "number",
+              "description": "Vertical follow-target offset.",
+              "required": false
+            },
+            {
+              "key": "move_speed",
+              "type": "number",
+              "description": "Fly speed in world units per second.",
+              "required": false
+            },
+            {
+              "key": "boost_multiplier",
+              "type": "number",
+              "description": "Fly boost speed multiplier.",
+              "required": false
+            },
+            {
+              "key": "smoothing",
+              "type": "number",
+              "description": "Look/position settling time in seconds.",
+              "required": false
+            },
+            {
+              "key": "movement_smoothing",
+              "type": "number",
+              "description": "Fly velocity settling time.",
+              "required": false
+            },
+            {
+              "key": "move_vertical",
+              "type": "boolean",
+              "description": "Allows vertical and pitched fly movement.",
+              "required": false
+            },
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Whether the controller updates.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScenePickOptions",
+          "description": "Filtering options for render-geometry raycasts.",
+          "fields": [
+            {
+              "key": "max_distance",
+              "type": "number",
+              "description": "Maximum world-space ray distance.",
+              "required": false
+            },
+            {
+              "key": "layer_mask",
+              "type": "integer",
+              "description": "Renderable node layers included.",
+              "required": false
+            },
+            {
+              "key": "include_invisible",
+              "type": "boolean",
+              "description": "Tests invisible render nodes.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScenePickHit",
+          "description": "Triangle-level hit against realized Flutter Scene geometry.",
+          "fields": [
+            {
+              "key": "entity",
+              "type": "integer",
+              "description": "Resolved ECS entity.",
+              "required": false
+            },
+            {
+              "key": "point",
+              "type": "Vec3",
+              "description": "World hit position.",
+              "required": false
+            },
+            {
+              "key": "normal",
+              "type": "Vec3",
+              "description": "World geometric normal.",
+              "required": false
+            },
+            {
+              "key": "distance",
+              "type": "number",
+              "description": "Distance along the ray.",
+              "required": false
+            },
+            {
+              "key": "uv",
+              "type": "Vec2",
+              "description": "Interpolated texture coordinate when present.",
+              "required": false
+            },
+            {
+              "key": "barycentrics",
+              "type": "Vec3",
+              "description": "Triangle barycentric weights.",
+              "required": false
+            },
+            {
+              "key": "triangle_index",
+              "type": "integer",
+              "description": "Triangle index in the primitive.",
+              "required": false
+            },
+            {
+              "key": "primitive_index",
+              "type": "integer",
+              "description": "Mesh primitive index.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "AudioSourceOptions",
           "description": "Flutter Scene compatible clip and spatialization settings.",
           "fields": [
@@ -6460,6 +6810,37 @@
               "optional": false
             }
           ]
+        },
+        {
+          "name": "pick",
+          "qualifiedName": "Scene.pick",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "pick origin direction [options]",
+          "summary": "Raycasts against realized render geometry rather than colliders.",
+          "params": [
+            {
+              "name": "origin",
+              "type": "Vec3",
+              "description": "World-space ray origin.",
+              "optional": false
+            },
+            {
+              "name": "direction",
+              "type": "Vec3",
+              "description": "Ray direction.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ScenePickOptions",
+              "description": "Render query filters.",
+              "optional": true
+            }
+          ],
+          "returnType": "ScenePickHit|nil",
+          "nodiscard": true
         },
         {
           "name": "model",
@@ -7913,6 +8294,168 @@
               "name": "force",
               "type": "Vec3",
               "description": "World-space force.",
+              "optional": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Camera",
+      "description": "Intent-driven portable orbit, fly, and follow cameras.",
+      "functions": [
+        {
+          "name": "controller",
+          "qualifiedName": "Camera.controller",
+          "kind": "function",
+          "library": "Camera",
+          "category": "scripting",
+          "signature": "controller entity options",
+          "summary": "Creates or replaces a camera controller.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "CameraControllerOptions",
+              "description": "Controller settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "look",
+          "qualifiedName": "Camera.look",
+          "kind": "function",
+          "library": "Camera",
+          "category": "scripting",
+          "signature": "look entity yaw pitch",
+          "summary": "Adds yaw and pitch intent in radians.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity.",
+              "optional": false
+            },
+            {
+              "name": "yaw",
+              "type": "number",
+              "description": "Yaw delta.",
+              "optional": false
+            },
+            {
+              "name": "pitch",
+              "type": "number",
+              "description": "Pitch delta.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "move",
+          "qualifiedName": "Camera.move",
+          "kind": "function",
+          "library": "Camera",
+          "category": "scripting",
+          "signature": "move entity motion [boost]",
+          "summary": "Adds local fly-camera movement intent.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity.",
+              "optional": false
+            },
+            {
+              "name": "motion",
+              "type": "Vec3",
+              "description": "Right, up, and forward intent.",
+              "optional": false
+            },
+            {
+              "name": "boost",
+              "type": "boolean",
+              "description": "Uses boost speed.",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "name": "dolly",
+          "qualifiedName": "Camera.dolly",
+          "kind": "function",
+          "library": "Camera",
+          "category": "scripting",
+          "signature": "dolly entity amount",
+          "summary": "Adds proportional orbit/follow dolly intent.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity.",
+              "optional": false
+            },
+            {
+              "name": "amount",
+              "type": "number",
+              "description": "Positive moves closer.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "pan",
+          "qualifiedName": "Camera.pan",
+          "kind": "function",
+          "library": "Camera",
+          "category": "scripting",
+          "signature": "pan entity x y",
+          "summary": "Adds normalized orbit-target pan intent.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity.",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Horizontal fraction.",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Vertical fraction.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "target",
+          "qualifiedName": "Camera.target",
+          "kind": "function",
+          "library": "Camera",
+          "category": "scripting",
+          "signature": "target entity target",
+          "summary": "Changes a controller target point or followed entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "Vec3|integer",
+              "description": "World point or entity identifier.",
               "optional": false
             }
           ]

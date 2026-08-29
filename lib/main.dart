@@ -18,6 +18,7 @@ import 'generated/star_eater_character.g.dart';
 import 'generated/thorn_runner_character.g.dart';
 import 'scene/moonfall_environment.dart';
 import 'scene/platform_environment.dart';
+import 'scene/picking.dart';
 import 'scene/procedural_character.dart';
 import 'scene/render_components.dart';
 import 'scene/flutter_scene_adapter.dart';
@@ -846,6 +847,24 @@ class _MazeGameViewState extends State<MazeGameView> {
     renderScene = Scene();
     levelIndex = widget.initialLevelIndex;
     game = MazeGame(level: widget.campaign.levels[levelIndex]);
+    game.runtime.context.resources.insert(
+      ScenePickingRuntime(
+        (
+          origin,
+          direction, {
+          maxDistance = double.infinity,
+          layerMask = 0xFFFFFFFF,
+          includeInvisible = false,
+        }) => ecsSceneAdapter.raycast(
+          renderScene,
+          origin,
+          direction,
+          maxDistance: maxDistance,
+          layerMask: layerMask,
+          includeInvisible: includeInvisible,
+        ),
+      ),
+    );
     activeCameraMode = game.level.cameraMode;
     _snapCameraYaw();
     _loadGhostBehavior();

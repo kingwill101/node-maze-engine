@@ -363,6 +363,16 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           type: 'number',
           description: 'Radius for rounded primitives.',
         ),
+        FieldDoc(
+          key: 'render_layer',
+          type: 'integer',
+          description: 'Render and picking layer mask.',
+        ),
+        FieldDoc(
+          key: 'raycastable',
+          type: 'boolean',
+          description: 'Whether render-geometry picking tests this mesh.',
+        ),
       ],
     ),
     TableDoc(
@@ -470,6 +480,16 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'animations',
           type: 'SceneAnimationOptions[]',
           description: 'Concurrent clips blended by weight.',
+        ),
+        FieldDoc(
+          key: 'render_layer',
+          type: 'integer',
+          description: 'Render and picking layer mask.',
+        ),
+        FieldDoc(
+          key: 'raycastable',
+          type: 'boolean',
+          description: 'Whether picking tests this imported subtree.',
         ),
       ],
     ),
@@ -2823,6 +2843,165 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'separation',
           type: 'number',
           description: 'Signed shape separation.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'CameraControllerOptions',
+      description: 'Portable orbit, follow, or fly camera configuration.',
+      fields: [
+        FieldDoc(
+          key: 'kind',
+          type: '"orbit"|"follow"|"fly"',
+          description: 'Controller behavior.',
+        ),
+        FieldDoc(
+          key: 'target_entity',
+          type: 'integer',
+          description: 'Entity followed by follow/orbit modes.',
+        ),
+        FieldDoc(
+          key: 'target',
+          type: 'Vec3',
+          description: 'Fallback world-space target.',
+        ),
+        FieldDoc(
+          key: 'distance',
+          type: 'number',
+          description: 'Orbit/follow distance.',
+        ),
+        FieldDoc(
+          key: 'yaw',
+          type: 'number',
+          description: 'Initial azimuth in radians.',
+        ),
+        FieldDoc(
+          key: 'pitch',
+          type: 'number',
+          description: 'Initial elevation in radians.',
+        ),
+        FieldDoc(
+          key: 'min_distance',
+          type: 'number',
+          description: 'Closest dolly distance.',
+        ),
+        FieldDoc(
+          key: 'max_distance',
+          type: 'number',
+          description: 'Farthest dolly distance.',
+        ),
+        FieldDoc(
+          key: 'min_pitch',
+          type: 'number',
+          description: 'Minimum elevation.',
+        ),
+        FieldDoc(
+          key: 'max_pitch',
+          type: 'number',
+          description: 'Maximum elevation.',
+        ),
+        FieldDoc(
+          key: 'look_height',
+          type: 'number',
+          description: 'Vertical follow-target offset.',
+        ),
+        FieldDoc(
+          key: 'move_speed',
+          type: 'number',
+          description: 'Fly speed in world units per second.',
+        ),
+        FieldDoc(
+          key: 'boost_multiplier',
+          type: 'number',
+          description: 'Fly boost speed multiplier.',
+        ),
+        FieldDoc(
+          key: 'smoothing',
+          type: 'number',
+          description: 'Look/position settling time in seconds.',
+        ),
+        FieldDoc(
+          key: 'movement_smoothing',
+          type: 'number',
+          description: 'Fly velocity settling time.',
+        ),
+        FieldDoc(
+          key: 'move_vertical',
+          type: 'boolean',
+          description: 'Allows vertical and pitched fly movement.',
+        ),
+        FieldDoc(
+          key: 'enabled',
+          type: 'boolean',
+          description: 'Whether the controller updates.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePickOptions',
+      description: 'Filtering options for render-geometry raycasts.',
+      fields: [
+        FieldDoc(
+          key: 'max_distance',
+          type: 'number',
+          description: 'Maximum world-space ray distance.',
+        ),
+        FieldDoc(
+          key: 'layer_mask',
+          type: 'integer',
+          description: 'Renderable node layers included.',
+        ),
+        FieldDoc(
+          key: 'include_invisible',
+          type: 'boolean',
+          description: 'Tests invisible render nodes.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePickHit',
+      description:
+          'Triangle-level hit against realized Flutter Scene geometry.',
+      fields: [
+        FieldDoc(
+          key: 'entity',
+          type: 'integer',
+          description: 'Resolved ECS entity.',
+        ),
+        FieldDoc(
+          key: 'point',
+          type: 'Vec3',
+          description: 'World hit position.',
+        ),
+        FieldDoc(
+          key: 'normal',
+          type: 'Vec3',
+          description: 'World geometric normal.',
+        ),
+        FieldDoc(
+          key: 'distance',
+          type: 'number',
+          description: 'Distance along the ray.',
+        ),
+        FieldDoc(
+          key: 'uv',
+          type: 'Vec2',
+          description: 'Interpolated texture coordinate when present.',
+        ),
+        FieldDoc(
+          key: 'barycentrics',
+          type: 'Vec3',
+          description: 'Triangle barycentric weights.',
+        ),
+        FieldDoc(
+          key: 'triangle_index',
+          type: 'integer',
+          description: 'Triangle index in the primitive.',
+        ),
+        FieldDoc(
+          key: 'primitive_index',
+          type: 'integer',
+          description: 'Mesh primitive index.',
         ),
       ],
     ),

@@ -22,6 +22,8 @@
 ---@field height? number # Height in world units.
 ---@field depth? number # Depth in world units.
 ---@field radius? number # Radius for rounded primitives.
+---@field render_layer? integer # Render and picking layer mask.
+---@field raycastable? boolean # Whether render-geometry picking tests this mesh.
 
 ---@class SceneSemanticsOptions
 ---Projected accessibility metadata for a 3D entity.
@@ -55,6 +57,8 @@
 ---@field animation? string # Animation clip name.
 ---@field auto_play? boolean # Starts the selected animation automatically.
 ---@field animations? SceneAnimationOptions[] # Concurrent clips blended by weight.
+---@field render_layer? integer # Render and picking layer mask.
+---@field raycastable? boolean # Whether picking tests this imported subtree.
 
 ---@class SceneWidgetSurfaceOptions
 ---Host-registered Flutter widget capture in world space.
@@ -727,6 +731,46 @@
 ---@field impulse? number # Resolved impulse.
 ---@field separation? number # Signed shape separation.
 
+---@class CameraControllerOptions
+---Portable orbit, follow, or fly camera configuration.
+---
+---@field kind? "orbit"|"follow"|"fly" # Controller behavior.
+---@field target_entity? integer # Entity followed by follow/orbit modes.
+---@field target? Vec3 # Fallback world-space target.
+---@field distance? number # Orbit/follow distance.
+---@field yaw? number # Initial azimuth in radians.
+---@field pitch? number # Initial elevation in radians.
+---@field min_distance? number # Closest dolly distance.
+---@field max_distance? number # Farthest dolly distance.
+---@field min_pitch? number # Minimum elevation.
+---@field max_pitch? number # Maximum elevation.
+---@field look_height? number # Vertical follow-target offset.
+---@field move_speed? number # Fly speed in world units per second.
+---@field boost_multiplier? number # Fly boost speed multiplier.
+---@field smoothing? number # Look/position settling time in seconds.
+---@field movement_smoothing? number # Fly velocity settling time.
+---@field move_vertical? boolean # Allows vertical and pitched fly movement.
+---@field enabled? boolean # Whether the controller updates.
+
+---@class ScenePickOptions
+---Filtering options for render-geometry raycasts.
+---
+---@field max_distance? number # Maximum world-space ray distance.
+---@field layer_mask? integer # Renderable node layers included.
+---@field include_invisible? boolean # Tests invisible render nodes.
+
+---@class ScenePickHit
+---Triangle-level hit against realized Flutter Scene geometry.
+---
+---@field entity? integer # Resolved ECS entity.
+---@field point? Vec3 # World hit position.
+---@field normal? Vec3 # World geometric normal.
+---@field distance? number # Distance along the ray.
+---@field uv? Vec2 # Interpolated texture coordinate when present.
+---@field barycentrics? Vec3 # Triangle barycentric weights.
+---@field triangle_index? integer # Triangle index in the primitive.
+---@field primitive_index? integer # Mesh primitive index.
+
 ---@class AudioSourceOptions
 ---Flutter Scene compatible clip and spatialization settings.
 ---
@@ -892,6 +936,12 @@ function scene_remove_semantics(entity) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function scene_set_camera(...) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_pick`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_pick(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_set_asset`.
@@ -1164,6 +1214,42 @@ function physics_apply_impulse(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function physics_apply_force(...) end
+
+---@private
+---Internal Node Engine compatibility binding `camera_set_controller`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function camera_set_controller(...) end
+
+---@private
+---Internal Node Engine compatibility binding `camera_look`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function camera_look(...) end
+
+---@private
+---Internal Node Engine compatibility binding `camera_move`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function camera_move(...) end
+
+---@private
+---Internal Node Engine compatibility binding `camera_dolly`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function camera_dolly(...) end
+
+---@private
+---Internal Node Engine compatibility binding `camera_pan`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function camera_pan(...) end
+
+---@private
+---Internal Node Engine compatibility binding `camera_set_target`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function camera_set_target(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `asset_load_text`.
@@ -1589,6 +1675,13 @@ function Scene.remove_semantics(entity) end
 ---@param options table # Perspective camera definition.
 function Scene.camera(entity, options) end
 
+---@nodiscard
+---Raycasts against realized render geometry rather than colliders.
+---@param origin Vec3 # World-space ray origin.
+---@param direction Vec3 # Ray direction.
+---@param options? ScenePickOptions # Render query filters.
+function Scene.pick(origin, direction, options) end
+
 ---Loads an animated 3D model on an entity.
 ---@param entity integer # Entity identifier.
 ---@param options SceneModelOptions # Model asset and animation settings.
@@ -1924,6 +2017,42 @@ function Physics.apply_impulse(entity, impulse) end
 ---@param entity integer # Entity identifier.
 ---@param force Vec3 # World-space force.
 function Physics.apply_force(entity, force) end
+
+---@type table
+Camera = Camera or {}
+
+---Creates or replaces a camera controller.
+---@param entity integer # Camera entity.
+---@param options CameraControllerOptions # Controller settings.
+function Camera.controller(entity, options) end
+
+---Adds yaw and pitch intent in radians.
+---@param entity integer # Camera entity.
+---@param yaw number # Yaw delta.
+---@param pitch number # Pitch delta.
+function Camera.look(entity, yaw, pitch) end
+
+---Adds local fly-camera movement intent.
+---@param entity integer # Camera entity.
+---@param motion Vec3 # Right, up, and forward intent.
+---@param boost? boolean # Uses boost speed.
+function Camera.move(entity, motion, boost) end
+
+---Adds proportional orbit/follow dolly intent.
+---@param entity integer # Camera entity.
+---@param amount number # Positive moves closer.
+function Camera.dolly(entity, amount) end
+
+---Adds normalized orbit-target pan intent.
+---@param entity integer # Camera entity.
+---@param x number # Horizontal fraction.
+---@param y number # Vertical fraction.
+function Camera.pan(entity, x, y) end
+
+---Changes a controller target point or followed entity.
+---@param entity integer # Camera entity.
+---@param target Vec3|integer # World point or entity identifier.
+function Camera.target(entity, target) end
 
 ---@type table
 Assets = Assets or {}

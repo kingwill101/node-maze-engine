@@ -18,7 +18,12 @@ void main() {
       ]);
       final actor = app.context.world.create([
         LocalTransform(translation: Vector3(4, 5, 6)),
-        SceneMesh3d(primitive: ScenePrimitive.capsule, height: 2),
+        SceneMesh3d(
+          primitive: ScenePrimitive.capsule,
+          height: 2,
+          renderLayer: 8,
+          raycastable: false,
+        ),
         SceneMaterial3d(
           color: '#44ccff',
           metallic: .8,
@@ -103,6 +108,8 @@ void main() {
       );
       expect(extracted.transform.getTranslation(), Vector3(4, 5, 6));
       expect(extracted.mesh?.primitive, ScenePrimitive.capsule);
+      expect(extracted.mesh?.renderLayer, 8);
+      expect(extracted.mesh?.raycastable, isFalse);
       expect(extracted.material?.metallic, .8);
       expect(extracted.material?.clearcoat, .7);
       expect(extracted.material?.transmission, .25);

@@ -13,6 +13,8 @@ import '../game/components.dart';
 import '../platformer/platformer_components.dart';
 import '../platformer/platformer_system.dart';
 import '../physics/physics_plugin.dart';
+import '../scene/camera_plugin.dart';
+import '../scene/picking.dart';
 import '../scene/render_components.dart';
 import 'node_engine_lua_library.dart';
 
@@ -198,6 +200,23 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam('options', 'table', 'Perspective camera definition.'),
             ]),
+          ),
+          'pick': (
+            callback: native('scene_pick'),
+            doc: doc(
+              'Raycasts against realized render geometry rather than colliders.',
+              [
+                DocParam('origin', 'Vec3', 'World-space ray origin.'),
+                DocParam('direction', 'Vec3', 'Ray direction.'),
+                DocParam(
+                  'options',
+                  'ScenePickOptions',
+                  'Render query filters.',
+                  optional: true,
+                ),
+              ],
+              returnType: 'ScenePickHit|nil',
+            ),
           ),
           'model': (
             callback: native('scene_set_asset'),
@@ -770,6 +789,67 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'Camera',
+        summary: 'Intent-driven portable orbit, fly, and follow cameras.',
+        functions: {
+          'controller': (
+            callback: native('camera_set_controller'),
+            doc: doc('Creates or replaces a camera controller.', [
+              DocParam('entity', 'integer', 'Camera entity.'),
+              DocParam(
+                'options',
+                'CameraControllerOptions',
+                'Controller settings.',
+              ),
+            ]),
+          ),
+          'look': (
+            callback: native('camera_look'),
+            doc: doc('Adds yaw and pitch intent in radians.', [
+              DocParam('entity', 'integer', 'Camera entity.'),
+              DocParam('yaw', 'number', 'Yaw delta.'),
+              DocParam('pitch', 'number', 'Pitch delta.'),
+            ]),
+          ),
+          'move': (
+            callback: native('camera_move'),
+            doc: doc('Adds local fly-camera movement intent.', [
+              DocParam('entity', 'integer', 'Camera entity.'),
+              DocParam('motion', 'Vec3', 'Right, up, and forward intent.'),
+              DocParam('boost', 'boolean', 'Uses boost speed.', optional: true),
+            ]),
+          ),
+          'dolly': (
+            callback: native('camera_dolly'),
+            doc: doc('Adds proportional orbit/follow dolly intent.', [
+              DocParam('entity', 'integer', 'Camera entity.'),
+              DocParam('amount', 'number', 'Positive moves closer.'),
+            ]),
+          ),
+          'pan': (
+            callback: native('camera_pan'),
+            doc: doc('Adds normalized orbit-target pan intent.', [
+              DocParam('entity', 'integer', 'Camera entity.'),
+              DocParam('x', 'number', 'Horizontal fraction.'),
+              DocParam('y', 'number', 'Vertical fraction.'),
+            ]),
+          ),
+          'target': (
+            callback: native('camera_set_target'),
+            doc: doc('Changes a controller target point or followed entity.', [
+              DocParam('entity', 'integer', 'Camera entity.'),
+              DocParam(
+                'target',
+                'Vec3|integer',
+                'World point or entity identifier.',
+              ),
+            ]),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Assets',
         summary: 'Asynchronous typed asset loading and hot reload.',
         functions: {
@@ -1026,6 +1106,7 @@ class LuaBehaviorRuntime {
           castShadows: data['cast_shadows'] != false,
           receiveShadows: data['receive_shadows'] != false,
           renderLayer: _mapNumber(data, 'render_layer', 1).toInt(),
+          raycastable: data['raycastable'] != false,
         ),
       );
       return entity.id;
@@ -1173,6 +1254,29 @@ class LuaBehaviorRuntime {
       );
       return entity.id;
     });
+    _expose('scene_pick', (args) {
+      final options = args.length > 2
+          ? _stringObjectMap(_argument(args, 2))
+          : const <String, Object?>{};
+      final hit = _picking.raycast(
+        _vector3(_argument(args, 0)),
+        _vector3(_argument(args, 1), Vector3(0, 0, 1)),
+        maxDistance: _mapNumber(options, 'max_distance', double.infinity),
+        layerMask: _mapNumber(options, 'layer_mask', 0xFFFFFFFF).toInt(),
+        includeInvisible: options['include_invisible'] == true,
+      );
+      if (hit == null) return null;
+      return {
+        'entity': hit.entity.id,
+        'point': _vectorTable(hit.point),
+        'normal': _vectorTable(hit.normal),
+        'distance': hit.distance,
+        'uv': hit.uv == null ? null : {'x': hit.uv!.x, 'y': hit.uv!.y},
+        'barycentrics': _vectorTable(hit.barycentrics),
+        'triangle_index': hit.triangleIndex,
+        'primitive_index': hit.primitiveIndex,
+      };
+    });
     _expose('scene_set_asset', (args) {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
@@ -1186,6 +1290,8 @@ class LuaBehaviorRuntime {
               data['variant']?.toString(),
           animation: data['animation']?.toString(),
           autoPlay: data['auto_play'] != false,
+          renderLayer: _mapNumber(data, 'render_layer', 1).toInt(),
+          raycastable: data['raycastable'] != false,
           animations: [
             for (final raw in _objectList(data['animations']))
               if (_stringObjectMap(raw) case final animation)
@@ -1909,6 +2015,83 @@ class LuaBehaviorRuntime {
     });
     _expose('physics_apply_force', (args) {
       _physics.applyForce(_entity(args), _vector3(_argument(args, 1)));
+      return null;
+    });
+    _expose('camera_set_controller', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      final targetEntity = data['target_entity'];
+      _replaceComponent(
+        entity,
+        SceneCameraController3d(
+          kind: switch (data['kind']?.toString()) {
+            'fly' => SceneCameraControllerKind.fly,
+            'follow' => SceneCameraControllerKind.follow,
+            _ => SceneCameraControllerKind.orbit,
+          },
+          targetEntity: targetEntity is num
+              ? Entity(targetEntity.toInt())
+              : null,
+          target: _vector3(data['target']),
+          distance: _mapNumber(data, 'distance', 6),
+          yaw: _mapNumber(data, 'yaw', 0),
+          pitch: _mapNumber(data, 'pitch', .3),
+          minDistance: _mapNumber(data, 'min_distance', .1),
+          maxDistance: _mapNumber(data, 'max_distance', double.infinity),
+          minPitch: _mapNumber(data, 'min_pitch', -1.5),
+          maxPitch: _mapNumber(data, 'max_pitch', 1.5),
+          lookHeight: _mapNumber(data, 'look_height', 0),
+          moveSpeed: _mapNumber(data, 'move_speed', 5),
+          boostMultiplier: _mapNumber(data, 'boost_multiplier', 4),
+          smoothing: _mapNumber(data, 'smoothing', .12),
+          movementSmoothing: _mapNumber(data, 'movement_smoothing', 0),
+          moveVertical: data['move_vertical'] != false,
+          enabled: data['enabled'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('camera_look', (args) {
+      engine.world
+          .get<SceneCameraController3d>(_entity(args))
+          .lookIntent
+          .add(Vector2(_number(args, 1), _number(args, 2)));
+      return null;
+    });
+    _expose('camera_move', (args) {
+      final controller = engine.world.get<SceneCameraController3d>(
+        _entity(args),
+      );
+      controller
+        ..moveIntent.add(_vector3(_argument(args, 1)))
+        ..boost = args.length > 2 && _argument(args, 2) == true;
+      return null;
+    });
+    _expose('camera_dolly', (args) {
+      engine.world.get<SceneCameraController3d>(_entity(args)).dollyIntent +=
+          _number(args, 1);
+      return null;
+    });
+    _expose('camera_pan', (args) {
+      engine.world
+          .get<SceneCameraController3d>(_entity(args))
+          .panIntent
+          .add(Vector2(_number(args, 1), _number(args, 2)));
+      return null;
+    });
+    _expose('camera_set_target', (args) {
+      final controller = engine.world.get<SceneCameraController3d>(
+        _entity(args),
+      );
+      final target = _deepUnwrap(_argument(args, 1));
+      if (target is num) {
+        controller.targetEntity = Entity(target.toInt());
+      } else {
+        controller
+          ..targetEntity = null
+          ..target.setFrom(_vector3(target));
+      }
       return null;
     });
     _expose('asset_load_text', (args) {
@@ -2843,6 +3026,13 @@ end
       (throw StateError(
         'PhysicsPlugin is not installed. Add PhysicsPlugin to GameApp before '
         'calling Physics queries or forces.',
+      ));
+
+  ScenePickingRuntime get _picking =>
+      engine.resources.maybeGet<ScenePickingRuntime>() ??
+      (throw StateError(
+        'No ScenePickingRuntime is installed. The render host must provide '
+        'one before calling Scene.pick.',
       ));
 
   AssetServer get _assets =>

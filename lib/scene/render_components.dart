@@ -114,6 +114,7 @@ class SceneMesh3d {
     this.castShadows = true,
     this.receiveShadows = true,
     this.renderLayer = 1,
+    this.raycastable = true,
   });
 
   ScenePrimitive primitive;
@@ -126,6 +127,7 @@ class SceneMesh3d {
   bool castShadows;
   bool receiveShadows;
   int renderLayer;
+  bool raycastable;
 }
 
 class SceneMaterial3d {
@@ -280,6 +282,8 @@ class SceneAsset3d {
     this.materialVariant,
     this.animation,
     this.autoPlay = true,
+    this.renderLayer = 1,
+    this.raycastable = true,
     List<SceneAnimation3d>? animations,
   }) : animations = animations ?? <SceneAnimation3d>[];
 
@@ -288,6 +292,8 @@ class SceneAsset3d {
   String? materialVariant;
   String? animation;
   bool autoPlay;
+  int renderLayer;
+  bool raycastable;
   final List<SceneAnimation3d> animations;
 }
 

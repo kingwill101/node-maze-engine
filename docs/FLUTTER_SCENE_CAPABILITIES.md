@@ -40,8 +40,8 @@ dependency changes.
 | Joints | Partial | fixed, spherical, revolute and prismatic ECS/Lua constraints, world anchors, limits and motors; generic six-axis joints remain pending |
 | Shape casts and character controller | Supported | primitive sweeps plus fixed-step kinematic move-and-slide, slopes, ground snap and autostep |
 | Collision/trigger event stream | Supported | typed ECS events plus per-Lua-VM sequenced polling with contact manifolds |
-| Scene raycast and pointer routing | Pending | renderer-side mesh picking and `ScenePointer` need portable input events |
-| Camera controllers | Partial | game cameras exist; reusable orbit/fly/follow controller components are pending |
+| Scene raycast and pointer routing | Partial | triangle-level ECS/Lua picking with UV/barycentric data and automatic Flutter widget-surface routing; portable pointer lifecycle events remain pending |
+| Camera controllers | Supported | scheduled, intent-driven orbit/fly/follow components with smoothing, targeting, pan, dolly, boost and Lua control |
 | Custom render passes/post effects | Pending | requires a host registry because Dart shader/pass objects are not portable data |
 | Render graph capture | Pending | diagnostics resource and Lua/editor inspection API are not yet exposed |
 | Memory reporting/resource groups | Pending | diagnostics and deterministic GPU-resource lifetime integration remain |

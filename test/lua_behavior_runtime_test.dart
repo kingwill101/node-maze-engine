@@ -4,12 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:node/assets/assets.dart';
 import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
+import 'package:node/engine/core_plugins.dart';
 import 'package:node/engine/runtime.dart';
 import 'package:node/engine/scene_tree.dart';
 import 'package:node/game/components.dart';
 import 'package:node/physics/physics_plugin.dart';
 import 'package:node/scene/render_components.dart';
 import 'package:node/scene/render_plugin.dart';
+import 'package:node/scene/camera_plugin.dart';
+import 'package:node/scene/picking.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -33,6 +36,10 @@ void main() {
     expect(annotations, contains('---@class PhysicsCharacterOptions'));
     expect(annotations, contains('function Physics.shape_cast('));
     expect(annotations, contains('function Physics.contact_events()'));
+    expect(annotations, contains('---@class CameraControllerOptions'));
+    expect(annotations, contains('function Camera.controller('));
+    expect(annotations, contains('---@class ScenePickHit'));
+    expect(annotations, contains('function Scene.pick('));
     expect(annotations, contains('function Assets.load_text(path)'));
     expect(annotations, contains('---@alias AssetLoadState'));
     expect(annotations, contains('function Audio.source(entity, options)'));
@@ -739,6 +746,79 @@ void main() {
       entity.id,
     );
     await app.dispose();
+  });
+
+  test('Lua authors and drives a portable fly camera', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)
+      ..addPlugin(const SceneCameraControllerPlugin());
+    final camera = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.camera(entity, { active = true })
+        Camera.controller(entity, {
+          kind = 'fly', move_speed = 5, move_vertical = false
+        })
+        Camera.look(entity, 0.25, 0)
+        Camera.move(entity, { x = 0, y = 0, z = 1 })
+      end
+    ''');
+
+    await lua.ready(camera);
+    app.update(.1);
+
+    final controller = engine.world.get<SceneCameraController3d>(camera);
+    expect(controller.yaw, closeTo(.25, 1e-9));
+    expect(
+      engine.world.get<LocalTransform>(camera).translation.length,
+      greaterThan(0),
+    );
+    await app.dispose();
+  });
+
+  test('Lua resolves render-geometry picks to ECS entities', () async {
+    final engine = EngineContext();
+    final entity = engine.world.create([ScriptProperties()]);
+    engine.resources.insert(
+      ScenePickingRuntime(
+        (
+          origin,
+          direction, {
+          maxDistance = double.infinity,
+          layerMask = 0xFFFFFFFF,
+          includeInvisible = false,
+        }) => ScenePickHit3d(
+          entity: entity,
+          point: Vector3(1, 2, 3),
+          normal: Vector3(0, 1, 0),
+          distance: 4,
+          uv: Vector2(.25, .75),
+          barycentrics: Vector3(.2, .3, .5),
+          triangleIndex: 7,
+          primitiveIndex: 2,
+        ),
+      ),
+    );
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        local hit = Scene.pick(
+          { x = 0, y = 0, z = 0 },
+          { x = 0, y = 0, z = 1 }
+        )
+        entity_set_property(entity, 'picked', hit.entity)
+        entity_set_property(entity, 'triangle', hit.triangle_index)
+        entity_set_property(entity, 'uv_y', hit.uv.y)
+      end
+    ''');
+
+    await lua.ready(entity);
+
+    final values = engine.world.get<ScriptProperties>(entity).values;
+    expect(values['picked'], entity.id);
+    expect(values['triangle'], 7);
+    expect(values['uv_y'], .75);
   });
 
   test(
