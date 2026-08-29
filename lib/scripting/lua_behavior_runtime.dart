@@ -2014,6 +2014,14 @@ class LuaBehaviorRuntime {
         target: data['target']?.toString(),
         targetWidth: _mapNumber(data, 'target_width', 512).round(),
         targetHeight: _mapNumber(data, 'target_height', 512).round(),
+        targetFilter: data['target_filter']?.toString() == 'nearest'
+            ? SceneTextureFilter3d.nearest
+            : SceneTextureFilter3d.linear,
+        targetAddressMode: switch (data['target_wrap']?.toString()) {
+          'repeat' => SceneTextureAddressMode3d.repeat,
+          'mirror' => SceneTextureAddressMode3d.mirrorRepeat,
+          _ => SceneTextureAddressMode3d.clampToEdge,
+        },
         updatePolicy: switch (data['update']?.toString()) {
           'manual' => SceneRenderUpdatePolicy.manual,
           'interval' => SceneRenderUpdatePolicy.interval,

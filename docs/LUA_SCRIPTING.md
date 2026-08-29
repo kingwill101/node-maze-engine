@@ -474,6 +474,33 @@ if quality.negative_fraction > 0.01 then
 end
 ```
 
+## Offscreen views and render textures
+
+An ECS camera can render into a named Flutter Scene texture for mirrors,
+portals, minimaps, or in-world screens. The target's sampling policy travels
+with the portable component, so consumers see the intended pixel or smooth
+filtering without host-specific Dart:
+
+```lua
+Scene.camera(camera, { active = false, fov = 0.9 })
+Scene.render_view(camera, {
+  target = 'portal_a', target_width = 1024, target_height = 512,
+  update = 'manual', target_filter = 'nearest', target_wrap = 'repeat',
+  layer_mask = 0x04,
+})
+Scene.request_render_target(camera)
+
+Scene.material(screen, {
+  kind = 'unlit', textures = {
+    base_color = { render_target = 'portal_a' },
+  },
+})
+```
+
+`target_filter` accepts `linear` or `nearest`; `target_wrap` accepts
+`clamp_to_edge`, `repeat`, or `mirror`. Screen views retain their independent
+composition `filter_quality` setting.
+
 ## Particle emitters
 
 Lua can attach deterministic, renderer-side particle fields without owning GPU

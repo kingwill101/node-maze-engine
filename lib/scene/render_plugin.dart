@@ -600,6 +600,8 @@ class ExtractSceneSystem implements EngineSystem {
         target: value.target,
         targetWidth: value.targetWidth,
         targetHeight: value.targetHeight,
+        targetFilter: value.targetFilter,
+        targetAddressMode: value.targetAddressMode,
         updatePolicy: value.updatePolicy,
         updateInterval: value.updateInterval,
         viewportX: value.viewportX,

@@ -1347,6 +1347,17 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Offscreen physical height.',
         ),
         FieldDoc(
+          key: 'target_filter',
+          type: '"linear"|"nearest"',
+          description:
+              'Sampling filter used by materials displaying the target.',
+        ),
+        FieldDoc(
+          key: 'target_wrap',
+          type: '"clamp_to_edge"|"repeat"|"mirror"',
+          description: 'UV addressing used by materials displaying the target.',
+        ),
+        FieldDoc(
           key: 'update',
           type: '"every_frame"|"interval"|"manual"',
           description: 'Offscreen refresh policy.',

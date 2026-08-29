@@ -857,6 +857,8 @@ class SceneRenderView3d {
     this.target,
     this.targetWidth = 512,
     this.targetHeight = 512,
+    this.targetFilter = SceneTextureFilter3d.linear,
+    this.targetAddressMode = SceneTextureAddressMode3d.clampToEdge,
     this.updatePolicy = SceneRenderUpdatePolicy.everyFrame,
     this.updateInterval = const Duration(milliseconds: 100),
     this.viewportX = 0,
@@ -878,6 +880,8 @@ class SceneRenderView3d {
   String? target;
   int targetWidth;
   int targetHeight;
+  SceneTextureFilter3d targetFilter;
+  SceneTextureAddressMode3d targetAddressMode;
   SceneRenderUpdatePolicy updatePolicy;
   Duration updateInterval;
   double viewportX;

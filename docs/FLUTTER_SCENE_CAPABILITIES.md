@@ -29,7 +29,7 @@ dependency changes.
 | Antialiasing | Supported | MSAA, FXAA, SMAA and TAA settings |
 | AO, SSR and GI | Supported | detailed settings, debug modes, probes, irradiance volumes, host-registered `IrradianceFieldBake` seeds, and Flutter Scene diffuse-SH evaluation/diagnostics from Lua; progressive bake stepping remains renderer-owned |
 | Reflection and planar probes | Supported | local captures, refresh requests and planar reflectors |
-| Multiple views/render textures | Supported | viewports, layer masks, culling planes, update policies and target sampling |
+| Multiple views/render textures | Supported | viewports, layer masks, culling planes, update policies, explicit physical sizing, material-addressable named targets, linear/nearest filters and clamp/repeat/mirror sampling, ECS + Lua |
 | Instancing and LOD | Supported | mutable GPU instance batches and screen-size LOD |
 | Particles | Supported | billboard and instanced-mesh particles; deterministic seeds/fixed steps/prewarming, scalar ranges/curves, color gradients, bursts, detailed point/sphere/box/cone shapes, gravity/acceleration/drag/size/color/flipbook/turbulence/rotation modules, transport controls, ECS + Lua |
 | Trails and swept geometry | Supported | ribbon/tube/extrude paths and mutable trail emitters |

@@ -204,6 +204,8 @@
 ---@field target? string # Named offscreen texture; omit for screen.
 ---@field target_width? integer # Offscreen physical width.
 ---@field target_height? integer # Offscreen physical height.
+---@field target_filter? "linear"|"nearest" # Sampling filter used by materials displaying the target.
+---@field target_wrap? "clamp_to_edge"|"repeat"|"mirror" # UV addressing used by materials displaying the target.
 ---@field update? "every_frame"|"interval"|"manual" # Offscreen refresh policy.
 ---@field interval_seconds? number # Interval refresh period.
 ---@field viewport_x? number # Screen x.

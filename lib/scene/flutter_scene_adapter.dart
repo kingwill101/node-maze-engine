@@ -35,6 +35,21 @@ typedef SceneSemanticActionHandler = void Function(
 
 typedef SceneWidgetFactory = Widget Function();
 
+/// Maps portable offscreen-target sampling without requiring a live GPU.
+RenderTextureSampling realizeRenderTextureSampling(SceneRenderView3d spec) =>
+    RenderTextureSampling(
+      filter: spec.targetFilter == SceneTextureFilter3d.nearest
+          ? scene_gpu.MinMagFilter.nearest
+          : scene_gpu.MinMagFilter.linear,
+      wrap: switch (spec.targetAddressMode) {
+        SceneTextureAddressMode3d.repeat => scene_gpu.SamplerAddressMode.repeat,
+        SceneTextureAddressMode3d.clampToEdge =>
+          scene_gpu.SamplerAddressMode.clampToEdge,
+        SceneTextureAddressMode3d.mirrorRepeat =>
+          scene_gpu.SamplerAddressMode.mirror,
+      },
+    );
+
 /// Resolves portable lazy-subtree requests against a realized fscene graph.
 List<Node> selectFsceneLazySubtrees(
   Node root, {
@@ -1256,6 +1271,8 @@ class FlutterSceneAdapter {
       spec.targetHeight,
       spec.updatePolicy,
       spec.updateInterval,
+      spec.targetFilter,
+      spec.targetAddressMode,
     );
     var retained = _renderTargets[name];
     if (retained == null) {
@@ -1265,6 +1282,7 @@ class FlutterSceneAdapter {
           width: spec.targetWidth,
           height: spec.targetHeight,
           update: _renderTextureUpdate(spec),
+          sampling: realizeRenderTextureSampling(spec),
         ),
         request: spec.requestRevision,
       );
@@ -1272,7 +1290,8 @@ class FlutterSceneAdapter {
     } else if (retained.signature != signature) {
       retained.texture
         ..resize(spec.targetWidth, spec.targetHeight)
-        ..update = _renderTextureUpdate(spec);
+        ..update = _renderTextureUpdate(spec)
+        ..sampling = realizeRenderTextureSampling(spec);
       retained = (
         signature: signature,
         texture: retained.texture,

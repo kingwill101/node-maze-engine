@@ -17,6 +17,7 @@ import 'package:node/scene/resource_diagnostics.dart';
 import 'package:node/scene/camera_plugin.dart';
 import 'package:node/scene/custom_effects.dart';
 import 'package:node/scene/environment_assets.dart';
+import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/picking.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:vector_math/vector_math.dart';
@@ -405,6 +406,7 @@ void main() {
           Scene.render_view(entity, {
             target = 'security_feed', target_width = 1024,
             target_height = 512, update = 'manual',
+            target_filter = 'nearest', target_wrap = 'repeat',
             layer_mask = 5, order = -2, anti_aliasing = 'smaa',
             culling_planes = {
               { normal = { 0, 1, 0 }, constant = -0.5 },
@@ -435,6 +437,8 @@ void main() {
     expect(view.target, 'security_feed');
     expect(view.targetWidth, 1024);
     expect(view.updatePolicy, SceneRenderUpdatePolicy.manual);
+    expect(view.targetFilter, SceneTextureFilter3d.nearest);
+    expect(view.targetAddressMode, SceneTextureAddressMode3d.repeat);
     expect(view.layerMask, 5);
     expect(view.antiAliasing, SceneAntiAliasing.smaa);
     expect(view.cullingPlanes.single.constant, -.5);
@@ -444,6 +448,9 @@ void main() {
         .entities
         .singleWhere((item) => item.entity == cameraEntity);
     expect(extracted.renderView?.requestRevision, 1);
+    final sampling = realizeRenderTextureSampling(extracted.renderView!);
+    expect(sampling.filter.name, 'nearest');
+    expect(sampling.wrap.name, 'repeat');
     await app.dispose();
   });
 
