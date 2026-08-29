@@ -22,6 +22,7 @@ void main() {
         SceneMaterial3d(color: '#44ccff', metallic: .8),
         SceneLight3d(kind: SceneLightKind.point, intensity: 3),
         SceneParticle3d(rate: 20, modules: ['gravity', 'trails']),
+        SceneTrail3d(width: .3, lifetime: 2, maxPoints: 64),
         AudioSource3d(
           asset: 'assets/audio/steps.ogg',
           playback: AudioPlayback.playing,
@@ -33,18 +34,11 @@ void main() {
           shape: SceneVolumeShape.sphere,
           radius: 8,
         ),
-        SceneReflectionProbe3d(
-          extents: Vector3(4, 3, 2),
-          faceResolution: 256,
-        )..captureRevision = 2,
-        ScenePlanarReflector3d(
-          resolutionScale: .75,
-          reflectionGroupId: 3,
-        ),
-        SceneIrradianceVolume3d(
-          resolution: Vector3(8, 4, 8),
-          intensity: 1.5,
-        )..invalidationRevision = 4,
+        SceneReflectionProbe3d(extents: Vector3(4, 3, 2), faceResolution: 256)
+          ..captureRevision = 2,
+        ScenePlanarReflector3d(resolutionScale: .75, reflectionGroupId: 3),
+        SceneIrradianceVolume3d(resolution: Vector3(8, 4, 8), intensity: 1.5)
+          ..invalidationRevision = 4,
       ]);
 
       app.update(1 / 60);
@@ -61,6 +55,8 @@ void main() {
       expect(extracted.material?.metallic, .8);
       expect(extracted.light?.intensity, 3);
       expect(extracted.particle?.modules, ['gravity', 'trails']);
+      expect(extracted.trail?.width, .3);
+      expect(extracted.trail?.maxPoints, 64);
       expect(extracted.audioSource?.asset, 'assets/audio/steps.ogg');
       expect(extracted.audioSource?.playback, AudioPlayback.playing);
       expect(extracted.audioSource?.rolloff, AudioRolloff3d.linear);

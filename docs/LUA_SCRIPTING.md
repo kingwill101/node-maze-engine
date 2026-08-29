@@ -333,6 +333,26 @@ ectoplasm, spawn fountains, spell shards, boss rage, and projectile trails.
 Arcane meshes use the compiled `arcane_energy.fmat` heartbeat/interference
 shader; its phase and power intensity are updated every Flutter Scene frame.
 
+## World-space trails
+
+Moving entities can record renderer-owned Flutter Scene ribbon trails. Lua
+controls their public ECS state without receiving the mutable path or material:
+
+```lua
+Scene.trail(entity, {
+  width = 0.3,
+  lifetime = 0.8,
+  min_vertex_distance = 0.04,
+  max_points = 64,
+})
+Scene.trail_emitting(entity, false) -- existing trail naturally ages out
+Scene.clear_trail(entity)           -- immediately forget recorded points
+```
+
+The adapter preserves trail history between ECS extraction frames. Changing
+`max_points` recreates the fixed-capacity backend component; ordinary setting
+changes mutate it in place.
+
 ## Exported properties
 
 `ScriptProperties` is analogous to Godot exported script variables: Dart can

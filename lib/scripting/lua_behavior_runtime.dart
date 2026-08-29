@@ -199,6 +199,26 @@ class LuaBehaviorRuntime {
               DocParam('options', 'table', 'Emitter and module settings.'),
             ]),
           ),
+          'trail': (
+            callback: native('scene_set_trail'),
+            doc: doc('Adds or updates a world-space ribbon trail.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('options', 'SceneTrailOptions', 'Trail settings.'),
+            ]),
+          ),
+          'trail_emitting': (
+            callback: native('scene_set_trail_emitting'),
+            doc: doc('Starts or stops recording new trail points.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('emitting', 'boolean', 'Whether to record points.'),
+            ]),
+          ),
+          'clear_trail': (
+            callback: native('scene_clear_trail'),
+            doc: doc('Immediately clears an entity trail history.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
           'environment': (
             callback: native('scene_set_environment'),
             doc: doc('Configures scene lighting and post-processing.', [
@@ -819,6 +839,33 @@ class LuaBehaviorRuntime {
           modules: _stringList(data['modules']),
         ),
       );
+      return entity.id;
+    });
+    _expose('scene_set_trail', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      final previous = engine.world.maybeGet<SceneTrail3d>(entity);
+      final trail = SceneTrail3d(
+        width: _mapNumber(data, 'width', .25),
+        lifetime: _mapNumber(data, 'lifetime', .6),
+        minVertexDistance: _mapNumber(data, 'min_vertex_distance', .05),
+        maxPoints: _mapNumber(data, 'max_points', 48).toInt().clamp(2, 4096),
+        emitting: data['emitting'] != false,
+      );
+      trail.clearRevision = previous?.clearRevision ?? 0;
+      _replaceComponent(entity, trail);
+      return entity.id;
+    });
+    _expose('scene_set_trail_emitting', (args) {
+      final entity = _entity(args);
+      engine.world.get<SceneTrail3d>(entity).emitting =
+          _argument(args, 1) == true;
+      return entity.id;
+    });
+    _expose('scene_clear_trail', (args) {
+      final entity = _entity(args);
+      engine.world.get<SceneTrail3d>(entity).clearRevision++;
       return entity.id;
     });
     _expose('scene_set_environment', (args) {

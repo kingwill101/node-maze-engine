@@ -134,6 +134,26 @@ class SceneParticle3d {
   List<String> modules;
 }
 
+/// Backend-neutral description of a world-space ribbon trail.
+class SceneTrail3d {
+  SceneTrail3d({
+    this.width = .25,
+    this.lifetime = .6,
+    this.minVertexDistance = .05,
+    this.maxPoints = 48,
+    this.emitting = true,
+  });
+
+  double width;
+  double lifetime;
+  double minVertexDistance;
+  int maxPoints;
+  bool emitting;
+
+  /// Increment to make the render backend forget recorded trail points.
+  int clearRevision = 0;
+}
+
 class SceneEnvironment3d {
   SceneEnvironment3d({
     this.environmentAsset,

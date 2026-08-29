@@ -558,6 +558,69 @@
           "scope": "private"
         },
         {
+          "name": "scene_set_trail",
+          "qualifiedName": "scene_set_trail",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_trail entity options",
+          "summary": "Creates or updates a world-space Flutter Scene ribbon trail.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneTrailOptions",
+              "description": "Trail settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_set_trail_emitting",
+          "qualifiedName": "scene_set_trail_emitting",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_set_trail_emitting ...",
+          "summary": "Internal Node Engine compatibility binding `scene_set_trail_emitting`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "scene_clear_trail",
+          "qualifiedName": "scene_clear_trail",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_clear_trail ...",
+          "summary": "Internal Node Engine compatibility binding `scene_clear_trail`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "scene_set_environment",
           "qualifiedName": "scene_set_environment",
           "kind": "function",
@@ -2207,6 +2270,42 @@
           ]
         },
         {
+          "name": "SceneTrailOptions",
+          "description": "World-space ribbon trail rendered behind a moving entity.",
+          "fields": [
+            {
+              "key": "width",
+              "type": "number",
+              "description": "Ribbon width in world units.",
+              "required": false
+            },
+            {
+              "key": "lifetime",
+              "type": "number",
+              "description": "Seconds before recorded points expire.",
+              "required": false
+            },
+            {
+              "key": "min_vertex_distance",
+              "type": "number",
+              "description": "Distance traveled before anchoring another point.",
+              "required": false
+            },
+            {
+              "key": "max_points",
+              "type": "integer",
+              "description": "Maximum recorded points, from 2 to 4096.",
+              "required": false
+            },
+            {
+              "key": "emitting",
+              "type": "boolean",
+              "description": "Whether new trail points are recorded.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "Vec3",
           "description": "Three-dimensional vector accepted by engine APIs.",
           "fields": [
@@ -3066,6 +3165,69 @@
               "name": "options",
               "type": "table",
               "description": "Emitter and module settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "trail",
+          "qualifiedName": "Scene.trail",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "trail entity options",
+          "summary": "Adds or updates a world-space ribbon trail.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneTrailOptions",
+              "description": "Trail settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "trail_emitting",
+          "qualifiedName": "Scene.trail_emitting",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "trail_emitting entity emitting",
+          "summary": "Starts or stops recording new trail points.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "emitting",
+              "type": "boolean",
+              "description": "Whether to record points.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "clear_trail",
+          "qualifiedName": "Scene.clear_trail",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "clear_trail entity",
+          "summary": "Immediately clears an entity trail history.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
               "optional": false
             }
           ]

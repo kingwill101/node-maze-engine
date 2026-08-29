@@ -35,6 +35,11 @@ class FlutterSceneAdapter {
   _particleEmitters = {};
   final Map<
     Entity,
+    ({int maxPoints, int clearRevision, TrailComponent component})
+  >
+  _trails = {};
+  final Map<
+    Entity,
     ({AudioPlayback playback, scene_audio.ClipAudioSource source})
   >
   _audioSources = {};
@@ -108,6 +113,13 @@ class FlutterSceneAdapter {
         name: 'ecs-scene-particles-${entity.entity.id}',
         transform: entity.transform,
         components: [_particle(entity.entity, particle)],
+      ),
+    if (entity.trail case final trail?)
+      SceneNode(
+        key: ValueKey<String>('ecs-scene-trail-${entity.entity.id}'),
+        name: 'ecs-scene-trail-${entity.entity.id}',
+        transform: entity.transform,
+        components: [_trail(entity.entity, trail)],
       ),
     if (entity.audioSource case final source?)
       SceneNode(
@@ -311,6 +323,38 @@ class FlutterSceneAdapter {
     );
     final component = ParticleEmitterComponent(system: system);
     _particleEmitters[entity] = (signature: signature, component: component);
+    return component;
+  }
+
+  TrailComponent _trail(Entity entity, SceneTrail3d spec) {
+    var cached = _trails[entity];
+    if (cached == null || cached.maxPoints != spec.maxPoints) {
+      final component = TrailComponent(
+        width: spec.width,
+        lifetime: spec.lifetime,
+        minVertexDistance: spec.minVertexDistance,
+        maxPoints: spec.maxPoints.clamp(2, 4096),
+      );
+      cached = (
+        maxPoints: spec.maxPoints,
+        clearRevision: spec.clearRevision,
+        component: component,
+      );
+      _trails[entity] = cached;
+    }
+    final component = cached.component
+      ..width = spec.width
+      ..lifetime = spec.lifetime
+      ..minVertexDistance = spec.minVertexDistance
+      ..emitting = spec.emitting;
+    if (cached.clearRevision != spec.clearRevision) {
+      component.clear();
+      _trails[entity] = (
+        maxPoints: cached.maxPoints,
+        clearRevision: spec.clearRevision,
+        component: component,
+      );
+    }
     return component;
   }
 

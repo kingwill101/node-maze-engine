@@ -32,6 +32,8 @@ void main() {
     expect(annotations, contains('---@class SceneEnvironmentVolumeOptions'));
     expect(annotations, contains('function Scene.reflection_probe('));
     expect(annotations, contains('function Scene.invalidate_irradiance('));
+    expect(annotations, contains('---@class SceneTrailOptions'));
+    expect(annotations, contains('function Scene.clear_trail(entity)'));
     expect(
       annotations,
       contains(
@@ -41,6 +43,37 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors and controls renderer-owned ribbon trails', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.trail(entity, {
+          width = 0.4, lifetime = 1.5,
+          min_vertex_distance = 0.1, max_points = 96,
+        })
+        Scene.trail_emitting(entity, false)
+        Scene.clear_trail(entity)
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+
+    final trail = engine.world.get<SceneTrail3d>(entity);
+    expect(trail.width, .4);
+    expect(trail.lifetime, 1.5);
+    expect(trail.maxPoints, 96);
+    expect(trail.emitting, isFalse);
+    expect(trail.clearRevision, 1);
+    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    expect(extracted.trail?.maxPoints, 96);
+    expect(extracted.trail?.clearRevision, 1);
+    await app.dispose();
   });
 
   test('Lua authors advanced Flutter Scene lighting volumes', () async {

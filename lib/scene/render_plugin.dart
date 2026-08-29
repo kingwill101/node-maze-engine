@@ -20,6 +20,7 @@ class ExtractedSceneEntity {
     this.camera,
     this.asset,
     this.particle,
+    this.trail,
     this.environment,
     this.audioSource,
     this.audioListener,
@@ -37,6 +38,7 @@ class ExtractedSceneEntity {
   final SceneCamera3d? camera;
   final SceneAsset3d? asset;
   final SceneParticle3d? particle;
+  final SceneTrail3d? trail;
   final SceneEnvironment3d? environment;
   final AudioSource3d? audioSource;
   final AudioListener3d? audioListener;
@@ -89,6 +91,7 @@ class ExtractSceneSystem implements EngineSystem {
       final camera = context.world.maybeGet<SceneCamera3d>(entity);
       final asset = context.world.maybeGet<SceneAsset3d>(entity);
       final particle = context.world.maybeGet<SceneParticle3d>(entity);
+      final trail = context.world.maybeGet<SceneTrail3d>(entity);
       final environment = context.world.maybeGet<SceneEnvironment3d>(entity);
       final audioSource = context.world.maybeGet<AudioSource3d>(entity);
       final audioListener = context.world.maybeGet<AudioListener3d>(entity);
@@ -109,6 +112,7 @@ class ExtractSceneSystem implements EngineSystem {
           camera == null &&
           asset == null &&
           particle == null &&
+          trail == null &&
           environment == null &&
           audioSource == null &&
           audioListener == null &&
@@ -131,6 +135,7 @@ class ExtractSceneSystem implements EngineSystem {
           camera: camera == null ? null : _camera(camera),
           asset: asset == null ? null : _asset(asset),
           particle: particle == null ? null : _particle(particle),
+          trail: trail == null ? null : _trail(trail),
           environment: environment == null ? null : _environment(environment),
           audioSource: audioSource == null ? null : _audioSource(audioSource),
           audioListener: audioListener == null ? null : const AudioListener3d(),
@@ -215,6 +220,18 @@ class ExtractSceneSystem implements EngineSystem {
     size: value.size,
     modules: List.of(value.modules),
   );
+
+  static SceneTrail3d _trail(SceneTrail3d value) {
+    final copy = SceneTrail3d(
+      width: value.width,
+      lifetime: value.lifetime,
+      minVertexDistance: value.minVertexDistance,
+      maxPoints: value.maxPoints,
+      emitting: value.emitting,
+    );
+    copy.clearRevision = value.clearRevision;
+    return copy;
+  }
 
   static SceneEnvironment3d _environment(SceneEnvironment3d value) =>
       SceneEnvironment3d(

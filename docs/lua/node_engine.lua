@@ -42,6 +42,15 @@
 ---@field inner_angle? number # Spot inner angle in radians.
 ---@field outer_angle? number # Spot outer angle in radians.
 
+---@class SceneTrailOptions
+---World-space ribbon trail rendered behind a moving entity.
+---
+---@field width? number # Ribbon width in world units.
+---@field lifetime? number # Seconds before recorded points expire.
+---@field min_vertex_distance? number # Distance traveled before anchoring another point.
+---@field max_points? integer # Maximum recorded points, from 2 to 4096.
+---@field emitting? boolean # Whether new trail points are recorded.
+
 ---@class Vec3
 ---Three-dimensional vector accepted by engine APIs.
 ---
@@ -323,6 +332,23 @@ function scene_set_asset(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function scene_set_particles(...) end
+
+---Creates or updates a world-space Flutter Scene ribbon trail.
+---@param entity integer # Entity identifier.
+---@param options SceneTrailOptions # Trail settings.
+function scene_set_trail(entity, options) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_set_trail_emitting`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_set_trail_emitting(...) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_clear_trail`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_clear_trail(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_set_environment`.
@@ -832,6 +858,20 @@ function Scene.model(entity, options) end
 ---@param entity integer # Entity identifier.
 ---@param options table # Emitter and module settings.
 function Scene.particles(entity, options) end
+
+---Adds or updates a world-space ribbon trail.
+---@param entity integer # Entity identifier.
+---@param options SceneTrailOptions # Trail settings.
+function Scene.trail(entity, options) end
+
+---Starts or stops recording new trail points.
+---@param entity integer # Entity identifier.
+---@param emitting boolean # Whether to record points.
+function Scene.trail_emitting(entity, emitting) end
+
+---Immediately clears an entity trail history.
+---@param entity integer # Entity identifier.
+function Scene.clear_trail(entity) end
 
 ---Configures scene lighting and post-processing.
 ---@param entity integer # Entity identifier.

@@ -142,6 +142,14 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
       category: 'rendering',
     ),
+    'scene_set_trail': FunctionDoc(
+      summary: 'Creates or updates a world-space Flutter Scene ribbon trail.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneTrailOptions', 'Trail settings.'),
+      ],
+      category: 'rendering',
+    ),
     'scene_remove_mesh': FunctionDoc(
       summary: 'Removes the mesh from an entity.',
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
@@ -295,6 +303,37 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'outer_angle',
           type: 'number',
           description: 'Spot outer angle in radians.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneTrailOptions',
+      description: 'World-space ribbon trail rendered behind a moving entity.',
+      fields: [
+        FieldDoc(
+          key: 'width',
+          type: 'number',
+          description: 'Ribbon width in world units.',
+        ),
+        FieldDoc(
+          key: 'lifetime',
+          type: 'number',
+          description: 'Seconds before recorded points expire.',
+        ),
+        FieldDoc(
+          key: 'min_vertex_distance',
+          type: 'number',
+          description: 'Distance traveled before anchoring another point.',
+        ),
+        FieldDoc(
+          key: 'max_points',
+          type: 'integer',
+          description: 'Maximum recorded points, from 2 to 4096.',
+        ),
+        FieldDoc(
+          key: 'emitting',
+          type: 'boolean',
+          description: 'Whether new trail points are recorded.',
         ),
       ],
     ),
