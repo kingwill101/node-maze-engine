@@ -198,6 +198,23 @@
 ---@field normal? Vec3 # Half-space normal.
 ---@field constant? number # Plane constant in normal dot point + constant.
 
+---@class SceneCameraOptions
+---Portable perspective or orthographic camera lens.
+---
+---@field active? boolean # Makes this the first active camera in stable entity order.
+---@field projection? "perspective"|"orthographic" # Lens projection mode.
+---@field fov? number # Perspective vertical field of view in radians.
+---@field orthographic_height? number # Orthographic vertical world-space span.
+---@field near? number # Positive near clipping distance.
+---@field far? number # Far clipping distance greater than near.
+
+---@class ScenePhysicalCameraOptions
+---Photographic exposure settings.
+---
+---@field aperture? number # Positive aperture in f-stops.
+---@field shutter_speed? number # Positive shutter duration in seconds.
+---@field iso? number # Positive sensor ISO.
+
 ---@class SceneRendererOptions
 ---Root renderer quality and resolution policy.
 ---
@@ -1311,8 +1328,13 @@ function Scene.remove_semantics(entity) end
 
 ---Creates or updates an entity camera.
 ---@param entity integer # Entity identifier.
----@param options table # Perspective camera definition.
+---@param options SceneCameraOptions # Camera lens definition.
 function Scene.camera(entity, options) end
+
+---@nodiscard
+---Computes physical pinhole-camera exposure from photographic settings.
+---@param options ScenePhysicalCameraOptions # Exposure settings.
+function Scene.physical_camera_exposure(options) end
 
 ---@nodiscard
 ---Raycasts against realized render geometry rather than colliders.

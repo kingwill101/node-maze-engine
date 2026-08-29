@@ -226,6 +226,28 @@ class NodeEngineLuaLibrary extends Library {
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
       category: 'rendering',
     ),
+    'scene_set_camera': FunctionDoc(
+      summary: 'Creates a perspective or orthographic ECS camera.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneCameraOptions', 'Camera lens definition.'),
+      ],
+      category: 'rendering',
+    ),
+    'scene_physical_camera_exposure': FunctionDoc(
+      summary: 'Computes physical pinhole-camera exposure.',
+      params: [
+        DocParam(
+          'options',
+          'ScenePhysicalCameraOptions',
+          'Photographic settings.',
+        ),
+      ],
+      returns: 'Linear exposure multiplier.',
+      returnType: 'number',
+      category: 'rendering',
+      nodiscard: true,
+    ),
     'scene_set_semantics': FunctionDoc(
       summary: 'Adds projected accessibility metadata to a 3D entity.',
       params: [
@@ -1337,6 +1359,64 @@ class NodeEngineLuaLibrary extends Library {
           key: 'constant',
           type: 'number',
           description: 'Plane constant in normal dot point + constant.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneCameraOptions',
+      description: 'Portable perspective or orthographic camera lens.',
+      fields: [
+        FieldDoc(
+          key: 'active',
+          type: 'boolean',
+          description:
+              'Makes this the first active camera in stable entity order.',
+        ),
+        FieldDoc(
+          key: 'projection',
+          type: '"perspective"|"orthographic"',
+          description: 'Lens projection mode.',
+        ),
+        FieldDoc(
+          key: 'fov',
+          type: 'number',
+          description: 'Perspective vertical field of view in radians.',
+        ),
+        FieldDoc(
+          key: 'orthographic_height',
+          type: 'number',
+          description: 'Orthographic vertical world-space span.',
+        ),
+        FieldDoc(
+          key: 'near',
+          type: 'number',
+          description: 'Positive near clipping distance.',
+        ),
+        FieldDoc(
+          key: 'far',
+          type: 'number',
+          description: 'Far clipping distance greater than near.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePhysicalCameraOptions',
+      description: 'Photographic exposure settings.',
+      fields: [
+        FieldDoc(
+          key: 'aperture',
+          type: 'number',
+          description: 'Positive aperture in f-stops.',
+        ),
+        FieldDoc(
+          key: 'shutter_speed',
+          type: 'number',
+          description: 'Positive shutter duration in seconds.',
+        ),
+        FieldDoc(
+          key: 'iso',
+          type: 'number',
+          description: 'Positive sensor ISO.',
         ),
       ],
     ),

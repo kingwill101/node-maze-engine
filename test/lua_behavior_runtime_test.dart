@@ -32,6 +32,11 @@ void main() {
     expect(annotations, contains('---@class SceneLightOptions'));
     expect(annotations, contains('---@class SceneParticleOptions'));
     expect(annotations, contains('---@class SceneRendererOptions'));
+    expect(annotations, contains('---@class SceneCameraOptions'));
+    expect(
+      annotations,
+      contains('function Scene.physical_camera_exposure(options)'),
+    );
     expect(annotations, contains('function Scene.renderer(entity, options)'));
     expect(
       annotations,
@@ -404,7 +409,15 @@ void main() {
           })
           Scene.highlight(entity, { 0.2, 0.8, 1, 0.9 })
         else
-          Scene.camera(entity, { active = true, fov = 0.9 })
+          Scene.camera(entity, {
+            active = true, projection = 'orthographic',
+            orthographic_height = 18, near = 0.2, far = 300,
+          })
+          Scene.material(entity, { parameters = {
+            photo_exposure = Scene.physical_camera_exposure({
+              aperture = 16, shutter_speed = 0.008, iso = 100,
+            }),
+          } })
           Scene.renderer(entity, {
             anti_aliasing = 'fxaa', render_scale = 0.75,
             filter_quality = 'none',
@@ -440,6 +453,19 @@ void main() {
     expect(highlight[3], closeTo(.9, 1e-6));
 
     final view = engine.world.get<SceneRenderView3d>(cameraEntity);
+    final camera = engine.world.get<SceneCamera3d>(cameraEntity);
+    expect(camera.projection, SceneCameraProjection3d.orthographic);
+    expect(camera.orthographicHeight, 18);
+    expect(camera.near, .2);
+    expect(
+      engine.world
+          .get<SceneMaterial3d>(cameraEntity)
+          .parameters['photo_exposure'],
+      closeTo(
+        physicalCameraExposure3d(aperture: 16, shutterSpeed: .008, iso: 100),
+        1e-12,
+      ),
+    );
     expect(view.target, 'security_feed');
     expect(view.targetWidth, 1024);
     expect(view.updatePolicy, SceneRenderUpdatePolicy.manual);

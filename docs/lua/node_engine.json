@@ -831,6 +831,72 @@
           ]
         },
         {
+          "name": "SceneCameraOptions",
+          "description": "Portable perspective or orthographic camera lens.",
+          "fields": [
+            {
+              "key": "active",
+              "type": "boolean",
+              "description": "Makes this the first active camera in stable entity order.",
+              "required": false
+            },
+            {
+              "key": "projection",
+              "type": "\"perspective\"|\"orthographic\"",
+              "description": "Lens projection mode.",
+              "required": false
+            },
+            {
+              "key": "fov",
+              "type": "number",
+              "description": "Perspective vertical field of view in radians.",
+              "required": false
+            },
+            {
+              "key": "orthographic_height",
+              "type": "number",
+              "description": "Orthographic vertical world-space span.",
+              "required": false
+            },
+            {
+              "key": "near",
+              "type": "number",
+              "description": "Positive near clipping distance.",
+              "required": false
+            },
+            {
+              "key": "far",
+              "type": "number",
+              "description": "Far clipping distance greater than near.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScenePhysicalCameraOptions",
+          "description": "Photographic exposure settings.",
+          "fields": [
+            {
+              "key": "aperture",
+              "type": "number",
+              "description": "Positive aperture in f-stops.",
+              "required": false
+            },
+            {
+              "key": "shutter_speed",
+              "type": "number",
+              "description": "Positive shutter duration in seconds.",
+              "required": false
+            },
+            {
+              "key": "iso",
+              "type": "number",
+              "description": "Positive sensor ISO.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneRendererOptions",
           "description": "Root renderer quality and resolution policy.",
           "fields": [
@@ -5987,11 +6053,30 @@
             },
             {
               "name": "options",
-              "type": "table",
-              "description": "Perspective camera definition.",
+              "type": "SceneCameraOptions",
+              "description": "Camera lens definition.",
               "optional": false
             }
           ]
+        },
+        {
+          "name": "physical_camera_exposure",
+          "qualifiedName": "Scene.physical_camera_exposure",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "physical_camera_exposure options",
+          "summary": "Computes physical pinhole-camera exposure from photographic settings.",
+          "params": [
+            {
+              "name": "options",
+              "type": "ScenePhysicalCameraOptions",
+              "description": "Exposure settings.",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "nodiscard": true
         },
         {
           "name": "pick",

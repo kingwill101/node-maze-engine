@@ -1168,7 +1168,7 @@ class FlutterSceneAdapter {
     );
   }
 
-  PerspectiveCamera? camera(ExtractedScene scene) {
+  Camera? camera(ExtractedScene scene) {
     final cameraEntity = scene.activeCamera;
     if (cameraEntity == null) return null;
     final extracted = scene.entities
@@ -1193,18 +1193,27 @@ class FlutterSceneAdapter {
     }
   }
 
-  PerspectiveCamera _cameraFor(ExtractedSceneEntity extracted) {
+  Camera _cameraFor(ExtractedSceneEntity extracted) {
     final spec = extracted.camera!;
     final position = extracted.transform.getTranslation();
     final rotation = extracted.transform.getRotation();
     final forward = rotation.transform(Vector3(0, 0, 1));
-    return PerspectiveCamera(
+    return _EcsCamera(
       position: position,
-      target: position + forward,
+      forward: forward,
       up: rotation.transform(Vector3(0, 1, 0)),
-      fovRadiansY: spec.fovRadians,
-      fovNear: spec.near,
-      fovFar: spec.far,
+      projection: switch (spec.projection) {
+        SceneCameraProjection3d.perspective => PerspectiveProjection(
+          fovRadiansY: spec.fovRadians,
+          near: spec.near,
+          far: spec.far,
+        ),
+        SceneCameraProjection3d.orthographic => OrthographicProjection3d(
+          height: spec.orthographicHeight,
+          near: spec.near,
+          far: spec.far,
+        ),
+      },
     );
   }
 
@@ -3402,6 +3411,62 @@ class FlutterSceneAdapter {
         : 1.0;
     return Vector4(color.x, color.y, color.z, alpha);
   }
+}
+
+/// Flutter Scene projection used by portable orthographic ECS cameras.
+class OrthographicProjection3d extends CameraProjection {
+  OrthographicProjection3d({
+    required this.height,
+    required this.near,
+    required this.far,
+  });
+
+  final double height;
+  final double near;
+  final double far;
+
+  @override
+  Matrix4 getProjectionMatrix(double aspectRatio, {Vector2? jitter}) {
+    final halfHeight = height * .5;
+    final halfWidth = halfHeight * aspectRatio;
+    final depth = far - near;
+    final result = Matrix4.zero()
+      ..setEntry(0, 0, 1 / halfWidth)
+      ..setEntry(1, 1, 1 / halfHeight)
+      ..setEntry(2, 2, 1 / depth)
+      ..setEntry(2, 3, -near / depth)
+      ..setEntry(3, 3, 1);
+    if (jitter != null) {
+      result
+        ..setEntry(0, 3, jitter.x)
+        ..setEntry(1, 3, jitter.y);
+    }
+    return result;
+  }
+}
+
+class _EcsCamera extends Camera {
+  _EcsCamera({
+    required this.position,
+    required this.forward,
+    required this.up,
+    required this.projection,
+  });
+
+  @override
+  final Vector3 position;
+
+  @override
+  final Vector3 forward;
+
+  @override
+  final Vector3 up;
+
+  @override
+  final CameraProjection projection;
+
+  @override
+  Matrix4 getViewMatrix() => makeViewMatrix(position, position + forward, up);
 }
 
 class _TransformedCamera extends Camera {

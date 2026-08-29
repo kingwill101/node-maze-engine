@@ -3,6 +3,7 @@ import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/core_plugins.dart';
 import 'package:node/scene/environment_assets.dart';
+import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/render_components.dart';
 import 'package:node/scene/render_plugin.dart';
 import 'package:vector_math/vector_math.dart';
@@ -20,6 +21,34 @@ void main() {
   test('root renderer settings reject invalid render scales', () {
     expect(() => SceneRenderer3d(renderScale: 0), throwsArgumentError);
     expect(() => SceneRenderer3d(renderScale: double.nan), throwsArgumentError);
+  });
+
+  test('orthographic projection maps world spans and depth correctly', () {
+    final projection = OrthographicProjection3d(height: 10, near: 1, far: 101);
+    final matrix = projection.getProjectionMatrix(2);
+    expect(matrix.entry(0, 0), closeTo(.1, 1e-7));
+    expect(matrix.entry(1, 1), closeTo(.2, 1e-7));
+    expect(matrix.entry(2, 2), closeTo(.01, 1e-7));
+    expect(matrix.entry(2, 3), closeTo(-.01, 1e-7));
+    final near = matrix.transform(Vector4(10, 5, 1, 1));
+    final far = matrix.transform(Vector4(-10, -5, 101, 1));
+    expect(near.x, closeTo(1, 1e-6));
+    expect(near.y, closeTo(1, 1e-6));
+    expect(near.z, closeTo(0, 1e-6));
+    expect(far.x, closeTo(-1, 1e-6));
+    expect(far.y, closeTo(-1, 1e-6));
+    expect(far.z, closeTo(1, 1e-6));
+  });
+
+  test('physical camera exposure validates photographic inputs', () {
+    expect(
+      physicalCameraExposure3d(aperture: 16, shutterSpeed: 1 / 125, iso: 100),
+      greaterThan(0),
+    );
+    expect(
+      () => physicalCameraExposure3d(aperture: 0, shutterSpeed: 1, iso: 100),
+      throwsArgumentError,
+    );
   });
 
   test('procedural meshes reject mismatched vertex streams', () {

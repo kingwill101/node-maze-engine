@@ -417,7 +417,9 @@ class ExtractSceneSystem implements EngineSystem {
 
   static SceneCamera3d _camera(SceneCamera3d value) => SceneCamera3d(
     active: value.active,
+    projection: value.projection,
     fovRadians: value.fovRadians,
+    orthographicHeight: value.orthographicHeight,
     near: value.near,
     far: value.far,
   );

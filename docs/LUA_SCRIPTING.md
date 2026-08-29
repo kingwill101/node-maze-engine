@@ -476,6 +476,27 @@ end
 
 ## Offscreen views and render textures
 
+Camera lenses can be perspective or orthographic. Orthographic height is the
+vertical world-space span and automatically adapts its horizontal span to the
+render-view aspect ratio:
+
+```lua
+Scene.camera(camera, {
+  active = true, projection = 'orthographic',
+  orthographic_height = 18, near = 0.1, far = 500,
+})
+```
+
+For physically reasoned lighting, Lua can calculate the same linear exposure
+multiplier as Flutter Scene:
+
+```lua
+local daylight = Scene.physical_camera_exposure({
+  aperture = 16, shutter_speed = 1 / 125, iso = 100,
+})
+Scene.environment(world, { exposure = daylight })
+```
+
 Root rendering quality is independent from lighting and post-processing. Put a
 single renderer component on a settings or autoload entity; the first one in
 stable entity order controls the Flutter Scene root:

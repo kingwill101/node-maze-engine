@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:vector_math/vector_math.dart';
 
 import 'environment_assets.dart';
@@ -546,16 +548,52 @@ class SceneLight3d {
   double angularRadius;
 }
 
+enum SceneCameraProjection3d { perspective, orthographic }
+
+/// Physical-camera exposure matching Flutter Scene's public helper.
+double physicalCameraExposure3d({
+  required double aperture,
+  required double shutterSpeed,
+  required double iso,
+}) {
+  if (aperture <= 0 || shutterSpeed <= 0 || iso <= 0) {
+    throw ArgumentError('Aperture, shutter speed, and ISO must be positive');
+  }
+  final ev100 =
+      math.log(aperture * aperture / shutterSpeed * 100 / iso) / math.ln2;
+  return 1 / (1.2 * math.pow(2, ev100));
+}
+
 class SceneCamera3d {
   SceneCamera3d({
     this.active = false,
+    this.projection = SceneCameraProjection3d.perspective,
     this.fovRadians = 1,
+    this.orthographicHeight = 10,
     this.near = .05,
     this.far = 500,
-  });
+  }) {
+    if (near <= 0 || far <= near) {
+      throw ArgumentError(
+        'Camera near must be positive and far must exceed it',
+      );
+    }
+    if (fovRadians <= 0 || fovRadians >= 3.141592653589793) {
+      throw ArgumentError.value(fovRadians, 'fovRadians', 'Must be in (0, pi)');
+    }
+    if (orthographicHeight <= 0 || !orthographicHeight.isFinite) {
+      throw ArgumentError.value(
+        orthographicHeight,
+        'orthographicHeight',
+        'Must be positive and finite',
+      );
+    }
+  }
 
   bool active;
+  SceneCameraProjection3d projection;
   double fovRadians;
+  double orthographicHeight;
   double near;
   double far;
 }

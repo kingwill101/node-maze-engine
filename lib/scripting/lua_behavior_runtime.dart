@@ -239,8 +239,26 @@ class LuaBehaviorRuntime {
             callback: native('scene_set_camera'),
             doc: doc('Creates or updates an entity camera.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
-              DocParam('options', 'table', 'Perspective camera definition.'),
+              DocParam(
+                'options',
+                'SceneCameraOptions',
+                'Camera lens definition.',
+              ),
             ]),
+          ),
+          'physical_camera_exposure': (
+            callback: native('scene_physical_camera_exposure'),
+            doc: doc(
+              'Computes physical pinhole-camera exposure from photographic settings.',
+              [
+                DocParam(
+                  'options',
+                  'ScenePhysicalCameraOptions',
+                  'Exposure settings.',
+                ),
+              ],
+              returnType: 'number',
+            ),
           ),
           'pick': (
             callback: native('scene_pick'),
@@ -1791,12 +1809,24 @@ class LuaBehaviorRuntime {
         entity,
         SceneCamera3d(
           active: data['active'] == true,
+          projection: data['projection']?.toString() == 'orthographic'
+              ? SceneCameraProjection3d.orthographic
+              : SceneCameraProjection3d.perspective,
           fovRadians: _mapNumber(data, 'fov', 1),
+          orthographicHeight: _mapNumber(data, 'orthographic_height', 10),
           near: _mapNumber(data, 'near', .05),
           far: _mapNumber(data, 'far', 500),
         ),
       );
       return entity.id;
+    });
+    _expose('scene_physical_camera_exposure', (args) {
+      final data = _stringObjectMap(_argument(args, 0));
+      return physicalCameraExposure3d(
+        aperture: _mapNumber(data, 'aperture', 16),
+        shutterSpeed: _mapNumber(data, 'shutter_speed', 1 / 125),
+        iso: _mapNumber(data, 'iso', 100),
+      );
     });
     _expose('scene_pick', (args) {
       final options = args.length > 2
