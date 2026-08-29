@@ -227,6 +227,113 @@ class SceneSplat3d {
   bool visible;
 }
 
+class SceneLineSegment3d {
+  SceneLineSegment3d(this.start, this.end, {this.startNormal, this.endNormal});
+
+  Vector3 start;
+  Vector3 end;
+  Vector3? startNormal;
+  Vector3? endNormal;
+}
+
+/// GPU-expanded, camera-facing disconnected line segments.
+class SceneLineSegments3d {
+  SceneLineSegments3d({
+    Iterable<SceneLineSegment3d> segments = const [],
+    this.width = .02,
+    this.normalOffset = 0,
+    this.visible = true,
+  }) : segments = List.of(segments),
+       revision = ++_nextRevision;
+
+  SceneLineSegments3d.snapshot({
+    required Iterable<SceneLineSegment3d> segments,
+    required this.width,
+    required this.normalOffset,
+    required this.visible,
+    required this.revision,
+  }) : segments = List.of(segments);
+
+  static int _nextRevision = 0;
+  final List<SceneLineSegment3d> segments;
+  double width;
+  double normalOffset;
+  bool visible;
+  int revision;
+
+  void replaceSegments(Iterable<SceneLineSegment3d> values) {
+    segments
+      ..clear()
+      ..addAll(values);
+    revision++;
+  }
+}
+
+/// Selection-outline settings for an entity's primary scene node.
+class SceneHighlight3d {
+  SceneHighlight3d({this.color = const <double>[0, 1, 1, 1]}) {
+    if (color.length != 4) throw ArgumentError('Highlight color needs RGBA');
+  }
+
+  List<double> color;
+}
+
+enum SceneRenderUpdatePolicy { everyFrame, interval, manual }
+
+enum SceneAntiAliasing { inherit, none, msaa, fxaa, smaa, taa, auto }
+
+enum SceneFilterQuality { inherit, none, low, medium, high }
+
+class SceneCullingPlane3d {
+  SceneCullingPlane3d(this.normal, this.constant);
+  Vector3 normal;
+  double constant;
+}
+
+/// An ECS camera's screen or named offscreen Flutter Scene render view.
+class SceneRenderView3d {
+  SceneRenderView3d({
+    this.target,
+    this.targetWidth = 512,
+    this.targetHeight = 512,
+    this.updatePolicy = SceneRenderUpdatePolicy.everyFrame,
+    this.updateInterval = const Duration(milliseconds: 100),
+    this.viewportX = 0,
+    this.viewportY = 0,
+    this.viewportWidth = 1,
+    this.viewportHeight = 1,
+    this.layerMask = -1,
+    this.order = 0,
+    this.antiAliasing = SceneAntiAliasing.inherit,
+    this.renderScale,
+    this.filterQuality = SceneFilterQuality.inherit,
+    Iterable<SceneCullingPlane3d> cullingPlanes = const [],
+  }) : cullingPlanes = List.of(cullingPlanes) {
+    if (target != null && (targetWidth <= 0 || targetHeight <= 0)) {
+      throw ArgumentError('Render target dimensions must be positive');
+    }
+  }
+
+  String? target;
+  int targetWidth;
+  int targetHeight;
+  SceneRenderUpdatePolicy updatePolicy;
+  Duration updateInterval;
+  double viewportX;
+  double viewportY;
+  double viewportWidth;
+  double viewportHeight;
+  int layerMask;
+  int order;
+  SceneAntiAliasing antiAliasing;
+  double? renderScale;
+  SceneFilterQuality filterQuality;
+  final List<SceneCullingPlane3d> cullingPlanes;
+
+  /// Increment to request the next frame for a manual target.
+  int requestRevision = 0;
+}
+
 class SceneParticle3d {
   SceneParticle3d({
     this.maxParticles = 128,

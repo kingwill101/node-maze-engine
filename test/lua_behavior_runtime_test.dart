@@ -52,6 +52,10 @@ void main() {
     expect(annotations, contains('function Scene.widget_surface('));
     expect(annotations, contains('---@class SceneSplatOptions'));
     expect(annotations, contains('function Scene.splat(entity, options)'));
+    expect(annotations, contains('---@class SceneLineSegmentsOptions'));
+    expect(annotations, contains('function Scene.update_line_segments('));
+    expect(annotations, contains('---@class SceneRenderViewOptions'));
+    expect(annotations, contains('function Scene.request_render_target('));
     expect(
       annotations,
       contains(
@@ -61,6 +65,73 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors line batches, highlights, and offscreen views', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final lineEntity = engine.world.create([Transform3(0, 0, 0)]);
+    final cameraEntity = engine.world.create([Transform3(0, 2, -5)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        if entity == ${lineEntity.id} then
+          Scene.line_segments(entity, {
+            width = 0.08, normal_offset = 0.01,
+            segments = {
+              { start = { 0, 0, 0 }, ['end'] = { 1, 0, 0 } },
+              { start = { 1, 0, 0 }, ['end'] = { 1, 1, 0 } },
+            },
+          })
+          Scene.update_line_segments(entity, {
+            { start = { 2, 3, 4 }, ['end'] = { 5, 6, 7 } },
+          })
+          Scene.highlight(entity, { 0.2, 0.8, 1, 0.9 })
+        else
+          Scene.camera(entity, { active = true, fov = 0.9 })
+          Scene.render_view(entity, {
+            target = 'security_feed', target_width = 1024,
+            target_height = 512, update = 'manual',
+            layer_mask = 5, order = -2, anti_aliasing = 'smaa',
+            culling_planes = {
+              { normal = { 0, 1, 0 }, constant = -0.5 },
+            },
+          })
+          Scene.request_render_target(entity)
+        end
+      end
+    ''');
+
+    await lua.ready(lineEntity);
+    await lua.ready(cameraEntity);
+    app.update(1 / 60);
+
+    final lines = engine.world.get<SceneLineSegments3d>(lineEntity);
+    expect(lines.segments, hasLength(1));
+    expect(lines.segments.single.start, Vector3(2, 3, 4));
+    expect(lines.segments.single.end, Vector3(5, 6, 7));
+    expect(lines.width, .08);
+    expect(lines.revision, greaterThan(0));
+    final highlight = engine.world.get<SceneHighlight3d>(lineEntity).color;
+    expect(highlight[0], closeTo(.2, 1e-6));
+    expect(highlight[1], closeTo(.8, 1e-6));
+    expect(highlight[2], closeTo(1, 1e-6));
+    expect(highlight[3], closeTo(.9, 1e-6));
+
+    final view = engine.world.get<SceneRenderView3d>(cameraEntity);
+    expect(view.target, 'security_feed');
+    expect(view.targetWidth, 1024);
+    expect(view.updatePolicy, SceneRenderUpdatePolicy.manual);
+    expect(view.layerMask, 5);
+    expect(view.antiAliasing, SceneAntiAliasing.smaa);
+    expect(view.cullingPlanes.single.constant, -.5);
+    expect(view.requestRevision, 1);
+    final extracted = engine.resources
+        .get<ExtractedScene>()
+        .entities
+        .singleWhere((item) => item.entity == cameraEntity);
+    expect(extracted.renderView?.requestRevision, 1);
+    await app.dispose();
   });
 
   test('Lua authors widget surfaces, splats, and model variants', () async {

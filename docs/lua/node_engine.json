@@ -658,6 +658,132 @@
           ]
         },
         {
+          "name": "scene_set_line_segments",
+          "qualifiedName": "scene_set_line_segments",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_line_segments entity options",
+          "summary": "Creates a retained GPU-expanded line-segment batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneLineSegmentsOptions",
+              "description": "Batch settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_update_line_segments",
+          "qualifiedName": "scene_update_line_segments",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_update_line_segments entity segments",
+          "summary": "Replaces endpoints in a retained line-segment batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "segments",
+              "type": "SceneLineSegment[]",
+              "description": "New line segments.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_set_highlight",
+          "qualifiedName": "scene_set_highlight",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_highlight entity color",
+          "summary": "Sets a Flutter Scene selection-outline color.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "color",
+              "type": "Vec4",
+              "description": "Linear RGBA color.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_remove_highlight",
+          "qualifiedName": "scene_remove_highlight",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_remove_highlight entity",
+          "summary": "Removes a selection outline.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_set_render_view",
+          "qualifiedName": "scene_set_render_view",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_render_view entity options",
+          "summary": "Configures a camera as a screen or offscreen render view.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneRenderViewOptions",
+              "description": "View settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_request_render_target",
+          "qualifiedName": "scene_request_render_target",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_request_render_target entity",
+          "summary": "Requests an update from a manual render target.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
           "name": "scene_set_particles",
           "qualifiedName": "scene_set_particles",
           "kind": "function",
@@ -2755,6 +2881,180 @@
           ]
         },
         {
+          "name": "SceneLineSegment",
+          "description": "Two endpoints in line-batch local space.",
+          "fields": [
+            {
+              "key": "start",
+              "type": "Vec3",
+              "description": "Start endpoint.",
+              "required": false
+            },
+            {
+              "key": "end",
+              "type": "Vec3",
+              "description": "End endpoint.",
+              "required": false
+            },
+            {
+              "key": "start_normal",
+              "type": "Vec3",
+              "description": "Optional source-surface normal at the start.",
+              "required": false
+            },
+            {
+              "key": "end_normal",
+              "type": "Vec3",
+              "description": "Optional source-surface normal at the end.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneLineSegmentsOptions",
+          "description": "GPU-expanded camera-facing line segment batch.",
+          "fields": [
+            {
+              "key": "segments",
+              "type": "SceneLineSegment[]",
+              "description": "Disconnected endpoint pairs.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "number",
+              "description": "World-space ribbon width.",
+              "required": false
+            },
+            {
+              "key": "normal_offset",
+              "type": "number",
+              "description": "Optional surface offset for derived edges.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Visibility.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneCullingPlane",
+          "description": "Additional world-space view culling half-space.",
+          "fields": [
+            {
+              "key": "normal",
+              "type": "Vec3",
+              "description": "Half-space normal.",
+              "required": false
+            },
+            {
+              "key": "constant",
+              "type": "number",
+              "description": "Plane constant in normal dot point + constant.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneRenderViewOptions",
+          "description": "Screen viewport or named offscreen render target.",
+          "fields": [
+            {
+              "key": "target",
+              "type": "string",
+              "description": "Named offscreen texture; omit for screen.",
+              "required": false
+            },
+            {
+              "key": "target_width",
+              "type": "integer",
+              "description": "Offscreen physical width.",
+              "required": false
+            },
+            {
+              "key": "target_height",
+              "type": "integer",
+              "description": "Offscreen physical height.",
+              "required": false
+            },
+            {
+              "key": "update",
+              "type": "\"every_frame\"|\"interval\"|\"manual\"",
+              "description": "Offscreen refresh policy.",
+              "required": false
+            },
+            {
+              "key": "interval_seconds",
+              "type": "number",
+              "description": "Interval refresh period.",
+              "required": false
+            },
+            {
+              "key": "viewport_x",
+              "type": "number",
+              "description": "Screen x.",
+              "required": false
+            },
+            {
+              "key": "viewport_y",
+              "type": "number",
+              "description": "Screen y.",
+              "required": false
+            },
+            {
+              "key": "viewport_width",
+              "type": "number",
+              "description": "Normalized screen width.",
+              "required": false
+            },
+            {
+              "key": "viewport_height",
+              "type": "number",
+              "description": "Normalized screen height.",
+              "required": false
+            },
+            {
+              "key": "layer_mask",
+              "type": "integer",
+              "description": "Visible render-layer bit mask.",
+              "required": false
+            },
+            {
+              "key": "order",
+              "type": "integer",
+              "description": "View order.",
+              "required": false
+            },
+            {
+              "key": "anti_aliasing",
+              "type": "\"inherit\"|\"none\"|\"msaa\"|\"fxaa\"|\"smaa\"|\"taa\"|\"auto\"",
+              "description": "Per-view antialiasing override.",
+              "required": false
+            },
+            {
+              "key": "render_scale",
+              "type": "number",
+              "description": "Screen rendering resolution multiplier.",
+              "required": false
+            },
+            {
+              "key": "filter_quality",
+              "type": "\"inherit\"|\"none\"|\"low\"|\"medium\"|\"high\"",
+              "description": "Screen composition sampling quality.",
+              "required": false
+            },
+            {
+              "key": "culling_planes",
+              "type": "SceneCullingPlane[]",
+              "description": "Additional portal/horizon culling planes.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneMaterialOptions",
           "description": "Portable material values realized by the renderer.",
           "fields": [
@@ -4299,6 +4599,132 @@
               "name": "entity",
               "type": "integer",
               "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "line_segments",
+          "qualifiedName": "Scene.line_segments",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "line_segments entity options",
+          "summary": "Creates a GPU-expanded line-segment batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneLineSegmentsOptions",
+              "description": "Line settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "update_line_segments",
+          "qualifiedName": "Scene.update_line_segments",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "update_line_segments entity segments",
+          "summary": "Replaces a retained line batch.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "segments",
+              "type": "SceneLineSegment[]",
+              "description": "New segments.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "highlight",
+          "qualifiedName": "Scene.highlight",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "highlight entity color",
+          "summary": "Sets a selection-outline color on an entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "color",
+              "type": "Vec4",
+              "description": "Linear RGBA outline color.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove_highlight",
+          "qualifiedName": "Scene.remove_highlight",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_highlight entity",
+          "summary": "Removes an entity selection outline.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "render_view",
+          "qualifiedName": "Scene.render_view",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "render_view entity options",
+          "summary": "Configures an ECS camera as a render view.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneRenderViewOptions",
+              "description": "View settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "request_render_target",
+          "qualifiedName": "Scene.request_render_target",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "request_render_target entity",
+          "summary": "Requests the next frame for a manual render target.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity identifier.",
               "optional": false
             }
           ]

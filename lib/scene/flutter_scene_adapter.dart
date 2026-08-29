@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart' hide Matrix4;
 import 'package:flutter_scene/audio.dart' as scene_audio;
 import 'package:flutter_scene/scene.dart';
@@ -140,6 +143,14 @@ class FlutterSceneAdapter {
   final Map<Entity, ({int signature, WidgetComponent component})>
   _widgetSurfaces = {};
   final Map<Entity, ({String asset, SplatComponent component})> _splats = {};
+  final Map<
+    Entity,
+    ({int revision, double normalOffset, LineSegmentsGeometry geometry})
+  >
+  _lineSegments = {};
+  final Map<Entity, _HighlightComponent> _highlights = {};
+  final Map<String, ({int signature, RenderTexture texture, int request})>
+  _renderTargets = {};
 
   Widget mesh({
     required Entity entity,
@@ -177,10 +188,17 @@ class FlutterSceneAdapter {
     final semantics = entity.semantics == null
         ? null
         : _semanticsComponent(entity.entity, entity.semantics!);
+    final highlight = entity.highlight == null
+        ? null
+        : _highlightComponent(entity.entity, entity.highlight!);
     final semanticTarget = entity.mesh != null
         ? 'mesh'
         : entity.asset != null
         ? 'asset'
+        : entity.widgetSurface != null
+        ? 'widget'
+        : entity.splat != null
+        ? 'splat'
         : entity.instancedMesh != null
         ? 'instances'
         : entity.lod != null
@@ -189,6 +207,8 @@ class FlutterSceneAdapter {
         ? 'billboards'
         : entity.sweptGeometry != null
         ? 'swept'
+        : entity.lineSegments != null
+        ? 'lines'
         : 'standalone';
     return [
       if (entity.light case final sceneLight?)
@@ -205,6 +225,7 @@ class FlutterSceneAdapter {
           transform: entity.transform,
           components: [
             if (semanticTarget == 'mesh' && semantics != null) semantics,
+            if (semanticTarget == 'mesh' && highlight != null) highlight,
           ],
         ),
       if (entity.asset case final asset?)
@@ -220,6 +241,7 @@ class FlutterSceneAdapter {
           transform: entity.transform,
           components: [
             if (semanticTarget == 'asset' && semantics != null) semantics,
+            if (semanticTarget == 'asset' && highlight != null) highlight,
           ],
         ),
       if (entity.widgetSurface case final surface?)
@@ -229,7 +251,11 @@ class FlutterSceneAdapter {
             name: 'ecs-widget-surface-${entity.entity.id}',
             transform: entity.transform,
             visible: surface.visible,
-            components: [component],
+            components: [
+              component,
+              if (semanticTarget == 'widget' && semantics != null) semantics,
+              if (semanticTarget == 'widget' && highlight != null) highlight,
+            ],
           ),
       if (entity.splat case final splat?)
         if (_splat(entity.entity, splat) case final component?)
@@ -238,8 +264,21 @@ class FlutterSceneAdapter {
             name: 'ecs-splat-${entity.entity.id}',
             transform: entity.transform,
             visible: splat.visible,
-            components: [component],
+            components: [
+              component,
+              if (semanticTarget == 'splat' && semantics != null) semantics,
+              if (semanticTarget == 'splat' && highlight != null) highlight,
+            ],
           ),
+      if (entity.lineSegments case final lines?)
+        _lineSegmentMesh(
+          entity.entity,
+          lines,
+          entity.material,
+          entity.transform,
+          semanticTarget == 'lines' ? semantics : null,
+          semanticTarget == 'lines' ? highlight : null,
+        ),
       if (entity.particle case final particle?)
         SceneNode(
           key: ValueKey<String>('ecs-scene-particles-${entity.entity.id}'),
@@ -270,6 +309,7 @@ class FlutterSceneAdapter {
           components: [
             _instancedMesh(entity.entity, batch, entity.material),
             if (semanticTarget == 'instances' && semantics != null) semantics,
+            if (semanticTarget == 'instances' && highlight != null) highlight,
           ],
         ),
       if (entity.lod case final lod?)
@@ -284,6 +324,7 @@ class FlutterSceneAdapter {
           components: [
             _lod(entity.entity, lod, entity.material),
             if (semanticTarget == 'lod' && semantics != null) semantics,
+            if (semanticTarget == 'lod' && highlight != null) highlight,
           ],
         ),
       if (entity.billboards case final billboards?)
@@ -293,6 +334,7 @@ class FlutterSceneAdapter {
           entity.material,
           entity.transform,
           semanticTarget == 'billboards' ? semantics : null,
+          semanticTarget == 'billboards' ? highlight : null,
         ),
       if (entity.audioSource case final source?)
         SceneNode(
@@ -308,6 +350,7 @@ class FlutterSceneAdapter {
           entity.material,
           entity.transform,
           semanticTarget == 'swept' ? semantics : null,
+          semanticTarget == 'swept' ? highlight : null,
         ),
       if (entity.audioListener != null)
         SceneNode(
@@ -345,7 +388,18 @@ class FlutterSceneAdapter {
           key: ValueKey<String>('ecs-semantics-${entity.entity.id}'),
           name: 'ecs-semantics-${entity.entity.id}',
           transform: entity.transform,
-          components: [semantics],
+          components: [semantics, ?highlight],
+        ),
+      if (semanticTarget == 'standalone' &&
+          semantics == null &&
+          highlight != null &&
+          entity.widgetSurface == null &&
+          entity.splat == null)
+        SceneNode(
+          key: ValueKey<String>('ecs-highlight-${entity.entity.id}'),
+          name: 'ecs-highlight-${entity.entity.id}',
+          transform: entity.transform,
+          components: [highlight],
         ),
     ];
   }
@@ -356,8 +410,12 @@ class FlutterSceneAdapter {
     final extracted = scene.entities
         .where((item) => item.entity == cameraEntity)
         .firstOrNull;
-    final spec = extracted?.camera;
-    if (extracted == null || spec == null) return null;
+    if (extracted == null || extracted.camera == null) return null;
+    return _cameraFor(extracted);
+  }
+
+  PerspectiveCamera _cameraFor(ExtractedSceneEntity extracted) {
+    final spec = extracted.camera!;
     final position = extracted.transform.getTranslation();
     final rotation = extracted.transform.getRotation();
     final forward = rotation.transform(Vector3(0, 0, 1));
@@ -370,6 +428,113 @@ class FlutterSceneAdapter {
       fovFar: spec.far,
     );
   }
+
+  /// Realizes every ECS camera view, including named offscreen targets.
+  List<RenderView> views(ExtractedScene scene) {
+    final views = <RenderView>[];
+    for (final extracted in scene.entities) {
+      if (extracted.camera == null) continue;
+      final spec = extracted.renderView;
+      if (spec == null) {
+        if (extracted.entity == scene.activeCamera) {
+          views.add(RenderView(camera: _cameraFor(extracted)));
+        }
+        continue;
+      }
+      final target = spec.target == null ? null : _renderTarget(spec);
+      views.add(
+        RenderView(
+          camera: _cameraFor(extracted),
+          target: target,
+          viewport: target == null
+              ? ui.Rect.fromLTWH(
+                  spec.viewportX,
+                  spec.viewportY,
+                  spec.viewportWidth,
+                  spec.viewportHeight,
+                )
+              : null,
+          layerMask: spec.layerMask,
+          order: spec.order,
+          antiAliasingMode: switch (spec.antiAliasing) {
+            SceneAntiAliasing.inherit => null,
+            SceneAntiAliasing.none => AntiAliasingMode.none,
+            SceneAntiAliasing.msaa => AntiAliasingMode.msaa,
+            SceneAntiAliasing.fxaa => AntiAliasingMode.fxaa,
+            SceneAntiAliasing.smaa => AntiAliasingMode.smaa,
+            SceneAntiAliasing.taa => AntiAliasingMode.taa,
+            SceneAntiAliasing.auto => AntiAliasingMode.auto,
+          },
+          renderScale: spec.renderScale,
+          filterQuality: switch (spec.filterQuality) {
+            SceneFilterQuality.inherit => null,
+            SceneFilterQuality.none => ui.FilterQuality.none,
+            SceneFilterQuality.low => ui.FilterQuality.low,
+            SceneFilterQuality.medium => ui.FilterQuality.medium,
+            SceneFilterQuality.high => ui.FilterQuality.high,
+          },
+          cullingPlanes: [
+            for (final plane in spec.cullingPlanes)
+              Plane.normalconstant(plane.normal, plane.constant),
+          ],
+        ),
+      );
+    }
+    return views;
+  }
+
+  RenderTexture? renderTexture(String name) => _renderTargets[name]?.texture;
+
+  RenderTexture _renderTarget(SceneRenderView3d spec) {
+    final name = spec.target!;
+    final signature = Object.hash(
+      spec.targetWidth,
+      spec.targetHeight,
+      spec.updatePolicy,
+      spec.updateInterval,
+    );
+    var retained = _renderTargets[name];
+    if (retained == null) {
+      retained = (
+        signature: signature,
+        texture: RenderTexture(
+          width: spec.targetWidth,
+          height: spec.targetHeight,
+          update: _renderTextureUpdate(spec),
+        ),
+        request: spec.requestRevision,
+      );
+      _renderTargets[name] = retained;
+    } else if (retained.signature != signature) {
+      retained.texture
+        ..resize(spec.targetWidth, spec.targetHeight)
+        ..update = _renderTextureUpdate(spec);
+      retained = (
+        signature: signature,
+        texture: retained.texture,
+        request: spec.requestRevision,
+      );
+      _renderTargets[name] = retained;
+    } else if (retained.request != spec.requestRevision) {
+      retained.texture.requestUpdate();
+      retained = (
+        signature: retained.signature,
+        texture: retained.texture,
+        request: spec.requestRevision,
+      );
+      _renderTargets[name] = retained;
+    }
+    return retained.texture;
+  }
+
+  RenderTextureUpdate _renderTextureUpdate(SceneRenderView3d spec) =>
+      switch (spec.updatePolicy) {
+        SceneRenderUpdatePolicy.everyFrame => RenderTextureUpdate.everyFrame,
+        SceneRenderUpdatePolicy.interval => RenderTextureUpdate.interval(
+          spec.updateInterval,
+        ),
+        SceneRenderUpdatePolicy.manual => RenderTextureUpdate.manual,
+      };
 
   EnvironmentSettings? environment(ExtractedScene scene) {
     final spec = scene.entities
@@ -742,6 +907,7 @@ class FlutterSceneAdapter {
     SceneMaterial3d? material,
     Matrix4 transform,
     SemanticsComponent? semantics,
+    _HighlightComponent? highlight,
   ) {
     final signature = Object.hash(
       spec.capacity,
@@ -813,7 +979,7 @@ class FlutterSceneAdapter {
       material: cached.material,
       transform: transform,
       visible: spec.visible,
-      components: [?semantics],
+      components: [?semantics, ?highlight],
     );
   }
 
@@ -823,6 +989,7 @@ class FlutterSceneAdapter {
     SceneMaterial3d? material,
     Matrix4 transform,
     SemanticsComponent? semantics,
+    _HighlightComponent? highlight,
   ) {
     final signature = Object.hash(
       spec.kind,
@@ -916,7 +1083,7 @@ class FlutterSceneAdapter {
       material: cached.material,
       transform: transform,
       visible: spec.visible,
-      components: [?semantics],
+      components: [?semantics, ?highlight],
     );
   }
 
@@ -927,6 +1094,87 @@ class FlutterSceneAdapter {
     );
     retained.update(spec, semanticActionHandler);
     return retained.component;
+  }
+
+  Widget _lineSegmentMesh(
+    Entity entity,
+    SceneLineSegments3d spec,
+    SceneMaterial3d? material,
+    Matrix4 transform,
+    SemanticsComponent? semantics,
+    _HighlightComponent? highlight,
+  ) {
+    var retained = _lineSegments[entity];
+    if (retained == null ||
+        retained.revision != spec.revision ||
+        retained.normalOffset != spec.normalOffset) {
+      final positions = Float32List(spec.segments.length * 6);
+      final hasNormals = spec.segments.any(
+        (segment) => segment.startNormal != null || segment.endNormal != null,
+      );
+      final normals = hasNormals ? Float32List(spec.segments.length * 6) : null;
+      for (var i = 0; i < spec.segments.length; i++) {
+        final segment = spec.segments[i];
+        positions.setRange(i * 6, i * 6 + 6, [
+          segment.start.x,
+          segment.start.y,
+          segment.start.z,
+          segment.end.x,
+          segment.end.y,
+          segment.end.z,
+        ]);
+        if (normals != null) {
+          final start = segment.startNormal ?? Vector3.zero();
+          final end = segment.endNormal ?? Vector3.zero();
+          normals.setRange(i * 6, i * 6 + 6, [
+            start.x,
+            start.y,
+            start.z,
+            end.x,
+            end.y,
+            end.z,
+          ]);
+        }
+      }
+      retained = (
+        revision: spec.revision,
+        normalOffset: spec.normalOffset,
+        geometry: LineSegmentsGeometry(
+          LineSegmentData(positions: positions, normals: normals),
+          width: spec.width,
+          normalOffset: spec.normalOffset,
+        ),
+      );
+      _lineSegments[entity] = retained;
+    } else {
+      retained.geometry.width = spec.width;
+    }
+    return SceneMesh(
+      key: ValueKey<String>('ecs-line-segments-${entity.id}'),
+      name: 'ecs-line-segments-${entity.id}',
+      geometry: retained.geometry,
+      material: materialResolver(
+        material,
+        SceneMesh3d(primitive: ScenePrimitive.plane),
+      ),
+      transform: transform,
+      visible: spec.visible,
+      components: [?semantics, ?highlight],
+    );
+  }
+
+  _HighlightComponent _highlightComponent(
+    Entity entity,
+    SceneHighlight3d spec,
+  ) {
+    final retained = _highlights.putIfAbsent(entity, _HighlightComponent.new);
+    retained.color = Vector4(
+      spec.color[0],
+      spec.color[1],
+      spec.color[2],
+      spec.color[3],
+    );
+    return retained;
   }
 
   WidgetComponent? _widgetSurface(Entity entity, SceneWidgetSurface3d spec) {
@@ -1212,5 +1460,22 @@ class _RetainedSemantics {
           spec.actions.contains(SceneSemanticAction.focusLost)
           ? focusLost
           : null;
+  }
+}
+
+class _HighlightComponent extends Component {
+  Vector4 _color = Vector4(0, 1, 1, 1);
+
+  set color(Vector4 value) {
+    _color = value;
+    if (isAttached) node.highlightColor = _color;
+  }
+
+  @override
+  void onAttach() => node.highlightColor = _color;
+
+  @override
+  void onDetach() {
+    if (identical(node.highlightColor, _color)) node.highlightColor = null;
   }
 }

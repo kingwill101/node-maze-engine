@@ -239,6 +239,46 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
             ]),
           ),
+          'line_segments': (
+            callback: native('scene_set_line_segments'),
+            doc: doc('Creates a GPU-expanded line-segment batch.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('options', 'SceneLineSegmentsOptions', 'Line settings.'),
+            ]),
+          ),
+          'update_line_segments': (
+            callback: native('scene_update_line_segments'),
+            doc: doc('Replaces a retained line batch.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('segments', 'SceneLineSegment[]', 'New segments.'),
+            ]),
+          ),
+          'highlight': (
+            callback: native('scene_set_highlight'),
+            doc: doc('Sets a selection-outline color on an entity.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('color', 'Vec4', 'Linear RGBA outline color.'),
+            ]),
+          ),
+          'remove_highlight': (
+            callback: native('scene_remove_highlight'),
+            doc: doc('Removes an entity selection outline.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+          'render_view': (
+            callback: native('scene_set_render_view'),
+            doc: doc('Configures an ECS camera as a render view.', [
+              DocParam('entity', 'integer', 'Camera entity identifier.'),
+              DocParam('options', 'SceneRenderViewOptions', 'View settings.'),
+            ]),
+          ),
+          'request_render_target': (
+            callback: native('scene_request_render_target'),
+            doc: doc('Requests the next frame for a manual render target.', [
+              DocParam('entity', 'integer', 'Camera entity identifier.'),
+            ]),
+          ),
           'particles': (
             callback: native('scene_set_particles'),
             doc: doc('Creates or updates a Flutter Scene particle emitter.', [
@@ -1070,6 +1110,79 @@ class LuaBehaviorRuntime {
     _expose('scene_remove_splat', (args) {
       engine.world.remove<SceneSplat3d>(_entity(args));
       return null;
+    });
+    _expose('scene_set_line_segments', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      _replaceComponent(
+        entity,
+        SceneLineSegments3d(
+          segments: _sceneLineSegments(data['segments']),
+          width: _mapNumber(data, 'width', .02),
+          normalOffset: _mapNumber(data, 'normal_offset', 0),
+          visible: data['visible'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_update_line_segments', (args) {
+      final entity = _entity(args);
+      engine.world
+          .get<SceneLineSegments3d>(entity)
+          .replaceSegments(_sceneLineSegments(_argument(args, 1)));
+      return entity.id;
+    });
+    _expose('scene_set_highlight', (args) {
+      final entity = _entity(args);
+      final color = _vector4(_argument(args, 1), Vector4(0, 1, 1, 1));
+      _replaceComponent(entity, SceneHighlight3d(color: color.storage));
+      return entity.id;
+    });
+    _expose('scene_remove_highlight', (args) {
+      engine.world.remove<SceneHighlight3d>(_entity(args));
+      return null;
+    });
+    _expose('scene_set_render_view', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      final view = SceneRenderView3d(
+        target: data['target']?.toString(),
+        targetWidth: _mapNumber(data, 'target_width', 512).round(),
+        targetHeight: _mapNumber(data, 'target_height', 512).round(),
+        updatePolicy: switch (data['update']?.toString()) {
+          'manual' => SceneRenderUpdatePolicy.manual,
+          'interval' => SceneRenderUpdatePolicy.interval,
+          _ => SceneRenderUpdatePolicy.everyFrame,
+        },
+        updateInterval: Duration(
+          milliseconds: (_mapNumber(data, 'interval_seconds', .1) * 1000)
+              .round()
+              .clamp(1, 3600000),
+        ),
+        viewportX: _mapNumber(data, 'viewport_x', 0),
+        viewportY: _mapNumber(data, 'viewport_y', 0),
+        viewportWidth: _mapNumber(data, 'viewport_width', 1),
+        viewportHeight: _mapNumber(data, 'viewport_height', 1),
+        layerMask: _mapNumber(data, 'layer_mask', -1).round(),
+        order: _mapNumber(data, 'order', 0).round(),
+        antiAliasing: _sceneAntiAliasing(data['anti_aliasing']?.toString()),
+        renderScale: data['render_scale'] is num
+            ? (data['render_scale'] as num).toDouble()
+            : null,
+        filterQuality: _sceneFilterQuality(data['filter_quality']?.toString()),
+        cullingPlanes: _sceneCullingPlanes(data['culling_planes']),
+      );
+      view.requestRevision =
+          engine.world.maybeGet<SceneRenderView3d>(entity)?.requestRevision ??
+          0;
+      _replaceComponent(entity, view);
+      return entity.id;
+    });
+    _expose('scene_request_render_target', (args) {
+      final entity = _entity(args);
+      engine.world.get<SceneRenderView3d>(entity).requestRevision++;
+      return entity.id;
     });
     _expose('scene_set_particles', (args) {
       final entity = _entity(args);
@@ -2282,6 +2395,46 @@ end
   List<SceneBillboardInstance3d> _sceneBillboardInstances(Object? value) => [
     for (final raw in _objectList(value)) _sceneBillboardInstance(raw),
   ];
+
+  List<SceneLineSegment3d> _sceneLineSegments(Object? value) => [
+    for (final raw in _objectList(value))
+      SceneLineSegment3d(
+        _vector3(_stringObjectMap(raw)['start']),
+        _vector3(_stringObjectMap(raw)['end']),
+        startNormal: _stringObjectMap(raw)['start_normal'] == null
+            ? null
+            : _vector3(_stringObjectMap(raw)['start_normal']),
+        endNormal: _stringObjectMap(raw)['end_normal'] == null
+            ? null
+            : _vector3(_stringObjectMap(raw)['end_normal']),
+      ),
+  ];
+
+  List<SceneCullingPlane3d> _sceneCullingPlanes(Object? value) => [
+    for (final raw in _objectList(value))
+      SceneCullingPlane3d(
+        _vector3(_stringObjectMap(raw)['normal'], Vector3(0, 1, 0)),
+        _mapNumber(_stringObjectMap(raw), 'constant', 0),
+      ),
+  ];
+
+  SceneAntiAliasing _sceneAntiAliasing(String? value) => switch (value) {
+    'none' => SceneAntiAliasing.none,
+    'msaa' => SceneAntiAliasing.msaa,
+    'fxaa' => SceneAntiAliasing.fxaa,
+    'smaa' => SceneAntiAliasing.smaa,
+    'taa' => SceneAntiAliasing.taa,
+    'auto' => SceneAntiAliasing.auto,
+    _ => SceneAntiAliasing.inherit,
+  };
+
+  SceneFilterQuality _sceneFilterQuality(String? value) => switch (value) {
+    'none' => SceneFilterQuality.none,
+    'low' => SceneFilterQuality.low,
+    'medium' => SceneFilterQuality.medium,
+    'high' => SceneFilterQuality.high,
+    _ => SceneFilterQuality.inherit,
+  };
 
   SceneBillboardInstance3d _sceneBillboardInstance(Object? value) {
     final data = _stringObjectMap(value);

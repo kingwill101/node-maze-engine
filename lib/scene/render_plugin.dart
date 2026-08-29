@@ -36,6 +36,9 @@ class ExtractedSceneEntity {
     this.semantics,
     this.widgetSurface,
     this.splat,
+    this.lineSegments,
+    this.highlight,
+    this.renderView,
   });
 
   final Entity entity;
@@ -62,6 +65,9 @@ class ExtractedSceneEntity {
   final SceneSemantics3d? semantics;
   final SceneWidgetSurface3d? widgetSurface;
   final SceneSplat3d? splat;
+  final SceneLineSegments3d? lineSegments;
+  final SceneHighlight3d? highlight;
+  final SceneRenderView3d? renderView;
 }
 
 /// Double-buffer friendly render snapshot produced after gameplay updates.
@@ -136,6 +142,9 @@ class ExtractSceneSystem implements EngineSystem {
         entity,
       );
       final splat = context.world.maybeGet<SceneSplat3d>(entity);
+      final lineSegments = context.world.maybeGet<SceneLineSegments3d>(entity);
+      final highlight = context.world.maybeGet<SceneHighlight3d>(entity);
+      final renderView = context.world.maybeGet<SceneRenderView3d>(entity);
       if (mesh == null &&
           material == null &&
           light == null &&
@@ -157,7 +166,10 @@ class ExtractSceneSystem implements EngineSystem {
           irradianceVolume == null &&
           semantics == null &&
           widgetSurface == null &&
-          splat == null) {
+          splat == null &&
+          lineSegments == null &&
+          highlight == null &&
+          renderView == null) {
         continue;
       }
       if (camera?.active ?? false) activeCamera ??= entity;
@@ -205,6 +217,11 @@ class ExtractSceneSystem implements EngineSystem {
               ? null
               : _widgetSurface(widgetSurface),
           splat: splat == null ? null : _splat(splat),
+          lineSegments: lineSegments == null
+              ? null
+              : _lineSegments(lineSegments),
+          highlight: highlight == null ? null : _highlight(highlight),
+          renderView: renderView == null ? null : _renderView(renderView),
         ),
       );
     }
@@ -311,6 +328,48 @@ class ExtractSceneSystem implements EngineSystem {
     cropMode: value.cropMode,
     visible: value.visible,
   );
+
+  static SceneLineSegments3d _lineSegments(SceneLineSegments3d value) =>
+      SceneLineSegments3d.snapshot(
+        segments: [
+          for (final segment in value.segments)
+            SceneLineSegment3d(
+              segment.start.clone(),
+              segment.end.clone(),
+              startNormal: segment.startNormal?.clone(),
+              endNormal: segment.endNormal?.clone(),
+            ),
+        ],
+        width: value.width,
+        normalOffset: value.normalOffset,
+        visible: value.visible,
+        revision: value.revision,
+      );
+
+  static SceneHighlight3d _highlight(SceneHighlight3d value) =>
+      SceneHighlight3d(color: List.of(value.color));
+
+  static SceneRenderView3d _renderView(SceneRenderView3d value) =>
+      SceneRenderView3d(
+        target: value.target,
+        targetWidth: value.targetWidth,
+        targetHeight: value.targetHeight,
+        updatePolicy: value.updatePolicy,
+        updateInterval: value.updateInterval,
+        viewportX: value.viewportX,
+        viewportY: value.viewportY,
+        viewportWidth: value.viewportWidth,
+        viewportHeight: value.viewportHeight,
+        layerMask: value.layerMask,
+        order: value.order,
+        antiAliasing: value.antiAliasing,
+        renderScale: value.renderScale,
+        filterQuality: value.filterQuality,
+        cullingPlanes: [
+          for (final plane in value.cullingPlanes)
+            SceneCullingPlane3d(plane.normal.clone(), plane.constant),
+        ],
+      )..requestRevision = value.requestRevision;
 
   static SceneTrail3d _trail(SceneTrail3d value) {
     final copy = SceneTrail3d(

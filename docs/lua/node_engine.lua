@@ -73,6 +73,47 @@
 ---@field crop_mode? "include"|"exclude" # Whether crop keeps or rejects contained splats.
 ---@field visible? boolean # Visibility.
 
+---@class SceneLineSegment
+---Two endpoints in line-batch local space.
+---
+---@field start? Vec3 # Start endpoint.
+---@field end? Vec3 # End endpoint.
+---@field start_normal? Vec3 # Optional source-surface normal at the start.
+---@field end_normal? Vec3 # Optional source-surface normal at the end.
+
+---@class SceneLineSegmentsOptions
+---GPU-expanded camera-facing line segment batch.
+---
+---@field segments? SceneLineSegment[] # Disconnected endpoint pairs.
+---@field width? number # World-space ribbon width.
+---@field normal_offset? number # Optional surface offset for derived edges.
+---@field visible? boolean # Visibility.
+
+---@class SceneCullingPlane
+---Additional world-space view culling half-space.
+---
+---@field normal? Vec3 # Half-space normal.
+---@field constant? number # Plane constant in normal dot point + constant.
+
+---@class SceneRenderViewOptions
+---Screen viewport or named offscreen render target.
+---
+---@field target? string # Named offscreen texture; omit for screen.
+---@field target_width? integer # Offscreen physical width.
+---@field target_height? integer # Offscreen physical height.
+---@field update? "every_frame"|"interval"|"manual" # Offscreen refresh policy.
+---@field interval_seconds? number # Interval refresh period.
+---@field viewport_x? number # Screen x.
+---@field viewport_y? number # Screen y.
+---@field viewport_width? number # Normalized screen width.
+---@field viewport_height? number # Normalized screen height.
+---@field layer_mask? integer # Visible render-layer bit mask.
+---@field order? integer # View order.
+---@field anti_aliasing? "inherit"|"none"|"msaa"|"fxaa"|"smaa"|"taa"|"auto" # Per-view antialiasing override.
+---@field render_scale? number # Screen rendering resolution multiplier.
+---@field filter_quality? "inherit"|"none"|"low"|"medium"|"high" # Screen composition sampling quality.
+---@field culling_planes? SceneCullingPlane[] # Additional portal/horizon culling planes.
+
 ---@class SceneMaterialOptions
 ---Portable material values realized by the renderer.
 ---
@@ -512,6 +553,34 @@ function scene_set_splat(entity, options) end
 ---Removes a Gaussian-splat scene component.
 ---@param entity integer # Entity identifier.
 function scene_remove_splat(entity) end
+
+---Creates a retained GPU-expanded line-segment batch.
+---@param entity integer # Entity identifier.
+---@param options SceneLineSegmentsOptions # Batch settings.
+function scene_set_line_segments(entity, options) end
+
+---Replaces endpoints in a retained line-segment batch.
+---@param entity integer # Entity identifier.
+---@param segments SceneLineSegment[] # New line segments.
+function scene_update_line_segments(entity, segments) end
+
+---Sets a Flutter Scene selection-outline color.
+---@param entity integer # Entity identifier.
+---@param color Vec4 # Linear RGBA color.
+function scene_set_highlight(entity, color) end
+
+---Removes a selection outline.
+---@param entity integer # Entity identifier.
+function scene_remove_highlight(entity) end
+
+---Configures a camera as a screen or offscreen render view.
+---@param entity integer # Camera entity identifier.
+---@param options SceneRenderViewOptions # View settings.
+function scene_set_render_view(entity, options) end
+
+---Requests an update from a manual render target.
+---@param entity integer # Camera entity identifier.
+function scene_request_render_target(entity) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_set_particles`.
@@ -1121,6 +1190,34 @@ function Scene.splat(entity, options) end
 ---Removes a Gaussian-splat component.
 ---@param entity integer # Entity identifier.
 function Scene.remove_splat(entity) end
+
+---Creates a GPU-expanded line-segment batch.
+---@param entity integer # Entity identifier.
+---@param options SceneLineSegmentsOptions # Line settings.
+function Scene.line_segments(entity, options) end
+
+---Replaces a retained line batch.
+---@param entity integer # Entity identifier.
+---@param segments SceneLineSegment[] # New segments.
+function Scene.update_line_segments(entity, segments) end
+
+---Sets a selection-outline color on an entity.
+---@param entity integer # Entity identifier.
+---@param color Vec4 # Linear RGBA outline color.
+function Scene.highlight(entity, color) end
+
+---Removes an entity selection outline.
+---@param entity integer # Entity identifier.
+function Scene.remove_highlight(entity) end
+
+---Configures an ECS camera as a render view.
+---@param entity integer # Camera entity identifier.
+---@param options SceneRenderViewOptions # View settings.
+function Scene.render_view(entity, options) end
+
+---Requests the next frame for a manual render target.
+---@param entity integer # Camera entity identifier.
+function Scene.request_render_target(entity) end
 
 ---Creates or updates a Flutter Scene particle emitter.
 ---@param entity integer # Entity identifier.

@@ -239,6 +239,48 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
       category: 'rendering',
     ),
+    'scene_set_line_segments': FunctionDoc(
+      summary: 'Creates a retained GPU-expanded line-segment batch.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneLineSegmentsOptions', 'Batch settings.'),
+      ],
+      category: 'rendering',
+    ),
+    'scene_update_line_segments': FunctionDoc(
+      summary: 'Replaces endpoints in a retained line-segment batch.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('segments', 'SceneLineSegment[]', 'New line segments.'),
+      ],
+      category: 'rendering',
+    ),
+    'scene_set_highlight': FunctionDoc(
+      summary: 'Sets a Flutter Scene selection-outline color.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('color', 'Vec4', 'Linear RGBA color.'),
+      ],
+      category: 'rendering',
+    ),
+    'scene_remove_highlight': FunctionDoc(
+      summary: 'Removes a selection outline.',
+      params: [DocParam('entity', 'integer', 'Entity identifier.')],
+      category: 'rendering',
+    ),
+    'scene_set_render_view': FunctionDoc(
+      summary: 'Configures a camera as a screen or offscreen render view.',
+      params: [
+        DocParam('entity', 'integer', 'Camera entity identifier.'),
+        DocParam('options', 'SceneRenderViewOptions', 'View settings.'),
+      ],
+      category: 'rendering',
+    ),
+    'scene_request_render_target': FunctionDoc(
+      summary: 'Requests an update from a manual render target.',
+      params: [DocParam('entity', 'integer', 'Camera entity identifier.')],
+      category: 'rendering',
+    ),
     'set_timer': FunctionDoc(
       summary: 'Schedules a Lua callback after a delay.',
       params: [
@@ -470,6 +512,131 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           description: 'Whether crop keeps or rejects contained splats.',
         ),
         FieldDoc(key: 'visible', type: 'boolean', description: 'Visibility.'),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneLineSegment',
+      description: 'Two endpoints in line-batch local space.',
+      fields: [
+        FieldDoc(key: 'start', type: 'Vec3', description: 'Start endpoint.'),
+        FieldDoc(key: 'end', type: 'Vec3', description: 'End endpoint.'),
+        FieldDoc(
+          key: 'start_normal',
+          type: 'Vec3',
+          description: 'Optional source-surface normal at the start.',
+        ),
+        FieldDoc(
+          key: 'end_normal',
+          type: 'Vec3',
+          description: 'Optional source-surface normal at the end.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneLineSegmentsOptions',
+      description: 'GPU-expanded camera-facing line segment batch.',
+      fields: [
+        FieldDoc(
+          key: 'segments',
+          type: 'SceneLineSegment[]',
+          description: 'Disconnected endpoint pairs.',
+        ),
+        FieldDoc(
+          key: 'width',
+          type: 'number',
+          description: 'World-space ribbon width.',
+        ),
+        FieldDoc(
+          key: 'normal_offset',
+          type: 'number',
+          description: 'Optional surface offset for derived edges.',
+        ),
+        FieldDoc(key: 'visible', type: 'boolean', description: 'Visibility.'),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneCullingPlane',
+      description: 'Additional world-space view culling half-space.',
+      fields: [
+        FieldDoc(
+          key: 'normal',
+          type: 'Vec3',
+          description: 'Half-space normal.',
+        ),
+        FieldDoc(
+          key: 'constant',
+          type: 'number',
+          description: 'Plane constant in normal dot point + constant.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneRenderViewOptions',
+      description: 'Screen viewport or named offscreen render target.',
+      fields: [
+        FieldDoc(
+          key: 'target',
+          type: 'string',
+          description: 'Named offscreen texture; omit for screen.',
+        ),
+        FieldDoc(
+          key: 'target_width',
+          type: 'integer',
+          description: 'Offscreen physical width.',
+        ),
+        FieldDoc(
+          key: 'target_height',
+          type: 'integer',
+          description: 'Offscreen physical height.',
+        ),
+        FieldDoc(
+          key: 'update',
+          type: '"every_frame"|"interval"|"manual"',
+          description: 'Offscreen refresh policy.',
+        ),
+        FieldDoc(
+          key: 'interval_seconds',
+          type: 'number',
+          description: 'Interval refresh period.',
+        ),
+        FieldDoc(key: 'viewport_x', type: 'number', description: 'Screen x.'),
+        FieldDoc(key: 'viewport_y', type: 'number', description: 'Screen y.'),
+        FieldDoc(
+          key: 'viewport_width',
+          type: 'number',
+          description: 'Normalized screen width.',
+        ),
+        FieldDoc(
+          key: 'viewport_height',
+          type: 'number',
+          description: 'Normalized screen height.',
+        ),
+        FieldDoc(
+          key: 'layer_mask',
+          type: 'integer',
+          description: 'Visible render-layer bit mask.',
+        ),
+        FieldDoc(key: 'order', type: 'integer', description: 'View order.'),
+        FieldDoc(
+          key: 'anti_aliasing',
+          type: '"inherit"|"none"|"msaa"|"fxaa"|"smaa"|"taa"|"auto"',
+          description: 'Per-view antialiasing override.',
+        ),
+        FieldDoc(
+          key: 'render_scale',
+          type: 'number',
+          description: 'Screen rendering resolution multiplier.',
+        ),
+        FieldDoc(
+          key: 'filter_quality',
+          type: '"inherit"|"none"|"low"|"medium"|"high"',
+          description: 'Screen composition sampling quality.',
+        ),
+        FieldDoc(
+          key: 'culling_planes',
+          type: 'SceneCullingPlane[]',
+          description: 'Additional portal/horizon culling planes.',
+        ),
       ],
     ),
     TableDoc(
