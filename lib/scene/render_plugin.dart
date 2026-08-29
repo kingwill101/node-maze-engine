@@ -347,6 +347,10 @@ class ExtractSceneSystem implements EngineSystem {
     shadowFadeStart: value.shadowFadeStart,
     shadowFadeEnd: value.shadowFadeEnd,
     shaderEntry: value.shaderEntry,
+    radianceCubeShaderEntry: value.radianceCubeShaderEntry,
+    vertexShaderEntry: value.vertexShaderEntry,
+    skinnedVertexShaderEntry: value.skinnedVertexShaderEntry,
+    depthVertexShaderEntry: value.depthVertexShaderEntry,
     shaderPackage: value.shaderPackage,
     useEnvironment: value.useEnvironment,
     isOpaque: value.isOpaque,
@@ -378,6 +382,7 @@ class ExtractSceneSystem implements EngineSystem {
         ),
     },
     parameters: Map.of(value.parameters),
+    instanceAttributes: value.instanceAttributes,
   );
 
   static SceneLight3d _light(SceneLight3d value) => SceneLight3d(
@@ -652,6 +657,7 @@ class ExtractSceneSystem implements EngineSystem {
           SceneInstance3d(
             Matrix4.copy(instance.transform),
             color: instance.color.clone(),
+            attributes: instance.attributes,
           ),
       ],
       cullInstances: value.cullInstances,

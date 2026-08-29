@@ -1804,10 +1804,18 @@ class FlutterSceneAdapter {
       spec.shadowFadeEnd,
       spec.asset,
       spec.shaderEntry,
+      spec.radianceCubeShaderEntry,
+      spec.vertexShaderEntry,
+      spec.skinnedVertexShaderEntry,
+      spec.depthVertexShaderEntry,
       spec.shaderPackage,
       spec.useEnvironment,
       spec.isOpaque,
       ...spec.sceneInputs,
+      for (final attribute in spec.instanceAttributes) ...[
+        attribute.name,
+        attribute.type,
+      ],
       for (final entry in spec.uniformBlocks.entries) ...[
         entry.key,
         ...entry.value,
@@ -1858,20 +1866,56 @@ class FlutterSceneAdapter {
     if (spec.kind != SceneMaterialKind.shader) return null;
     final entry = spec.shaderEntry;
     if (entry == null || entry.isEmpty) return null;
-    final shader = registry.resolveShader(asset, entry, spec.shaderPackage);
+    final shader = _resolveShader(registry, asset, entry, spec.shaderPackage);
     if (shader == null) {
-      unawaited(
-        registry
-            .loadShader(asset, entry, spec.shaderPackage)
-            .then<void>((_) {}, onError: (_) {}),
-      );
+      return null;
+    }
+    final radianceCubeShader = _resolveOptionalShader(
+      registry,
+      asset,
+      spec.radianceCubeShaderEntry,
+      spec.shaderPackage,
+    );
+    final vertexShader = _resolveOptionalShader(
+      registry,
+      asset,
+      spec.vertexShaderEntry,
+      spec.shaderPackage,
+    );
+    final skinnedVertexShader = _resolveOptionalShader(
+      registry,
+      asset,
+      spec.skinnedVertexShaderEntry,
+      spec.shaderPackage,
+    );
+    final depthVertexShader = _resolveOptionalShader(
+      registry,
+      asset,
+      spec.depthVertexShaderEntry,
+      spec.shaderPackage,
+    );
+    if ((spec.radianceCubeShaderEntry?.isNotEmpty == true &&
+            radianceCubeShader == null) ||
+        (spec.vertexShaderEntry?.isNotEmpty == true && vertexShader == null) ||
+        (spec.skinnedVertexShaderEntry?.isNotEmpty == true &&
+            skinnedVertexShader == null) ||
+        (spec.depthVertexShaderEntry?.isNotEmpty == true &&
+            depthVertexShader == null)) {
       return null;
     }
     final key = Object.hashAll([
       identityHashCode(shader),
+      identityHashCode(radianceCubeShader),
+      identityHashCode(vertexShader),
+      identityHashCode(skinnedVertexShader),
+      identityHashCode(depthVertexShader),
       spec.useEnvironment,
       spec.isOpaque,
       ...spec.sceneInputs,
+      for (final attribute in spec.instanceAttributes) ...[
+        attribute.name,
+        attribute.type,
+      ],
       for (final entry in spec.uniformBlocks.entries) ...[
         entry.key,
         ...entry.value,
@@ -1884,6 +1928,10 @@ class FlutterSceneAdapter {
     return _shaderMaterials.putIfAbsent(key, () {
       final material = ShaderMaterial(
         fragmentShader: shader,
+        radianceCubeFragmentShader: radianceCubeShader,
+        vertexShader: vertexShader,
+        skinnedVertexShader: skinnedVertexShader,
+        depthVertexShader: depthVertexShader,
         useEnvironment: spec.useEnvironment,
         isOpaqueOverride: spec.isOpaque,
         sceneInputs: {
@@ -1893,6 +1941,19 @@ class FlutterSceneAdapter {
             RenderInput.filteredSceneColor,
           if (spec.sceneInputs.contains('depth')) RenderInput.depth,
         },
+        instanceAttributes: [
+          for (final attribute in spec.instanceAttributes)
+            ShaderInstanceAttribute(attribute.name, switch (attribute.type) {
+              SceneShaderInstanceAttributeType3d.float =>
+                ShaderInstanceAttributeType.float,
+              SceneShaderInstanceAttributeType3d.vec2 =>
+                ShaderInstanceAttributeType.vec2,
+              SceneShaderInstanceAttributeType3d.vec3 =>
+                ShaderInstanceAttributeType.vec3,
+              SceneShaderInstanceAttributeType3d.vec4 =>
+                ShaderInstanceAttributeType.vec4,
+            }),
+        ],
       );
       for (final entry in spec.uniformBlocks.entries) {
         material.setUniformBlockFromFloats(entry.key, entry.value);
@@ -1904,6 +1965,32 @@ class FlutterSceneAdapter {
       return material;
     });
   }
+
+  scene_gpu.Shader? _resolveShader(
+    SceneShaderMaterialRegistry registry,
+    String asset,
+    String entry,
+    String? package,
+  ) {
+    final shader = registry.resolveShader(asset, entry, package);
+    if (shader == null) {
+      unawaited(
+        registry
+            .loadShader(asset, entry, package)
+            .then<void>((_) {}, onError: (_) {}),
+      );
+    }
+    return shader;
+  }
+
+  scene_gpu.Shader? _resolveOptionalShader(
+    SceneShaderMaterialRegistry registry,
+    String asset,
+    String? entry,
+    String? package,
+  ) => entry == null || entry.isEmpty
+      ? null
+      : _resolveShader(registry, asset, entry, package);
 
   TextureSource? _resolveTexture(SceneTexture3d texture) {
     final target = texture.renderTarget;
@@ -2485,7 +2572,8 @@ class FlutterSceneAdapter {
     SceneInstancedMesh3d spec,
     SceneMaterial3d? material,
   ) {
-    final signature = Object.hash(
+    final resolvedMaterial = _resolveMaterial(material, spec.mesh);
+    final signature = Object.hashAll([
       spec.mesh.primitive,
       spec.mesh.width,
       spec.mesh.height,
@@ -2499,18 +2587,31 @@ class FlutterSceneAdapter {
       material?.roughness,
       material?.emissive,
       material?.opacity,
+      material?.shaderEntry,
+      material?.radianceCubeShaderEntry,
+      material?.vertexShaderEntry,
+      material?.skinnedVertexShaderEntry,
+      material?.depthVertexShaderEntry,
+      material?.shaderPackage,
+      identityHashCode(resolvedMaterial),
+      Object.hashAll([
+        for (final attribute
+            in material?.instanceAttributes ??
+                const <SceneShaderInstanceAttribute3d>[])
+          Object.hash(attribute.name, attribute.type),
+      ]),
       Object.hashAllUnordered(
         material?.parameters.entries.map(
               (entry) => Object.hash(entry.key, entry.value),
             ) ??
             const <int>[],
       ),
-    );
+    ]);
     var cached = _instancedMeshes[entity];
     if (cached == null || cached.signature != signature) {
       final mesh = InstancedMesh(
         geometry: geometry(spec.mesh.primitive),
-        material: _resolveMaterial(material, spec.mesh),
+        material: resolvedMaterial,
         cullInstances: spec.cullInstances,
         sortTransparentInstances: spec.sortTransparentInstances,
       );
@@ -2520,6 +2621,7 @@ class FlutterSceneAdapter {
           color: instance.color,
         );
       }
+      _setInstanceAttributes(mesh, spec.instances, material, resolvedMaterial);
       cached = (
         signature: signature,
         revision: spec.revision,
@@ -2539,6 +2641,12 @@ class FlutterSceneAdapter {
             color: instance.color,
           );
         }
+        _setInstanceAttributes(
+          cached.mesh,
+          spec.instances,
+          material,
+          resolvedMaterial,
+        );
       } else {
         cached.mesh.updateInstanceTransforms((transforms) {
           for (var i = 0; i < transforms.length; i++) {
@@ -2550,6 +2658,12 @@ class FlutterSceneAdapter {
         for (var i = 0; i < spec.instances.length; i++) {
           cached.mesh.setInstanceColor(i, spec.instances[i].color);
         }
+        _setInstanceAttributes(
+          cached.mesh,
+          spec.instances,
+          material,
+          resolvedMaterial,
+        );
       }
       _instancedMeshes[entity] = (
         signature: cached.signature,
@@ -2560,6 +2674,68 @@ class FlutterSceneAdapter {
     }
     return cached.component;
   }
+
+  void _setInstanceAttributes(
+    InstancedMesh mesh,
+    List<SceneInstance3d> instances,
+    SceneMaterial3d? material,
+    Material resolvedMaterial,
+  ) {
+    if (resolvedMaterial is! ShaderMaterial &&
+        resolvedMaterial is! PreprocessedMaterial) {
+      return;
+    }
+    final schema = {
+      for (final attribute
+          in material?.instanceAttributes ??
+              const <SceneShaderInstanceAttribute3d>[])
+        attribute.name: attribute,
+    };
+    for (var index = 0; index < instances.length; index++) {
+      final values = instances[index].attributes;
+      if (material?.kind == SceneMaterialKind.shader) {
+        for (final name in values.keys) {
+          if (!schema.containsKey(name)) {
+            throw StateError(
+              'Instance attribute `$name` is not declared by the shader material.',
+            );
+          }
+        }
+        for (final declaration in schema.values) {
+          final value =
+              values[declaration.name] ??
+              List<double>.filled(declaration.componentCount, 0);
+          if (value.length != declaration.componentCount) {
+            throw StateError(
+              'Instance attribute `${declaration.name}` expects ${declaration.componentCount} values, got ${value.length}.',
+            );
+          }
+          mesh.setInstanceAttribute(
+            index,
+            declaration.name,
+            _nativeInstanceAttribute(declaration.name, value),
+          );
+        }
+      } else {
+        for (final entry in values.entries) {
+          mesh.setInstanceAttribute(
+            index,
+            entry.key,
+            _nativeInstanceAttribute(entry.key, entry.value),
+          );
+        }
+      }
+    }
+  }
+
+  Object _nativeInstanceAttribute(String name, List<double> value) =>
+      switch (value) {
+        [final x] => x,
+        [final x, final y] => Vector2(x, y),
+        [final x, final y, final z] => Vector3(x, y, z),
+        [final x, final y, final z, final w] => Vector4(x, y, z, w),
+        _ => throw StateError('Invalid instance attribute `$name`.'),
+      };
 
   Matrix4 _scaledInstanceTransform(Matrix4 transform, SceneMesh3d mesh) =>
       Matrix4.copy(transform)..multiply(

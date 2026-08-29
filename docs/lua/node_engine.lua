@@ -398,11 +398,22 @@
 ---@field textures? SceneMaterialTextures # Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.
 ---@field asset? string # Shader bundle name or FMAT asset path.
 ---@field shader_entry? string # Fragment entry for a shader-bundle material.
+---@field radiance_cube_shader_entry? string # Fragment variant used with cubemap environments.
+---@field vertex_shader_entry? string # Vertex entry for custom deformation and instance attributes.
+---@field skinned_vertex_shader_entry? string # Optional custom vertex entry for skinned meshes.
+---@field depth_vertex_shader_entry? string # Optional custom vertex entry for depth and shadow passes.
 ---@field shader_package? string # Optional package containing the shader bundle.
 ---@field use_environment? boolean # Bind standard image-based-lighting textures.
 ---@field is_opaque? boolean # Select opaque or translucent render scheduling.
 ---@field scene_inputs? ShaderMaterialSceneInput[] # Depth or accumulated scene-color inputs.
 ---@field uniform_blocks? table<string|number[]> # Fragment std140 uniform blocks packed from floats.
+---@field instance_attributes? SceneShaderInstanceAttributeOptions[] # Typed values read as instance_<name> by the custom vertex shader.
+
+---@class SceneShaderInstanceAttributeOptions
+---One custom field in a GPU instance record.
+---
+---@field name string # Input suffix; the shader receives instance_<name>.
+---@field type "float"|"vec2"|"vec3"|"vec4" # Scalar or vector storage type.
 
 ---@class SceneLightOptions
 ---Portable light definition realized by Flutter Scene.
@@ -464,6 +475,7 @@
 ---@field rotation? Vec3 # Euler rotation in radians.
 ---@field scale? Vec3 # Local scale.
 ---@field color? Vec4 # Linear RGBA multiplier.
+---@field attributes? table<string|number|number[]> # Custom scalar/vector values declared by the material.
 
 ---@class SceneInstancedMeshOptions
 ---One primitive and material rendered many times in one draw item.

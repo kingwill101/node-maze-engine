@@ -1676,6 +1676,12 @@ class LuaBehaviorRuntime {
           shadowFadeStart: _mapNumber(data, 'shadow_fade_start', 0),
           shadowFadeEnd: _mapNumber(data, 'shadow_fade_end', 0),
           shaderEntry: data['shader_entry']?.toString(),
+          radianceCubeShaderEntry: data['radiance_cube_shader_entry']
+              ?.toString(),
+          vertexShaderEntry: data['vertex_shader_entry']?.toString(),
+          skinnedVertexShaderEntry: data['skinned_vertex_shader_entry']
+              ?.toString(),
+          depthVertexShaderEntry: data['depth_vertex_shader_entry']?.toString(),
           shaderPackage: data['shader_package']?.toString(),
           useEnvironment: data['use_environment'] == true,
           isOpaque: data['is_opaque'] != false,
@@ -1683,6 +1689,9 @@ class LuaBehaviorRuntime {
           uniformBlocks: _shaderUniforms(data['uniform_blocks']),
           textures: _sceneTextures(data['textures']),
           parameters: _stringObjectMap(data['parameters']),
+          instanceAttributes: _sceneShaderInstanceAttributes(
+            data['instance_attributes'],
+          ),
         ),
       );
       return entity.id;
@@ -3824,7 +3833,18 @@ end
         scale,
       ),
       color: color,
+      attributes: _sceneInstanceAttributes(data['attributes']),
     );
+  }
+
+  Map<String, List<double>> _sceneInstanceAttributes(Object? value) {
+    final data = _stringObjectMap(value);
+    return {
+      for (final entry in data.entries)
+        entry.key: _deepUnwrap(entry.value) is num
+            ? [(_deepUnwrap(entry.value) as num).toDouble()]
+            : _numberList(entry.value),
+    };
   }
 
   Matrix4 _sceneTransform(Object? value) {
@@ -4249,6 +4269,21 @@ end
     'fmat' => SceneMaterialKind.fmat,
     _ => SceneMaterialKind.unlit,
   };
+
+  List<SceneShaderInstanceAttribute3d> _sceneShaderInstanceAttributes(
+    Object? value,
+  ) => [
+    for (final raw in _objectList(value))
+      SceneShaderInstanceAttribute3d(
+        name: _stringObjectMap(raw)['name']?.toString() ?? '',
+        type: switch (_stringObjectMap(raw)['type']?.toString()) {
+          'vec2' => SceneShaderInstanceAttributeType3d.vec2,
+          'vec3' => SceneShaderInstanceAttributeType3d.vec3,
+          'vec4' => SceneShaderInstanceAttributeType3d.vec4,
+          _ => SceneShaderInstanceAttributeType3d.float,
+        },
+      ),
+  ];
 
   SceneAlphaMode _sceneAlphaMode(String? value) => switch (value) {
     'mask' => SceneAlphaMode.mask,

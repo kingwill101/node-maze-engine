@@ -391,6 +391,10 @@ class SceneMaterial3d {
     this.shadowFadeStart = 0,
     this.shadowFadeEnd = 0,
     this.shaderEntry,
+    this.radianceCubeShaderEntry,
+    this.vertexShaderEntry,
+    this.skinnedVertexShaderEntry,
+    this.depthVertexShaderEntry,
     this.shaderPackage,
     this.useEnvironment = false,
     this.isOpaque = true,
@@ -398,10 +402,39 @@ class SceneMaterial3d {
     Map<String, List<double>>? uniformBlocks,
     Map<String, SceneTexture3d>? textures,
     Map<String, Object?>? parameters,
+    Iterable<SceneShaderInstanceAttribute3d> instanceAttributes = const [],
   }) : sceneInputs = sceneInputs ?? <String>{},
        uniformBlocks = uniformBlocks ?? <String, List<double>>{},
        textures = textures ?? <String, SceneTexture3d>{},
-       parameters = parameters ?? <String, Object?>{};
+       parameters = parameters ?? <String, Object?>{},
+       instanceAttributes = List.unmodifiable(instanceAttributes) {
+    final names = <String>{};
+    for (final attribute in this.instanceAttributes) {
+      if (attribute.name.trim().isEmpty) {
+        throw ArgumentError.value(
+          attribute.name,
+          'instanceAttributes',
+          'Names cannot be empty',
+        );
+      }
+      if (!names.add(attribute.name)) {
+        throw ArgumentError.value(
+          attribute.name,
+          'instanceAttributes',
+          'Names must be unique',
+        );
+      }
+    }
+    if (kind == SceneMaterialKind.shader &&
+        this.instanceAttributes.isNotEmpty &&
+        (vertexShaderEntry == null || vertexShaderEntry!.isEmpty)) {
+      throw ArgumentError.value(
+        vertexShaderEntry,
+        'vertexShaderEntry',
+        'A shader material with instance attributes needs a custom vertex shader',
+      );
+    }
+  }
 
   SceneMaterialKind kind;
   String color;
@@ -443,6 +476,10 @@ class SceneMaterial3d {
   double shadowFadeStart;
   double shadowFadeEnd;
   String? shaderEntry;
+  String? radianceCubeShaderEntry;
+  String? vertexShaderEntry;
+  String? skinnedVertexShaderEntry;
+  String? depthVertexShaderEntry;
   String? shaderPackage;
   bool useEnvironment;
   bool isOpaque;
@@ -450,6 +487,27 @@ class SceneMaterial3d {
   final Map<String, List<double>> uniformBlocks;
   final Map<String, SceneTexture3d> textures;
   final Map<String, Object?> parameters;
+  final List<SceneShaderInstanceAttribute3d> instanceAttributes;
+}
+
+enum SceneShaderInstanceAttributeType3d { float, vec2, vec3, vec4 }
+
+/// A shader input supplied once per instance in a GPU-instanced mesh batch.
+class SceneShaderInstanceAttribute3d {
+  const SceneShaderInstanceAttribute3d({
+    required this.name,
+    required this.type,
+  });
+
+  final String name;
+  final SceneShaderInstanceAttributeType3d type;
+
+  int get componentCount => switch (type) {
+    SceneShaderInstanceAttributeType3d.float => 1,
+    SceneShaderInstanceAttributeType3d.vec2 => 2,
+    SceneShaderInstanceAttributeType3d.vec3 => 3,
+    SceneShaderInstanceAttributeType3d.vec4 => 4,
+  };
 }
 
 enum SceneLightKind { directional, point, spot, area }
@@ -1210,11 +1268,31 @@ class SceneTrail3d {
 }
 
 class SceneInstance3d {
-  SceneInstance3d(this.transform, {Vector4? color})
-    : color = color ?? Vector4.all(1);
+  SceneInstance3d(
+    this.transform, {
+    Vector4? color,
+    Map<String, List<double>> attributes = const {},
+  }) : color = color ?? Vector4.all(1),
+       attributes = {
+         for (final entry in attributes.entries)
+           entry.key: List<double>.of(entry.value),
+       } {
+    for (final entry in this.attributes.entries) {
+      if (entry.key.trim().isEmpty ||
+          entry.value.isEmpty ||
+          entry.value.length > 4) {
+        throw ArgumentError.value(
+          entry,
+          'attributes',
+          'Attribute names must be non-empty and values must contain 1 to 4 numbers',
+        );
+      }
+    }
+  }
 
   Matrix4 transform;
   Vector4 color;
+  final Map<String, List<double>> attributes;
 }
 
 /// Many copies of one primitive rendered as a single Flutter Scene item.

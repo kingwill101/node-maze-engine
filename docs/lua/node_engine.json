@@ -1783,6 +1783,30 @@
               "required": false
             },
             {
+              "key": "radiance_cube_shader_entry",
+              "type": "string",
+              "description": "Fragment variant used with cubemap environments.",
+              "required": false
+            },
+            {
+              "key": "vertex_shader_entry",
+              "type": "string",
+              "description": "Vertex entry for custom deformation and instance attributes.",
+              "required": false
+            },
+            {
+              "key": "skinned_vertex_shader_entry",
+              "type": "string",
+              "description": "Optional custom vertex entry for skinned meshes.",
+              "required": false
+            },
+            {
+              "key": "depth_vertex_shader_entry",
+              "type": "string",
+              "description": "Optional custom vertex entry for depth and shadow passes.",
+              "required": false
+            },
+            {
               "key": "shader_package",
               "type": "string",
               "description": "Optional package containing the shader bundle.",
@@ -1811,6 +1835,30 @@
               "type": "table<string, number[]>",
               "description": "Fragment std140 uniform blocks packed from floats.",
               "required": false
+            },
+            {
+              "key": "instance_attributes",
+              "type": "SceneShaderInstanceAttributeOptions[]",
+              "description": "Typed values read as instance_<name> by the custom vertex shader.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneShaderInstanceAttributeOptions",
+          "description": "One custom field in a GPU instance record.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Input suffix; the shader receives instance_<name>.",
+              "required": true
+            },
+            {
+              "key": "type",
+              "type": "\"float\"|\"vec2\"|\"vec3\"|\"vec4\"",
+              "description": "Scalar or vector storage type.",
+              "required": true
             }
           ]
         },
@@ -2104,6 +2152,12 @@
               "key": "color",
               "type": "Vec4",
               "description": "Linear RGBA multiplier.",
+              "required": false
+            },
+            {
+              "key": "attributes",
+              "type": "table<string, number|number[]>",
+              "description": "Custom scalar/vector values declared by the material.",
               "required": false
             }
           ]

@@ -81,6 +81,15 @@ void main() {
     expect(annotations, contains('---@class SceneTrailOptions'));
     expect(annotations, contains('function Scene.clear_trail(entity)'));
     expect(annotations, contains('---@class SceneInstancedMeshOptions'));
+    expect(
+      annotations,
+      contains('---@class SceneShaderInstanceAttributeOptions'),
+    );
+    expect(annotations, contains('---@field vertex_shader_entry? string'));
+    expect(
+      annotations,
+      contains('---@field attributes? table<string|number|number[]>'),
+    );
     expect(annotations, contains('function Scene.update_instances('));
     expect(annotations, contains('---@class SceneLodOptions'));
     expect(annotations, contains('function Scene.lod_settings('));
@@ -877,7 +886,16 @@ void main() {
     final lua = LuaBehaviorRuntime(engine);
     await lua.load('''
       function ready(entity)
-        Scene.material(entity, { kind = 'unlit', color = '#ffffff' })
+        Scene.material(entity, {
+          kind = 'shader', asset = 'instance_fx',
+          shader_entry = 'InstanceFragment',
+          vertex_shader_entry = 'InstanceVertex',
+          depth_vertex_shader_entry = 'InstanceDepthVertex',
+          instance_attributes = {
+            { name = 'wind_phase', type = 'float' },
+            { name = 'damage_tint', type = 'vec3' },
+          },
+        })
         Scene.instances(entity, {
           primitive = 'box', width = 0.5, height = 2, depth = 0.5,
           cull_instances = true,
@@ -889,8 +907,12 @@ void main() {
           },
         })
         Scene.update_instances(entity, {
-          { position = { x = 5, y = 1, z = 6 },
-            color = { x = 0, y = 1, z = 0, w = 1 } },
+            { position = { x = 5, y = 1, z = 6 },
+            color = { x = 0, y = 1, z = 0, w = 1 },
+            attributes = {
+              wind_phase = 0.75,
+              damage_tint = { 1, 0.25, 0 },
+            } },
         })
       end
     ''');
@@ -905,15 +927,54 @@ void main() {
     expect(batch.instances, hasLength(1));
     expect(batch.instances.single.transform.getTranslation(), Vector3(5, 1, 6));
     expect(batch.instances.single.color, Vector4(0, 1, 0, 1));
+    expect(batch.instances.single.attributes['wind_phase'], [.75]);
+    expect(batch.instances.single.attributes['damage_tint'], [1, .25, 0]);
+    final material = engine.world.get<SceneMaterial3d>(entity);
+    expect(material.vertexShaderEntry, 'InstanceVertex');
+    expect(material.depthVertexShaderEntry, 'InstanceDepthVertex');
+    expect(material.instanceAttributes, hasLength(2));
+    expect(
+      material.instanceAttributes.last.type,
+      SceneShaderInstanceAttributeType3d.vec3,
+    );
     expect(batch.revision, greaterThan(1));
     final extracted = engine.resources.get<ExtractedScene>().entities.single;
     expect(extracted.instancedMesh?.instances, hasLength(1));
     batch.instances.single.transform.setTranslationRaw(99, 99, 99);
+    batch.instances.single.attributes['wind_phase']![0] = 99;
     expect(
       extracted.instancedMesh?.instances.single.transform.getTranslation(),
       Vector3(5, 1, 6),
     );
+    expect(extracted.instancedMesh?.instances.single.attributes['wind_phase'], [
+      .75,
+    ]);
     await app.dispose();
+  });
+
+  test('shader instance schemas reject ambiguous portable data', () {
+    expect(
+      () => SceneMaterial3d(
+        kind: SceneMaterialKind.shader,
+        shaderEntry: 'Fragment',
+        instanceAttributes: const [
+          SceneShaderInstanceAttribute3d(
+            name: 'phase',
+            type: SceneShaderInstanceAttributeType3d.float,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => SceneInstance3d(
+        Matrix4.identity(),
+        attributes: const {
+          'oversized': [1, 2, 3, 4, 5],
+        },
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('Lua authors and controls renderer-owned ribbon trails', () async {
@@ -1600,6 +1661,10 @@ void main() {
         Scene.material(entity, {
           kind = 'shader', asset = 'arcane_materials',
           shader_entry = 'PortalFragment', shader_package = 'node_fx',
+          radiance_cube_shader_entry = 'PortalCubeFragment',
+          vertex_shader_entry = 'PortalVertex',
+          skinned_vertex_shader_entry = 'PortalSkinnedVertex',
+          depth_vertex_shader_entry = 'PortalDepthVertex',
           use_environment = true, is_opaque = false,
           scene_inputs = {'opaque_scene_color', 'filtered_scene_color', 'depth'},
           uniform_blocks = { PortalInfo = {1, 2, 3, 4} },
@@ -1614,6 +1679,10 @@ void main() {
     expect(material.kind, SceneMaterialKind.shader);
     expect(material.asset, 'arcane_materials');
     expect(material.shaderEntry, 'PortalFragment');
+    expect(material.radianceCubeShaderEntry, 'PortalCubeFragment');
+    expect(material.vertexShaderEntry, 'PortalVertex');
+    expect(material.skinnedVertexShaderEntry, 'PortalSkinnedVertex');
+    expect(material.depthVertexShaderEntry, 'PortalDepthVertex');
     expect(material.shaderPackage, 'node_fx');
     expect(material.useEnvironment, isTrue);
     expect(material.isOpaque, isFalse);

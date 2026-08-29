@@ -2114,6 +2114,28 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Fragment entry for a shader-bundle material.',
         ),
         FieldDoc(
+          key: 'radiance_cube_shader_entry',
+          type: 'string',
+          description: 'Fragment variant used with cubemap environments.',
+        ),
+        FieldDoc(
+          key: 'vertex_shader_entry',
+          type: 'string',
+          description:
+              'Vertex entry for custom deformation and instance attributes.',
+        ),
+        FieldDoc(
+          key: 'skinned_vertex_shader_entry',
+          type: 'string',
+          description: 'Optional custom vertex entry for skinned meshes.',
+        ),
+        FieldDoc(
+          key: 'depth_vertex_shader_entry',
+          type: 'string',
+          description:
+              'Optional custom vertex entry for depth and shadow passes.',
+        ),
+        FieldDoc(
           key: 'shader_package',
           type: 'string',
           description: 'Optional package containing the shader bundle.',
@@ -2137,6 +2159,29 @@ class NodeEngineLuaLibrary extends Library {
           key: 'uniform_blocks',
           type: 'table<string, number[]>',
           description: 'Fragment std140 uniform blocks packed from floats.',
+        ),
+        FieldDoc(
+          key: 'instance_attributes',
+          type: 'SceneShaderInstanceAttributeOptions[]',
+          description: 'Typed values read as instance_<name> by the custom vertex shader.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneShaderInstanceAttributeOptions',
+      description: 'One custom field in a GPU instance record.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Input suffix; the shader receives instance_<name>.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'type',
+          type: '"float"|"vec2"|"vec3"|"vec4"',
+          description: 'Scalar or vector storage type.',
+          required: true,
         ),
       ],
     ),
@@ -2374,6 +2419,11 @@ class NodeEngineLuaLibrary extends Library {
           key: 'color',
           type: 'Vec4',
           description: 'Linear RGBA multiplier.',
+        ),
+        FieldDoc(
+          key: 'attributes',
+          type: 'table<string, number|number[]>',
+          description: 'Custom scalar/vector values declared by the material.',
         ),
       ],
     ),
