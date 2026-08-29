@@ -122,15 +122,17 @@ components are deliberately open-ended data.
 
 ## Editor metadata
 
-The native globals and namespaced engine APIs are LuaLike `Library`
-implementations. Their runtime registration and their `FunctionDoc`,
+The native globals and namespaced engine APIs use LuaLike's public
+`package:lualike/library_builder.dart` extension surface. Each namespace is a
+real `Library`; its runtime registration and its `FunctionDoc`,
 `TableDoc`, and `AliasDoc` definitions are therefore the source of truth for
 Lua Language Server completion, hover text, signatures, and option-table
 schemas. Runtime values are registered with `BuiltinFunctionBuilder` and
 `context.define`; editor-only schemas are registered separately with
 `context.describe`, `context.describeTable`, and `context.describeAlias`.
 Schema names such as `SceneMeshOptions` are types for editors, not accidental
-Lua globals.
+Lua globals. Registration rejects duplicate schema names and undocumented
+public functions rather than publishing ambiguous editor metadata.
 
 Every native callback has the LuaLike callback shape
 `Object? Function(List<Object?> arguments)`. Add the callback to the runtime,
@@ -149,7 +151,7 @@ this check before building the web game.
 
 When the host installs `PhysicsPlugin`, Lua can author bodies and colliders and
 perform entity-resolved spatial queries without Dart glue. The definitions are
-registered through LuaLike's `LibraryBuilder`, so `PhysicsBodyOptions`,
+registered through LuaLike's library-builder API, so `PhysicsBodyOptions`,
 `PhysicsColliderOptions`, `PhysicsQueryOptions`, `Vec3`, and `PhysicsRayHit`
 are available to Lua Language Server:
 

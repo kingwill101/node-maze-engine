@@ -22,7 +22,7 @@ import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
-  test('Lua API publishes editor documentation through LibraryBuilder', () {
+  test('Lua API publishes editor documentation through library builder', () {
     final lua = LuaBehaviorRuntime(EngineContext());
     final annotations = lua.renderLuaLanguageServerAnnotations();
     final metadata = lua.renderLuaApiJson();

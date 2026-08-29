@@ -4266,11 +4266,26 @@ class NodeEngineLuaSchemaLibrary extends NodeEngineDocumentedLibrary {
 
   @override
   void registerFunctions(LibraryRegistrationContext context) {
+    _validateSchema();
     for (final table in NodeEngineLuaLibrary.tables) {
       context.describeTable(table.name, table);
     }
     for (final alias in NodeEngineLuaLibrary.aliases) {
       context.describeAlias(alias.name, alias);
+    }
+  }
+
+  static void _validateSchema() {
+    final names = <String>{};
+    for (final table in NodeEngineLuaLibrary.tables) {
+      if (!names.add(table.name)) {
+        throw StateError('Duplicate Lua editor schema `${table.name}`.');
+      }
+    }
+    for (final alias in NodeEngineLuaLibrary.aliases) {
+      if (!names.add(alias.name)) {
+        throw StateError('Duplicate Lua editor schema `${alias.name}`.');
+      }
     }
   }
 }
@@ -4295,8 +4310,16 @@ class NodeEngineFacadeLibrary extends NodeEngineDocumentedLibrary {
 
   @override
   void registerFunctions(LibraryRegistrationContext context) {
+    if (namespace.isEmpty) {
+      throw StateError('A public Node Engine Lua library needs a namespace.');
+    }
     final builder = BuiltinFunctionBuilder(context);
     for (final entry in functions.entries) {
+      if (entry.value.doc.summary.trim().isEmpty) {
+        throw StateError(
+          'Lua API `$namespace.${entry.key}` needs an editor summary.',
+        );
+      }
       context.define(
         entry.key,
         builder.create(
