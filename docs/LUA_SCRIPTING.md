@@ -126,7 +126,17 @@ The native globals and namespaced engine APIs are LuaLike `Library`
 implementations. Their runtime registration and their `FunctionDoc`,
 `TableDoc`, and `AliasDoc` definitions are therefore the source of truth for
 Lua Language Server completion, hover text, signatures, and option-table
-schemas. Regenerate the committed stubs after changing an API:
+schemas. Runtime values are registered with `BuiltinFunctionBuilder` and
+`context.define`; editor-only schemas are registered separately with
+`context.describe`, `context.describeTable`, and `context.describeAlias`.
+Schema names such as `SceneMeshOptions` are types for editors, not accidental
+Lua globals.
+
+Every native callback has the LuaLike callback shape
+`Object? Function(List<Object?> arguments)`. Add the callback to the runtime,
+add its `FunctionDoc` to `NodeEngineLuaLibrary`, and add its higher-level
+namespaced façade when appropriate. Regenerate the committed stubs after
+changing an API:
 
 ```sh
 fvm dart run tool/generate_lua_api_docs.dart

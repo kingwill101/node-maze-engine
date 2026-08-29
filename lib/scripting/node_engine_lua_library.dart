@@ -2,13 +2,14 @@ import 'package:lualike/library_builder.dart';
 
 typedef NodeLuaCallback = Object? Function(List<Object?> arguments);
 
+/// Marker for engine libraries included in generated editor metadata.
 abstract class NodeEngineDocumentedLibrary extends Library {}
 
 /// Documented native API installed into every Node Engine Lua VM.
 ///
 /// It populates globals for compatibility. The higher-level `World`, `Scene`,
 /// `HUD`, and `App` Lua tables are built on these documented primitives.
-class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
+class NodeEngineLuaLibrary extends Library {
   NodeEngineLuaLibrary(this.bindings);
 
   final Map<String, NodeLuaCallback> bindings;
@@ -23,43 +24,18 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       final documentation = docs[entry.key] ?? _fallback(entry.key);
       context.define(
         entry.key,
-        _functionDescriptor(
-          documentation,
-          builder.create((arguments) {
-            final result = entry.value(arguments);
-            // BuiltinFunction treats a Dart List as multiple Lua return values.
-            // Engine collections instead represent one Lua table, matching the
-            // behavior of LuaLike.expose used by older engine versions.
-            if (result is List || result is Map) {
-              return Value.wrap(result);
-            }
-            return result;
-          }),
-        ),
+        builder.create((arguments) {
+          final result = entry.value(arguments);
+          // BuiltinFunction treats a Dart List as multiple Lua return values.
+          // Engine collections instead represent one Lua table, matching the
+          // behavior of LuaLike.expose used by older engine versions.
+          if (result is List || result is Map) {
+            return Value.wrap(result);
+          }
+          return result;
+        }),
       );
-    }
-    for (final table in tables) {
-      context.define(
-        table.name,
-        TableDescriptor(
-          name: table.name,
-          description: table.description,
-          fields: table.fields,
-          version: table.version,
-          operators: table.operators,
-        ),
-      );
-    }
-    for (final alias in aliases) {
-      context.define(
-        alias.name,
-        AliasDescriptor(
-          name: alias.name,
-          type: alias.type,
-          description: alias.description,
-          variants: alias.variants,
-        ),
-      );
+      context.describe(entry.key, documentation);
     }
   }
 
@@ -4188,6 +4164,25 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
   ];
 }
 
+/// Editor-only type schemas shared by the public namespaced engine libraries.
+///
+/// These descriptors deliberately have no runtime values: option-table and
+/// alias names are LuaLS types, not globals scripts can read at runtime.
+class NodeEngineLuaSchemaLibrary extends NodeEngineDocumentedLibrary {
+  @override
+  String get name => '';
+
+  @override
+  void registerFunctions(LibraryRegistrationContext context) {
+    for (final table in NodeEngineLuaLibrary.tables) {
+      context.describeTable(table.name, table);
+    }
+    for (final alias in NodeEngineLuaLibrary.aliases) {
+      context.describeAlias(alias.name, alias);
+    }
+  }
+}
+
 /// A documented, namespaced Lua API assembled over native engine bindings.
 class NodeEngineFacadeLibrary extends NodeEngineDocumentedLibrary {
   NodeEngineFacadeLibrary({
@@ -4212,37 +4207,14 @@ class NodeEngineFacadeLibrary extends NodeEngineDocumentedLibrary {
     for (final entry in functions.entries) {
       context.define(
         entry.key,
-        _functionDescriptor(
-          entry.value.doc,
-          builder.create(
-            (arguments) => _tableResult(entry.value.callback(arguments)),
-          ),
+        builder.create(
+          (arguments) => _tableResult(entry.value.callback(arguments)),
         ),
       );
+      context.describe(entry.key, entry.value.doc);
     }
   }
 
   static Object? _tableResult(Object? result) =>
       result is List || result is Map ? Value.wrap(result) : result;
 }
-
-FunctionDescriptor _functionDescriptor(FunctionDoc doc, Object rawValue) =>
-    FunctionDescriptor(
-      summary: doc.summary,
-      params: doc.params,
-      category: doc.category,
-      returns: doc.returns,
-      returnType: doc.returnType,
-      example: doc.example,
-      deprecated: doc.deprecated,
-      deprecatedReason: doc.deprecatedReason,
-      async: doc.async,
-      nodiscard: doc.nodiscard,
-      scope: doc.scope,
-      generics: doc.generics,
-      overloads: doc.overloads,
-      see: doc.see,
-      source: doc.source,
-      version: doc.version,
-      rawValue: rawValue,
-    );

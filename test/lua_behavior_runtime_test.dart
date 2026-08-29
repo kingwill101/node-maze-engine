@@ -32,7 +32,11 @@ void main() {
     expect(annotations, contains('---@class SceneMaterialTextures'));
     expect(annotations, contains('---@field textures? SceneMaterialTextures'));
     expect(annotations, contains('---@param options SceneMeshOptions'));
-    expect(annotations, contains('function scene_set_mesh'));
+    expect(annotations, isNot(contains('function scene_set_mesh')));
+    expect(
+      annotations,
+      isNot(contains('Internal Node Engine compatibility binding')),
+    );
     expect(annotations, contains('function Scene.mesh(entity, options)'));
     expect(annotations, contains('function World.query(...)'));
     expect(annotations, contains('function Physics.raycast('));
@@ -108,14 +112,8 @@ void main() {
     expect(annotations, contains('---@class SceneSkyOptions'));
     expect(annotations, contains('function Scene.invalidate_sky('));
     expect(annotations, contains('function Scene.reset_auto_exposure('));
-    expect(
-      annotations,
-      contains(
-        '---@private\n'
-        '---Internal Node Engine compatibility binding `has_node`.',
-      ),
-    );
-    expect(metadata, contains('query_components'));
+    expect(metadata, isNot(contains('query_components')));
+    expect(metadata, contains('"World"'));
     expect(metadata, contains('QueryFilter'));
   });
 

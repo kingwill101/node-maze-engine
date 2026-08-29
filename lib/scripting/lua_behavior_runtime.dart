@@ -39,6 +39,7 @@ class LuaBehaviorRuntime {
   }) {
     _registerApi();
     _lua.register(NodeEngineLuaLibrary(_bindings));
+    _lua.register(NodeEngineLuaSchemaLibrary());
     _registerFacadeLibraries();
   }
 
