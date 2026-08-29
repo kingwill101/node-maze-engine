@@ -146,6 +146,23 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
       category: 'rendering',
     ),
+    'scene_set_procedural_mesh': FunctionDoc(
+      summary: 'Creates or rebuilds an arbitrary vertex-array mesh.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam(
+          'options',
+          'SceneProceduralMeshOptions',
+          'Vertex and topology data.',
+        ),
+      ],
+      category: 'rendering',
+    ),
+    'scene_remove_procedural_mesh': FunctionDoc(
+      summary: 'Removes an arbitrary procedural mesh.',
+      params: [DocParam('entity', 'integer', 'Entity identifier.')],
+      category: 'rendering',
+    ),
     'scene_set_material': FunctionDoc(
       summary: 'Creates or updates a backend-neutral material.',
       params: [
@@ -594,6 +611,94 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'raycastable',
           type: 'boolean',
           description: 'Whether render-geometry picking tests this mesh.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneVertexAttribute',
+      description: 'One named custom per-vertex float stream.',
+      fields: [
+        FieldDoc(
+          key: 'components',
+          type: 'integer',
+          description: 'Values per vertex, from one through four.',
+        ),
+        FieldDoc(
+          key: 'data',
+          type: 'number[]',
+          description: 'Tightly packed attribute values.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneProceduralMeshOptions',
+      description: 'Structure-of-arrays data for arbitrary GPU geometry.',
+      fields: [
+        FieldDoc(
+          key: 'positions',
+          type: 'number[]',
+          description: 'XYZ positions.',
+        ),
+        FieldDoc(
+          key: 'normals',
+          type: 'number[]',
+          description:
+              'Optional XYZ normals; generated for triangles when absent.',
+        ),
+        FieldDoc(
+          key: 'tex_coords',
+          type: 'number[]',
+          description: 'Optional primary UV pairs.',
+        ),
+        FieldDoc(
+          key: 'tex_coords_1',
+          type: 'number[]',
+          description: 'Optional secondary UV pairs.',
+        ),
+        FieldDoc(
+          key: 'colors',
+          type: 'number[]',
+          description: 'Optional linear RGBA colors.',
+        ),
+        FieldDoc(
+          key: 'tangents',
+          type: 'number[]',
+          description: 'Optional XYZW tangents.',
+        ),
+        FieldDoc(
+          key: 'indices',
+          type: 'integer[]',
+          description: 'Optional vertex indices.',
+        ),
+        FieldDoc(
+          key: 'topology',
+          type: 'SceneMeshTopology',
+          description: 'Primitive assembly mode.',
+        ),
+        FieldDoc(
+          key: 'dynamic',
+          type: 'boolean',
+          description: 'Use reusable updatable GPU buffers.',
+        ),
+        FieldDoc(
+          key: 'attributes',
+          type: 'table<string, SceneVertexAttribute>',
+          description: 'Custom shader vertex streams.',
+        ),
+        FieldDoc(
+          key: 'visible',
+          type: 'boolean',
+          description: 'Whether the mesh draws.',
+        ),
+        FieldDoc(
+          key: 'render_layer',
+          type: 'integer',
+          description: 'Render and picking layer mask.',
+        ),
+        FieldDoc(
+          key: 'raycastable',
+          type: 'boolean',
+          description: 'Retain CPU data for triangle picking.',
         ),
       ],
     ),
@@ -4003,6 +4108,11 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'SceneMeshTopology',
+      type: '"triangles"|"triangle_strip"|"lines"|"line_strip"|"points"',
+      description: 'GPU primitive assembly for procedural geometry.',
+    ),
     AliasDoc(
       name: 'ShaderMaterialSceneInput',
       type: '"opaque_scene_color"|"filtered_scene_color"|"depth"',

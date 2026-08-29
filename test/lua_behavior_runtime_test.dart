@@ -95,6 +95,9 @@ void main() {
     expect(annotations, contains('---@alias CustomRenderStage'));
     expect(annotations, contains('function RenderEffects.custom_pass('));
     expect(annotations, contains('---@alias ShaderMaterialSceneInput'));
+    expect(annotations, contains('---@class SceneProceduralMeshOptions'));
+    expect(annotations, contains('---@alias SceneMeshTopology'));
+    expect(annotations, contains('function Scene.procedural_mesh('));
     expect(annotations, contains('---@class SceneRenderViewOptions'));
     expect(annotations, contains('function Scene.request_render_target('));
     expect(annotations, contains('---@class SceneColorGradingOptions'));
@@ -1407,6 +1410,38 @@ void main() {
     });
     expect(material.uniformBlocks['PortalInfo'], [1, 2, 3, 4]);
     expect(material.textures['noise_map']?.asset, 'assets/noise.ktx2');
+  });
+
+  test('Lua authors arbitrary dynamic mesh buffers and attributes', () async {
+    final engine = EngineContext();
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.procedural_mesh(entity, {
+          positions = {0,0,0, 1,0,0, 0,1,0},
+          tex_coords = {0,0, 1,0, 0,1},
+          colors = {1,0,0,1, 0,1,0,1, 0,0,1,1},
+          indices = {0,1,2}, topology = 'triangles', dynamic = true,
+          render_layer = 16,
+          attributes = {
+            triangle_seed = {components = 1, data = {0.2, 0.2, 0.2}},
+          },
+        })
+      end
+    ''');
+
+    await lua.ready(entity);
+
+    final mesh = engine.world.get<SceneProceduralMesh3d>(entity);
+    expect(mesh.positions, hasLength(9));
+    expect(mesh.texCoords, hasLength(6));
+    expect(mesh.colors, hasLength(12));
+    expect(mesh.indices, [0, 1, 2]);
+    expect(mesh.dynamic, isTrue);
+    expect(mesh.renderLayer, 16);
+    expect(mesh.attributes['triangle_seed']?.components, 1);
+    expect(mesh.attributes['triangle_seed']?.data, [0.2, 0.2, 0.2]);
   });
 
   test(

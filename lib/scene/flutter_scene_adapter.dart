@@ -6,6 +6,10 @@ import 'package:flutter/widgets.dart' hide Matrix4;
 import 'package:flutter_scene/audio.dart' as scene_audio;
 import 'package:flutter_scene/gpu.dart' as scene_gpu;
 import 'package:flutter_scene/scene.dart';
+// PrimitiveType is part of MeshData's public signature but is not re-exported
+// by flutter_scene/gpu.dart in 0.23.0.
+// ignore: implementation_imports
+import 'package:flutter_scene/src/gpu/gpu.dart' as scene_internal_gpu;
 import 'package:vector_math/vector_math.dart';
 
 import '../engine/entity.dart';
@@ -346,6 +350,16 @@ class FlutterSceneAdapter {
     ({int signature, Matrix4 transform, PolylineGeometry geometry})
   >
   _polylines = {};
+  final Map<
+    Entity,
+    ({
+      int revision,
+      SceneMeshTopology topology,
+      bool dynamic,
+      MeshGeometry geometry,
+    })
+  >
+  _proceduralMeshes = {};
   final Map<Entity, _HighlightComponent> _highlights = {};
   final Map<String, ({int signature, RenderTexture texture, int request})>
   _renderTargets = {};
@@ -460,6 +474,8 @@ class FlutterSceneAdapter {
         : _highlightComponent(entity.entity, entity.highlight!);
     final semanticTarget = entity.mesh != null
         ? 'mesh'
+        : entity.proceduralMesh != null
+        ? 'procedural_mesh'
         : entity.asset != null
         ? 'asset'
         : entity.widgetSurface != null
@@ -501,6 +517,15 @@ class FlutterSceneAdapter {
             if (semanticTarget == 'mesh' && semantics != null) semantics,
             if (semanticTarget == 'mesh' && highlight != null) highlight,
           ],
+        ),
+      if (entity.proceduralMesh case final procedural?)
+        _proceduralMeshWidget(
+          entity.entity,
+          procedural,
+          entity.material,
+          entity.transform,
+          semanticTarget == 'procedural_mesh' ? semantics : null,
+          semanticTarget == 'procedural_mesh' ? highlight : null,
         ),
       if (entity.asset case final asset?)
         SceneModel(
@@ -2055,6 +2080,101 @@ class FlutterSceneAdapter {
     );
     retained.update(spec, semanticActionHandler);
     return retained.component;
+  }
+
+  Widget _proceduralMeshWidget(
+    Entity entity,
+    SceneProceduralMesh3d spec,
+    SceneMaterial3d? material,
+    Matrix4 transform,
+    SemanticsComponent? semantics,
+    _HighlightComponent? highlight,
+  ) {
+    final data = MeshData.build(
+      positions: Float32List.fromList(spec.positions),
+      normals: spec.normals == null
+          ? null
+          : Float32List.fromList(spec.normals!),
+      texCoords: spec.texCoords == null
+          ? null
+          : Float32List.fromList(spec.texCoords!),
+      texCoords1: spec.texCoords1 == null
+          ? null
+          : Float32List.fromList(spec.texCoords1!),
+      colors: spec.colors == null ? null : Float32List.fromList(spec.colors!),
+      tangents: spec.tangents == null
+          ? null
+          : Float32List.fromList(spec.tangents!),
+      indices: spec.indices,
+      primitiveType: switch (spec.topology) {
+        SceneMeshTopology.triangles =>
+          scene_internal_gpu.PrimitiveType.triangle,
+        SceneMeshTopology.triangleStrip =>
+          scene_internal_gpu.PrimitiveType.triangleStrip,
+        SceneMeshTopology.lines => scene_internal_gpu.PrimitiveType.line,
+        SceneMeshTopology.lineStrip =>
+          scene_internal_gpu.PrimitiveType.lineStrip,
+        SceneMeshTopology.points => scene_internal_gpu.PrimitiveType.point,
+      },
+      customAttributes: {
+        for (final entry in spec.attributes.entries)
+          entry.key: MeshAttributeData(
+            Float32List.fromList(entry.value.data),
+            components: entry.value.components,
+          ),
+      },
+    );
+    var retained = _proceduralMeshes[entity];
+    if (retained == null ||
+        retained.topology != spec.topology ||
+        retained.dynamic != spec.dynamic) {
+      retained = (
+        revision: spec.revision,
+        topology: spec.topology,
+        dynamic: spec.dynamic,
+        geometry: MeshGeometry.fromMeshData(
+          data,
+          storage: spec.dynamic
+              ? GeometryStorage.updatable
+              : GeometryStorage.fixed,
+        ),
+      );
+      _proceduralMeshes[entity] = retained;
+    } else if (retained.revision != spec.revision) {
+      if (spec.dynamic) {
+        retained.geometry.applyMeshData(data);
+        retained = (
+          revision: spec.revision,
+          topology: spec.topology,
+          dynamic: spec.dynamic,
+          geometry: retained.geometry,
+        );
+      } else {
+        retained = (
+          revision: spec.revision,
+          topology: spec.topology,
+          dynamic: spec.dynamic,
+          geometry: MeshGeometry.fromMeshData(data),
+        );
+      }
+      _proceduralMeshes[entity] = retained;
+    }
+    return SceneMesh(
+      key: ValueKey<String>('ecs-procedural-mesh-${entity.id}'),
+      name: 'ecs-procedural-mesh-${entity.id}',
+      geometry: retained.geometry,
+      material: _resolveMaterial(
+        material,
+        SceneMesh3d(primitive: ScenePrimitive.box, material: '#ffffff'),
+      ),
+      transform: transform,
+      visible: spec.visible,
+      components: [
+        _EcsEntityMetadata(entity, spec.renderLayer, spec.raycastable),
+        ?semantics,
+        ?highlight,
+      ],
+    );
   }
 
   Widget _lineSegmentMesh(

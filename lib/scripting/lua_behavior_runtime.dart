@@ -154,6 +154,23 @@ class LuaBehaviorRuntime {
               DocParam('options', 'SceneMeshOptions', 'Mesh definition.'),
             ]),
           ),
+          'procedural_mesh': (
+            callback: native('scene_set_procedural_mesh'),
+            doc: doc('Creates or rebuilds an arbitrary vertex-array mesh.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneProceduralMeshOptions',
+                'Vertex and topology data.',
+              ),
+            ]),
+          ),
+          'remove_procedural_mesh': (
+            callback: native('scene_remove_procedural_mesh'),
+            doc: doc('Removes an arbitrary procedural mesh.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
           'material': (
             callback: native('scene_set_material'),
             doc: doc('Creates or updates an entity material.', [
@@ -1429,6 +1446,62 @@ class LuaBehaviorRuntime {
         ),
       );
       return entity.id;
+    });
+    _expose('scene_set_procedural_mesh', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      final previous = engine.world.maybeGet<SceneProceduralMesh3d>(entity);
+      _removePrimaryGeometry(entity);
+      final attributes = <String, SceneVertexAttribute3d>{};
+      for (final entry in _stringObjectMap(data['attributes']).entries) {
+        final attribute = _stringObjectMap(entry.value);
+        attributes[entry.key] = SceneVertexAttribute3d(
+          components: _mapNumber(attribute, 'components', 1).round(),
+          data: _numberList(attribute['data']),
+        );
+      }
+      _replaceComponent(
+        entity,
+        SceneProceduralMesh3d(
+          positions: _numberList(data['positions']),
+          normals: data['normals'] == null
+              ? null
+              : _numberList(data['normals']),
+          texCoords: data['tex_coords'] == null
+              ? null
+              : _numberList(data['tex_coords']),
+          texCoords1: data['tex_coords_1'] == null
+              ? null
+              : _numberList(data['tex_coords_1']),
+          colors: data['colors'] == null ? null : _numberList(data['colors']),
+          tangents: data['tangents'] == null
+              ? null
+              : _numberList(data['tangents']),
+          indices: data['indices'] == null
+              ? null
+              : _numberList(data['indices'])
+                    .map((value) => value.round())
+                    .toList(),
+          topology: switch (data['topology']?.toString()) {
+            'triangle_strip' => SceneMeshTopology.triangleStrip,
+            'lines' => SceneMeshTopology.lines,
+            'line_strip' => SceneMeshTopology.lineStrip,
+            'points' => SceneMeshTopology.points,
+            _ => SceneMeshTopology.triangles,
+          },
+          dynamic: data['dynamic'] == true,
+          visible: data['visible'] != false,
+          renderLayer: _mapNumber(data, 'render_layer', 1).round(),
+          raycastable: data['raycastable'] != false,
+          attributes: attributes,
+          revision: (previous?.revision ?? -1) + 1,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_remove_procedural_mesh', (args) {
+      engine.world.remove<SceneProceduralMesh3d>(_entity(args));
+      return null;
     });
     _expose('scene_set_material', (args) {
       final entity = _entity(args);
@@ -3909,6 +3982,9 @@ end
     }
     if (engine.world.has<SceneSweptGeometry3d>(entity)) {
       engine.world.remove<SceneSweptGeometry3d>(entity);
+    }
+    if (engine.world.has<SceneProceduralMesh3d>(entity)) {
+      engine.world.remove<SceneProceduralMesh3d>(entity);
     }
   }
 

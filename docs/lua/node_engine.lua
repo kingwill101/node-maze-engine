@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias SceneMeshTopology "triangles"|"triangle_strip"|"lines"|"line_strip"|"points" GPU primitive assembly for procedural geometry.
+
 ---@alias ShaderMaterialSceneInput "opaque_scene_color"|"filtered_scene_color"|"depth" Engine texture produced for a custom material.
 
 ---@alias PostEffectInsertion "before_tone_mapping"|"after_tone_mapping" Post-effect color-chain insertion point.
@@ -36,6 +38,29 @@
 ---@field radius? number # Radius for rounded primitives.
 ---@field render_layer? integer # Render and picking layer mask.
 ---@field raycastable? boolean # Whether render-geometry picking tests this mesh.
+
+---@class SceneVertexAttribute
+---One named custom per-vertex float stream.
+---
+---@field components? integer # Values per vertex, from one through four.
+---@field data? number[] # Tightly packed attribute values.
+
+---@class SceneProceduralMeshOptions
+---Structure-of-arrays data for arbitrary GPU geometry.
+---
+---@field positions? number[] # XYZ positions.
+---@field normals? number[] # Optional XYZ normals; generated for triangles when absent.
+---@field tex_coords? number[] # Optional primary UV pairs.
+---@field tex_coords_1? number[] # Optional secondary UV pairs.
+---@field colors? number[] # Optional linear RGBA colors.
+---@field tangents? number[] # Optional XYZW tangents.
+---@field indices? integer[] # Optional vertex indices.
+---@field topology? SceneMeshTopology # Primitive assembly mode.
+---@field dynamic? boolean # Use reusable updatable GPU buffers.
+---@field attributes? table<string|SceneVertexAttribute> # Custom shader vertex streams.
+---@field visible? boolean # Whether the mesh draws.
+---@field render_layer? integer # Render and picking layer mask.
+---@field raycastable? boolean # Retain CPU data for triangle picking.
 
 ---@class SceneSemanticsOptions
 ---Projected accessibility metadata for a 3D entity.
@@ -1123,6 +1148,15 @@ function query_components(filter) end
 ---@param options SceneMeshOptions # Primitive dimensions.
 function scene_set_mesh(entity, options) end
 
+---Creates or rebuilds an arbitrary vertex-array mesh.
+---@param entity integer # Entity identifier.
+---@param options SceneProceduralMeshOptions # Vertex and topology data.
+function scene_set_procedural_mesh(entity, options) end
+
+---Removes an arbitrary procedural mesh.
+---@param entity integer # Entity identifier.
+function scene_remove_procedural_mesh(entity) end
+
 ---Creates or updates a backend-neutral material.
 ---@param entity integer # Entity identifier.
 ---@param options SceneMaterialOptions # Material properties.
@@ -2027,6 +2061,15 @@ Scene = Scene or {}
 ---@param entity integer # Entity identifier.
 ---@param options SceneMeshOptions # Mesh definition.
 function Scene.mesh(entity, options) end
+
+---Creates or rebuilds an arbitrary vertex-array mesh.
+---@param entity integer # Entity identifier.
+---@param options SceneProceduralMeshOptions # Vertex and topology data.
+function Scene.procedural_mesh(entity, options) end
+
+---Removes an arbitrary procedural mesh.
+---@param entity integer # Entity identifier.
+function Scene.remove_procedural_mesh(entity) end
 
 ---Creates or updates an entity material.
 ---@param entity integer # Entity identifier.

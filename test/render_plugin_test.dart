@@ -8,6 +8,21 @@ import 'package:node/scene/render_plugin.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('procedural meshes reject mismatched vertex streams', () {
+    expect(
+      () => SceneProceduralMesh3d(
+        positions: const [0, 0, 0, 1, 0, 0],
+        colors: const [1, 1, 1, 1],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () =>
+          SceneProceduralMesh3d(positions: const [0, 0, 0], indices: const [2]),
+      throwsRangeError,
+    );
+  });
+
   test(
     'scene plugin extracts an immutable backend-neutral render snapshot',
     () {
@@ -33,6 +48,18 @@ void main() {
           height: 2,
           renderLayer: 8,
           raycastable: false,
+        ),
+        SceneProceduralMesh3d(
+          positions: const [0, 0, 0, 1, 0, 0, 0, 1, 0],
+          indices: const [0, 1, 2],
+          dynamic: true,
+          attributes: {
+            'seed': SceneVertexAttribute3d(
+              components: 1,
+              data: const [.2, .3, .4],
+            ),
+          },
+          revision: 3,
         ),
         SceneMaterial3d(
           color: '#44ccff',
@@ -135,6 +162,9 @@ void main() {
       expect(extracted.mesh?.primitive, ScenePrimitive.capsule);
       expect(extracted.mesh?.renderLayer, 8);
       expect(extracted.mesh?.raycastable, isFalse);
+      expect(extracted.proceduralMesh?.dynamic, isTrue);
+      expect(extracted.proceduralMesh?.indices, [0, 1, 2]);
+      expect(extracted.proceduralMesh?.attributes['seed']?.data, [.2, .3, .4]);
       expect(extracted.material?.metallic, .8);
       expect(extracted.material?.clearcoat, .7);
       expect(extracted.material?.transmission, .25);

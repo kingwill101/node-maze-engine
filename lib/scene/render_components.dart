@@ -32,6 +32,94 @@ enum SceneSpriteBlendMode { alpha, additive }
 
 enum SceneShadowCatcherMode { live, baked }
 
+enum SceneMeshTopology { triangles, triangleStrip, lines, lineStrip, points }
+
+class SceneVertexAttribute3d {
+  SceneVertexAttribute3d({required this.components, required List<double> data})
+    : data = List<double>.from(data) {
+    if (components < 1 || components > 4) {
+      throw ArgumentError.value(
+        components,
+        'components',
+        'must be 1 through 4',
+      );
+    }
+  }
+
+  int components;
+  final List<double> data;
+}
+
+/// Arbitrary structure-of-arrays mesh data authored by gameplay or Lua.
+class SceneProceduralMesh3d {
+  SceneProceduralMesh3d({
+    required List<double> positions,
+    List<double>? normals,
+    List<double>? texCoords,
+    List<double>? texCoords1,
+    List<double>? colors,
+    List<double>? tangents,
+    List<int>? indices,
+    this.topology = SceneMeshTopology.triangles,
+    this.dynamic = false,
+    this.visible = true,
+    this.renderLayer = 1,
+    this.raycastable = true,
+    Map<String, SceneVertexAttribute3d>? attributes,
+    this.revision = 0,
+  }) : positions = List<double>.from(positions),
+       normals = normals == null ? null : List<double>.from(normals),
+       texCoords = texCoords == null ? null : List<double>.from(texCoords),
+       texCoords1 = texCoords1 == null ? null : List<double>.from(texCoords1),
+       colors = colors == null ? null : List<double>.from(colors),
+       tangents = tangents == null ? null : List<double>.from(tangents),
+       indices = indices == null ? null : List<int>.from(indices),
+       attributes = attributes ?? <String, SceneVertexAttribute3d>{} {
+    if (this.positions.length % 3 != 0) {
+      throw ArgumentError('positions must contain one XYZ triple per vertex');
+    }
+    final vertices = this.positions.length ~/ 3;
+    void expectLength(String name, List<double>? values, int components) {
+      if (values != null && values.length != vertices * components) {
+        throw ArgumentError(
+          '$name has ${values.length} values; expected ${vertices * components}',
+        );
+      }
+    }
+
+    expectLength('normals', this.normals, 3);
+    expectLength('texCoords', this.texCoords, 2);
+    expectLength('texCoords1', this.texCoords1, 2);
+    expectLength('colors', this.colors, 4);
+    expectLength('tangents', this.tangents, 4);
+    for (final entry in this.attributes.entries) {
+      expectLength(entry.key, entry.value.data, entry.value.components);
+    }
+    for (final index in this.indices ?? const <int>[]) {
+      if (index < 0 || index >= vertices) {
+        throw RangeError.range(index, 0, vertices - 1, 'indices');
+      }
+    }
+  }
+
+  final List<double> positions;
+  final List<double>? normals;
+  final List<double>? texCoords;
+  final List<double>? texCoords1;
+  final List<double>? colors;
+  final List<double>? tangents;
+  final List<int>? indices;
+  SceneMeshTopology topology;
+  bool dynamic;
+  bool visible;
+  int renderLayer;
+  bool raycastable;
+  final Map<String, SceneVertexAttribute3d> attributes;
+  int revision;
+
+  void markDirty() => revision++;
+}
+
 /// A portable texture slot. Exactly one of [asset] and [renderTarget] may be
 /// set. The backend resolves assets asynchronously and render targets live.
 class SceneTexture3d {

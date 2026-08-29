@@ -418,6 +418,46 @@
           ]
         },
         {
+          "name": "scene_set_procedural_mesh",
+          "qualifiedName": "scene_set_procedural_mesh",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_set_procedural_mesh entity options",
+          "summary": "Creates or rebuilds an arbitrary vertex-array mesh.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneProceduralMeshOptions",
+              "description": "Vertex and topology data.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_remove_procedural_mesh",
+          "qualifiedName": "scene_remove_procedural_mesh",
+          "kind": "function",
+          "library": "base",
+          "category": "rendering",
+          "signature": "scene_remove_procedural_mesh entity",
+          "summary": "Removes an arbitrary procedural mesh.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
           "name": "scene_set_material",
           "qualifiedName": "scene_set_material",
           "kind": "function",
@@ -3489,6 +3529,11 @@
       ],
       "aliases": [
         {
+          "name": "SceneMeshTopology",
+          "type": "\"triangles\"|\"triangle_strip\"|\"lines\"|\"line_strip\"|\"points\"",
+          "description": "GPU primitive assembly for procedural geometry."
+        },
+        {
           "name": "ShaderMaterialSceneInput",
           "type": "\"opaque_scene_color\"|\"filtered_scene_color\"|\"depth\"",
           "description": "Engine texture produced for a custom material."
@@ -3599,6 +3644,108 @@
               "key": "raycastable",
               "type": "boolean",
               "description": "Whether render-geometry picking tests this mesh.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneVertexAttribute",
+          "description": "One named custom per-vertex float stream.",
+          "fields": [
+            {
+              "key": "components",
+              "type": "integer",
+              "description": "Values per vertex, from one through four.",
+              "required": false
+            },
+            {
+              "key": "data",
+              "type": "number[]",
+              "description": "Tightly packed attribute values.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneProceduralMeshOptions",
+          "description": "Structure-of-arrays data for arbitrary GPU geometry.",
+          "fields": [
+            {
+              "key": "positions",
+              "type": "number[]",
+              "description": "XYZ positions.",
+              "required": false
+            },
+            {
+              "key": "normals",
+              "type": "number[]",
+              "description": "Optional XYZ normals; generated for triangles when absent.",
+              "required": false
+            },
+            {
+              "key": "tex_coords",
+              "type": "number[]",
+              "description": "Optional primary UV pairs.",
+              "required": false
+            },
+            {
+              "key": "tex_coords_1",
+              "type": "number[]",
+              "description": "Optional secondary UV pairs.",
+              "required": false
+            },
+            {
+              "key": "colors",
+              "type": "number[]",
+              "description": "Optional linear RGBA colors.",
+              "required": false
+            },
+            {
+              "key": "tangents",
+              "type": "number[]",
+              "description": "Optional XYZW tangents.",
+              "required": false
+            },
+            {
+              "key": "indices",
+              "type": "integer[]",
+              "description": "Optional vertex indices.",
+              "required": false
+            },
+            {
+              "key": "topology",
+              "type": "SceneMeshTopology",
+              "description": "Primitive assembly mode.",
+              "required": false
+            },
+            {
+              "key": "dynamic",
+              "type": "boolean",
+              "description": "Use reusable updatable GPU buffers.",
+              "required": false
+            },
+            {
+              "key": "attributes",
+              "type": "table<string, SceneVertexAttribute>",
+              "description": "Custom shader vertex streams.",
+              "required": false
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Whether the mesh draws.",
+              "required": false
+            },
+            {
+              "key": "render_layer",
+              "type": "integer",
+              "description": "Render and picking layer mask.",
+              "required": false
+            },
+            {
+              "key": "raycastable",
+              "type": "boolean",
+              "description": "Retain CPU data for triangle picking.",
               "required": false
             }
           ]
@@ -8166,6 +8313,46 @@
               "name": "options",
               "type": "SceneMeshOptions",
               "description": "Mesh definition.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "procedural_mesh",
+          "qualifiedName": "Scene.procedural_mesh",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "procedural_mesh entity options",
+          "summary": "Creates or rebuilds an arbitrary vertex-array mesh.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneProceduralMeshOptions",
+              "description": "Vertex and topology data.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove_procedural_mesh",
+          "qualifiedName": "Scene.remove_procedural_mesh",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_procedural_mesh entity",
+          "summary": "Removes an arbitrary procedural mesh.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
               "optional": false
             }
           ]

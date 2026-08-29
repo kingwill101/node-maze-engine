@@ -15,6 +15,7 @@ class ExtractedSceneEntity {
     required this.entity,
     required this.transform,
     this.mesh,
+    this.proceduralMesh,
     this.material,
     this.light,
     this.camera,
@@ -45,6 +46,7 @@ class ExtractedSceneEntity {
   final Entity entity;
   final Matrix4 transform;
   final SceneMesh3d? mesh;
+  final SceneProceduralMesh3d? proceduralMesh;
   final SceneMaterial3d? material;
   final SceneLight3d? light;
   final SceneCamera3d? camera;
@@ -110,6 +112,9 @@ class ExtractSceneSystem implements EngineSystem {
     Entity? activeCamera;
     for (final entity in context.world.entities.toList()..sort()) {
       final mesh = context.world.maybeGet<SceneMesh3d>(entity);
+      final proceduralMesh = context.world.maybeGet<SceneProceduralMesh3d>(
+        entity,
+      );
       final material = context.world.maybeGet<SceneMaterial3d>(entity);
       final light = context.world.maybeGet<SceneLight3d>(entity);
       final camera = context.world.maybeGet<SceneCamera3d>(entity);
@@ -149,6 +154,7 @@ class ExtractSceneSystem implements EngineSystem {
       final highlight = context.world.maybeGet<SceneHighlight3d>(entity);
       final renderView = context.world.maybeGet<SceneRenderView3d>(entity);
       if (mesh == null &&
+          proceduralMesh == null &&
           material == null &&
           light == null &&
           camera == null &&
@@ -184,6 +190,9 @@ class ExtractSceneSystem implements EngineSystem {
           entity: entity,
           transform: Matrix4.copy(global ?? local ?? Matrix4.identity()),
           mesh: mesh == null ? null : _mesh(mesh),
+          proceduralMesh: proceduralMesh == null
+              ? null
+              : _proceduralMesh(proceduralMesh),
           material: material == null ? null : _material(material),
           light: light == null ? null : _light(light),
           camera: camera == null ? null : _camera(camera),
@@ -251,6 +260,30 @@ class ExtractSceneSystem implements EngineSystem {
     raycastable: value.raycastable,
   );
 
+  static SceneProceduralMesh3d _proceduralMesh(SceneProceduralMesh3d value) =>
+      SceneProceduralMesh3d(
+        positions: value.positions,
+        normals: value.normals,
+        texCoords: value.texCoords,
+        texCoords1: value.texCoords1,
+        colors: value.colors,
+        tangents: value.tangents,
+        indices: value.indices,
+        topology: value.topology,
+        dynamic: value.dynamic,
+        visible: value.visible,
+        renderLayer: value.renderLayer,
+        raycastable: value.raycastable,
+        attributes: {
+          for (final entry in value.attributes.entries)
+            entry.key: SceneVertexAttribute3d(
+              components: entry.value.components,
+              data: entry.value.data,
+            ),
+        },
+        revision: value.revision,
+      );
+
   static SceneMaterial3d _material(SceneMaterial3d value) => SceneMaterial3d(
     kind: value.kind,
     color: value.color,
@@ -291,6 +324,15 @@ class ExtractSceneSystem implements EngineSystem {
     shadowSoftness: value.shadowSoftness,
     shadowFadeStart: value.shadowFadeStart,
     shadowFadeEnd: value.shadowFadeEnd,
+    shaderEntry: value.shaderEntry,
+    shaderPackage: value.shaderPackage,
+    useEnvironment: value.useEnvironment,
+    isOpaque: value.isOpaque,
+    sceneInputs: Set.of(value.sceneInputs),
+    uniformBlocks: {
+      for (final entry in value.uniformBlocks.entries)
+        entry.key: List.of(entry.value),
+    },
     textures: {
       for (final entry in value.textures.entries)
         entry.key: SceneTexture3d(
