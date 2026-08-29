@@ -23,6 +23,10 @@ class ExtractedSceneEntity {
     this.environment,
     this.audioSource,
     this.audioListener,
+    this.environmentVolume,
+    this.reflectionProbe,
+    this.planarReflector,
+    this.irradianceVolume,
   });
 
   final Entity entity;
@@ -36,6 +40,10 @@ class ExtractedSceneEntity {
   final SceneEnvironment3d? environment;
   final AudioSource3d? audioSource;
   final AudioListener3d? audioListener;
+  final SceneEnvironmentVolume3d? environmentVolume;
+  final SceneReflectionProbe3d? reflectionProbe;
+  final ScenePlanarReflector3d? planarReflector;
+  final SceneIrradianceVolume3d? irradianceVolume;
 }
 
 /// Double-buffer friendly render snapshot produced after gameplay updates.
@@ -84,6 +92,17 @@ class ExtractSceneSystem implements EngineSystem {
       final environment = context.world.maybeGet<SceneEnvironment3d>(entity);
       final audioSource = context.world.maybeGet<AudioSource3d>(entity);
       final audioListener = context.world.maybeGet<AudioListener3d>(entity);
+      final environmentVolume = context.world
+          .maybeGet<SceneEnvironmentVolume3d>(entity);
+      final reflectionProbe = context.world.maybeGet<SceneReflectionProbe3d>(
+        entity,
+      );
+      final planarReflector = context.world.maybeGet<ScenePlanarReflector3d>(
+        entity,
+      );
+      final irradianceVolume = context.world.maybeGet<SceneIrradianceVolume3d>(
+        entity,
+      );
       if (mesh == null &&
           material == null &&
           light == null &&
@@ -92,7 +111,11 @@ class ExtractSceneSystem implements EngineSystem {
           particle == null &&
           environment == null &&
           audioSource == null &&
-          audioListener == null) {
+          audioListener == null &&
+          environmentVolume == null &&
+          reflectionProbe == null &&
+          planarReflector == null &&
+          irradianceVolume == null) {
         continue;
       }
       if (camera?.active ?? false) activeCamera ??= entity;
@@ -111,6 +134,18 @@ class ExtractSceneSystem implements EngineSystem {
           environment: environment == null ? null : _environment(environment),
           audioSource: audioSource == null ? null : _audioSource(audioSource),
           audioListener: audioListener == null ? null : const AudioListener3d(),
+          environmentVolume: environmentVolume == null
+              ? null
+              : _environmentVolume(environmentVolume),
+          reflectionProbe: reflectionProbe == null
+              ? null
+              : _reflectionProbe(reflectionProbe),
+          planarReflector: planarReflector == null
+              ? null
+              : _planarReflector(planarReflector),
+          irradianceVolume: irradianceVolume == null
+              ? null
+              : _irradianceVolume(irradianceVolume),
         ),
       );
     }
@@ -218,4 +253,48 @@ class ExtractSceneSystem implements EngineSystem {
     rolloffFactor: value.rolloffFactor,
     dopplerFactor: value.dopplerFactor,
   );
+
+  static SceneEnvironmentVolume3d _environmentVolume(
+    SceneEnvironmentVolume3d value,
+  ) => SceneEnvironmentVolume3d(
+    settings: _environment(value.settings),
+    shape: value.shape,
+    extents: value.extents.clone(),
+    radius: value.radius,
+    blendDistance: value.blendDistance,
+    priority: value.priority,
+    weight: value.weight,
+  );
+
+  static SceneReflectionProbe3d _reflectionProbe(
+    SceneReflectionProbe3d value,
+  ) => SceneReflectionProbe3d(
+    extents: value.extents.clone(),
+    blendDistance: value.blendDistance,
+    priority: value.priority,
+    weight: value.weight,
+    faceResolution: value.faceResolution,
+    captureOnActivate: value.captureOnActivate,
+  )..captureRevision = value.captureRevision;
+
+  static ScenePlanarReflector3d _planarReflector(
+    ScenePlanarReflector3d value,
+  ) => ScenePlanarReflector3d(
+    resolutionScale: value.resolutionScale,
+    layerMask: value.layerMask,
+    reflectionGroupId: value.reflectionGroupId,
+    clipBias: value.clipBias,
+    localNormal: value.localNormal.clone(),
+  );
+
+  static SceneIrradianceVolume3d _irradianceVolume(
+    SceneIrradianceVolume3d value,
+  ) => SceneIrradianceVolume3d(
+    extents: value.extents.clone(),
+    resolution: value.resolution.clone(),
+    priority: value.priority,
+    intensity: value.intensity,
+    hysteresis: value.hysteresis,
+    visibility: value.visibility,
+  )..invalidationRevision = value.invalidationRevision;
 }

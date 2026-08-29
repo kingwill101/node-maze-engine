@@ -39,6 +39,12 @@ class FlutterSceneAdapter {
   >
   _audioSources = {};
   final Map<Entity, scene_audio.AudioListener> _audioListeners = {};
+  final Map<Entity, EnvironmentVolumeComponent> _environmentVolumes = {};
+  final Map<Entity, ({int revision, ReflectionProbeComponent component})>
+  _reflectionProbes = {};
+  final Map<Entity, PlanarReflectorComponent> _planarReflectors = {};
+  final Map<Entity, ({int revision, IrradianceVolumeComponent component})>
+  _irradianceVolumes = {};
 
   Widget mesh({
     required Entity entity,
@@ -122,6 +128,25 @@ class FlutterSceneAdapter {
           ),
         ],
       ),
+    if (entity.environmentVolume != null ||
+        entity.reflectionProbe != null ||
+        entity.planarReflector != null ||
+        entity.irradianceVolume != null)
+      SceneNode(
+        key: ValueKey<String>('ecs-environment-feature-${entity.entity.id}'),
+        name: 'ecs-environment-feature-${entity.entity.id}',
+        transform: entity.transform,
+        components: [
+          if (entity.environmentVolume case final volume?)
+            _environmentVolume(entity.entity, volume),
+          if (entity.reflectionProbe case final probe?)
+            _reflectionProbe(entity.entity, probe),
+          if (entity.planarReflector case final reflector?)
+            _planarReflector(entity.entity, reflector),
+          if (entity.irradianceVolume case final volume?)
+            _irradianceVolume(entity.entity, volume),
+        ],
+      ),
   ];
 
   PerspectiveCamera? camera(ExtractedScene scene) {
@@ -151,24 +176,27 @@ class FlutterSceneAdapter {
         .whereType<SceneEnvironment3d>()
         .firstOrNull;
     if (spec == null) return null;
-    return EnvironmentSettings(
-      environmentIntensity: spec.environmentIntensity,
-      exposure: spec.exposure,
-      bloomEnabled: spec.bloom,
-      bloomIntensity: spec.bloomIntensity,
-      lensFlareEnabled: spec.lensFlare,
-      vignetteEnabled: spec.vignette,
-      chromaticAberrationEnabled: spec.chromaticAberration,
-      filmGrainEnabled: spec.filmGrain,
-      ambientOcclusionEnabled: spec.ambientOcclusion,
-      screenSpaceReflectionsEnabled: spec.screenSpaceReflections,
-      globalIlluminationEnabled: spec.globalIllumination,
-      fogEnabled: spec.fog,
-      godRaysEnabled: spec.godRays,
-      depthOfFieldEnabled: spec.depthOfField,
-      autoExposureEnabled: spec.autoExposure,
-    );
+    return _environmentSettings(spec);
   }
+
+  EnvironmentSettings _environmentSettings(SceneEnvironment3d spec) =>
+      EnvironmentSettings(
+        environmentIntensity: spec.environmentIntensity,
+        exposure: spec.exposure,
+        bloomEnabled: spec.bloom,
+        bloomIntensity: spec.bloomIntensity,
+        lensFlareEnabled: spec.lensFlare,
+        vignetteEnabled: spec.vignette,
+        chromaticAberrationEnabled: spec.chromaticAberration,
+        filmGrainEnabled: spec.filmGrain,
+        ambientOcclusionEnabled: spec.ambientOcclusion,
+        screenSpaceReflectionsEnabled: spec.screenSpaceReflections,
+        globalIlluminationEnabled: spec.globalIllumination,
+        fogEnabled: spec.fog,
+        godRaysEnabled: spec.godRays,
+        depthOfFieldEnabled: spec.depthOfField,
+        autoExposureEnabled: spec.autoExposure,
+      );
 
   void configureScene(Scene scene, ExtractedScene extracted) {
     final settings = environment(extracted);
@@ -331,6 +359,93 @@ class FlutterSceneAdapter {
     }
     _audioSources[entity] = (playback: spec.playback, source: source);
     return source;
+  }
+
+  EnvironmentVolumeComponent _environmentVolume(
+    Entity entity,
+    SceneEnvironmentVolume3d spec,
+  ) {
+    final component = _environmentVolumes.putIfAbsent(
+      entity,
+      () => EnvironmentVolumeComponent(
+        settings: _environmentSettings(spec.settings),
+      ),
+    );
+    component
+      ..settings = _environmentSettings(spec.settings)
+      ..shape = switch (spec.shape) {
+        SceneVolumeShape.box => EnvironmentVolumeShape.box,
+        SceneVolumeShape.sphere => EnvironmentVolumeShape.sphere,
+      }
+      ..extents.setFrom(spec.extents)
+      ..radius = spec.radius
+      ..blendDistance = spec.blendDistance
+      ..priority = spec.priority
+      ..weight = spec.weight;
+    return component;
+  }
+
+  ReflectionProbeComponent _reflectionProbe(
+    Entity entity,
+    SceneReflectionProbe3d spec,
+  ) {
+    final existing = _reflectionProbes[entity];
+    final component = existing?.component ?? ReflectionProbeComponent();
+    component
+      ..extents.setFrom(spec.extents)
+      ..blendDistance = spec.blendDistance
+      ..priority = spec.priority
+      ..weight = spec.weight
+      ..faceResolution = spec.faceResolution
+      ..captureOnActivate = spec.captureOnActivate;
+    if (existing != null && existing.revision != spec.captureRevision) {
+      component.requestCapture();
+    }
+    _reflectionProbes[entity] = (
+      revision: spec.captureRevision,
+      component: component,
+    );
+    return component;
+  }
+
+  PlanarReflectorComponent _planarReflector(
+    Entity entity,
+    ScenePlanarReflector3d spec,
+  ) {
+    final component = _planarReflectors.putIfAbsent(
+      entity,
+      PlanarReflectorComponent.new,
+    );
+    component
+      ..resolutionScale = spec.resolutionScale
+      ..layerMask = spec.layerMask
+      ..reflectionGroupId = spec.reflectionGroupId
+      ..clipBias = spec.clipBias
+      ..localNormal.setFrom(spec.localNormal);
+    return component;
+  }
+
+  IrradianceVolumeComponent _irradianceVolume(
+    Entity entity,
+    SceneIrradianceVolume3d spec,
+  ) {
+    final existing = _irradianceVolumes[entity];
+    final component = existing?.component ?? IrradianceVolumeComponent();
+    component
+      ..extents.setFrom(spec.extents)
+      ..resolution.setFrom(spec.resolution)
+      ..priority = spec.priority
+      ..intensity = spec.intensity
+      ..hysteresis = spec.hysteresis
+      ..visibility = spec.visibility;
+    if (existing != null && existing.revision != spec.invalidationRevision) {
+      component.invalidate();
+    }
+    _irradianceVolumes[entity] = (
+      revision: spec.invalidationRevision,
+      component: component,
+    );
+    return component;
   }
 
   static Vector3 _linearColor(String source) {

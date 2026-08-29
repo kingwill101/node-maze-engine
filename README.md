@@ -95,6 +95,13 @@ Scene attenuation curves, and doppler. A concrete Flutter Scene `AudioEngine`
 backend is configured at the presentation boundary; Lua owns source and bus
 authoring through its documented `Audio` library.
 
+`SceneRenderPlugin` also extracts local environment volumes, reflection probes,
+planar reflectors, and irradiance volumes. Lua authors all four through typed,
+LibraryBuilder-documented `Scene` calls and explicitly requests expensive
+reflection captures or irradiance invalidation. The Flutter Scene adapter
+caches these stateful GPU components per entity so unchanged frames do not
+recapture lighting.
+
 The current game loop also includes ECS-owned session state, power pellets,
 frightened ghost scoring, lives and respawning, win/game-over phases, restart
 controls, a Lua-driven ghost, and a composed 3D heroine based on the checked-in

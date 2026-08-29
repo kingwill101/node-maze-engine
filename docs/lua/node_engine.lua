@@ -49,6 +49,68 @@
 ---@field y? number # Y component.
 ---@field z? number # Z component.
 
+---@class SceneEnvironmentOptions
+---Lighting, sky, and post-processing environment settings.
+---
+---@field environment_asset? string # HDR environment asset.
+---@field sky_asset? string # Sky asset.
+---@field fog? boolean # Enables fog.
+---@field ambient_occlusion? boolean # Enables ambient occlusion.
+---@field global_illumination? boolean # Enables global illumination.
+---@field screen_space_reflections? boolean # Enables screen-space reflections.
+---@field god_rays? boolean # Enables volumetric light shafts.
+---@field depth_of_field? boolean # Enables depth of field.
+---@field auto_exposure? boolean # Enables automatic exposure.
+---@field temporal_anti_aliasing? boolean # Enables temporal antialiasing.
+---@field exposure? number # Scene exposure.
+---@field environment_intensity? number # Image-based lighting intensity.
+---@field bloom? boolean # Enables bloom.
+---@field bloom_intensity? number # Bloom strength.
+---@field lens_flare? boolean # Enables lens flare.
+---@field vignette? boolean # Enables vignette.
+---@field chromatic_aberration? boolean # Enables chromatic aberration.
+---@field film_grain? boolean # Enables film grain.
+
+---@class SceneEnvironmentVolumeOptions
+---Blended local environment volume.
+---
+---@field settings? SceneEnvironmentOptions # Environment active inside the volume.
+---@field shape? "box"|"sphere" # Volume shape.
+---@field extents? Vec3 # Box half-extents.
+---@field radius? number # Sphere radius.
+---@field blend_distance? number # Boundary blend distance.
+---@field priority? number # Overlap priority.
+---@field weight? number # Blend weight.
+
+---@class SceneReflectionProbeOptions
+---Local cubemap reflection capture settings.
+---
+---@field extents? Vec3 # Probe half-extents.
+---@field blend_distance? number # Boundary blend distance.
+---@field priority? number # Overlap priority.
+---@field weight? number # Reflection weight.
+---@field face_resolution? integer # Cubemap face resolution.
+---@field capture_on_activate? boolean # Captures when first activated.
+
+---@class ScenePlanarReflectorOptions
+---Planar mirror or water reflection settings.
+---
+---@field resolution_scale? number # Reflection render scale.
+---@field layer_mask? integer # Visible render layers.
+---@field reflection_group_id? integer # Reflection grouping identifier.
+---@field clip_bias? number # Reflection-plane clipping bias.
+---@field local_normal? Vec3 # Local reflection-plane normal.
+
+---@class SceneIrradianceVolumeOptions
+---Dynamic diffuse-light grid settings.
+---
+---@field extents? Vec3 # Volume half-extents.
+---@field resolution? Vec3 # Probe-grid resolution.
+---@field priority? number # Overlap priority.
+---@field intensity? number # Optional indirect-light intensity.
+---@field hysteresis? number # Optional temporal retention.
+---@field visibility? number # Optional visibility strength.
+
 ---@class PhysicsBodyOptions
 ---Rigid-body configuration consumed by Physics.body.
 ---
@@ -267,6 +329,42 @@ function scene_set_particles(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function scene_set_environment(...) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_set_environment_volume`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_set_environment_volume(...) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_set_reflection_probe`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_set_reflection_probe(...) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_request_reflection_capture`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_request_reflection_capture(...) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_set_planar_reflector`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_set_planar_reflector(...) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_set_irradiance_volume`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_set_irradiance_volume(...) end
+
+---@private
+---Internal Node Engine compatibility binding `scene_invalidate_irradiance`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function scene_invalidate_irradiance(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `physics_set_body`.
@@ -737,8 +835,36 @@ function Scene.particles(entity, options) end
 
 ---Configures scene lighting and post-processing.
 ---@param entity integer # Entity identifier.
----@param options table # Environment effect settings.
+---@param options SceneEnvironmentOptions # Environment effect settings.
 function Scene.environment(entity, options) end
+
+---Adds a blended local lighting environment.
+---@param entity integer # Entity identifier.
+---@param options SceneEnvironmentVolumeOptions # Volume and environment settings.
+function Scene.environment_volume(entity, options) end
+
+---Adds a local cubemap reflection probe.
+---@param entity integer # Entity identifier.
+---@param options SceneReflectionProbeOptions # Probe settings.
+function Scene.reflection_probe(entity, options) end
+
+---Requests a new reflection capture on the next render.
+---@param entity integer # Probe entity identifier.
+function Scene.request_reflection_capture(entity) end
+
+---Adds a planar mirror or water reflection surface.
+---@param entity integer # Entity identifier.
+---@param options ScenePlanarReflectorOptions # Reflector settings.
+function Scene.planar_reflector(entity, options) end
+
+---Adds a dynamic diffuse-light irradiance volume.
+---@param entity integer # Entity identifier.
+---@param options SceneIrradianceVolumeOptions # Volume settings.
+function Scene.irradiance_volume(entity, options) end
+
+---Invalidates cached irradiance data for an entity.
+---@param entity integer # Volume entity identifier.
+function Scene.invalidate_irradiance(entity) end
 
 ---@type table
 Node = Node or {}

@@ -28,6 +28,23 @@ void main() {
           looping: true,
           rolloff: AudioRolloff3d.linear,
         ),
+        SceneEnvironmentVolume3d(
+          settings: SceneEnvironment3d(fog: true, exposure: 1.4),
+          shape: SceneVolumeShape.sphere,
+          radius: 8,
+        ),
+        SceneReflectionProbe3d(
+          extents: Vector3(4, 3, 2),
+          faceResolution: 256,
+        )..captureRevision = 2,
+        ScenePlanarReflector3d(
+          resolutionScale: .75,
+          reflectionGroupId: 3,
+        ),
+        SceneIrradianceVolume3d(
+          resolution: Vector3(8, 4, 8),
+          intensity: 1.5,
+        )..invalidationRevision = 4,
       ]);
 
       app.update(1 / 60);
@@ -47,11 +64,23 @@ void main() {
       expect(extracted.audioSource?.asset, 'assets/audio/steps.ogg');
       expect(extracted.audioSource?.playback, AudioPlayback.playing);
       expect(extracted.audioSource?.rolloff, AudioRolloff3d.linear);
+      expect(extracted.environmentVolume?.shape, SceneVolumeShape.sphere);
+      expect(extracted.environmentVolume?.settings.exposure, 1.4);
+      expect(extracted.reflectionProbe?.faceResolution, 256);
+      expect(extracted.reflectionProbe?.captureRevision, 2);
+      expect(extracted.planarReflector?.reflectionGroupId, 3);
+      expect(extracted.irradianceVolume?.resolution, Vector3(8, 4, 8));
+      expect(extracted.irradianceVolume?.invalidationRevision, 4);
 
       app.context.world.get<SceneMesh3d>(actor).height = 99;
       app.context.world.get<SceneParticle3d>(actor).modules.add('noise');
+      app.context.world
+          .get<SceneReflectionProbe3d>(actor)
+          .extents
+          .setValues(99, 99, 99);
       expect(extracted.mesh?.height, 2);
       expect(extracted.particle?.modules, ['gravity', 'trails']);
+      expect(extracted.reflectionProbe?.extents, Vector3(4, 3, 2));
     },
   );
 

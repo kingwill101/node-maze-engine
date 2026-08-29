@@ -578,6 +578,126 @@
           "scope": "private"
         },
         {
+          "name": "scene_set_environment_volume",
+          "qualifiedName": "scene_set_environment_volume",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_set_environment_volume ...",
+          "summary": "Internal Node Engine compatibility binding `scene_set_environment_volume`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "scene_set_reflection_probe",
+          "qualifiedName": "scene_set_reflection_probe",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_set_reflection_probe ...",
+          "summary": "Internal Node Engine compatibility binding `scene_set_reflection_probe`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "scene_request_reflection_capture",
+          "qualifiedName": "scene_request_reflection_capture",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_request_reflection_capture ...",
+          "summary": "Internal Node Engine compatibility binding `scene_request_reflection_capture`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "scene_set_planar_reflector",
+          "qualifiedName": "scene_set_planar_reflector",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_set_planar_reflector ...",
+          "summary": "Internal Node Engine compatibility binding `scene_set_planar_reflector`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "scene_set_irradiance_volume",
+          "qualifiedName": "scene_set_irradiance_volume",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_set_irradiance_volume ...",
+          "summary": "Internal Node Engine compatibility binding `scene_set_irradiance_volume`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "scene_invalidate_irradiance",
+          "qualifiedName": "scene_invalidate_irradiance",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "scene_invalidate_irradiance ...",
+          "summary": "Internal Node Engine compatibility binding `scene_invalidate_irradiance`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "physics_set_body",
           "qualifiedName": "physics_set_body",
           "kind": "function",
@@ -2111,6 +2231,288 @@
           ]
         },
         {
+          "name": "SceneEnvironmentOptions",
+          "description": "Lighting, sky, and post-processing environment settings.",
+          "fields": [
+            {
+              "key": "environment_asset",
+              "type": "string",
+              "description": "HDR environment asset.",
+              "required": false
+            },
+            {
+              "key": "sky_asset",
+              "type": "string",
+              "description": "Sky asset.",
+              "required": false
+            },
+            {
+              "key": "fog",
+              "type": "boolean",
+              "description": "Enables fog.",
+              "required": false
+            },
+            {
+              "key": "ambient_occlusion",
+              "type": "boolean",
+              "description": "Enables ambient occlusion.",
+              "required": false
+            },
+            {
+              "key": "global_illumination",
+              "type": "boolean",
+              "description": "Enables global illumination.",
+              "required": false
+            },
+            {
+              "key": "screen_space_reflections",
+              "type": "boolean",
+              "description": "Enables screen-space reflections.",
+              "required": false
+            },
+            {
+              "key": "god_rays",
+              "type": "boolean",
+              "description": "Enables volumetric light shafts.",
+              "required": false
+            },
+            {
+              "key": "depth_of_field",
+              "type": "boolean",
+              "description": "Enables depth of field.",
+              "required": false
+            },
+            {
+              "key": "auto_exposure",
+              "type": "boolean",
+              "description": "Enables automatic exposure.",
+              "required": false
+            },
+            {
+              "key": "temporal_anti_aliasing",
+              "type": "boolean",
+              "description": "Enables temporal antialiasing.",
+              "required": false
+            },
+            {
+              "key": "exposure",
+              "type": "number",
+              "description": "Scene exposure.",
+              "required": false
+            },
+            {
+              "key": "environment_intensity",
+              "type": "number",
+              "description": "Image-based lighting intensity.",
+              "required": false
+            },
+            {
+              "key": "bloom",
+              "type": "boolean",
+              "description": "Enables bloom.",
+              "required": false
+            },
+            {
+              "key": "bloom_intensity",
+              "type": "number",
+              "description": "Bloom strength.",
+              "required": false
+            },
+            {
+              "key": "lens_flare",
+              "type": "boolean",
+              "description": "Enables lens flare.",
+              "required": false
+            },
+            {
+              "key": "vignette",
+              "type": "boolean",
+              "description": "Enables vignette.",
+              "required": false
+            },
+            {
+              "key": "chromatic_aberration",
+              "type": "boolean",
+              "description": "Enables chromatic aberration.",
+              "required": false
+            },
+            {
+              "key": "film_grain",
+              "type": "boolean",
+              "description": "Enables film grain.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneEnvironmentVolumeOptions",
+          "description": "Blended local environment volume.",
+          "fields": [
+            {
+              "key": "settings",
+              "type": "SceneEnvironmentOptions",
+              "description": "Environment active inside the volume.",
+              "required": false
+            },
+            {
+              "key": "shape",
+              "type": "\"box\"|\"sphere\"",
+              "description": "Volume shape.",
+              "required": false
+            },
+            {
+              "key": "extents",
+              "type": "Vec3",
+              "description": "Box half-extents.",
+              "required": false
+            },
+            {
+              "key": "radius",
+              "type": "number",
+              "description": "Sphere radius.",
+              "required": false
+            },
+            {
+              "key": "blend_distance",
+              "type": "number",
+              "description": "Boundary blend distance.",
+              "required": false
+            },
+            {
+              "key": "priority",
+              "type": "number",
+              "description": "Overlap priority.",
+              "required": false
+            },
+            {
+              "key": "weight",
+              "type": "number",
+              "description": "Blend weight.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneReflectionProbeOptions",
+          "description": "Local cubemap reflection capture settings.",
+          "fields": [
+            {
+              "key": "extents",
+              "type": "Vec3",
+              "description": "Probe half-extents.",
+              "required": false
+            },
+            {
+              "key": "blend_distance",
+              "type": "number",
+              "description": "Boundary blend distance.",
+              "required": false
+            },
+            {
+              "key": "priority",
+              "type": "number",
+              "description": "Overlap priority.",
+              "required": false
+            },
+            {
+              "key": "weight",
+              "type": "number",
+              "description": "Reflection weight.",
+              "required": false
+            },
+            {
+              "key": "face_resolution",
+              "type": "integer",
+              "description": "Cubemap face resolution.",
+              "required": false
+            },
+            {
+              "key": "capture_on_activate",
+              "type": "boolean",
+              "description": "Captures when first activated.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScenePlanarReflectorOptions",
+          "description": "Planar mirror or water reflection settings.",
+          "fields": [
+            {
+              "key": "resolution_scale",
+              "type": "number",
+              "description": "Reflection render scale.",
+              "required": false
+            },
+            {
+              "key": "layer_mask",
+              "type": "integer",
+              "description": "Visible render layers.",
+              "required": false
+            },
+            {
+              "key": "reflection_group_id",
+              "type": "integer",
+              "description": "Reflection grouping identifier.",
+              "required": false
+            },
+            {
+              "key": "clip_bias",
+              "type": "number",
+              "description": "Reflection-plane clipping bias.",
+              "required": false
+            },
+            {
+              "key": "local_normal",
+              "type": "Vec3",
+              "description": "Local reflection-plane normal.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneIrradianceVolumeOptions",
+          "description": "Dynamic diffuse-light grid settings.",
+          "fields": [
+            {
+              "key": "extents",
+              "type": "Vec3",
+              "description": "Volume half-extents.",
+              "required": false
+            },
+            {
+              "key": "resolution",
+              "type": "Vec3",
+              "description": "Probe-grid resolution.",
+              "required": false
+            },
+            {
+              "key": "priority",
+              "type": "number",
+              "description": "Overlap priority.",
+              "required": false
+            },
+            {
+              "key": "intensity",
+              "type": "number",
+              "description": "Optional indirect-light intensity.",
+              "required": false
+            },
+            {
+              "key": "hysteresis",
+              "type": "number",
+              "description": "Optional temporal retention.",
+              "required": false
+            },
+            {
+              "key": "visibility",
+              "type": "number",
+              "description": "Optional visibility strength.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "PhysicsBodyOptions",
           "description": "Rigid-body configuration consumed by Physics.body.",
           "fields": [
@@ -2685,8 +3087,134 @@
             },
             {
               "name": "options",
-              "type": "table",
+              "type": "SceneEnvironmentOptions",
               "description": "Environment effect settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "environment_volume",
+          "qualifiedName": "Scene.environment_volume",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "environment_volume entity options",
+          "summary": "Adds a blended local lighting environment.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneEnvironmentVolumeOptions",
+              "description": "Volume and environment settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "reflection_probe",
+          "qualifiedName": "Scene.reflection_probe",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "reflection_probe entity options",
+          "summary": "Adds a local cubemap reflection probe.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneReflectionProbeOptions",
+              "description": "Probe settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "request_reflection_capture",
+          "qualifiedName": "Scene.request_reflection_capture",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "request_reflection_capture entity",
+          "summary": "Requests a new reflection capture on the next render.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Probe entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "planar_reflector",
+          "qualifiedName": "Scene.planar_reflector",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "planar_reflector entity options",
+          "summary": "Adds a planar mirror or water reflection surface.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ScenePlanarReflectorOptions",
+              "description": "Reflector settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "irradiance_volume",
+          "qualifiedName": "Scene.irradiance_volume",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "irradiance_volume entity options",
+          "summary": "Adds a dynamic diffuse-light irradiance volume.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneIrradianceVolumeOptions",
+              "description": "Volume settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "invalidate_irradiance",
+          "qualifiedName": "Scene.invalidate_irradiance",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "invalidate_irradiance entity",
+          "summary": "Invalidates cached irradiance data for an entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Volume entity identifier.",
               "optional": false
             }
           ]

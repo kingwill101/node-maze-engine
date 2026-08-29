@@ -1,3 +1,5 @@
+import 'package:vector_math/vector_math.dart';
+
 /// Serializable gameplay-side descriptions realized by a scene backend.
 /// These contain no Flutter, GPU, geometry, or material instances.
 enum ScenePrimitive {
@@ -172,4 +174,81 @@ class SceneEnvironment3d {
   bool vignette;
   bool chromaticAberration;
   bool filmGrain;
+}
+
+enum SceneVolumeShape { box, sphere }
+
+class SceneEnvironmentVolume3d {
+  SceneEnvironmentVolume3d({
+    required this.settings,
+    this.shape = SceneVolumeShape.box,
+    Vector3? extents,
+    this.radius = 5,
+    this.blendDistance = 1,
+    this.priority = 0,
+    this.weight = 1,
+  }) : extents = extents ?? Vector3.all(5);
+
+  SceneEnvironment3d settings;
+  SceneVolumeShape shape;
+  Vector3 extents;
+  double radius;
+  double blendDistance;
+  double priority;
+  double weight;
+}
+
+class SceneReflectionProbe3d {
+  SceneReflectionProbe3d({
+    Vector3? extents,
+    this.blendDistance = 1,
+    this.priority = 10,
+    this.weight = 1,
+    this.faceResolution = 128,
+    this.captureOnActivate = true,
+  }) : extents = extents ?? Vector3.all(5);
+
+  Vector3 extents;
+  double blendDistance;
+  double priority;
+  double weight;
+  int faceResolution;
+  bool captureOnActivate;
+  int captureRevision = 0;
+}
+
+class ScenePlanarReflector3d {
+  ScenePlanarReflector3d({
+    this.resolutionScale = .5,
+    this.layerMask = 0xFFFFFFFF,
+    this.reflectionGroupId = -1,
+    this.clipBias = .001,
+    Vector3? localNormal,
+  }) : localNormal = localNormal ?? Vector3(0, 1, 0);
+
+  double resolutionScale;
+  int layerMask;
+  int reflectionGroupId;
+  double clipBias;
+  Vector3 localNormal;
+}
+
+class SceneIrradianceVolume3d {
+  SceneIrradianceVolume3d({
+    Vector3? extents,
+    Vector3? resolution,
+    this.priority = 0,
+    this.intensity,
+    this.hysteresis,
+    this.visibility,
+  }) : extents = extents ?? Vector3.all(10),
+       resolution = resolution ?? Vector3(16, 8, 16);
+
+  Vector3 extents;
+  Vector3 resolution;
+  double priority;
+  double? intensity;
+  double? hysteresis;
+  double? visibility;
+  int invalidationRevision = 0;
 }

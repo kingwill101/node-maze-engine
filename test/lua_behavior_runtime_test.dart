@@ -29,6 +29,9 @@ void main() {
     expect(annotations, contains('---@alias AssetLoadState'));
     expect(annotations, contains('function Audio.source(entity, options)'));
     expect(annotations, contains('---@class AudioSourceOptions'));
+    expect(annotations, contains('---@class SceneEnvironmentVolumeOptions'));
+    expect(annotations, contains('function Scene.reflection_probe('));
+    expect(annotations, contains('function Scene.invalidate_irradiance('));
     expect(
       annotations,
       contains(
@@ -38,6 +41,61 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors advanced Flutter Scene lighting volumes', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final entity = engine.world.create([Transform3(1, 2, 3)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.environment_volume(entity, {
+          shape = 'sphere', radius = 7, blend_distance = 2, priority = 4,
+          settings = { fog = true, bloom = true, bloom_intensity = 0.8 },
+        })
+        Scene.reflection_probe(entity, {
+          extents = { x = 3, y = 4, z = 5 }, face_resolution = 256,
+          capture_on_activate = false,
+        })
+        Scene.request_reflection_capture(entity)
+        Scene.planar_reflector(entity, {
+          resolution_scale = 0.75, reflection_group_id = 6,
+          local_normal = { x = 0, y = 1, z = 0 },
+        })
+        Scene.irradiance_volume(entity, {
+          extents = { x = 8, y = 4, z = 8 },
+          resolution = { x = 12, y = 6, z = 12 },
+          intensity = 1.4, hysteresis = 0.9,
+        })
+        Scene.invalidate_irradiance(entity)
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+
+    final environment = engine.world.get<SceneEnvironmentVolume3d>(entity);
+    expect(environment.shape, SceneVolumeShape.sphere);
+    expect(environment.radius, 7);
+    expect(environment.settings.fog, isTrue);
+    expect(environment.settings.bloomIntensity, .8);
+    final reflection = engine.world.get<SceneReflectionProbe3d>(entity);
+    expect(reflection.extents.z, 5);
+    expect(reflection.faceResolution, 256);
+    expect(reflection.captureRevision, 1);
+    expect(
+      engine.world.get<ScenePlanarReflector3d>(entity).reflectionGroupId,
+      6,
+    );
+    final irradiance = engine.world.get<SceneIrradianceVolume3d>(entity);
+    expect(irradiance.resolution.x, 12);
+    expect(irradiance.invalidationRevision, 1);
+    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    expect(extracted.environmentVolume?.radius, 7);
+    expect(extracted.reflectionProbe?.captureRevision, 1);
+    expect(extracted.irradianceVolume?.invalidationRevision, 1);
+    await app.dispose();
   });
 
   test('Lua authors spatial audio sources, listeners, and buses', () async {

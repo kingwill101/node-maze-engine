@@ -284,6 +284,37 @@ Animations are `none`, `pulse`, `orbit`, `float`, and `spin`. Drawing data is
 stored as an ECS component; Flutter Scene remains responsible for geometry and
 materials, so Lua never receives unsafe GPU objects.
 
+## Advanced lighting and reflections
+
+Lua can author Flutter Scene environment volumes and reflection systems as ECS
+components. The generated Lua Language Server definitions document every
+options table, including `SceneEnvironmentVolumeOptions`,
+`SceneReflectionProbeOptions`, `ScenePlanarReflectorOptions`, and
+`SceneIrradianceVolumeOptions`:
+
+```lua
+Scene.environment_volume(entity, {
+  shape = 'sphere', radius = 8, blend_distance = 2,
+  settings = { fog = true, bloom = true, bloom_intensity = 0.7 },
+})
+Scene.reflection_probe(entity, {
+  extents = { x = 6, y = 3, z = 6 }, face_resolution = 256,
+})
+Scene.request_reflection_capture(entity)
+Scene.planar_reflector(water, {
+  resolution_scale = 0.5, local_normal = { x = 0, y = 1, z = 0 },
+})
+Scene.irradiance_volume(entity, {
+  extents = { x = 12, y = 6, z = 12 },
+  resolution = { x = 16, y = 8, z = 16 },
+})
+Scene.invalidate_irradiance(entity)
+```
+
+Capture and invalidation calls increment revisions in ECS. The renderer caches
+the corresponding stateful Flutter Scene components and performs the expensive
+GPU operation only when a revision changes.
+
 ## Particle emitters
 
 Lua can attach deterministic, renderer-side particle fields without owning GPU

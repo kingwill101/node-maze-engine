@@ -308,6 +308,226 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'SceneEnvironmentOptions',
+      description: 'Lighting, sky, and post-processing environment settings.',
+      fields: [
+        FieldDoc(
+          key: 'environment_asset',
+          type: 'string',
+          description: 'HDR environment asset.',
+        ),
+        FieldDoc(key: 'sky_asset', type: 'string', description: 'Sky asset.'),
+        FieldDoc(key: 'fog', type: 'boolean', description: 'Enables fog.'),
+        FieldDoc(
+          key: 'ambient_occlusion',
+          type: 'boolean',
+          description: 'Enables ambient occlusion.',
+        ),
+        FieldDoc(
+          key: 'global_illumination',
+          type: 'boolean',
+          description: 'Enables global illumination.',
+        ),
+        FieldDoc(
+          key: 'screen_space_reflections',
+          type: 'boolean',
+          description: 'Enables screen-space reflections.',
+        ),
+        FieldDoc(
+          key: 'god_rays',
+          type: 'boolean',
+          description: 'Enables volumetric light shafts.',
+        ),
+        FieldDoc(
+          key: 'depth_of_field',
+          type: 'boolean',
+          description: 'Enables depth of field.',
+        ),
+        FieldDoc(
+          key: 'auto_exposure',
+          type: 'boolean',
+          description: 'Enables automatic exposure.',
+        ),
+        FieldDoc(
+          key: 'temporal_anti_aliasing',
+          type: 'boolean',
+          description: 'Enables temporal antialiasing.',
+        ),
+        FieldDoc(
+          key: 'exposure',
+          type: 'number',
+          description: 'Scene exposure.',
+        ),
+        FieldDoc(
+          key: 'environment_intensity',
+          type: 'number',
+          description: 'Image-based lighting intensity.',
+        ),
+        FieldDoc(key: 'bloom', type: 'boolean', description: 'Enables bloom.'),
+        FieldDoc(
+          key: 'bloom_intensity',
+          type: 'number',
+          description: 'Bloom strength.',
+        ),
+        FieldDoc(
+          key: 'lens_flare',
+          type: 'boolean',
+          description: 'Enables lens flare.',
+        ),
+        FieldDoc(
+          key: 'vignette',
+          type: 'boolean',
+          description: 'Enables vignette.',
+        ),
+        FieldDoc(
+          key: 'chromatic_aberration',
+          type: 'boolean',
+          description: 'Enables chromatic aberration.',
+        ),
+        FieldDoc(
+          key: 'film_grain',
+          type: 'boolean',
+          description: 'Enables film grain.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneEnvironmentVolumeOptions',
+      description: 'Blended local environment volume.',
+      fields: [
+        FieldDoc(
+          key: 'settings',
+          type: 'SceneEnvironmentOptions',
+          description: 'Environment active inside the volume.',
+        ),
+        FieldDoc(
+          key: 'shape',
+          type: '"box"|"sphere"',
+          description: 'Volume shape.',
+        ),
+        FieldDoc(
+          key: 'extents',
+          type: 'Vec3',
+          description: 'Box half-extents.',
+        ),
+        FieldDoc(key: 'radius', type: 'number', description: 'Sphere radius.'),
+        FieldDoc(
+          key: 'blend_distance',
+          type: 'number',
+          description: 'Boundary blend distance.',
+        ),
+        FieldDoc(
+          key: 'priority',
+          type: 'number',
+          description: 'Overlap priority.',
+        ),
+        FieldDoc(key: 'weight', type: 'number', description: 'Blend weight.'),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneReflectionProbeOptions',
+      description: 'Local cubemap reflection capture settings.',
+      fields: [
+        FieldDoc(
+          key: 'extents',
+          type: 'Vec3',
+          description: 'Probe half-extents.',
+        ),
+        FieldDoc(
+          key: 'blend_distance',
+          type: 'number',
+          description: 'Boundary blend distance.',
+        ),
+        FieldDoc(
+          key: 'priority',
+          type: 'number',
+          description: 'Overlap priority.',
+        ),
+        FieldDoc(
+          key: 'weight',
+          type: 'number',
+          description: 'Reflection weight.',
+        ),
+        FieldDoc(
+          key: 'face_resolution',
+          type: 'integer',
+          description: 'Cubemap face resolution.',
+        ),
+        FieldDoc(
+          key: 'capture_on_activate',
+          type: 'boolean',
+          description: 'Captures when first activated.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScenePlanarReflectorOptions',
+      description: 'Planar mirror or water reflection settings.',
+      fields: [
+        FieldDoc(
+          key: 'resolution_scale',
+          type: 'number',
+          description: 'Reflection render scale.',
+        ),
+        FieldDoc(
+          key: 'layer_mask',
+          type: 'integer',
+          description: 'Visible render layers.',
+        ),
+        FieldDoc(
+          key: 'reflection_group_id',
+          type: 'integer',
+          description: 'Reflection grouping identifier.',
+        ),
+        FieldDoc(
+          key: 'clip_bias',
+          type: 'number',
+          description: 'Reflection-plane clipping bias.',
+        ),
+        FieldDoc(
+          key: 'local_normal',
+          type: 'Vec3',
+          description: 'Local reflection-plane normal.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneIrradianceVolumeOptions',
+      description: 'Dynamic diffuse-light grid settings.',
+      fields: [
+        FieldDoc(
+          key: 'extents',
+          type: 'Vec3',
+          description: 'Volume half-extents.',
+        ),
+        FieldDoc(
+          key: 'resolution',
+          type: 'Vec3',
+          description: 'Probe-grid resolution.',
+        ),
+        FieldDoc(
+          key: 'priority',
+          type: 'number',
+          description: 'Overlap priority.',
+        ),
+        FieldDoc(
+          key: 'intensity',
+          type: 'number',
+          description: 'Optional indirect-light intensity.',
+        ),
+        FieldDoc(
+          key: 'hysteresis',
+          type: 'number',
+          description: 'Optional temporal retention.',
+        ),
+        FieldDoc(
+          key: 'visibility',
+          type: 'number',
+          description: 'Optional visibility strength.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'PhysicsBodyOptions',
       description: 'Rigid-body configuration consumed by Physics.body.',
       fields: [

@@ -203,7 +203,67 @@ class LuaBehaviorRuntime {
             callback: native('scene_set_environment'),
             doc: doc('Configures scene lighting and post-processing.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
-              DocParam('options', 'table', 'Environment effect settings.'),
+              DocParam(
+                'options',
+                'SceneEnvironmentOptions',
+                'Environment effect settings.',
+              ),
+            ]),
+          ),
+          'environment_volume': (
+            callback: native('scene_set_environment_volume'),
+            doc: doc('Adds a blended local lighting environment.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneEnvironmentVolumeOptions',
+                'Volume and environment settings.',
+              ),
+            ]),
+          ),
+          'reflection_probe': (
+            callback: native('scene_set_reflection_probe'),
+            doc: doc('Adds a local cubemap reflection probe.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneReflectionProbeOptions',
+                'Probe settings.',
+              ),
+            ]),
+          ),
+          'request_reflection_capture': (
+            callback: native('scene_request_reflection_capture'),
+            doc: doc('Requests a new reflection capture on the next render.', [
+              DocParam('entity', 'integer', 'Probe entity identifier.'),
+            ]),
+          ),
+          'planar_reflector': (
+            callback: native('scene_set_planar_reflector'),
+            doc: doc('Adds a planar mirror or water reflection surface.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'ScenePlanarReflectorOptions',
+                'Reflector settings.',
+              ),
+            ]),
+          ),
+          'irradiance_volume': (
+            callback: native('scene_set_irradiance_volume'),
+            doc: doc('Adds a dynamic diffuse-light irradiance volume.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneIrradianceVolumeOptions',
+                'Volume settings.',
+              ),
+            ]),
+          ),
+          'invalidate_irradiance': (
+            callback: native('scene_invalidate_irradiance'),
+            doc: doc('Invalidates cached irradiance data for an entity.', [
+              DocParam('entity', 'integer', 'Volume entity identifier.'),
             ]),
           ),
         },
@@ -764,29 +824,92 @@ class LuaBehaviorRuntime {
     _expose('scene_set_environment', (args) {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
+      _replaceComponent(entity, _sceneEnvironment(data));
+      return entity.id;
+    });
+    _expose('scene_set_environment_volume', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      final settings = _stringObjectMap(data['settings'] ?? data);
       _replaceComponent(
         entity,
-        SceneEnvironment3d(
-          environmentAsset: data['environment_asset']?.toString(),
-          skyAsset: data['sky_asset']?.toString(),
-          fog: data['fog'] == true,
-          ambientOcclusion: data['ambient_occlusion'] == true,
-          globalIllumination: data['global_illumination'] == true,
-          screenSpaceReflections: data['screen_space_reflections'] == true,
-          godRays: data['god_rays'] == true,
-          depthOfField: data['depth_of_field'] == true,
-          autoExposure: data['auto_exposure'] == true,
-          temporalAntiAliasing: data['temporal_anti_aliasing'] == true,
-          exposure: _mapNumber(data, 'exposure', 1),
-          environmentIntensity: _mapNumber(data, 'environment_intensity', 1),
-          bloom: data['bloom'] == true,
-          bloomIntensity: _mapNumber(data, 'bloom_intensity', .15),
-          lensFlare: data['lens_flare'] == true,
-          vignette: data['vignette'] == true,
-          chromaticAberration: data['chromatic_aberration'] == true,
-          filmGrain: data['film_grain'] == true,
+        SceneEnvironmentVolume3d(
+          settings: _sceneEnvironment(settings),
+          shape: data['shape']?.toString() == 'sphere'
+              ? SceneVolumeShape.sphere
+              : SceneVolumeShape.box,
+          extents: _vector3(data['extents'], Vector3.all(5)),
+          radius: _mapNumber(data, 'radius', 5),
+          blendDistance: _mapNumber(data, 'blend_distance', 1),
+          priority: _mapNumber(data, 'priority', 0),
+          weight: _mapNumber(data, 'weight', 1),
         ),
       );
+      return entity.id;
+    });
+    _expose('scene_set_reflection_probe', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      _replaceComponent(
+        entity,
+        SceneReflectionProbe3d(
+          extents: _vector3(data['extents'], Vector3.all(5)),
+          blendDistance: _mapNumber(data, 'blend_distance', 1),
+          priority: _mapNumber(data, 'priority', 10),
+          weight: _mapNumber(data, 'weight', 1),
+          faceResolution: _mapNumber(data, 'face_resolution', 128).toInt(),
+          captureOnActivate: data['capture_on_activate'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_request_reflection_capture', (args) {
+      final entity = _entity(args);
+      engine.world.get<SceneReflectionProbe3d>(entity).captureRevision++;
+      return entity.id;
+    });
+    _expose('scene_set_planar_reflector', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      _replaceComponent(
+        entity,
+        ScenePlanarReflector3d(
+          resolutionScale: _mapNumber(data, 'resolution_scale', .5),
+          layerMask: _mapNumber(data, 'layer_mask', 0xFFFFFFFF).toInt(),
+          reflectionGroupId: _mapNumber(
+            data,
+            'reflection_group_id',
+            -1,
+          ).toInt(),
+          clipBias: _mapNumber(data, 'clip_bias', .001),
+          localNormal: _vector3(data['local_normal'], Vector3(0, 1, 0)),
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_set_irradiance_volume', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      _replaceComponent(
+        entity,
+        SceneIrradianceVolume3d(
+          extents: _vector3(data['extents'], Vector3.all(10)),
+          resolution: _vector3(data['resolution'], Vector3(16, 8, 16)),
+          priority: _mapNumber(data, 'priority', 0),
+          intensity: (data['intensity'] as num?)?.toDouble(),
+          hysteresis: (data['hysteresis'] as num?)?.toDouble(),
+          visibility: (data['visibility'] as num?)?.toDouble(),
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_invalidate_irradiance', (args) {
+      final entity = _entity(args);
+      engine.world.get<SceneIrradianceVolume3d>(entity).invalidationRevision++;
       return entity.id;
     });
     _expose('physics_set_body', (args) {
@@ -1736,6 +1859,28 @@ end
     'area' || 'rect_area' => SceneLightKind.area,
     _ => SceneLightKind.point,
   };
+
+  SceneEnvironment3d _sceneEnvironment(Map<String, Object?> data) =>
+      SceneEnvironment3d(
+        environmentAsset: data['environment_asset']?.toString(),
+        skyAsset: data['sky_asset']?.toString(),
+        fog: data['fog'] == true,
+        ambientOcclusion: data['ambient_occlusion'] == true,
+        globalIllumination: data['global_illumination'] == true,
+        screenSpaceReflections: data['screen_space_reflections'] == true,
+        godRays: data['god_rays'] == true,
+        depthOfField: data['depth_of_field'] == true,
+        autoExposure: data['auto_exposure'] == true,
+        temporalAntiAliasing: data['temporal_anti_aliasing'] == true,
+        exposure: _mapNumber(data, 'exposure', 1),
+        environmentIntensity: _mapNumber(data, 'environment_intensity', 1),
+        bloom: data['bloom'] == true,
+        bloomIntensity: _mapNumber(data, 'bloom_intensity', .15),
+        lensFlare: data['lens_flare'] == true,
+        vignette: data['vignette'] == true,
+        chromaticAberration: data['chromatic_aberration'] == true,
+        filmGrain: data['film_grain'] == true,
+      );
 
   void _replaceComponent<T extends Object>(Entity entity, T component) {
     if (engine.world.has<T>(entity)) engine.world.remove<T>(entity);
