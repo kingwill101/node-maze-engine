@@ -3917,6 +3917,48 @@
               "type": "number",
               "description": "Optional visibility strength.",
               "required": false
+            },
+            {
+              "key": "bake_source",
+              "type": "string",
+              "description": "Host irradiance-bake registry name used to seed the volume.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneDiffuseShSummary",
+          "description": "Diffuse spherical-harmonic quality diagnostics.",
+          "fields": [
+            {
+              "key": "mean",
+              "type": "Vec3",
+              "description": "Mean linear radiance.",
+              "required": false
+            },
+            {
+              "key": "minimum",
+              "type": "Vec3",
+              "description": "Minimum sampled RGB.",
+              "required": false
+            },
+            {
+              "key": "maximum",
+              "type": "Vec3",
+              "description": "Maximum sampled RGB.",
+              "required": false
+            },
+            {
+              "key": "negative_fraction",
+              "type": "number",
+              "description": "Fraction of samples with a negative channel.",
+              "required": false
+            },
+            {
+              "key": "constant_deviation",
+              "type": "number",
+              "description": "Normalized deviation from a constant field.",
+              "required": false
             }
           ]
         },
@@ -5952,6 +5994,58 @@
               "optional": false
             }
           ]
+        },
+        {
+          "name": "evaluate_diffuse_sh",
+          "qualifiedName": "Scene.evaluate_diffuse_sh",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "evaluate_diffuse_sh coefficients direction",
+          "summary": "Evaluates Flutter Scene diffuse spherical harmonics for a normal.",
+          "params": [
+            {
+              "name": "coefficients",
+              "type": "Vec3[]",
+              "description": "Exactly nine RGB coefficients.",
+              "optional": false
+            },
+            {
+              "name": "direction",
+              "type": "Vec3",
+              "description": "Surface normal direction.",
+              "optional": false
+            }
+          ],
+          "returns": "Linear reflected RGB radiance.",
+          "returnType": "Vec3",
+          "nodiscard": true
+        },
+        {
+          "name": "describe_diffuse_sh",
+          "qualifiedName": "Scene.describe_diffuse_sh",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "describe_diffuse_sh coefficients [direction_count]",
+          "summary": "Checks a Flutter Scene diffuse SH field for range and ringing.",
+          "params": [
+            {
+              "name": "coefficients",
+              "type": "Vec3[]",
+              "description": "Exactly nine RGB coefficients.",
+              "optional": false
+            },
+            {
+              "name": "direction_count",
+              "type": "integer",
+              "description": "Sphere samples.",
+              "optional": true
+            }
+          ],
+          "returns": "Diagnostic summary.",
+          "returnType": "SceneDiffuseShSummary",
+          "nodiscard": true
         }
       ]
     },

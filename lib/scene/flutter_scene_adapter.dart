@@ -231,6 +231,26 @@ class SceneModelSourceRegistry extends ChangeNotifier {
   }
 }
 
+/// Host-owned pre-baked irradiance fields referenced by portable ECS names.
+class SceneIrradianceBakeRegistry extends ChangeNotifier {
+  final Map<String, IrradianceFieldBake> _bakes = {};
+
+  IrradianceFieldBake? resolve(String name) => _bakes[name];
+  Iterable<String> get names => _bakes.keys;
+
+  void register(String name, IrradianceFieldBake bake) {
+    if (name.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'must not be empty');
+    }
+    _bakes[name] = bake;
+    notifyListeners();
+  }
+
+  void unregister(String name) {
+    if (_bakes.remove(name) != null) notifyListeners();
+  }
+}
+
 /// Async shader-bundle and FMAT cache used by portable custom materials.
 class SceneShaderMaterialRegistry extends ChangeNotifier {
   final Map<String, scene_gpu.Shader> _shaders = {};
@@ -380,6 +400,7 @@ class FlutterSceneAdapter {
     this.liveTextureRegistry,
     this.colorLutRegistry,
     this.modelSourceRegistry,
+    this.irradianceBakeRegistry,
     this.environmentRegistry,
     this.shaderMaterialRegistry,
   });
@@ -394,6 +415,7 @@ class FlutterSceneAdapter {
   final SceneLiveTextureRegistry? liveTextureRegistry;
   final SceneColorLutRegistry? colorLutRegistry;
   final SceneModelSourceRegistry? modelSourceRegistry;
+  final SceneIrradianceBakeRegistry? irradianceBakeRegistry;
   final SceneEnvironmentRegistry? environmentRegistry;
   final SceneShaderMaterialRegistry? shaderMaterialRegistry;
   late final SceneResourceBackend _resourceBackend =
@@ -2848,7 +2870,10 @@ class FlutterSceneAdapter {
       ..priority = spec.priority
       ..intensity = spec.intensity
       ..hysteresis = spec.hysteresis
-      ..visibility = spec.visibility;
+      ..visibility = spec.visibility
+      ..bake = spec.bakeSource == null
+          ? null
+          : irradianceBakeRegistry?.resolve(spec.bakeSource!);
     if (existing != null && existing.revision != spec.invalidationRevision) {
       component.invalidate();
     }

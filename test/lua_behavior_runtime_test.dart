@@ -801,8 +801,21 @@ void main() {
           extents = { x = 8, y = 4, z = 8 },
           resolution = { x = 12, y = 6, z = 12 },
           intensity = 1.4, hysteresis = 0.9,
+          bake_source = 'moonfall.night',
         })
         Scene.invalidate_irradiance(entity)
+
+        local sh = {
+          { x = 0.8862269, y = 1.7724539, z = 2.6586808 },
+          { x = 0, y = 0, z = 0 }, { x = 0, y = 0, z = 0 },
+          { x = 0, y = 0, z = 0 }, { x = 0, y = 0, z = 0 },
+          { x = 0, y = 0, z = 0 }, { x = 0, y = 0, z = 0 },
+          { x = 0, y = 0, z = 0 }, { x = 0, y = 0, z = 0 },
+        }
+        local evaluated = Scene.evaluate_diffuse_sh(sh, { x = 0, y = 1, z = 0 })
+        local summary = Scene.describe_diffuse_sh(sh, 64)
+        entity_set_property(entity, 'sh_red', evaluated.x)
+        entity_set_property(entity, 'sh_deviation', summary.constant_deviation)
       end
     ''');
 
@@ -824,11 +837,16 @@ void main() {
     );
     final irradiance = engine.world.get<SceneIrradianceVolume3d>(entity);
     expect(irradiance.resolution.x, 12);
+    expect(irradiance.bakeSource, 'moonfall.night');
     expect(irradiance.invalidationRevision, 1);
+    final properties = engine.world.get<ScriptProperties>(entity).values;
+    expect(properties['sh_red'] as double, closeTo(.25, 1e-5));
+    expect(properties['sh_deviation'] as double, closeTo(0, 1e-5));
     final extracted = engine.resources.get<ExtractedScene>().entities.single;
     expect(extracted.environmentVolume?.radius, 7);
     expect(extracted.reflectionProbe?.captureRevision, 1);
     expect(extracted.irradianceVolume?.invalidationRevision, 1);
+    expect(extracted.irradianceVolume?.bakeSource, 'moonfall.night');
     await app.dispose();
   });
 

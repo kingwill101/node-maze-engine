@@ -888,6 +888,7 @@ class ExtractSceneSystem implements EngineSystem {
     intensity: value.intensity,
     hysteresis: value.hysteresis,
     visibility: value.visibility,
+    bakeSource: value.bakeSource,
   )..invalidationRevision = value.invalidationRevision;
 
   static SceneSemantics3d _semantics(SceneSemantics3d value) =>

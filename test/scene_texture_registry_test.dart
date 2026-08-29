@@ -4,6 +4,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/render_components.dart';
+import 'package:vector_math/vector_math.dart';
 
 void main() {
   test('live texture slots can be replaced and removed by stable name', () {
@@ -91,6 +92,29 @@ void main() {
     expect(registry.resolve('network.hero'), same(second));
     registry.unregister('network.hero');
     expect(registry.resolve('network.hero'), isNull);
+    expect(revisions, 3);
+    registry.dispose();
+  });
+
+  test('irradiance bakes can be replaced by stable name', () {
+    final registry = SceneIrradianceBakeRegistry();
+    var revisions = 0;
+    registry.addListener(() => revisions++);
+    IrradianceFieldBake bake(double spacing) => IrradianceFieldBake(
+      origin: Vector3.zero(),
+      spacing: Vector3.all(spacing),
+      resolution: Vector3.all(1),
+      atlasBytes: Uint8List(8),
+    );
+
+    final first = bake(1);
+    final second = bake(2);
+    registry.register('courtyard.day', first);
+    expect(registry.resolve('courtyard.day'), same(first));
+    registry.register('courtyard.day', second);
+    expect(registry.resolve('courtyard.day'), same(second));
+    registry.unregister('courtyard.day');
+    expect(registry.resolve('courtyard.day'), isNull);
     expect(revisions, 3);
     registry.dispose();
   });

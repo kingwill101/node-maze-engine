@@ -391,13 +391,29 @@ Scene.planar_reflector(water, {
 Scene.irradiance_volume(entity, {
   extents = { x = 12, y = 6, z = 12 },
   resolution = { x = 16, y = 8, z = 16 },
+  bake_source = 'moonfall.courtyard',
 })
 Scene.invalidate_irradiance(entity)
 ```
 
 Capture and invalidation calls increment revisions in ECS. The renderer caches
 the corresponding stateful Flutter Scene components and performs the expensive
-GPU operation only when a revision changes.
+GPU operation only when a revision changes. Hosts register completed
+`IrradianceFieldBake` objects under stable names; portable scenes and Lua only
+store those names. Flutter Scene's progressive bake stepper stays renderer-owned
+because it requires the active render scene, transient pools, environment, and
+light frame.
+
+Lua can also validate nine-coefficient diffuse SH data against the exact
+polynomial used by Flutter Scene's standard shader:
+
+```lua
+local rgb = Scene.evaluate_diffuse_sh(coefficients, normal)
+local quality = Scene.describe_diffuse_sh(coefficients, 512)
+if quality.negative_fraction > 0.01 then
+  print('warning: diffuse SH ringing')
+end
+```
 
 ## Particle emitters
 

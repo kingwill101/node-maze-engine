@@ -26,7 +26,7 @@ dependency changes.
 | Fog | Supported | linear/exponential modes, height fog and sun scattering |
 | Post processing | Supported | tone mapping, parametric grading, async `.cube` LUT assets/blending, bloom, flare, vignette, chromatic aberration, grain, DOF and auto exposure |
 | Antialiasing | Supported | MSAA, FXAA, SMAA and TAA settings |
-| AO, SSR and GI | Supported | detailed settings, debug modes, probes and irradiance volumes |
+| AO, SSR and GI | Supported | detailed settings, debug modes, probes, irradiance volumes, host-registered `IrradianceFieldBake` seeds, and Flutter Scene diffuse-SH evaluation/diagnostics from Lua; progressive bake stepping remains renderer-owned |
 | Reflection and planar probes | Supported | local captures, refresh requests and planar reflectors |
 | Multiple views/render textures | Supported | viewports, layer masks, culling planes, update policies and target sampling |
 | Instancing and LOD | Supported | mutable GPU instance batches and screen-size LOD |

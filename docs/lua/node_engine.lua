@@ -859,6 +859,16 @@
 ---@field intensity? number # Optional indirect-light intensity.
 ---@field hysteresis? number # Optional temporal retention.
 ---@field visibility? number # Optional visibility strength.
+---@field bake_source? string # Host irradiance-bake registry name used to seed the volume.
+
+---@class SceneDiffuseShSummary
+---Diffuse spherical-harmonic quality diagnostics.
+---
+---@field mean? Vec3 # Mean linear radiance.
+---@field minimum? Vec3 # Minimum sampled RGB.
+---@field maximum? Vec3 # Maximum sampled RGB.
+---@field negative_fraction? number # Fraction of samples with a negative channel.
+---@field constant_deviation? number # Normalized deviation from a constant field.
 
 ---@class PhysicsBodyOptions
 ---Rigid-body configuration consumed by Physics.body.
@@ -1325,6 +1335,20 @@ function Scene.irradiance_volume(entity, options) end
 ---Invalidates cached irradiance data for an entity.
 ---@param entity integer # Volume entity identifier.
 function Scene.invalidate_irradiance(entity) end
+
+---@nodiscard
+---Evaluates Flutter Scene diffuse spherical harmonics for a normal.
+---@param coefficients Vec3[] # Exactly nine RGB coefficients.
+---@param direction Vec3 # Surface normal direction.
+---@return Vec3 # Linear reflected RGB radiance.
+function Scene.evaluate_diffuse_sh(coefficients, direction) end
+
+---@nodiscard
+---Checks a Flutter Scene diffuse SH field for range and ringing.
+---@param coefficients Vec3[] # Exactly nine RGB coefficients.
+---@param direction_count? integer # Sphere samples.
+---@return SceneDiffuseShSummary # Diagnostic summary.
+function Scene.describe_diffuse_sh(coefficients, direction_count) end
 
 ---@type table
 Node = Node or {}

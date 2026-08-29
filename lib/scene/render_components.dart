@@ -1659,6 +1659,7 @@ class SceneIrradianceVolume3d {
     this.intensity,
     this.hysteresis,
     this.visibility,
+    this.bakeSource,
   }) : extents = extents ?? Vector3.all(10),
        resolution = resolution ?? Vector3(16, 8, 16);
 
@@ -1668,5 +1669,8 @@ class SceneIrradianceVolume3d {
   double? intensity;
   double? hysteresis;
   double? visibility;
+
+  /// Stable host registry name of an optional pre-baked irradiance atlas.
+  String? bakeSource;
   int invalidationRevision = 0;
 }

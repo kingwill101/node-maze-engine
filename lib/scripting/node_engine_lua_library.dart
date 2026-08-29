@@ -3450,6 +3450,43 @@ class NodeEngineLuaLibrary extends Library {
           type: 'number',
           description: 'Optional visibility strength.',
         ),
+        FieldDoc(
+          key: 'bake_source',
+          type: 'string',
+          description:
+              'Host irradiance-bake registry name used to seed the volume.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneDiffuseShSummary',
+      description: 'Diffuse spherical-harmonic quality diagnostics.',
+      fields: [
+        FieldDoc(
+          key: 'mean',
+          type: 'Vec3',
+          description: 'Mean linear radiance.',
+        ),
+        FieldDoc(
+          key: 'minimum',
+          type: 'Vec3',
+          description: 'Minimum sampled RGB.',
+        ),
+        FieldDoc(
+          key: 'maximum',
+          type: 'Vec3',
+          description: 'Maximum sampled RGB.',
+        ),
+        FieldDoc(
+          key: 'negative_fraction',
+          type: 'number',
+          description: 'Fraction of samples with a negative channel.',
+        ),
+        FieldDoc(
+          key: 'constant_deviation',
+          type: 'number',
+          description: 'Normalized deviation from a constant field.',
+        ),
       ],
     ),
     TableDoc(

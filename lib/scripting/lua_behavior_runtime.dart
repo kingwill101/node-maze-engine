@@ -1,5 +1,10 @@
 import 'package:lualike/docs.dart';
 import 'package:lualike/lualike.dart';
+// These functions are publicly exported by flutter_scene/scene.dart, but the
+// barrel also imports dart:ui. The Lua metadata generator is a pure Dart CLI,
+// so import the UI-independent source module directly.
+// ignore: implementation_imports
+import 'package:flutter_scene/src/material/diffuse_sh.dart' as flutter_scene;
 import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
 
@@ -541,6 +546,43 @@ class LuaBehaviorRuntime {
             doc: doc('Invalidates cached irradiance data for an entity.', [
               DocParam('entity', 'integer', 'Volume entity identifier.'),
             ]),
+          ),
+          'evaluate_diffuse_sh': (
+            callback: native('scene_evaluate_diffuse_sh'),
+            doc: doc(
+              'Evaluates Flutter Scene diffuse spherical harmonics for a normal.',
+              [
+                DocParam(
+                  'coefficients',
+                  'Vec3[]',
+                  'Exactly nine RGB coefficients.',
+                ),
+                DocParam('direction', 'Vec3', 'Surface normal direction.'),
+              ],
+              returns: 'Linear reflected RGB radiance.',
+              returnType: 'Vec3',
+            ),
+          ),
+          'describe_diffuse_sh': (
+            callback: native('scene_describe_diffuse_sh'),
+            doc: doc(
+              'Checks a Flutter Scene diffuse SH field for range and ringing.',
+              [
+                DocParam(
+                  'coefficients',
+                  'Vec3[]',
+                  'Exactly nine RGB coefficients.',
+                ),
+                DocParam(
+                  'direction_count',
+                  'integer',
+                  'Sphere samples.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Diagnostic summary.',
+              returnType: 'SceneDiffuseShSummary',
+            ),
           ),
         },
       ),
@@ -2287,6 +2329,7 @@ class LuaBehaviorRuntime {
           intensity: (data['intensity'] as num?)?.toDouble(),
           hysteresis: (data['hysteresis'] as num?)?.toDouble(),
           visibility: (data['visibility'] as num?)?.toDouble(),
+          bakeSource: data['bake_source']?.toString(),
         ),
       );
       return entity.id;
@@ -2295,6 +2338,33 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       engine.world.get<SceneIrradianceVolume3d>(entity).invalidationRevision++;
       return entity.id;
+    });
+    _expose('scene_evaluate_diffuse_sh', (args) {
+      final coefficients = [
+        for (final value in _objectList(_argument(args, 0))) _vector3(value),
+      ];
+      return _vectorTable(
+        flutter_scene.evaluateDiffuseSphericalHarmonics(
+          coefficients,
+          _vector3(_argument(args, 1)),
+        ),
+      );
+    });
+    _expose('scene_describe_diffuse_sh', (args) {
+      final coefficients = [
+        for (final value in _objectList(_argument(args, 0))) _vector3(value),
+      ];
+      final summary = flutter_scene.describeDiffuseSphericalHarmonics(
+        coefficients,
+        directionCount: args.length > 1 ? _number(args, 1).round() : 512,
+      );
+      return <String, Object?>{
+        'mean': _vectorTable(summary.mean),
+        'minimum': _vectorTable(summary.minimum),
+        'maximum': _vectorTable(summary.maximum),
+        'negative_fraction': summary.negativeFraction,
+        'constant_deviation': summary.constantDeviation,
+      };
     });
     _expose('physics_set_body', (args) {
       final entity = _entity(args);
