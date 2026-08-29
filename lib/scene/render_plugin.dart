@@ -540,6 +540,12 @@ class ExtractSceneSystem implements EngineSystem {
       SceneEnvironment3d(
         environmentAsset: value.environmentAsset,
         skyAsset: value.skyAsset,
+        environmentAssetKind: value.environmentAssetKind,
+        environmentMaxWidth: value.environmentMaxWidth,
+        environmentDiffuseShAsset: value.environmentDiffuseShAsset,
+        environmentShowSkybox: value.environmentShowSkybox,
+        environmentSkyBlur: value.environmentSkyBlur,
+        environmentRotationY: value.environmentRotationY,
         fog: value.fog,
         ambientOcclusion: value.ambientOcclusion,
         globalIllumination: value.globalIllumination,

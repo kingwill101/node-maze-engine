@@ -23,6 +23,7 @@ import 'scene/picking.dart';
 import 'scene/procedural_character.dart';
 import 'scene/render_components.dart';
 import 'scene/flutter_scene_adapter.dart';
+import 'scene/environment_assets.dart';
 import 'scene/render_diagnostics.dart';
 import 'scripting/lua_game_package_loader.dart';
 
@@ -798,6 +799,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   final SphereGeometry scriptSphereGeometry = SphereGeometry(radius: 1);
   final CuboidGeometry scriptBoxGeometry = CuboidGeometry(vm.Vector3.all(1));
   late final SceneTextureRegistry sceneTextureRegistry;
+  late final SceneEnvironmentRegistry sceneEnvironmentRegistry;
   late final FlutterSceneAdapter ecsSceneAdapter;
   late final Scene renderScene;
   final CuboidGeometry floorGeometry = CuboidGeometry(vm.Vector3(1, .08, 1));
@@ -843,12 +845,24 @@ class _MazeGameViewState extends State<MazeGameView> {
     super.initState();
     sceneTextureRegistry = SceneTextureRegistry()
       ..addListener(_onSceneTextureReady);
+    sceneEnvironmentRegistry = SceneEnvironmentRegistry()
+      ..addListener(_onSceneTextureReady);
     ecsSceneAdapter = FlutterSceneAdapter(
       textureRegistry: sceneTextureRegistry,
+      environmentRegistry: sceneEnvironmentRegistry,
     );
     renderScene = Scene();
     levelIndex = widget.initialLevelIndex;
     game = MazeGame(level: widget.campaign.levels[levelIndex]);
+    _installSceneBackendResources();
+    activeCameraMode = game.level.cameraMode;
+    _snapCameraYaw();
+    _loadGhostBehavior();
+    _loadSceneMaterials();
+    if (widget.game.id == 'moonfall_courier') audio.startMoonfallAmbience();
+  }
+
+  void _installSceneBackendResources() {
     game.runtime.context.resources.insert(
       ScenePickingRuntime(
         (
@@ -875,11 +889,9 @@ class _MazeGameViewState extends State<MazeGameView> {
         ecsSceneAdapter.renderDiagnosticsBackend(renderScene),
       ),
     );
-    activeCameraMode = game.level.cameraMode;
-    _snapCameraYaw();
-    _loadGhostBehavior();
-    _loadSceneMaterials();
-    if (widget.game.id == 'moonfall_courier') audio.startMoonfallAmbience();
+    game.runtime.context.resources.insert(
+      SceneEnvironmentAssets(sceneEnvironmentRegistry),
+    );
   }
 
   void _onSceneTextureReady() {
@@ -915,6 +927,7 @@ class _MazeGameViewState extends State<MazeGameView> {
       observedCheckpoints = 0;
       _snapCameraYaw();
     });
+    _installSceneBackendResources();
     _loadGhostBehavior();
   }
 
@@ -940,6 +953,8 @@ class _MazeGameViewState extends State<MazeGameView> {
   void dispose() {
     sceneTextureRegistry.removeListener(_onSceneTextureReady);
     sceneTextureRegistry.dispose();
+    sceneEnvironmentRegistry.removeListener(_onSceneTextureReady);
+    sceneEnvironmentRegistry.dispose();
     audio.dispose();
     focusNode.dispose();
     super.dispose();

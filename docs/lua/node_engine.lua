@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias EnvironmentAssetState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous HDR environment residency state.
+
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
 
 ---@class QueryFilter
@@ -632,6 +634,12 @@
 ---
 ---@field environment_asset? string # HDR environment asset.
 ---@field sky_asset? string # Sky asset.
+---@field environment_asset_kind? "auto"|"equirectangular"|"ktx2" # Loader selection; auto detects KTX2 by extension.
+---@field environment_max_width? integer # HDR/EXR working-width cap before GPU prefiltering.
+---@field environment_diffuse_sh_asset? string # Optional KTX2 diffuse spherical-harmonics sidecar.
+---@field environment_show_skybox? boolean # Shows the loaded environment behind geometry.
+---@field environment_sky_blur? number # Visible environment roughness from zero to one.
+---@field environment_rotation_y? number # World-space environment yaw in radians.
 ---@field fog? boolean # Enables fog.
 ---@field ambient_occlusion? boolean # Enables ambient occlusion.
 ---@field global_illumination? boolean # Enables global illumination.
@@ -667,6 +675,13 @@
 ---@field depth_of_field_settings? SceneDepthOfFieldOptions # Detailed depth-of-field controls.
 ---@field auto_exposure_settings? SceneAutoExposureOptions # Detailed automatic-exposure controls.
 ---@field sky_settings? SceneSkyOptions # Procedural sky, IBL bake, and synchronized sun.
+
+---@class EnvironmentAssetOptions
+---Identity and decode settings for an environment asset.
+---
+---@field kind? "auto"|"equirectangular"|"ktx2" # Source format selection.
+---@field max_width? integer # HDR/EXR working-width cap.
+---@field diffuse_sh_asset? string # Optional KTX2 diffuse SH sidecar asset.
 
 ---@class SceneEnvironmentVolumeOptions
 ---Blended local environment volume.
@@ -1471,6 +1486,28 @@ function asset_text(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function asset_reload(...) end
+
+---@async
+---@nodiscard
+---Loads and GPU-prefilters an environment asset.
+---@param asset string # Flutter asset path.
+---@param options? EnvironmentAssetOptions # Decode and bake settings.
+---@return boolean # True after the environment becomes resident.
+function environment_asset_preload(asset, options) end
+
+---@nodiscard
+---Returns an environment asset load state.
+---@param asset string # Flutter asset path.
+---@param options? EnvironmentAssetOptions # Load identity.
+---@return EnvironmentAssetState # Current asynchronous state.
+function environment_asset_state(asset, options) end
+
+---@nodiscard
+---Returns an environment asset failure message.
+---@param asset string # Flutter asset path.
+---@param options? EnvironmentAssetOptions # Load identity.
+---@return string|nil # Failure message, or nil.
+function environment_asset_error(asset, options) end
 
 ---@private
 ---Internal Node Engine compatibility binding `audio_set_source`.
@@ -2343,6 +2380,31 @@ function Assets.text(handle) end
 ---@param handle integer # Text asset handle.
 ---@return string # Reloaded UTF-8 text.
 function Assets.reload(handle) end
+
+---@type table
+EnvironmentAssets = EnvironmentAssets or {}
+
+---@async
+---@nodiscard
+---Loads and GPU-prefilters an environment asset.
+---@param asset string # Flutter asset path.
+---@param options? EnvironmentAssetOptions # Decode and bake settings.
+---@return boolean # True when the environment is resident.
+function EnvironmentAssets.preload(asset, options) end
+
+---@nodiscard
+---Returns the load state for an environment asset.
+---@param asset string # Flutter asset path.
+---@param options? EnvironmentAssetOptions # Load identity.
+---@return EnvironmentAssetState # Current asynchronous state.
+function EnvironmentAssets.state(asset, options) end
+
+---@nodiscard
+---Returns the most recent load failure message.
+---@param asset string # Flutter asset path.
+---@param options? EnvironmentAssetOptions # Load identity.
+---@return string|nil # Failure message, or nil.
+function EnvironmentAssets.error(asset, options) end
 
 ---@type table
 Audio = Audio or {}

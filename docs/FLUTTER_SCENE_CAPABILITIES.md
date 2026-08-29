@@ -20,7 +20,7 @@ dependency changes.
 | Procedural skies | Supported | gradient and physical atmosphere sources |
 | Sky image-based lighting | Supported | manual, interval and continuous time-sliced rebaking, explicit Lua invalidation |
 | Sky-driven sun | Supported | synchronized direction/color/intensity, cascaded and contact shadows |
-| HDR/equirectangular sky assets | Partial | schema fields exist; async environment asset registry is pending |
+| HDR/equirectangular sky assets | Supported | deduplicated async HDR/EXR/LDR equirectangular and pre-baked KTX2 registry, SH sidecars, load state/errors, skybox blur/visibility/yaw, ECS + Lua |
 | Fog | Supported | linear/exponential modes, height fog and sun scattering |
 | Post processing | Supported | tone mapping, grading, bloom, flare, vignette, chromatic aberration, grain, DOF and auto exposure |
 | Antialiasing | Supported | MSAA, FXAA, SMAA and TAA settings |

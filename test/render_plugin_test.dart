@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/core_plugins.dart';
+import 'package:node/scene/environment_assets.dart';
 import 'package:node/scene/render_components.dart';
 import 'package:node/scene/render_plugin.dart';
 import 'package:vector_math/vector_math.dart';
@@ -14,7 +15,16 @@ void main() {
       final camera = app.context.world.create([
         LocalTransform(translation: Vector3(1, 2, 3)),
         SceneCamera3d(active: true, fovRadians: .9),
-        SceneEnvironment3d(fog: true, temporalAntiAliasing: true),
+        SceneEnvironment3d(
+          environmentAsset: 'assets/sky/studio.hdr',
+          environmentAssetKind: SceneEnvironmentAssetKind.equirectangular,
+          environmentMaxWidth: 2048,
+          environmentShowSkybox: false,
+          environmentSkyBlur: .4,
+          environmentRotationY: 1.2,
+          fog: true,
+          temporalAntiAliasing: true,
+        ),
       ]);
       final actor = app.context.world.create([
         LocalTransform(translation: Vector3(4, 5, 6)),
@@ -103,6 +113,21 @@ void main() {
       expect(scene.activeCamera, camera);
       expect(scene.revision, 1);
       expect(scene.entities, hasLength(2));
+      final extractedCamera = scene.entities.singleWhere(
+        (item) => item.entity == camera,
+      );
+      expect(
+        extractedCamera.environment?.environmentAsset,
+        'assets/sky/studio.hdr',
+      );
+      expect(
+        extractedCamera.environment?.environmentAssetKind,
+        SceneEnvironmentAssetKind.equirectangular,
+      );
+      expect(extractedCamera.environment?.environmentMaxWidth, 2048);
+      expect(extractedCamera.environment?.environmentShowSkybox, isFalse);
+      expect(extractedCamera.environment?.environmentSkyBlur, .4);
+      expect(extractedCamera.environment?.environmentRotationY, 1.2);
       final extracted = scene.entities.singleWhere(
         (item) => item.entity == actor,
       );

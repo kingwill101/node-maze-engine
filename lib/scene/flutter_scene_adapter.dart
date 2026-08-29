@@ -9,6 +9,7 @@ import 'package:vector_math/vector_math.dart';
 
 import '../engine/entity.dart';
 import '../audio/audio_components.dart';
+import 'environment_assets.dart';
 import 'render_components.dart';
 import 'render_diagnostics.dart';
 import 'render_plugin.dart';
@@ -109,6 +110,79 @@ class SceneTextureRegistry extends ChangeNotifier {
       });
 }
 
+/// Shared async cache for equirectangular HDR/EXR/LDR and pre-baked KTX2 IBL.
+class SceneEnvironmentRegistry extends ChangeNotifier
+    implements SceneEnvironmentAssetBackend {
+  final Map<String, EnvironmentMap> _assets = {};
+  final Map<String, Future<EnvironmentMap>> _loading = {};
+  final Map<String, Object> _errors = {};
+
+  String _key(SceneEnvironmentAssetRequest request) => [
+    request.asset,
+    request.kind.name,
+    request.maxWidth,
+    request.diffuseSphericalHarmonicsAsset ?? '',
+  ].join('|');
+
+  EnvironmentMap? resolve(SceneEnvironmentAssetRequest request) =>
+      _assets[_key(request)];
+
+  @override
+  Future<void> load(SceneEnvironmentAssetRequest request) async {
+    await loadEnvironment(request);
+  }
+
+  Future<EnvironmentMap> loadEnvironment(SceneEnvironmentAssetRequest request) {
+    final key = _key(request);
+    final ready = _assets[key];
+    if (ready != null) return Future.value(ready);
+    return _loading.putIfAbsent(key, () async {
+      _errors.remove(key);
+      try {
+        final kind = request.kind == SceneEnvironmentAssetKind.auto
+            ? (request.asset.toLowerCase().endsWith('.ktx2')
+                  ? SceneEnvironmentAssetKind.ktx2
+                  : SceneEnvironmentAssetKind.equirectangular)
+            : request.kind;
+        final environment = switch (kind) {
+          SceneEnvironmentAssetKind.ktx2 => EnvironmentMap.fromKtx2Asset(
+            assetPath: request.asset,
+            diffuseShAssetPath: request.diffuseSphericalHarmonicsAsset,
+          ),
+          SceneEnvironmentAssetKind.auto ||
+          SceneEnvironmentAssetKind.equirectangular =>
+            EnvironmentMap.fromEquirectImageAsset(
+              assetPath: request.asset,
+              maxWidth: request.maxWidth,
+            ),
+        };
+        final result = await environment;
+        _assets[key] = result;
+        notifyListeners();
+        return result;
+      } catch (error) {
+        _errors[key] = error;
+        notifyListeners();
+        rethrow;
+      } finally {
+        _loading.remove(key);
+      }
+    });
+  }
+
+  @override
+  SceneEnvironmentAssetState state(SceneEnvironmentAssetRequest request) {
+    final key = _key(request);
+    if (_assets.containsKey(key)) return SceneEnvironmentAssetState.loaded;
+    if (_loading.containsKey(key)) return SceneEnvironmentAssetState.loading;
+    if (_errors.containsKey(key)) return SceneEnvironmentAssetState.failed;
+    return SceneEnvironmentAssetState.notLoaded;
+  }
+
+  @override
+  Object? error(SceneEnvironmentAssetRequest request) => _errors[_key(request)];
+}
+
 /// Flutter Scene realization backend for extracted ECS scene components.
 ///
 /// Geometry objects are cached once per adapter. Construct this only after
@@ -120,6 +194,7 @@ class FlutterSceneAdapter {
     this.widgetRegistry,
     this.splatRegistry,
     this.textureRegistry,
+    this.environmentRegistry,
   });
 
   /// Optional custom material hook. When absent, portable material components
@@ -129,6 +204,7 @@ class FlutterSceneAdapter {
   final SceneWidgetRegistry? widgetRegistry;
   final SceneSplatRegistry? splatRegistry;
   final SceneTextureRegistry? textureRegistry;
+  final SceneEnvironmentRegistry? environmentRegistry;
   final CuboidGeometry _box = CuboidGeometry(Vector3.all(1));
   final SphereGeometry _sphere = SphereGeometry(radius: .5);
   final IcosphereGeometry _icosphere = IcosphereGeometry(radius: .5);
@@ -210,6 +286,7 @@ class FlutterSceneAdapter {
   SkyEnvironment? _skyEnvironment;
   SunLight? _sunLight;
   int _skyInvalidationRevision = -1;
+  String? _environmentAssetKey;
 
   Widget mesh({
     required Entity entity,
@@ -896,11 +973,15 @@ class FlutterSceneAdapter {
   void configureEnvironment(Scene scene, SceneEnvironment3d spec) {
     scene.environmentSettings = _environmentSettings(spec);
     scene
+      ..exposure = spec.exposure
+      ..environmentIntensity = spec.environmentIntensity
       ..antiAliasingMode = spec.temporalAntiAliasing
           ? AntiAliasingMode.taa
           : AntiAliasingMode.msaa
       ..highlightStyle.thickness = spec.highlightThickness;
-    _configureSky(scene, spec.skySettings);
+    if (!_configureEnvironmentAsset(scene, spec)) {
+      _configureSky(scene, spec.skySettings);
+    }
     final taa = scene.temporalAntiAliasing;
     taa
       ..jitterSequenceLength = spec.taaJitterSequenceLength
@@ -923,6 +1004,50 @@ class FlutterSceneAdapter {
       _autoExposureResetRevision = spec.autoExposureSettings.resetRevision;
       scene.autoExposure.reset();
     }
+  }
+
+  bool _configureEnvironmentAsset(Scene scene, SceneEnvironment3d spec) {
+    final asset = spec.environmentAsset ?? spec.skyAsset;
+    if (asset == null || asset.isEmpty) {
+      if (_environmentAssetKey != null) {
+        scene
+          ..environment = null
+          ..skybox = null;
+        _environmentAssetKey = null;
+      }
+      return false;
+    }
+    final request = SceneEnvironmentAssetRequest(
+      asset: asset,
+      kind: spec.environmentAssetKind,
+      maxWidth: spec.environmentMaxWidth,
+      diffuseSphericalHarmonicsAsset: spec.environmentDiffuseShAsset,
+    );
+    final registry = environmentRegistry;
+    if (registry == null) return true;
+    final environment = registry.resolve(request);
+    if (environment == null) {
+      if (registry.state(request) == SceneEnvironmentAssetState.notLoaded) {
+        unawaited(
+          registry.loadEnvironment(request).then<void>((_) {}, onError: (_) {}),
+        );
+      }
+      return true;
+    }
+    _environmentAssetKey = registry._key(request);
+    _skyKind = SceneSkyKind.none;
+    _skySource = null;
+    _skyEnvironment = null;
+    _sunLight = null;
+    scene
+      ..skyEnvironment = null
+      ..sunLight = null
+      ..environment = environment
+      ..environmentTransform = Matrix3.rotationY(spec.environmentRotationY)
+      ..skybox = spec.environmentShowSkybox
+          ? Skybox(EnvironmentSkySource(blurriness: spec.environmentSkyBlur))
+          : null;
+    return true;
   }
 
   void _configureSky(Scene scene, SceneSkySettings3d spec) {

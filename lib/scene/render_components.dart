@@ -1,5 +1,7 @@
 import 'package:vector_math/vector_math.dart';
 
+import 'environment_assets.dart';
+
 /// Serializable gameplay-side descriptions realized by a scene backend.
 /// These contain no Flutter, GPU, geometry, or material instances.
 enum ScenePrimitive {
@@ -1229,6 +1231,12 @@ class SceneEnvironment3d {
   SceneEnvironment3d({
     this.environmentAsset,
     this.skyAsset,
+    this.environmentAssetKind = SceneEnvironmentAssetKind.auto,
+    this.environmentMaxWidth = 4096,
+    this.environmentDiffuseShAsset,
+    this.environmentShowSkybox = true,
+    this.environmentSkyBlur = 0,
+    this.environmentRotationY = 0,
     this.fog = false,
     this.ambientOcclusion = false,
     this.globalIllumination = false,
@@ -1305,7 +1313,15 @@ class SceneEnvironment3d {
        skySettings = skySettings ?? SceneSkySettings3d();
 
   String? environmentAsset;
+
+  /// Backward-compatible alias used when [environmentAsset] is absent.
   String? skyAsset;
+  SceneEnvironmentAssetKind environmentAssetKind;
+  int environmentMaxWidth;
+  String? environmentDiffuseShAsset;
+  bool environmentShowSkybox;
+  double environmentSkyBlur;
+  double environmentRotationY;
   bool fog;
   bool ambientOcclusion;
   bool globalIllumination;

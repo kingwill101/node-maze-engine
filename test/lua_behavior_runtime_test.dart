@@ -14,6 +14,7 @@ import 'package:node/scene/render_components.dart';
 import 'package:node/scene/render_diagnostics.dart';
 import 'package:node/scene/render_plugin.dart';
 import 'package:node/scene/camera_plugin.dart';
+import 'package:node/scene/environment_assets.dart';
 import 'package:node/scene/picking.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:vector_math/vector_math.dart';
@@ -80,6 +81,9 @@ void main() {
     expect(annotations, contains('---@class RenderGraphCaptureOptions'));
     expect(annotations, contains('---@class RenderGraphCapturedPass'));
     expect(annotations, contains('function RenderDiagnostics.capture('));
+    expect(annotations, contains('---@class EnvironmentAssetOptions'));
+    expect(annotations, contains('---@alias EnvironmentAssetState'));
+    expect(annotations, contains('function EnvironmentAssets.preload('));
     expect(annotations, contains('---@class SceneRenderViewOptions'));
     expect(annotations, contains('function Scene.request_render_target('));
     expect(annotations, contains('---@class SceneColorGradingOptions'));
@@ -99,6 +103,44 @@ void main() {
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
   });
+
+  test(
+    'Lua preloads typed environment assets and inspects residency',
+    () async {
+      final engine = EngineContext();
+      final backend = _FakeEnvironmentAssetBackend();
+      engine.resources.insert(SceneEnvironmentAssets(backend));
+      final entity = engine.world.create();
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(entity)
+        local loaded = EnvironmentAssets.preload('assets/sky/stars.ktx2', {
+          kind = 'ktx2', max_width = 2048,
+          diffuse_sh_asset = 'assets/sky/stars.sh',
+        })
+        entity_set_property(entity, 'environment_loaded', loaded)
+        entity_set_property(entity, 'environment_state',
+          EnvironmentAssets.state('assets/sky/stars.ktx2', {
+            kind = 'ktx2', max_width = 2048,
+            diffuse_sh_asset = 'assets/sky/stars.sh',
+          }))
+      end
+    ''');
+
+      await lua.ready(entity);
+
+      expect(backend.request?.asset, 'assets/sky/stars.ktx2');
+      expect(backend.request?.kind, SceneEnvironmentAssetKind.ktx2);
+      expect(backend.request?.maxWidth, 2048);
+      expect(
+        backend.request?.diffuseSphericalHarmonicsAsset,
+        'assets/sky/stars.sh',
+      );
+      final values = engine.world.get<ScriptProperties>(entity).values;
+      expect(values['environment_loaded'], isTrue);
+      expect(values['environment_state'], 'loaded');
+    },
+  );
 
   test('Lua captures portable render graph diagnostics', () async {
     final engine = EngineContext();
@@ -1063,6 +1105,12 @@ void main() {
           modules = { 'gravity', 'turbulence' },
         })
         Scene.environment(entity, {
+          environment_asset = 'assets/sky/nebula.exr',
+          environment_asset_kind = 'equirectangular',
+          environment_max_width = 2048,
+          environment_show_skybox = true,
+          environment_sky_blur = 0.2,
+          environment_rotation_y = 1.25,
           fog = true, bloom = true, bloom_intensity = 0.8,
           ambient_occlusion = true, temporal_anti_aliasing = true,
           tone_mapping = 'agx', agx_white = 14, agx_contrast = 1.4,
@@ -1175,6 +1223,15 @@ void main() {
       'turbulence',
     ]);
     final environment = engine.world.get<SceneEnvironment3d>(entity);
+    expect(environment.environmentAsset, 'assets/sky/nebula.exr');
+    expect(
+      environment.environmentAssetKind,
+      SceneEnvironmentAssetKind.equirectangular,
+    );
+    expect(environment.environmentMaxWidth, 2048);
+    expect(environment.environmentShowSkybox, isTrue);
+    expect(environment.environmentSkyBlur, .2);
+    expect(environment.environmentRotationY, 1.25);
     expect(environment.bloomIntensity, .6);
     expect(environment.temporalAntiAliasing, isTrue);
     expect(environment.toneMapping, SceneToneMapping.agx);
@@ -1510,6 +1567,24 @@ class _FakeRenderDiagnosticsBackend implements SceneRenderDiagnosticsBackend {
       ],
     );
   }
+}
+
+class _FakeEnvironmentAssetBackend implements SceneEnvironmentAssetBackend {
+  SceneEnvironmentAssetRequest? request;
+
+  @override
+  Future<void> load(SceneEnvironmentAssetRequest request) async {
+    this.request = request;
+  }
+
+  @override
+  SceneEnvironmentAssetState state(SceneEnvironmentAssetRequest request) =>
+      this.request?.asset == request.asset
+      ? SceneEnvironmentAssetState.loaded
+      : SceneEnvironmentAssetState.notLoaded;
+
+  @override
+  Object? error(SceneEnvironmentAssetRequest request) => null;
 }
 
 class _LuaPointerBackend implements ScenePointerBackend {

@@ -347,6 +347,55 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       category: 'rendering-diagnostics',
       nodiscard: true,
     ),
+    'environment_asset_preload': FunctionDoc(
+      summary: 'Loads and GPU-prefilters an environment asset.',
+      params: [
+        DocParam('asset', 'string', 'Flutter asset path.'),
+        DocParam(
+          'options',
+          'EnvironmentAssetOptions',
+          'Decode and bake settings.',
+          optional: true,
+        ),
+      ],
+      returns: 'True after the environment becomes resident.',
+      returnType: 'boolean',
+      category: 'assets',
+      async: true,
+      nodiscard: true,
+    ),
+    'environment_asset_state': FunctionDoc(
+      summary: 'Returns an environment asset load state.',
+      params: [
+        DocParam('asset', 'string', 'Flutter asset path.'),
+        DocParam(
+          'options',
+          'EnvironmentAssetOptions',
+          'Load identity.',
+          optional: true,
+        ),
+      ],
+      returns: 'Current asynchronous state.',
+      returnType: 'EnvironmentAssetState',
+      category: 'assets',
+      nodiscard: true,
+    ),
+    'environment_asset_error': FunctionDoc(
+      summary: 'Returns an environment asset failure message.',
+      params: [
+        DocParam('asset', 'string', 'Flutter asset path.'),
+        DocParam(
+          'options',
+          'EnvironmentAssetOptions',
+          'Load identity.',
+          optional: true,
+        ),
+      ],
+      returns: 'Failure message, or nil.',
+      returnType: 'string|nil',
+      category: 'assets',
+      nodiscard: true,
+    ),
     'scene_reset_auto_exposure': FunctionDoc(
       summary: 'Clears automatic-exposure temporal adaptation.',
       params: [DocParam('entity', 'integer', 'Environment entity identifier.')],
@@ -2508,6 +2557,36 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           description: 'HDR environment asset.',
         ),
         FieldDoc(key: 'sky_asset', type: 'string', description: 'Sky asset.'),
+        FieldDoc(
+          key: 'environment_asset_kind',
+          type: '"auto"|"equirectangular"|"ktx2"',
+          description: 'Loader selection; auto detects KTX2 by extension.',
+        ),
+        FieldDoc(
+          key: 'environment_max_width',
+          type: 'integer',
+          description: 'HDR/EXR working-width cap before GPU prefiltering.',
+        ),
+        FieldDoc(
+          key: 'environment_diffuse_sh_asset',
+          type: 'string',
+          description: 'Optional KTX2 diffuse spherical-harmonics sidecar.',
+        ),
+        FieldDoc(
+          key: 'environment_show_skybox',
+          type: 'boolean',
+          description: 'Shows the loaded environment behind geometry.',
+        ),
+        FieldDoc(
+          key: 'environment_sky_blur',
+          type: 'number',
+          description: 'Visible environment roughness from zero to one.',
+        ),
+        FieldDoc(
+          key: 'environment_rotation_y',
+          type: 'number',
+          description: 'World-space environment yaw in radians.',
+        ),
         FieldDoc(key: 'fog', type: 'boolean', description: 'Enables fog.'),
         FieldDoc(
           key: 'ambient_occlusion',
@@ -2670,6 +2749,27 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'sky_settings',
           type: 'SceneSkyOptions',
           description: 'Procedural sky, IBL bake, and synchronized sun.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'EnvironmentAssetOptions',
+      description: 'Identity and decode settings for an environment asset.',
+      fields: [
+        FieldDoc(
+          key: 'kind',
+          type: '"auto"|"equirectangular"|"ktx2"',
+          description: 'Source format selection.',
+        ),
+        FieldDoc(
+          key: 'max_width',
+          type: 'integer',
+          description: 'HDR/EXR working-width cap.',
+        ),
+        FieldDoc(
+          key: 'diffuse_sh_asset',
+          type: 'string',
+          description: 'Optional KTX2 diffuse SH sidecar asset.',
         ),
       ],
     ),
@@ -3570,6 +3670,11 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'EnvironmentAssetState',
+      type: '"not_loaded"|"loading"|"loaded"|"failed"',
+      description: 'Asynchronous HDR environment residency state.',
+    ),
     AliasDoc(
       name: 'AssetLoadState',
       type: '"not_loaded"|"loading"|"loaded"|"failed"',

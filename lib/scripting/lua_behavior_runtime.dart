@@ -14,6 +14,7 @@ import '../platformer/platformer_components.dart';
 import '../platformer/platformer_system.dart';
 import '../physics/physics_plugin.dart';
 import '../scene/camera_plugin.dart';
+import '../scene/environment_assets.dart';
 import '../scene/picking.dart';
 import '../scene/render_components.dart';
 import '../scene/render_diagnostics.dart';
@@ -1010,6 +1011,66 @@ class LuaBehaviorRuntime {
               [DocParam('handle', 'integer', 'Text asset handle.')],
               returns: 'Reloaded UTF-8 text.',
               returnType: 'string',
+            ),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'EnvironmentAssets',
+        summary: 'Asynchronous HDR, EXR, LDR, and KTX2 environment assets.',
+        functions: {
+          'preload': (
+            callback: native('environment_asset_preload'),
+            doc: doc(
+              'Loads and GPU-prefilters an environment asset.',
+              [
+                DocParam('asset', 'string', 'Flutter asset path.'),
+                DocParam(
+                  'options',
+                  'EnvironmentAssetOptions',
+                  'Decode and bake settings.',
+                  optional: true,
+                ),
+              ],
+              returns: 'True when the environment is resident.',
+              returnType: 'boolean',
+              async: true,
+            ),
+          ),
+          'state': (
+            callback: native('environment_asset_state'),
+            doc: doc(
+              'Returns the load state for an environment asset.',
+              [
+                DocParam('asset', 'string', 'Flutter asset path.'),
+                DocParam(
+                  'options',
+                  'EnvironmentAssetOptions',
+                  'Load identity.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Current asynchronous state.',
+              returnType: 'EnvironmentAssetState',
+            ),
+          ),
+          'error': (
+            callback: native('environment_asset_error'),
+            doc: doc(
+              'Returns the most recent load failure message.',
+              [
+                DocParam('asset', 'string', 'Flutter asset path.'),
+                DocParam(
+                  'options',
+                  'EnvironmentAssetOptions',
+                  'Load identity.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Failure message, or nil.',
+              returnType: 'string|nil',
             ),
           ),
         },
@@ -2403,6 +2464,28 @@ class LuaBehaviorRuntime {
       final asset = await _assets.reload(_textAssetHandle(args));
       return asset.text;
     });
+    _expose('environment_asset_preload', (args) async {
+      final assets = engine.resources.get<SceneEnvironmentAssets>();
+      await assets.load(_environmentAssetRequest(args));
+      return true;
+    });
+    _expose('environment_asset_state', (args) {
+      final assets = engine.resources.maybeGet<SceneEnvironmentAssets>();
+      if (assets == null) return 'not_loaded';
+      return switch (assets.state(_environmentAssetRequest(args))) {
+        SceneEnvironmentAssetState.notLoaded => 'not_loaded',
+        SceneEnvironmentAssetState.loading => 'loading',
+        SceneEnvironmentAssetState.loaded => 'loaded',
+        SceneEnvironmentAssetState.failed => 'failed',
+      };
+    });
+    _expose(
+      'environment_asset_error',
+      (args) => engine.resources
+          .maybeGet<SceneEnvironmentAssets>()
+          ?.error(_environmentAssetRequest(args))
+          ?.toString(),
+    );
     _expose('audio_set_source', (args) {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
@@ -3550,6 +3633,22 @@ end
     return SceneEnvironment3d(
       environmentAsset: data['environment_asset']?.toString(),
       skyAsset: data['sky_asset']?.toString(),
+      environmentAssetKind: switch (data['environment_asset_kind']
+          ?.toString()) {
+        'equirectangular' => SceneEnvironmentAssetKind.equirectangular,
+        'ktx2' => SceneEnvironmentAssetKind.ktx2,
+        _ => SceneEnvironmentAssetKind.auto,
+      },
+      environmentMaxWidth: _mapNumber(
+        data,
+        'environment_max_width',
+        4096,
+      ).round(),
+      environmentDiffuseShAsset: data['environment_diffuse_sh_asset']
+          ?.toString(),
+      environmentShowSkybox: data['environment_show_skybox'] != false,
+      environmentSkyBlur: _mapNumber(data, 'environment_sky_blur', 0),
+      environmentRotationY: _mapNumber(data, 'environment_rotation_y', 0),
       fog: data['fog'] == true,
       ambientOcclusion: data['ambient_occlusion'] == true,
       globalIllumination: data['global_illumination'] == true,
@@ -3839,6 +3938,20 @@ end
         },
     ],
   };
+
+  SceneEnvironmentAssetRequest _environmentAssetRequest(List<Object?> args) {
+    final data = _stringObjectMap(_argument(args, 1));
+    return SceneEnvironmentAssetRequest(
+      asset: _string(args, 0),
+      kind: switch (data['kind']?.toString()) {
+        'equirectangular' => SceneEnvironmentAssetKind.equirectangular,
+        'ktx2' => SceneEnvironmentAssetKind.ktx2,
+        _ => SceneEnvironmentAssetKind.auto,
+      },
+      maxWidth: _mapNumber(data, 'max_width', 4096).round(),
+      diffuseSphericalHarmonicsAsset: data['diffuse_sh_asset']?.toString(),
+    );
+  }
 
   void _replaceComponent<T extends Object>(Entity entity, T component) {
     if (engine.world.has<T>(entity)) engine.world.remove<T>(entity);

@@ -2012,6 +2012,85 @@
           "scope": "private"
         },
         {
+          "name": "environment_asset_preload",
+          "qualifiedName": "environment_asset_preload",
+          "kind": "function",
+          "library": "base",
+          "category": "assets",
+          "signature": "environment_asset_preload asset [options]",
+          "summary": "Loads and GPU-prefilters an environment asset.",
+          "params": [
+            {
+              "name": "asset",
+              "type": "string",
+              "description": "Flutter asset path.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "EnvironmentAssetOptions",
+              "description": "Decode and bake settings.",
+              "optional": true
+            }
+          ],
+          "returns": "True after the environment becomes resident.",
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "environment_asset_state",
+          "qualifiedName": "environment_asset_state",
+          "kind": "function",
+          "library": "base",
+          "category": "assets",
+          "signature": "environment_asset_state asset [options]",
+          "summary": "Returns an environment asset load state.",
+          "params": [
+            {
+              "name": "asset",
+              "type": "string",
+              "description": "Flutter asset path.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "EnvironmentAssetOptions",
+              "description": "Load identity.",
+              "optional": true
+            }
+          ],
+          "returns": "Current asynchronous state.",
+          "returnType": "EnvironmentAssetState",
+          "nodiscard": true
+        },
+        {
+          "name": "environment_asset_error",
+          "qualifiedName": "environment_asset_error",
+          "kind": "function",
+          "library": "base",
+          "category": "assets",
+          "signature": "environment_asset_error asset [options]",
+          "summary": "Returns an environment asset failure message.",
+          "params": [
+            {
+              "name": "asset",
+              "type": "string",
+              "description": "Flutter asset path.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "EnvironmentAssetOptions",
+              "description": "Load identity.",
+              "optional": true
+            }
+          ],
+          "returns": "Failure message, or nil.",
+          "returnType": "string|nil",
+          "nodiscard": true
+        },
+        {
           "name": "audio_set_source",
           "qualifiedName": "audio_set_source",
           "kind": "function",
@@ -3149,6 +3228,11 @@
         }
       ],
       "aliases": [
+        {
+          "name": "EnvironmentAssetState",
+          "type": "\"not_loaded\"|\"loading\"|\"loaded\"|\"failed\"",
+          "description": "Asynchronous HDR environment residency state."
+        },
         {
           "name": "AssetLoadState",
           "type": "\"not_loaded\"|\"loading\"|\"loaded\"|\"failed\"",
@@ -6035,6 +6119,42 @@
               "required": false
             },
             {
+              "key": "environment_asset_kind",
+              "type": "\"auto\"|\"equirectangular\"|\"ktx2\"",
+              "description": "Loader selection; auto detects KTX2 by extension.",
+              "required": false
+            },
+            {
+              "key": "environment_max_width",
+              "type": "integer",
+              "description": "HDR/EXR working-width cap before GPU prefiltering.",
+              "required": false
+            },
+            {
+              "key": "environment_diffuse_sh_asset",
+              "type": "string",
+              "description": "Optional KTX2 diffuse spherical-harmonics sidecar.",
+              "required": false
+            },
+            {
+              "key": "environment_show_skybox",
+              "type": "boolean",
+              "description": "Shows the loaded environment behind geometry.",
+              "required": false
+            },
+            {
+              "key": "environment_sky_blur",
+              "type": "number",
+              "description": "Visible environment roughness from zero to one.",
+              "required": false
+            },
+            {
+              "key": "environment_rotation_y",
+              "type": "number",
+              "description": "World-space environment yaw in radians.",
+              "required": false
+            },
+            {
               "key": "fog",
               "type": "boolean",
               "description": "Enables fog.",
@@ -6242,6 +6362,30 @@
               "key": "sky_settings",
               "type": "SceneSkyOptions",
               "description": "Procedural sky, IBL bake, and synchronized sun.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "EnvironmentAssetOptions",
+          "description": "Identity and decode settings for an environment asset.",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "\"auto\"|\"equirectangular\"|\"ktx2\"",
+              "description": "Source format selection.",
+              "required": false
+            },
+            {
+              "key": "max_width",
+              "type": "integer",
+              "description": "HDR/EXR working-width cap.",
+              "required": false
+            },
+            {
+              "key": "diffuse_sh_asset",
+              "type": "string",
+              "description": "Optional KTX2 diffuse SH sidecar asset.",
               "required": false
             }
           ]
@@ -9574,6 +9718,91 @@
           ],
           "returns": "Reloaded UTF-8 text.",
           "returnType": "string",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "EnvironmentAssets",
+      "description": "Asynchronous HDR, EXR, LDR, and KTX2 environment assets.",
+      "functions": [
+        {
+          "name": "preload",
+          "qualifiedName": "EnvironmentAssets.preload",
+          "kind": "function",
+          "library": "EnvironmentAssets",
+          "category": "scripting",
+          "signature": "preload asset [options]",
+          "summary": "Loads and GPU-prefilters an environment asset.",
+          "params": [
+            {
+              "name": "asset",
+              "type": "string",
+              "description": "Flutter asset path.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "EnvironmentAssetOptions",
+              "description": "Decode and bake settings.",
+              "optional": true
+            }
+          ],
+          "returns": "True when the environment is resident.",
+          "returnType": "boolean",
+          "async": true,
+          "nodiscard": true
+        },
+        {
+          "name": "state",
+          "qualifiedName": "EnvironmentAssets.state",
+          "kind": "function",
+          "library": "EnvironmentAssets",
+          "category": "scripting",
+          "signature": "state asset [options]",
+          "summary": "Returns the load state for an environment asset.",
+          "params": [
+            {
+              "name": "asset",
+              "type": "string",
+              "description": "Flutter asset path.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "EnvironmentAssetOptions",
+              "description": "Load identity.",
+              "optional": true
+            }
+          ],
+          "returns": "Current asynchronous state.",
+          "returnType": "EnvironmentAssetState",
+          "nodiscard": true
+        },
+        {
+          "name": "error",
+          "qualifiedName": "EnvironmentAssets.error",
+          "kind": "function",
+          "library": "EnvironmentAssets",
+          "category": "scripting",
+          "signature": "error asset [options]",
+          "summary": "Returns the most recent load failure message.",
+          "params": [
+            {
+              "name": "asset",
+              "type": "string",
+              "description": "Flutter asset path.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "EnvironmentAssetOptions",
+              "description": "Load identity.",
+              "optional": true
+            }
+          ],
+          "returns": "Failure message, or nil.",
+          "returnType": "string|nil",
           "nodiscard": true
         }
       ]
