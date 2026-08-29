@@ -34,6 +34,105 @@ typedef SceneSemanticActionHandler = void Function(
 
 typedef SceneWidgetFactory = Widget Function();
 
+/// Declaratively mounts a generated Flutter Scene document while balancing
+/// the shared template claim acquired by [loadScene]. Hot reload patches the
+/// owned subtree in place, so the ECS wrapper and its components stay stable.
+class _FsceneAssetWidget extends StatefulWidget {
+  const _FsceneAssetWidget({
+    required this.path,
+    required this.assetPackage,
+    required this.name,
+    required this.transform,
+    required this.visible,
+    required this.components,
+    super.key,
+  });
+
+  final String path;
+  final String? assetPackage;
+  final String name;
+  final Matrix4 transform;
+  final bool visible;
+  final List<Component> components;
+
+  @override
+  State<_FsceneAssetWidget> createState() => _FsceneAssetWidgetState();
+}
+
+class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
+  Node? _root;
+  String? _claimedPath;
+  String? _claimedPackage;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_FsceneAssetWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path ||
+        oldWidget.assetPackage != widget.assetPackage) {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final generation = ++_generation;
+    final oldPath = _claimedPath;
+    final oldPackage = _claimedPackage;
+    _claimedPath = null;
+    _claimedPackage = null;
+    _root = null;
+    if (mounted) setState(() {});
+    if (oldPath != null) {
+      await releaseScene(oldPath, package: oldPackage);
+    }
+    final path = widget.path;
+    final assetPackage = widget.assetPackage;
+    try {
+      final root = await loadScene(
+        path,
+        package: assetPackage,
+        onReload: (_) {
+          if (mounted && generation == _generation) setState(() {});
+        },
+      );
+      if (!mounted || generation != _generation) {
+        await releaseScene(path, package: assetPackage);
+        return;
+      }
+      _claimedPath = path;
+      _claimedPackage = assetPackage;
+      setState(() => _root = root);
+    } catch (_) {
+      if (mounted && generation == _generation) setState(() => _root = null);
+    }
+  }
+
+  @override
+  void dispose() {
+    _generation++;
+    final path = _claimedPath;
+    if (path != null) {
+      releaseScene(path, package: _claimedPackage);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SceneNode(
+    name: widget.name,
+    transform: widget.transform,
+    visible: widget.visible,
+    components: widget.components,
+    children: [if (_root case final root?) SceneNodeHost(node: root)],
+  );
+}
+
 /// Host-owned Flutter widget slots referenced by portable ECS components.
 class SceneWidgetRegistry extends ChangeNotifier {
   final Map<String, ({SceneWidgetFactory factory, int revision})> _slots = {};
@@ -864,6 +963,17 @@ class FlutterSceneAdapter {
     required Matrix4 transform,
     required List<Component> components,
   }) {
+    if (asset.kind == SceneAssetKind3d.fscene) {
+      return _FsceneAssetWidget(
+        key: key,
+        path: asset.path,
+        assetPackage: asset.assetPackage,
+        name: name,
+        transform: transform,
+        visible: true,
+        components: components,
+      );
+    }
     final animations = [
       for (final animation in asset.animations)
         SceneAnimationSpec(

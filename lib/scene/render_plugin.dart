@@ -390,6 +390,8 @@ class ExtractSceneSystem implements EngineSystem {
 
   static SceneAsset3d _asset(SceneAsset3d value) => SceneAsset3d(
     value.path,
+    kind: value.kind,
+    assetPackage: value.assetPackage,
     modelSource: value.modelSource,
     subtree: value.subtree,
     materialVariant: value.materialVariant,

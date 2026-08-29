@@ -1722,6 +1722,10 @@ class LuaBehaviorRuntime {
         entity,
         SceneAsset3d(
           data['path']?.toString() ?? '',
+          kind: data['kind']?.toString() == 'fscene'
+              ? SceneAssetKind3d.fscene
+              : SceneAssetKind3d.model,
+          assetPackage: data['package']?.toString(),
           modelSource: data['source']?.toString(),
           subtree: data['subtree']?.toString(),
           materialVariant:

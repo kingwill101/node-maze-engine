@@ -76,6 +76,8 @@ void main() {
     expect(annotations, contains('function Scene.semantics(entity, options)'));
     expect(annotations, contains('---@class SceneModelOptions'));
     expect(annotations, contains('---@field source? string'));
+    expect(annotations, contains('---@field kind? "model"|"fscene"'));
+    expect(annotations, contains('---@field package? string'));
     expect(annotations, contains('---@class SceneAnimationOptions'));
     expect(annotations, contains('---@class SceneWidgetSurfaceOptions'));
     expect(annotations, contains('function Scene.widget_surface('));
@@ -394,6 +396,7 @@ void main() {
     final widgetEntity = engine.world.create([Transform3(0, 0, 0)]);
     final splatEntity = engine.world.create([Transform3(1, 0, 0)]);
     final modelEntity = engine.world.create([Transform3(2, 0, 0)]);
+    final fsceneEntity = engine.world.create([Transform3(3, 0, 0)]);
     final lua = LuaBehaviorRuntime(engine);
     await lua.load('''
       function ready(entity)
@@ -415,10 +418,15 @@ void main() {
               scale = { x = 2, y = 3, z = 4 },
             },
           })
-        else
+        elseif entity == ${modelEntity.id} then
           Scene.model(entity, {
             path = 'assets/hero.glb', subtree = 'body',
             material_variant = 'moonlit', animation = 'idle',
+          })
+        else
+          Scene.model(entity, {
+            path = 'assets/levels/forest.fscene', kind = 'fscene',
+            package = 'adventure_pack',
           })
         end
       end
@@ -427,6 +435,7 @@ void main() {
     await lua.ready(widgetEntity);
     await lua.ready(splatEntity);
     await lua.ready(modelEntity);
+    await lua.ready(fsceneEntity);
     app.update(1 / 60);
 
     final surface = engine.world.get<SceneWidgetSurface3d>(widgetEntity);
@@ -448,6 +457,9 @@ void main() {
     final model = engine.world.get<SceneAsset3d>(modelEntity);
     expect(model.subtree, 'body');
     expect(model.materialVariant, 'moonlit');
+    final authoredScene = engine.world.get<SceneAsset3d>(fsceneEntity);
+    expect(authoredScene.kind, SceneAssetKind3d.fscene);
+    expect(authoredScene.assetPackage, 'adventure_pack');
     final extracted = engine.resources.get<ExtractedScene>().entities;
     expect(
       extracted

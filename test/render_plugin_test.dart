@@ -147,7 +147,11 @@ void main() {
         ScenePlanarReflector3d(resolutionScale: .75, reflectionGroupId: 3),
         SceneIrradianceVolume3d(resolution: Vector3(8, 4, 8), intensity: 1.5)
           ..invalidationRevision = 4,
-        SceneAsset3d('', modelSource: 'network.actor'),
+        SceneAsset3d(
+          'assets/levels/forest.fscene',
+          kind: SceneAssetKind3d.fscene,
+          assetPackage: 'adventure_pack',
+        ),
       ]);
 
       app.update(1 / 60);
@@ -230,7 +234,8 @@ void main() {
       expect(extracted.planarReflector?.reflectionGroupId, 3);
       expect(extracted.irradianceVolume?.resolution, Vector3(8, 4, 8));
       expect(extracted.irradianceVolume?.invalidationRevision, 4);
-      expect(extracted.asset?.modelSource, 'network.actor');
+      expect(extracted.asset?.kind, SceneAssetKind3d.fscene);
+      expect(extracted.asset?.assetPackage, 'adventure_pack');
 
       app.context.world.get<SceneMesh3d>(actor).height = 99;
       app.context.world.get<SceneParticle3d>(actor).modules.add('noise');

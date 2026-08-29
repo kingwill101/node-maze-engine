@@ -248,6 +248,24 @@ Replacing or removing a registered source notifies the adapter and rebuilds
 the declarative scene binding. Concrete bytes, URI resolvers, credentials, and
 network clients remain host-owned.
 
+Generated Flutter Scene documents are also first-class. They use Flutter
+Scene's manifest-backed `SceneRegistry`, share realized templates across
+instances, patch live node graphs during debug hot reload, and release their
+template claim when the ECS widget disappears:
+
+```lua
+Scene.model(level_art, {
+  path = 'assets/levels/forest.fscene',
+  kind = 'fscene',
+  package = 'adventure_pack', -- only needed to disambiguate packages
+})
+```
+
+This is distinct from `kind = 'model'`: a model imports GLB content and exposes
+animation/material-variant controls, while an fscene preserves the authored
+Flutter Scene document, composed prefabs, stage-authored nodes, and debug
+reload lifecycle.
+
 `Assets` uses the engine's typed asynchronous `AssetServer`. Handles remain
 stable across reloads and duplicate paths share one cached load:
 

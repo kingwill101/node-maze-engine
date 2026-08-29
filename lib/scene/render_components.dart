@@ -484,9 +484,13 @@ class SceneAnimation3d {
   double speed;
 }
 
+enum SceneAssetKind3d { model, fscene }
+
 class SceneAsset3d {
   SceneAsset3d(
     this.path, {
+    this.kind = SceneAssetKind3d.model,
+    this.assetPackage,
     this.modelSource,
     this.subtree,
     this.materialVariant,
@@ -498,6 +502,8 @@ class SceneAsset3d {
   }) : animations = animations ?? <SceneAnimation3d>[];
 
   String path;
+  SceneAssetKind3d kind;
+  String? assetPackage;
   String? modelSource;
   String? subtree;
   String? materialVariant;

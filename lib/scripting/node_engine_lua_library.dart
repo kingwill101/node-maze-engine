@@ -797,6 +797,17 @@ class NodeEngineLuaLibrary extends Library {
       fields: [
         FieldDoc(key: 'path', type: 'string', description: 'Asset path.'),
         FieldDoc(
+          key: 'kind',
+          type: '"model"|"fscene"',
+          description:
+              'GLB/runtime model source or generated Flutter Scene document.',
+        ),
+        FieldDoc(
+          key: 'package',
+          type: 'string',
+          description: 'Optional package used to disambiguate fscene assets.',
+        ),
+        FieldDoc(
           key: 'source',
           type: 'string',
           description: 'Host-registered runtime model source for downloaded, generated, or multi-file content.',

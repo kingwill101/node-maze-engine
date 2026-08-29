@@ -391,6 +391,18 @@
               "required": false
             },
             {
+              "key": "kind",
+              "type": "\"model\"|\"fscene\"",
+              "description": "GLB/runtime model source or generated Flutter Scene document.",
+              "required": false
+            },
+            {
+              "key": "package",
+              "type": "string",
+              "description": "Optional package used to disambiguate fscene assets.",
+              "required": false
+            },
+            {
               "key": "source",
               "type": "string",
               "description": "Host-registered runtime model source for downloaded, generated, or multi-file content.",
