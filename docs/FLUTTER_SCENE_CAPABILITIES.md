@@ -15,7 +15,7 @@ dependency changes.
 | Arbitrary procedural geometry | Supported | immutable or updatable structure-of-arrays meshes; triangle/strip/line/point topology, generated normals, indices, two UV sets, colors, tangents, custom shader attributes, raycasting, ECS + Lua |
 | Morph targets | Supported | procedural additive position/normal/tangent targets with names/defaults and per-entity live weights; Flutter Scene selects its GPU path or CPU fallback |
 | Imported models and subtrees | Supported | runtime asset GLB import, host-registered `SceneModelSource` transports for downloaded/generated GLB and custom multi-file glTF importers, plus generated `.fscene/.fsceneb` documents with package resolution, stage application, selective/all lazy-prefab streaming, shared templates, balanced release claims and debug hot reload through `Scene.model` |
-| Imported animation | Supported | concurrent clips, play/pause, loop, weight blending, speed and reverse playback |
+| Imported animation | Supported | retained ECS clip controllers with concurrent play/pause, loop, normalized weight blending, speed/reverse playback, seek/replay commands, hot-reload rebinding, and documented Lua control |
 | Unlit and PBR materials | Supported | alpha, UV transforms, normal/occlusion/lightmaps, specular/IOR, clearcoat, sheen, transmission, volume, dispersion, iridescence, anisotropy |
 | Sprite materials and billboards | Supported | alpha/additive sprites, fades, flipbooks, velocity stretching and facing modes |
 | Shadow catcher | Supported | live/baked modes, AO, softness and radial fade |

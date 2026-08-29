@@ -661,15 +661,49 @@ class SceneAnimation3d {
     this.name, {
     this.playing = true,
     this.loop = true,
-    this.weight = 1,
+    double weight = 1,
     this.speed = 1,
-  });
+    this.seekTime = 0,
+    this.seekRevision = 0,
+  }) : _weight = weight.clamp(0, 1).toDouble() {
+    if (!weight.isFinite) {
+      throw ArgumentError.value(weight, 'weight', 'Must be finite');
+    }
+    if (!speed.isFinite) {
+      throw ArgumentError.value(speed, 'speed', 'Must be finite');
+    }
+    if (!seekTime.isFinite) {
+      throw ArgumentError.value(seekTime, 'seekTime', 'Must be finite');
+    }
+    if (seekTime < 0) seekTime = 0;
+  }
 
   String name;
   bool playing;
   bool loop;
-  double weight;
+  double _weight;
+  double get weight => _weight;
+  set weight(double value) {
+    if (!value.isFinite) {
+      throw ArgumentError.value(value, 'weight', 'Must be finite');
+    }
+    _weight = value.clamp(0, 1).toDouble();
+  }
+
   double speed;
+  double seekTime;
+  int seekRevision;
+
+  void seek(double seconds, {bool? play}) {
+    if (!seconds.isFinite) {
+      throw ArgumentError.value(seconds, 'seconds', 'Must be finite');
+    }
+    seekTime = seconds < 0 ? 0 : seconds;
+    seekRevision++;
+    if (play != null) playing = play;
+  }
+
+  void replay() => seek(0, play: true);
 }
 
 enum SceneAssetKind3d { model, fscene }

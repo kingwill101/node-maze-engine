@@ -540,6 +540,90 @@ class SceneShaderMaterialRegistry extends ChangeNotifier {
   }
 }
 
+/// Retained imperative playback bridge for one declaratively mounted model.
+///
+/// Flutter Scene owns clip evaluation; this controller reconciles portable
+/// ECS animation state with clips bound to the current imported model root.
+class SceneModelAnimationController {
+  Node? _root;
+  final Map<String, AnimationClip> _clips = {};
+  final Map<String, SceneAnimation3d> _previous = {};
+  final Map<String, int> _seekRevisions = {};
+
+  void bind(Node? root) {
+    final previousRoot = _root;
+    if (previousRoot != null) {
+      for (final clip in _clips.values) {
+        clip.stop();
+        previousRoot.removeAnimationClip(clip);
+      }
+    }
+    _root = root;
+    _clips.clear();
+    _previous.clear();
+    _seekRevisions.clear();
+  }
+
+  void apply(Iterable<SceneAnimation3d> animations) {
+    final root = _root;
+    if (root == null) return;
+    final specs = {
+      for (final animation in animations) animation.name: animation,
+    };
+    for (final entry in _clips.entries.toList()) {
+      if (specs.containsKey(entry.key)) continue;
+      entry.value.stop();
+      root.removeAnimationClip(entry.value);
+      _clips.remove(entry.key);
+      _previous.remove(entry.key);
+      _seekRevisions.remove(entry.key);
+    }
+    for (final spec in specs.values) {
+      if (spec.name.isEmpty) continue;
+      var clip = _clips[spec.name];
+      if (clip == null) {
+        final animation = root.findAnimationByName(spec.name);
+        if (animation == null) continue;
+        clip = root.createAnimationClip(animation);
+        _clips[spec.name] = clip;
+      }
+      clip
+        ..loop = spec.loop
+        ..weight = spec.weight
+        ..playbackTimeScale = spec.speed;
+      final previous = _previous[spec.name];
+      final seekChanged = _seekRevisions[spec.name] != spec.seekRevision;
+      if (seekChanged) {
+        clip.seek(spec.seekTime);
+        _seekRevisions[spec.name] = spec.seekRevision;
+      }
+      if (spec.playing) {
+        if (!seekChanged &&
+            previous != null &&
+            !previous.playing &&
+            !spec.loop) {
+          clip.replay();
+        } else {
+          clip.play();
+        }
+      } else {
+        clip.pause();
+      }
+      _previous[spec.name] = SceneAnimation3d(
+        spec.name,
+        playing: spec.playing,
+        loop: spec.loop,
+        weight: spec.weight,
+        speed: spec.speed,
+        seekTime: spec.seekTime,
+        seekRevision: spec.seekRevision,
+      );
+    }
+  }
+
+  AnimationClip? clip(String name) => _clips[name];
+}
+
 /// Shared async cache for equirectangular HDR/EXR/LDR and pre-baked KTX2 IBL.
 class SceneEnvironmentRegistry extends ChangeNotifier
     implements SceneEnvironmentAssetBackend {
@@ -659,6 +743,7 @@ class FlutterSceneAdapter {
   final WedgeGeometry _wedge = WedgeGeometry(Vector3.all(1));
   final Map<Entity, ({int signature, ParticleEmitterComponent component})>
   _particleEmitters = {};
+  final Map<Entity, SceneModelAnimationController> _modelAnimations = {};
   final Map<Entity, ({int signature, MeshParticleEmitterComponent component})>
   _meshParticleEmitters = {};
   final Map<
@@ -906,6 +991,7 @@ class FlutterSceneAdapter {
         ),
       if (entity.asset case final asset?)
         _sceneModel(
+          entity.entity,
           asset,
           key: ValueKey<String>('ecs-scene-model-${entity.entity.id}'),
           name: 'ecs-scene-model-${entity.entity.id}',
@@ -1093,6 +1179,7 @@ class FlutterSceneAdapter {
   }
 
   Widget _sceneModel(
+    Entity entity,
     SceneAsset3d asset, {
     required Key key,
     required String name,
@@ -1117,17 +1204,23 @@ class FlutterSceneAdapter {
     }
     final animations = [
       for (final animation in asset.animations)
-        SceneAnimationSpec(
+        SceneAnimation3d(
           animation.name,
           playing: animation.playing,
           loop: animation.loop,
           weight: animation.weight,
           speed: animation.speed,
+          seekTime: animation.seekTime,
+          seekRevision: animation.seekRevision,
         ),
       if (asset.animation case final animation?)
         if (!asset.animations.any((item) => item.name == animation))
-          SceneAnimationSpec(animation, playing: asset.autoPlay),
+          SceneAnimation3d(animation, playing: asset.autoPlay),
     ];
+    final animationController = _modelAnimations.putIfAbsent(
+      entity,
+      SceneModelAnimationController.new,
+    )..apply(animations);
     final sourceName = asset.modelSource;
     final source = sourceName == null
         ? null
@@ -1146,11 +1239,14 @@ class FlutterSceneAdapter {
         key: key,
         name: name,
         variant: asset.materialVariant ?? asset.subtree,
-        animations: animations,
+        animations: const [],
         transform: transform,
         components: components,
         onLoaded: (root) {
           if (renderPolicy != null) applySceneRenderPolicy(root, renderPolicy);
+          animationController
+            ..bind(root)
+            ..apply(animations);
         },
       );
     }
@@ -1159,11 +1255,14 @@ class FlutterSceneAdapter {
       key: key,
       name: name,
       variant: asset.materialVariant ?? asset.subtree,
-      animations: animations,
+      animations: const [],
       transform: transform,
       components: components,
       onLoaded: (root) {
         if (renderPolicy != null) applySceneRenderPolicy(root, renderPolicy);
+        animationController
+          ..bind(root)
+          ..apply(animations);
       },
     );
   }

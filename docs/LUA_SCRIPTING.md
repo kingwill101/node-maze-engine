@@ -248,6 +248,31 @@ Replacing or removing a registered source notifies the adapter and rebuilds
 the declarative scene binding. Concrete bytes, URI resolvers, credentials, and
 network clients remain host-owned.
 
+Imported animations are retained ECS state rather than one-shot widget calls.
+Scripts can cross-fade clips, reverse them, seek, replay, and remove them while
+Flutter Scene performs the skeletal and morph-target evaluation:
+
+```lua
+Scene.animation(hero, 'Run', {
+  playing = true,
+  loop = true,
+  weight = 0.8,
+  speed = 1.25,
+  time = 0.4,
+})
+
+-- Blend an upper-body gesture over locomotion.
+Scene.animation(hero, 'Wave', { playing = true, loop = false, weight = 0.35 })
+Scene.animation(hero, 'Wave', { replay = true })
+
+local requested = Scene.animation_state(hero, 'Run')
+Scene.remove_animation(hero, 'Wave')
+```
+
+Seek operations carry a monotonic revision, so seeking to the same timestamp
+twice still reaches the retained native clip. Model reloads bind fresh clips
+and reapply the current ECS state.
+
 Generated Flutter Scene documents are also first-class. They use Flutter
 Scene's manifest-backed `SceneRegistry`, share realized templates across
 instances, patch live node graphs during debug hot reload, and release their

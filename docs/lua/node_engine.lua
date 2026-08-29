@@ -104,6 +104,28 @@
 ---@field loop? boolean # Whether playback wraps.
 ---@field weight? number # Blend weight from 0 to 1.
 ---@field speed? number # Playback rate; negative reverses.
+---@field time? number # Initial playback position in seconds.
+
+---@class SceneAnimationControlOptions
+---Partial update for an imported animation clip.
+---
+---@field playing? boolean # Pause or resume.
+---@field loop? boolean # Wrap at clip boundaries.
+---@field weight? number # Blend weight from 0 to 1.
+---@field speed? number # Rate multiplier; negative reverses.
+---@field time? number # Seek position in seconds.
+---@field replay? boolean # Seek to zero and start playback.
+
+---@class SceneAnimationState
+---Requested ECS playback state for an imported clip.
+---
+---@field name string # Imported clip name.
+---@field playing boolean # Whether playback advances.
+---@field loop boolean # Whether playback wraps.
+---@field weight number # Blend weight.
+---@field speed number # Playback rate.
+---@field time number # Most recently requested seek position.
+---@field seek_revision integer # Monotonic seek command revision.
 
 ---@class SceneModelOptions
 ---Imported Flutter Scene model and playback settings.
@@ -1359,6 +1381,24 @@ function Scene.pick(origin, direction, options) end
 ---@param entity integer # Entity identifier.
 ---@param options SceneModelOptions # Model asset and animation settings.
 function Scene.model(entity, options) end
+
+---@nodiscard
+---Creates or updates an imported model animation clip.
+---@param entity integer # Model entity identifier.
+---@param name string # Imported animation name.
+---@param options SceneAnimationControlOptions # Playback, blending, and seek controls.
+function Scene.animation(entity, name, options) end
+
+---Stops and removes an imported model animation clip.
+---@param entity integer # Model entity identifier.
+---@param name string # Imported animation name.
+function Scene.remove_animation(entity, name) end
+
+---@nodiscard
+---Returns the requested playback state for a model clip.
+---@param entity integer # Model entity identifier.
+---@param name string # Imported animation name.
+function Scene.animation_state(entity, name) end
 
 ---Places a host-registered Flutter widget in 3D.
 ---@param entity integer # Entity identifier.

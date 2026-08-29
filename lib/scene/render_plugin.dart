@@ -451,6 +451,8 @@ class ExtractSceneSystem implements EngineSystem {
           loop: animation.loop,
           weight: animation.weight,
           speed: animation.speed,
+          seekTime: animation.seekTime,
+          seekRevision: animation.seekRevision,
         ),
     ],
   );

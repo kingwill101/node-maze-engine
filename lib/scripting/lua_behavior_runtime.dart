@@ -288,6 +288,32 @@ class LuaBehaviorRuntime {
               ),
             ]),
           ),
+          'animation': (
+            callback: native('scene_control_animation'),
+            doc: doc('Creates or updates an imported model animation clip.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+              DocParam('name', 'string', 'Imported animation name.'),
+              DocParam(
+                'options',
+                'SceneAnimationControlOptions',
+                'Playback, blending, and seek controls.',
+              ),
+            ], returnType: 'SceneAnimationState'),
+          ),
+          'remove_animation': (
+            callback: native('scene_remove_animation'),
+            doc: doc('Stops and removes an imported model animation clip.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+              DocParam('name', 'string', 'Imported animation name.'),
+            ]),
+          ),
+          'animation_state': (
+            callback: native('scene_animation_state'),
+            doc: doc('Returns the requested playback state for a model clip.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+              DocParam('name', 'string', 'Imported animation name.'),
+            ], returnType: 'SceneAnimationState|nil'),
+          ),
           'widget_surface': (
             callback: native('scene_set_widget_surface'),
             doc: doc('Places a host-registered Flutter widget in 3D.', [
@@ -1885,11 +1911,58 @@ class LuaBehaviorRuntime {
                   loop: animation['loop'] != false,
                   weight: _mapNumber(animation, 'weight', 1),
                   speed: _mapNumber(animation, 'speed', 1),
+                  seekTime: _mapNumber(animation, 'time', 0),
+                  seekRevision: animation.containsKey('time') ? 1 : 0,
                 ),
           ],
         ),
       );
       return entity.id;
+    });
+    _expose('scene_control_animation', (args) {
+      final entity = _entity(args);
+      final name = _string(args, 1);
+      final options = _stringObjectMap(_argument(args, 2));
+      final asset = engine.world.get<SceneAsset3d>(entity);
+      SceneAnimation3d? animation;
+      for (final candidate in asset.animations) {
+        if (candidate.name == name) animation = candidate;
+      }
+      animation ??= SceneAnimation3d(name);
+      if (!asset.animations.contains(animation)) {
+        asset.animations.add(animation);
+      }
+      if (options.containsKey('playing')) {
+        animation.playing = options['playing'] == true;
+      }
+      if (options.containsKey('loop')) {
+        animation.loop = options['loop'] == true;
+      }
+      if (options.containsKey('weight')) {
+        animation.weight = _mapNumber(options, 'weight', animation.weight);
+      }
+      if (options.containsKey('speed')) {
+        animation.speed = _mapNumber(options, 'speed', animation.speed);
+      }
+      if (options.containsKey('time')) {
+        animation.seek(_mapNumber(options, 'time', 0));
+      }
+      if (options['replay'] == true) animation.replay();
+      return _sceneAnimationState(animation);
+    });
+    _expose('scene_remove_animation', (args) {
+      final asset = engine.world.get<SceneAsset3d>(_entity(args));
+      final name = _string(args, 1);
+      asset.animations.removeWhere((animation) => animation.name == name);
+      return null;
+    });
+    _expose('scene_animation_state', (args) {
+      final asset = engine.world.get<SceneAsset3d>(_entity(args));
+      final name = _string(args, 1);
+      for (final animation in asset.animations) {
+        if (animation.name == name) return _sceneAnimationState(animation);
+      }
+      return null;
     });
     _expose('scene_set_widget_surface', (args) {
       final entity = _entity(args);
@@ -3836,6 +3909,16 @@ end
       attributes: _sceneInstanceAttributes(data['attributes']),
     );
   }
+
+  Map<String, Object?> _sceneAnimationState(SceneAnimation3d animation) => {
+    'name': animation.name,
+    'playing': animation.playing,
+    'loop': animation.loop,
+    'weight': animation.weight,
+    'speed': animation.speed,
+    'time': animation.seekTime,
+    'seek_revision': animation.seekRevision,
+  };
 
   Map<String, List<double>> _sceneInstanceAttributes(Object? value) {
     final data = _stringObjectMap(value);

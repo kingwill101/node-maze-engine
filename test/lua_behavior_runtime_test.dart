@@ -112,6 +112,10 @@ void main() {
       contains('---@field stream_all_lazy_subtrees? boolean'),
     );
     expect(annotations, contains('---@class SceneAnimationOptions'));
+    expect(annotations, contains('---@class SceneAnimationControlOptions'));
+    expect(annotations, contains('---@class SceneAnimationState'));
+    expect(annotations, contains('function Scene.animation('));
+    expect(annotations, contains('function Scene.animation_state('));
     expect(annotations, contains('---@class SceneWidgetSurfaceOptions'));
     expect(annotations, contains('function Scene.widget_surface('));
     expect(annotations, contains('---@class SceneSplatOptions'));
@@ -1693,6 +1697,43 @@ void main() {
     });
     expect(material.uniformBlocks['PortalInfo'], [1, 2, 3, 4]);
     expect(material.textures['noise_map']?.asset, 'assets/noise.ktx2');
+  });
+
+  test('Lua controls imported animation clips as retained ECS state', () async {
+    final engine = EngineContext();
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.model(entity, {
+          path = 'assets/models/hero.glb',
+          animations = {
+            { name = 'idle', playing = true, time = 0.5 },
+          },
+        })
+        local state = Scene.animation(entity, 'run', {
+          playing = true, loop = false, weight = 0.35,
+          speed = -1.5, time = 1.25,
+        })
+        assert(state.name == 'run')
+        assert(state.seek_revision == 1)
+        Scene.animation(entity, 'run', { replay = true, weight = 0.8 })
+        Scene.remove_animation(entity, 'idle')
+      end
+    ''');
+
+    await lua.ready(entity);
+
+    final animations = engine.world.get<SceneAsset3d>(entity).animations;
+    expect(animations, hasLength(1));
+    final run = animations.single;
+    expect(run.name, 'run');
+    expect(run.playing, isTrue);
+    expect(run.loop, isFalse);
+    expect(run.weight, .8);
+    expect(run.speed, -1.5);
+    expect(run.seekTime, 0);
+    expect(run.seekRevision, 2);
   });
 
   test('Lua authors arbitrary dynamic mesh buffers and attributes', () async {

@@ -1057,6 +1057,95 @@ class NodeEngineLuaLibrary extends Library {
           type: 'number',
           description: 'Playback rate; negative reverses.',
         ),
+        FieldDoc(
+          key: 'time',
+          type: 'number',
+          description: 'Initial playback position in seconds.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneAnimationControlOptions',
+      description: 'Partial update for an imported animation clip.',
+      fields: [
+        FieldDoc(
+          key: 'playing',
+          type: 'boolean',
+          description: 'Pause or resume.',
+        ),
+        FieldDoc(
+          key: 'loop',
+          type: 'boolean',
+          description: 'Wrap at clip boundaries.',
+        ),
+        FieldDoc(
+          key: 'weight',
+          type: 'number',
+          description: 'Blend weight from 0 to 1.',
+        ),
+        FieldDoc(
+          key: 'speed',
+          type: 'number',
+          description: 'Rate multiplier; negative reverses.',
+        ),
+        FieldDoc(
+          key: 'time',
+          type: 'number',
+          description: 'Seek position in seconds.',
+        ),
+        FieldDoc(
+          key: 'replay',
+          type: 'boolean',
+          description: 'Seek to zero and start playback.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneAnimationState',
+      description: 'Requested ECS playback state for an imported clip.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Imported clip name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'playing',
+          type: 'boolean',
+          description: 'Whether playback advances.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'loop',
+          type: 'boolean',
+          description: 'Whether playback wraps.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'weight',
+          type: 'number',
+          description: 'Blend weight.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'speed',
+          type: 'number',
+          description: 'Playback rate.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'time',
+          type: 'number',
+          description: 'Most recently requested seek position.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'seek_revision',
+          type: 'integer',
+          description: 'Monotonic seek command revision.',
+          required: true,
+        ),
       ],
     ),
     TableDoc(
