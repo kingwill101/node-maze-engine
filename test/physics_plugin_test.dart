@@ -30,6 +30,18 @@ void main() {
       expect(runtime.overlapSphere(Vector3(0, 0, 2), 1, layerMask: 1 << 2), [
         near,
       ]);
+      expect(
+        runtime
+            .shapeCast(
+              physics.SphereShape(radius: .25),
+              Matrix4.identity(),
+              Vector3(0, 0, 1),
+              10,
+              layerMask: 1 << 2,
+            )
+            ?.entity,
+        near,
+      );
       await app.dispose();
     },
   );
@@ -54,6 +66,11 @@ void main() {
     expect(events, hasLength(1));
     expect(events.single.phase, PhysicsContactPhase.triggerEntered);
     expect({events.single.entityA, events.single.entityB}, {solid, trigger});
+    final runtime = app.context.resources.get<PhysicsRuntime>();
+    expect(
+      runtime.contactsSince(0).single.event.phase,
+      PhysicsContactPhase.triggerEntered,
+    );
 
     app.context.world.get<LocalTransform>(trigger).translation.x = 10;
     app.update(1 / 60);
@@ -62,6 +79,27 @@ void main() {
     expect(events.last.phase, PhysicsContactPhase.triggerExited);
     await app.dispose();
   });
+
+  test(
+    'portable joints remain authored on backends without joint support',
+    () async {
+      final app = GameApp()..addPlugin(PhysicsPlugin());
+      final entity = app.context.world.create([
+        LocalTransform(),
+        PhysicsCollider3d.box(Vector3.all(1)),
+        PhysicsJoint3d(kind: PhysicsJointKind.revolute, axis: Vector3(0, 1, 0)),
+      ]);
+
+      app.update(1 / 60);
+
+      expect(app.context.world.has<PhysicsJoint3d>(entity), isTrue);
+      expect(
+        app.context.resources.get<PhysicsRuntime>().supportsJoints,
+        isFalse,
+      );
+      await app.dispose();
+    },
+  );
 
   test('removing collider cleans its backend registration', () async {
     final app = GameApp()..addPlugin(PhysicsPlugin());

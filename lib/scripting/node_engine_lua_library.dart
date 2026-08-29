@@ -2617,6 +2617,216 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'PhysicsShapeOptions',
+      description: 'Primitive shape accepted by casts and colliders.',
+      fields: [
+        FieldDoc(
+          key: 'shape',
+          type: '"box"|"sphere"|"capsule"|"cylinder"',
+          description: 'Shape kind.',
+        ),
+        FieldDoc(
+          key: 'half_extents',
+          type: 'Vec3',
+          description: 'Box half-size.',
+        ),
+        FieldDoc(
+          key: 'radius',
+          type: 'number',
+          description: 'Round shape radius.',
+        ),
+        FieldDoc(
+          key: 'half_height',
+          type: 'number',
+          description: 'Capsule or cylinder half-height.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PhysicsJointOptions',
+      description:
+          'Constraint between an entity body and another body or the world.',
+      fields: [
+        FieldDoc(
+          key: 'kind',
+          type: '"fixed"|"spherical"|"revolute"|"prismatic"',
+          description: 'Constraint type.',
+        ),
+        FieldDoc(
+          key: 'connected_entity',
+          type: 'integer',
+          description: 'Other body entity; omit to anchor to the world.',
+        ),
+        FieldDoc(
+          key: 'local_anchor',
+          type: 'Vec3',
+          description: 'Anchor in the owning body.',
+        ),
+        FieldDoc(
+          key: 'connected_anchor',
+          type: 'Vec3',
+          description: 'Anchor in the connected body.',
+        ),
+        FieldDoc(
+          key: 'axis',
+          type: 'Vec3',
+          description: 'Hinge or slider axis.',
+        ),
+        FieldDoc(
+          key: 'lower_limit',
+          type: 'number',
+          description: 'Optional lower motion limit.',
+        ),
+        FieldDoc(
+          key: 'upper_limit',
+          type: 'number',
+          description: 'Optional upper motion limit.',
+        ),
+        FieldDoc(
+          key: 'motor_velocity',
+          type: 'number',
+          description: 'Optional motor target velocity.',
+        ),
+        FieldDoc(
+          key: 'motor_max_force',
+          type: 'number',
+          description: 'Optional motor force cap.',
+        ),
+        FieldDoc(
+          key: 'collisions_enabled',
+          type: 'boolean',
+          description: 'Allows joined bodies to collide.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PhysicsCharacterOptions',
+      description: 'Kinematic character move-and-slide configuration.',
+      fields: [
+        FieldDoc(
+          key: 'up',
+          type: 'Vec3',
+          description: 'Character up direction.',
+        ),
+        FieldDoc(
+          key: 'offset',
+          type: 'number',
+          description: 'Clearance retained around obstacles.',
+        ),
+        FieldDoc(
+          key: 'slide',
+          type: 'boolean',
+          description: 'Slides along blocked surfaces.',
+        ),
+        FieldDoc(
+          key: 'max_slope_climb_angle',
+          type: 'number',
+          description: 'Steepest climbable slope in radians.',
+        ),
+        FieldDoc(
+          key: 'min_slope_slide_angle',
+          type: 'number',
+          description: 'Slope angle that begins sliding.',
+        ),
+        FieldDoc(
+          key: 'snap_to_ground',
+          type: 'number|boolean',
+          description: 'Ground snap distance, or false to disable.',
+        ),
+        FieldDoc(
+          key: 'autostep',
+          type: 'boolean',
+          description: 'Enables automatic step climbing.',
+        ),
+        FieldDoc(
+          key: 'autostep_max_height',
+          type: 'number',
+          description: 'Maximum automatic step height.',
+        ),
+        FieldDoc(
+          key: 'autostep_min_width',
+          type: 'number',
+          description: 'Minimum landing width.',
+        ),
+        FieldDoc(
+          key: 'autostep_dynamic',
+          type: 'boolean',
+          description: 'Allows stepping on dynamic bodies.',
+        ),
+        FieldDoc(
+          key: 'mass',
+          type: 'number',
+          description: 'Mass used when pushing dynamic bodies.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PhysicsCharacterState',
+      description: 'Result of the most recent character movement.',
+      fields: [
+        FieldDoc(
+          key: 'grounded',
+          type: 'boolean',
+          description: 'Whether the character is supported.',
+        ),
+        FieldDoc(
+          key: 'sliding_down_slope',
+          type: 'boolean',
+          description: 'Whether slope rules forced a slide.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PhysicsContactEvent',
+      description:
+          'A collision or trigger transition resolved to ECS entities.',
+      fields: [
+        FieldDoc(
+          key: 'sequence',
+          type: 'integer',
+          description: 'Monotonic event sequence.',
+        ),
+        FieldDoc(
+          key: 'phase',
+          type: '"began"|"ended"|"triggerEntered"|"triggerExited"',
+          description: 'Contact transition.',
+        ),
+        FieldDoc(
+          key: 'entity_a',
+          type: 'integer',
+          description: 'First entity.',
+        ),
+        FieldDoc(
+          key: 'entity_b',
+          type: 'integer',
+          description: 'Second entity.',
+        ),
+        FieldDoc(
+          key: 'contacts',
+          type: 'PhysicsContactPoint[]',
+          description: 'Contact manifold points for a began event.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PhysicsContactPoint',
+      description: 'One point in a collision contact manifold.',
+      fields: [
+        FieldDoc(key: 'position', type: 'Vec3', description: 'World position.'),
+        FieldDoc(key: 'normal', type: 'Vec3', description: 'World normal.'),
+        FieldDoc(
+          key: 'impulse',
+          type: 'number',
+          description: 'Resolved impulse.',
+        ),
+        FieldDoc(
+          key: 'separation',
+          type: 'number',
+          description: 'Signed shape separation.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'AudioSourceOptions',
       description: 'Flutter Scene compatible clip and spatialization settings.',
       fields: [

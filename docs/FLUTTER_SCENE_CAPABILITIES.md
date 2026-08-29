@@ -36,9 +36,10 @@ dependency changes.
 | World-space Flutter widgets | Supported | capture policies, input and semantic occlusion |
 | 3D semantics and highlighting | Supported | projected accessibility actions and selection outline style |
 | Spatial audio | Supported | sources, listener, buses, attenuation and Doppler settings |
-| Basic rigid bodies/colliders | Supported | bodies, primitive colliders, impulses, raycasts and overlaps |
-| Joints, shape casts and character controller | Pending | Flutter Scene physics contract is not yet represented in portable ECS/Lua |
-| Collision/trigger event stream | Pending | backend event translation into ECS events is not yet implemented |
+| Basic rigid bodies/colliders | Supported | bodies, primitive colliders, velocity, forces, impulses, raycasts and sphere/oriented-box overlaps |
+| Joints | Partial | fixed, spherical, revolute and prismatic ECS/Lua constraints, world anchors, limits and motors; generic six-axis joints remain pending |
+| Shape casts and character controller | Supported | primitive sweeps plus fixed-step kinematic move-and-slide, slopes, ground snap and autostep |
+| Collision/trigger event stream | Supported | typed ECS events plus per-Lua-VM sequenced polling with contact manifolds |
 | Scene raycast and pointer routing | Pending | renderer-side mesh picking and `ScenePointer` need portable input events |
 | Camera controllers | Partial | game cameras exist; reusable orbit/fly/follow controller components are pending |
 | Custom render passes/post effects | Pending | requires a host registry because Dart shader/pass objects are not portable data |

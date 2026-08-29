@@ -1359,6 +1359,146 @@
           "scope": "private"
         },
         {
+          "name": "physics_overlap_box",
+          "qualifiedName": "physics_overlap_box",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "physics_overlap_box ...",
+          "summary": "Internal Node Engine compatibility binding `physics_overlap_box`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "physics_shape_cast",
+          "qualifiedName": "physics_shape_cast",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "physics_shape_cast ...",
+          "summary": "Internal Node Engine compatibility binding `physics_shape_cast`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "physics_set_joint",
+          "qualifiedName": "physics_set_joint",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "physics_set_joint ...",
+          "summary": "Internal Node Engine compatibility binding `physics_set_joint`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "physics_set_character",
+          "qualifiedName": "physics_set_character",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "physics_set_character ...",
+          "summary": "Internal Node Engine compatibility binding `physics_set_character`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "physics_move_character",
+          "qualifiedName": "physics_move_character",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "physics_move_character ...",
+          "summary": "Internal Node Engine compatibility binding `physics_move_character`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "physics_character_state",
+          "qualifiedName": "physics_character_state",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "physics_character_state ...",
+          "summary": "Internal Node Engine compatibility binding `physics_character_state`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "physics_contact_events",
+          "qualifiedName": "physics_contact_events",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "physics_contact_events ...",
+          "summary": "Internal Node Engine compatibility binding `physics_contact_events`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "physics_set_velocity",
           "qualifiedName": "physics_set_velocity",
           "kind": "function",
@@ -1386,6 +1526,26 @@
           "category": "engine-internal",
           "signature": "physics_apply_impulse ...",
           "summary": "Internal Node Engine compatibility binding `physics_apply_impulse`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "physics_apply_force",
+          "qualifiedName": "physics_apply_force",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "physics_apply_force ...",
+          "summary": "Internal Node Engine compatibility binding `physics_apply_force`.",
           "params": [
             {
               "name": "...",
@@ -5690,6 +5850,258 @@
           ]
         },
         {
+          "name": "PhysicsShapeOptions",
+          "description": "Primitive shape accepted by casts and colliders.",
+          "fields": [
+            {
+              "key": "shape",
+              "type": "\"box\"|\"sphere\"|\"capsule\"|\"cylinder\"",
+              "description": "Shape kind.",
+              "required": false
+            },
+            {
+              "key": "half_extents",
+              "type": "Vec3",
+              "description": "Box half-size.",
+              "required": false
+            },
+            {
+              "key": "radius",
+              "type": "number",
+              "description": "Round shape radius.",
+              "required": false
+            },
+            {
+              "key": "half_height",
+              "type": "number",
+              "description": "Capsule or cylinder half-height.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "PhysicsJointOptions",
+          "description": "Constraint between an entity body and another body or the world.",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "\"fixed\"|\"spherical\"|\"revolute\"|\"prismatic\"",
+              "description": "Constraint type.",
+              "required": false
+            },
+            {
+              "key": "connected_entity",
+              "type": "integer",
+              "description": "Other body entity; omit to anchor to the world.",
+              "required": false
+            },
+            {
+              "key": "local_anchor",
+              "type": "Vec3",
+              "description": "Anchor in the owning body.",
+              "required": false
+            },
+            {
+              "key": "connected_anchor",
+              "type": "Vec3",
+              "description": "Anchor in the connected body.",
+              "required": false
+            },
+            {
+              "key": "axis",
+              "type": "Vec3",
+              "description": "Hinge or slider axis.",
+              "required": false
+            },
+            {
+              "key": "lower_limit",
+              "type": "number",
+              "description": "Optional lower motion limit.",
+              "required": false
+            },
+            {
+              "key": "upper_limit",
+              "type": "number",
+              "description": "Optional upper motion limit.",
+              "required": false
+            },
+            {
+              "key": "motor_velocity",
+              "type": "number",
+              "description": "Optional motor target velocity.",
+              "required": false
+            },
+            {
+              "key": "motor_max_force",
+              "type": "number",
+              "description": "Optional motor force cap.",
+              "required": false
+            },
+            {
+              "key": "collisions_enabled",
+              "type": "boolean",
+              "description": "Allows joined bodies to collide.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "PhysicsCharacterOptions",
+          "description": "Kinematic character move-and-slide configuration.",
+          "fields": [
+            {
+              "key": "up",
+              "type": "Vec3",
+              "description": "Character up direction.",
+              "required": false
+            },
+            {
+              "key": "offset",
+              "type": "number",
+              "description": "Clearance retained around obstacles.",
+              "required": false
+            },
+            {
+              "key": "slide",
+              "type": "boolean",
+              "description": "Slides along blocked surfaces.",
+              "required": false
+            },
+            {
+              "key": "max_slope_climb_angle",
+              "type": "number",
+              "description": "Steepest climbable slope in radians.",
+              "required": false
+            },
+            {
+              "key": "min_slope_slide_angle",
+              "type": "number",
+              "description": "Slope angle that begins sliding.",
+              "required": false
+            },
+            {
+              "key": "snap_to_ground",
+              "type": "number|boolean",
+              "description": "Ground snap distance, or false to disable.",
+              "required": false
+            },
+            {
+              "key": "autostep",
+              "type": "boolean",
+              "description": "Enables automatic step climbing.",
+              "required": false
+            },
+            {
+              "key": "autostep_max_height",
+              "type": "number",
+              "description": "Maximum automatic step height.",
+              "required": false
+            },
+            {
+              "key": "autostep_min_width",
+              "type": "number",
+              "description": "Minimum landing width.",
+              "required": false
+            },
+            {
+              "key": "autostep_dynamic",
+              "type": "boolean",
+              "description": "Allows stepping on dynamic bodies.",
+              "required": false
+            },
+            {
+              "key": "mass",
+              "type": "number",
+              "description": "Mass used when pushing dynamic bodies.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "PhysicsCharacterState",
+          "description": "Result of the most recent character movement.",
+          "fields": [
+            {
+              "key": "grounded",
+              "type": "boolean",
+              "description": "Whether the character is supported.",
+              "required": false
+            },
+            {
+              "key": "sliding_down_slope",
+              "type": "boolean",
+              "description": "Whether slope rules forced a slide.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "PhysicsContactEvent",
+          "description": "A collision or trigger transition resolved to ECS entities.",
+          "fields": [
+            {
+              "key": "sequence",
+              "type": "integer",
+              "description": "Monotonic event sequence.",
+              "required": false
+            },
+            {
+              "key": "phase",
+              "type": "\"began\"|\"ended\"|\"triggerEntered\"|\"triggerExited\"",
+              "description": "Contact transition.",
+              "required": false
+            },
+            {
+              "key": "entity_a",
+              "type": "integer",
+              "description": "First entity.",
+              "required": false
+            },
+            {
+              "key": "entity_b",
+              "type": "integer",
+              "description": "Second entity.",
+              "required": false
+            },
+            {
+              "key": "contacts",
+              "type": "PhysicsContactPoint[]",
+              "description": "Contact manifold points for a began event.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "PhysicsContactPoint",
+          "description": "One point in a collision contact manifold.",
+          "fields": [
+            {
+              "key": "position",
+              "type": "Vec3",
+              "description": "World position.",
+              "required": false
+            },
+            {
+              "key": "normal",
+              "type": "Vec3",
+              "description": "World normal.",
+              "required": false
+            },
+            {
+              "key": "impulse",
+              "type": "number",
+              "description": "Resolved impulse.",
+              "required": false
+            },
+            {
+              "key": "separation",
+              "type": "number",
+              "description": "Signed shape separation.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "AudioSourceOptions",
           "description": "Flutter Scene compatible clip and spatialization settings.",
           "fields": [
@@ -7263,6 +7675,180 @@
           "nodiscard": true
         },
         {
+          "name": "overlap_box",
+          "qualifiedName": "Physics.overlap_box",
+          "kind": "function",
+          "library": "Physics",
+          "category": "scripting",
+          "signature": "overlap_box center half_extents [options]",
+          "summary": "Returns entities overlapping an oriented box.",
+          "params": [
+            {
+              "name": "center",
+              "type": "Vec3",
+              "description": "World-space box center.",
+              "optional": false
+            },
+            {
+              "name": "half_extents",
+              "type": "Vec3",
+              "description": "Box half-size.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PhysicsQueryOptions",
+              "description": "Query filters.",
+              "optional": true
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "shape_cast",
+          "qualifiedName": "Physics.shape_cast",
+          "kind": "function",
+          "library": "Physics",
+          "category": "scripting",
+          "signature": "shape_cast shape origin direction distance [options]",
+          "summary": "Sweeps a collision shape and returns its closest hit.",
+          "params": [
+            {
+              "name": "shape",
+              "type": "PhysicsShapeOptions",
+              "description": "Shape to sweep.",
+              "optional": false
+            },
+            {
+              "name": "origin",
+              "type": "Vec3",
+              "description": "Starting world position.",
+              "optional": false
+            },
+            {
+              "name": "direction",
+              "type": "Vec3",
+              "description": "Sweep direction.",
+              "optional": false
+            },
+            {
+              "name": "distance",
+              "type": "number",
+              "description": "Maximum sweep distance.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PhysicsQueryOptions",
+              "description": "Query filters.",
+              "optional": true
+            }
+          ],
+          "returnType": "PhysicsRayHit|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "joint",
+          "qualifiedName": "Physics.joint",
+          "kind": "function",
+          "library": "Physics",
+          "category": "scripting",
+          "signature": "joint entity options",
+          "summary": "Creates or replaces a constraint on an entity body.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Owning body entity.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PhysicsJointOptions",
+              "description": "Joint definition.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "character",
+          "qualifiedName": "Physics.character",
+          "kind": "function",
+          "library": "Physics",
+          "category": "scripting",
+          "signature": "character entity options",
+          "summary": "Creates or replaces a kinematic move-and-slide controller.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Character entity.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PhysicsCharacterOptions",
+              "description": "Controller settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "move_character",
+          "qualifiedName": "Physics.move_character",
+          "kind": "function",
+          "library": "Physics",
+          "category": "scripting",
+          "signature": "move_character entity translation",
+          "summary": "Queues desired movement for the next fixed physics step.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Character entity.",
+              "optional": false
+            },
+            {
+              "name": "translation",
+              "type": "Vec3",
+              "description": "Desired translation.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "character_state",
+          "qualifiedName": "Physics.character_state",
+          "kind": "function",
+          "library": "Physics",
+          "category": "scripting",
+          "signature": "character_state entity",
+          "summary": "Returns the latest character grounding result.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Character entity.",
+              "optional": false
+            }
+          ],
+          "returnType": "PhysicsCharacterState",
+          "nodiscard": true
+        },
+        {
+          "name": "contact_events",
+          "qualifiedName": "Physics.contact_events",
+          "kind": "function",
+          "library": "Physics",
+          "category": "scripting",
+          "signature": "contact_events",
+          "summary": "Returns collision events not yet read by this Lua VM.",
+          "params": [],
+          "returnType": "PhysicsContactEvent[]",
+          "nodiscard": true
+        },
+        {
           "name": "set_velocity",
           "qualifiedName": "Physics.set_velocity",
           "kind": "function",
@@ -7304,6 +7890,29 @@
               "name": "impulse",
               "type": "Vec3",
               "description": "World-space impulse.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "apply_force",
+          "qualifiedName": "Physics.apply_force",
+          "kind": "function",
+          "library": "Physics",
+          "category": "scripting",
+          "signature": "apply_force entity force",
+          "summary": "Applies a continuous force to a body.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "force",
+              "type": "Vec3",
+              "description": "World-space force.",
               "optional": false
             }
           ]

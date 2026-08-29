@@ -122,6 +122,79 @@ class PhysicsRayHit {
   final double distance;
 }
 
+enum PhysicsJointKind { fixed, spherical, revolute, prismatic }
+
+/// Backend-neutral constraint authored as an ECS component.
+///
+/// When [connectedEntity] is null the joint is anchored to the world.
+class PhysicsJoint3d {
+  PhysicsJoint3d({
+    this.kind = PhysicsJointKind.fixed,
+    this.connectedEntity,
+    Vector3? localAnchor,
+    Vector3? connectedAnchor,
+    Vector3? axis,
+    this.lowerLimit,
+    this.upperLimit,
+    this.motorTargetVelocity,
+    this.motorMaxForce,
+    this.collisionsEnabled = false,
+  }) : localAnchor = localAnchor ?? Vector3.zero(),
+       connectedAnchor = connectedAnchor ?? Vector3.zero(),
+       axis = axis ?? Vector3(1, 0, 0);
+
+  final PhysicsJointKind kind;
+  final Entity? connectedEntity;
+  final Vector3 localAnchor;
+  final Vector3 connectedAnchor;
+  final Vector3 axis;
+  final double? lowerLimit;
+  final double? upperLimit;
+  final double? motorTargetVelocity;
+  final double? motorMaxForce;
+  final bool collisionsEnabled;
+}
+
+/// ECS-owned kinematic move-and-slide controller.
+class PhysicsCharacterController3d {
+  PhysicsCharacterController3d({
+    Vector3? up,
+    this.offset = .01,
+    this.slide = true,
+    this.maxSlopeClimbAngle = .7853981633974483,
+    this.minSlopeSlideAngle = .7853981633974483,
+    this.snapToGround = .1,
+    this.autostep = false,
+    this.autostepMaxHeight = .3,
+    this.autostepMinWidth = .1,
+    this.autostepIncludeDynamicBodies = true,
+    this.mass = 0,
+  }) : up = up ?? Vector3(0, 1, 0);
+
+  final Vector3 up;
+  final double offset;
+  final bool slide;
+  final double maxSlopeClimbAngle;
+  final double minSlopeSlideAngle;
+  final double? snapToGround;
+  final bool autostep;
+  final double autostepMaxHeight;
+  final double autostepMinWidth;
+  final bool autostepIncludeDynamicBodies;
+  final double mass;
+
+  final Vector3 desiredTranslation = Vector3.zero();
+  bool grounded = false;
+  bool slidingDownSlope = false;
+}
+
+class PhysicsContactRecord {
+  const PhysicsContactRecord(this.sequence, this.event);
+
+  final int sequence;
+  final PhysicsContactEvent event;
+}
+
 /// ECS-facing owner and query interface for a Flutter Scene physics backend.
 class PhysicsRuntime implements DisposableResource {
   PhysicsRuntime(this.simulation, this.context) {
@@ -132,10 +205,57 @@ class PhysicsRuntime implements DisposableResource {
   final EngineContext context;
   final Map<Entity, _PhysicsRegistration> _registrations = {};
   final Map<int, Entity> _colliderEntities = {};
+  final Map<Entity, _PhysicsJointRegistration> _joints = {};
+  final List<PhysicsContactRecord> _contactHistory = [];
+  int _contactSequence = 0;
   late final StreamSubscription<physics.SimCollisionEvent>
   _collisionSubscription;
 
   String get backendName => simulation.backendName;
+
+  bool get supportsJoints => simulation.supportsJoints;
+  bool get supportsCharacters => simulation.supportsCharacters;
+
+  List<PhysicsContactRecord> contactsSince(int sequence) => _contactHistory
+      .where((record) => record.sequence > sequence)
+      .toList(growable: false);
+
+  physics.CharacterMovement moveCharacter(
+    Entity entity,
+    Vector3 desiredTranslation, {
+    double? deltaSeconds,
+  }) {
+    if (!supportsCharacters) {
+      throw UnsupportedError('$backendName has no character controller');
+    }
+    final registration = _requireRegistration(entity);
+    final controller = context.world.get<PhysicsCharacterController3d>(entity);
+    final movement = simulation.moveCharacter(
+      registration.colliderHandles.first,
+      position: registration.target.worldTranslation,
+      desiredTranslation: desiredTranslation,
+      deltaSeconds: deltaSeconds,
+      up: controller.up,
+      offset: controller.offset,
+      slide: controller.slide,
+      maxSlopeClimbAngle: controller.maxSlopeClimbAngle,
+      minSlopeSlideAngle: controller.minSlopeSlideAngle,
+      snapToGround: controller.snapToGround,
+      autostep: controller.autostep,
+      autostepMaxHeight: controller.autostepMaxHeight,
+      autostepMinWidth: controller.autostepMinWidth,
+      autostepIncludeDynamicBodies: controller.autostepIncludeDynamicBodies,
+      characterMass: controller.mass,
+    );
+    registration.target.setWorldPose(
+      registration.target.worldTranslation + movement.translation,
+      registration.target.worldRotation,
+    );
+    controller
+      ..grounded = movement.grounded
+      ..slidingDownSlope = movement.slidingDownSlope;
+    return movement;
+  }
 
   PhysicsRayHit? raycast(
     Vector3 origin,
@@ -270,16 +390,15 @@ class PhysicsRuntime implements DisposableResource {
       physics.SimTriggerEntered() => PhysicsContactPhase.triggerEntered,
       physics.SimTriggerExited() => PhysicsContactPhase.triggerExited,
     };
-    context.events.emit(
-      PhysicsContactEvent(
-        phase: phase,
-        entityA: a,
-        entityB: b,
-        contacts: event is physics.SimCollisionBegan
-            ? event.contacts
-            : const [],
-      ),
+    final contact = PhysicsContactEvent(
+      phase: phase,
+      entityA: a,
+      entityB: b,
+      contacts: event is physics.SimCollisionBegan ? event.contacts : const [],
     );
+    context.events.emit(contact);
+    _contactHistory.add(PhysicsContactRecord(++_contactSequence, contact));
+    if (_contactHistory.length > 256) _contactHistory.removeAt(0);
   }
 
   @override
@@ -288,6 +407,8 @@ class PhysicsRuntime implements DisposableResource {
     simulation.dispose();
     _registrations.clear();
     _colliderEntities.clear();
+    _joints.clear();
+    _contactHistory.clear();
   }
 }
 
@@ -311,6 +432,12 @@ class PhysicsPlugin implements GamePlugin {
         ScheduleLabel.fixedPreUpdate,
         const _PhysicsSyncSystem(),
         label: 'physics.sync',
+      )
+      ..addSystem(
+        ScheduleLabel.fixedPreUpdate,
+        const _PhysicsCharacterSystem(),
+        label: 'physics.characters',
+        after: const {'physics.sync'},
       )
       ..addSystem(
         ScheduleLabel.fixedUpdate,
@@ -359,7 +486,95 @@ class _PhysicsSyncSystem implements EngineSystem {
         );
       }
     }
+    _syncJoints(runtime);
   }
+
+  void _syncJoints(PhysicsRuntime runtime) {
+    final desired = <Entity>{
+      for (final (entity, _) in runtime.context.world.query<PhysicsJoint3d>())
+        entity,
+    };
+    for (final entity in runtime._joints.keys.toList()) {
+      final registration = runtime._joints[entity]!;
+      final joint = runtime.context.world.maybeGet<PhysicsJoint3d>(entity);
+      if (!desired.contains(entity) ||
+          !runtime.context.world.isAlive(entity) ||
+          !identical(registration.joint, joint)) {
+        _unregisterJoint(runtime, entity);
+      }
+    }
+    if (!runtime.supportsJoints) return;
+    for (final entity in desired) {
+      if (runtime._joints.containsKey(entity)) continue;
+      final own = runtime._registrations[entity];
+      final joint = runtime.context.world.get<PhysicsJoint3d>(entity);
+      if (own == null) continue;
+      final connected = joint.connectedEntity;
+      final int bodyB;
+      int? anchorHandle;
+      if (connected == null) {
+        bodyB = anchorHandle = runtime.simulation.createAnchorBody();
+      } else {
+        final other = runtime._registrations[connected];
+        if (other == null) continue;
+        bodyB = other.bodyHandle;
+      }
+      final desc = _jointDescription(joint, own.bodyHandle, bodyB);
+      final handle = runtime.simulation.createJoint(desc);
+      runtime._joints[entity] = _PhysicsJointRegistration(
+        handle,
+        anchorHandle,
+        joint,
+      );
+    }
+  }
+
+  physics.JointDesc _jointDescription(
+    PhysicsJoint3d joint,
+    int bodyA,
+    int bodyB,
+  ) => switch (joint.kind) {
+    PhysicsJointKind.fixed => physics.FixedJointDesc(
+      bodyA: bodyA,
+      bodyB: bodyB,
+      localAnchorA: joint.localAnchor,
+      localAnchorB: joint.connectedAnchor,
+      collisionsEnabled: joint.collisionsEnabled,
+    ),
+    PhysicsJointKind.spherical => physics.SphericalJointDesc(
+      bodyA: bodyA,
+      bodyB: bodyB,
+      localAnchorA: joint.localAnchor,
+      localAnchorB: joint.connectedAnchor,
+      collisionsEnabled: joint.collisionsEnabled,
+    ),
+    PhysicsJointKind.revolute => physics.RevoluteJointDesc(
+      bodyA: bodyA,
+      bodyB: bodyB,
+      localAnchorA: joint.localAnchor,
+      localAnchorB: joint.connectedAnchor,
+      localAxisA: joint.axis,
+      localAxisB: joint.axis,
+      lowerLimit: joint.lowerLimit,
+      upperLimit: joint.upperLimit,
+      motorTargetVelocity: joint.motorTargetVelocity,
+      motorMaxForce: joint.motorMaxForce,
+      collisionsEnabled: joint.collisionsEnabled,
+    ),
+    PhysicsJointKind.prismatic => physics.PrismaticJointDesc(
+      bodyA: bodyA,
+      bodyB: bodyB,
+      localAnchorA: joint.localAnchor,
+      localAnchorB: joint.connectedAnchor,
+      localAxisA: joint.axis,
+      localAxisB: joint.axis,
+      lowerLimit: joint.lowerLimit,
+      upperLimit: joint.upperLimit,
+      motorTargetVelocity: joint.motorTargetVelocity,
+      motorMaxForce: joint.motorMaxForce,
+      collisionsEnabled: joint.collisionsEnabled,
+    ),
+  };
 
   void _register(
     PhysicsRuntime runtime,
@@ -415,6 +630,12 @@ class _PhysicsSyncSystem implements EngineSystem {
   }
 
   void _unregister(PhysicsRuntime runtime, Entity entity) {
+    for (final owner in runtime._joints.keys.toList()) {
+      final joint = runtime._joints[owner]!.joint;
+      if (owner == entity || joint.connectedEntity == entity) {
+        _unregisterJoint(runtime, owner);
+      }
+    }
     final registration = runtime._registrations.remove(entity);
     if (registration == null) return;
     for (final handle in registration.colliderHandles) {
@@ -422,6 +643,37 @@ class _PhysicsSyncSystem implements EngineSystem {
       runtime.simulation.destroyCollider(handle);
     }
     runtime.simulation.destroyBody(registration.bodyHandle);
+  }
+
+  void _unregisterJoint(PhysicsRuntime runtime, Entity entity) {
+    final registration = runtime._joints.remove(entity);
+    if (registration == null) return;
+    runtime.simulation.destroyJoint(registration.handle);
+    final anchor = registration.anchorHandle;
+    if (anchor != null) runtime.simulation.destroyAnchorBody(anchor);
+  }
+}
+
+class _PhysicsCharacterSystem implements EngineSystem {
+  const _PhysicsCharacterSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    final runtime = context.resources.get<PhysicsRuntime>();
+    if (!runtime.supportsCharacters) return;
+    for (final (entity, controller)
+        in context.world.query<PhysicsCharacterController3d>()) {
+      if (controller.desiredTranslation.length2 == 0 ||
+          !runtime._registrations.containsKey(entity)) {
+        continue;
+      }
+      runtime.moveCharacter(
+        entity,
+        controller.desiredTranslation,
+        deltaSeconds: deltaSeconds,
+      );
+      controller.desiredTranslation.setZero();
+    }
   }
 }
 
@@ -457,6 +709,14 @@ class _PhysicsRegistration {
   final _EcsPoseTarget target;
   final PhysicsBody3d? body;
   final PhysicsCollider3d collider;
+}
+
+class _PhysicsJointRegistration {
+  const _PhysicsJointRegistration(this.handle, this.anchorHandle, this.joint);
+
+  final int handle;
+  final int? anchorHandle;
+  final PhysicsJoint3d joint;
 }
 
 class _EcsPoseTarget implements physics.PoseTarget {

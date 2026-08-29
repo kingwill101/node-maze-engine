@@ -54,6 +54,7 @@ class LuaBehaviorRuntime {
   final Map<String, NodeLuaCallback> _bindings = {};
   final Map<String, _ScriptTimer> _timers = {};
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
+  int _physicsContactCursor = 0;
 
   bool isEntityAlive(Entity entity) => engine.world.isAlive(entity);
 
@@ -670,6 +671,79 @@ class LuaBehaviorRuntime {
               returnType: 'integer[]',
             ),
           ),
+          'overlap_box': (
+            callback: native('physics_overlap_box'),
+            doc: doc('Returns entities overlapping an oriented box.', [
+              DocParam('center', 'Vec3', 'World-space box center.'),
+              DocParam('half_extents', 'Vec3', 'Box half-size.'),
+              DocParam(
+                'options',
+                'PhysicsQueryOptions',
+                'Query filters.',
+                optional: true,
+              ),
+            ], returnType: 'integer[]'),
+          ),
+          'shape_cast': (
+            callback: native('physics_shape_cast'),
+            doc: doc('Sweeps a collision shape and returns its closest hit.', [
+              DocParam('shape', 'PhysicsShapeOptions', 'Shape to sweep.'),
+              DocParam('origin', 'Vec3', 'Starting world position.'),
+              DocParam('direction', 'Vec3', 'Sweep direction.'),
+              DocParam('distance', 'number', 'Maximum sweep distance.'),
+              DocParam(
+                'options',
+                'PhysicsQueryOptions',
+                'Query filters.',
+                optional: true,
+              ),
+            ], returnType: 'PhysicsRayHit|nil'),
+          ),
+          'joint': (
+            callback: native('physics_set_joint'),
+            doc: doc('Creates or replaces a constraint on an entity body.', [
+              DocParam('entity', 'integer', 'Owning body entity.'),
+              DocParam('options', 'PhysicsJointOptions', 'Joint definition.'),
+            ]),
+          ),
+          'character': (
+            callback: native('physics_set_character'),
+            doc: doc(
+              'Creates or replaces a kinematic move-and-slide controller.',
+              [
+                DocParam('entity', 'integer', 'Character entity.'),
+                DocParam(
+                  'options',
+                  'PhysicsCharacterOptions',
+                  'Controller settings.',
+                ),
+              ],
+            ),
+          ),
+          'move_character': (
+            callback: native('physics_move_character'),
+            doc: doc(
+              'Queues desired movement for the next fixed physics step.',
+              [
+                DocParam('entity', 'integer', 'Character entity.'),
+                DocParam('translation', 'Vec3', 'Desired translation.'),
+              ],
+            ),
+          ),
+          'character_state': (
+            callback: native('physics_character_state'),
+            doc: doc('Returns the latest character grounding result.', [
+              DocParam('entity', 'integer', 'Character entity.'),
+            ], returnType: 'PhysicsCharacterState'),
+          ),
+          'contact_events': (
+            callback: native('physics_contact_events'),
+            doc: doc(
+              'Returns collision events not yet read by this Lua VM.',
+              const [],
+              returnType: 'PhysicsContactEvent[]',
+            ),
+          ),
           'set_velocity': (
             callback: native('physics_set_velocity'),
             doc: doc('Sets a registered body linear velocity.', [
@@ -682,6 +756,13 @@ class LuaBehaviorRuntime {
             doc: doc('Applies an instantaneous impulse to a body.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam('impulse', 'Vec3', 'World-space impulse.'),
+            ]),
+          ),
+          'apply_force': (
+            callback: native('physics_apply_force'),
+            doc: doc('Applies a continuous force to a body.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('force', 'Vec3', 'World-space force.'),
             ]),
           ),
         },
@@ -1632,22 +1713,7 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
       _ensureLocalTransform(entity);
-      final shape = switch (data['shape']?.toString()) {
-        'sphere' => scene_physics.SphereShape(
-          radius: _mapNumber(data, 'radius', .5),
-        ),
-        'capsule' => scene_physics.CapsuleShape(
-          radius: _mapNumber(data, 'radius', .5),
-          halfHeight: _mapNumber(data, 'half_height', .5),
-        ),
-        'cylinder' => scene_physics.CylinderShape(
-          radius: _mapNumber(data, 'radius', .5),
-          halfHeight: _mapNumber(data, 'half_height', .5),
-        ),
-        _ => scene_physics.BoxShape(
-          halfExtents: _vector3(data['half_extents'], Vector3.all(.5)),
-        ),
-      };
+      final shape = _physicsShape(data);
       final offset = _vector3(data['offset']);
       _replaceComponent(
         entity,
@@ -1670,7 +1736,9 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       engine.world
         ..remove<PhysicsCollider3d>(entity)
-        ..remove<PhysicsBody3d>(entity);
+        ..remove<PhysicsBody3d>(entity)
+        ..remove<PhysicsJoint3d>(entity)
+        ..remove<PhysicsCharacterController3d>(entity);
       return null;
     });
     _expose('physics_raycast', (args) {
@@ -1706,12 +1774,141 @@ class LuaBehaviorRuntime {
           .map((entity) => entity.id)
           .toList(growable: false);
     });
+    _expose('physics_overlap_box', (args) {
+      final options = args.length > 2
+          ? _stringObjectMap(_argument(args, 2))
+          : const <String, Object?>{};
+      return _physics
+          .overlapBox(
+            _vector3(_argument(args, 0)),
+            _vector3(_argument(args, 1), Vector3.all(.5)),
+            rotation: _quaternion(options['rotation']),
+            layerMask: _mapNumber(options, 'layer_mask', 0xFFFFFFFF).toInt(),
+            includeTriggers: options['include_triggers'] == true,
+          )
+          .map((entity) => entity.id)
+          .toList(growable: false);
+    });
+    _expose('physics_shape_cast', (args) {
+      final options = args.length > 4
+          ? _stringObjectMap(_argument(args, 4))
+          : const <String, Object?>{};
+      final hit = _physics.shapeCast(
+        _physicsShape(_stringObjectMap(_argument(args, 0))),
+        Matrix4.translation(_vector3(_argument(args, 1))),
+        _vector3(_argument(args, 2), Vector3(0, 0, 1)),
+        _number(args, 3),
+        layerMask: _mapNumber(options, 'layer_mask', 0xFFFFFFFF).toInt(),
+        includeTriggers: options['include_triggers'] == true,
+      );
+      return hit == null ? null : _physicsHitTable(hit);
+    });
+    _expose('physics_set_joint', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      final connected = data['connected_entity'];
+      _replaceComponent(
+        entity,
+        PhysicsJoint3d(
+          kind: switch (data['kind']?.toString()) {
+            'spherical' => PhysicsJointKind.spherical,
+            'revolute' => PhysicsJointKind.revolute,
+            'prismatic' => PhysicsJointKind.prismatic,
+            _ => PhysicsJointKind.fixed,
+          },
+          connectedEntity: connected is num ? Entity(connected.toInt()) : null,
+          localAnchor: _vector3(data['local_anchor']),
+          connectedAnchor: _vector3(data['connected_anchor']),
+          axis: _vector3(data['axis'], Vector3(1, 0, 0)),
+          lowerLimit: (data['lower_limit'] as num?)?.toDouble(),
+          upperLimit: (data['upper_limit'] as num?)?.toDouble(),
+          motorTargetVelocity: (data['motor_velocity'] as num?)?.toDouble(),
+          motorMaxForce: (data['motor_max_force'] as num?)?.toDouble(),
+          collisionsEnabled: data['collisions_enabled'] == true,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('physics_set_character', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _replaceComponent(
+        entity,
+        PhysicsCharacterController3d(
+          up: _vector3(data['up'], Vector3(0, 1, 0)),
+          offset: _mapNumber(data, 'offset', .01),
+          slide: data['slide'] != false,
+          maxSlopeClimbAngle: _mapNumber(
+            data,
+            'max_slope_climb_angle',
+            .7853981633974483,
+          ),
+          minSlopeSlideAngle: _mapNumber(
+            data,
+            'min_slope_slide_angle',
+            .7853981633974483,
+          ),
+          snapToGround: data['snap_to_ground'] == false
+              ? null
+              : _mapNumber(data, 'snap_to_ground', .1),
+          autostep: data['autostep'] == true,
+          autostepMaxHeight: _mapNumber(data, 'autostep_max_height', .3),
+          autostepMinWidth: _mapNumber(data, 'autostep_min_width', .1),
+          autostepIncludeDynamicBodies: data['autostep_dynamic'] != false,
+          mass: _mapNumber(data, 'mass', 0),
+        ),
+      );
+      return entity.id;
+    });
+    _expose('physics_move_character', (args) {
+      engine.world
+          .get<PhysicsCharacterController3d>(_entity(args))
+          .desiredTranslation
+          .add(_vector3(_argument(args, 1)));
+      return null;
+    });
+    _expose('physics_character_state', (args) {
+      final controller = engine.world.get<PhysicsCharacterController3d>(
+        _entity(args),
+      );
+      return {
+        'grounded': controller.grounded,
+        'sliding_down_slope': controller.slidingDownSlope,
+      };
+    });
+    _expose('physics_contact_events', (args) {
+      final records = _physics.contactsSince(_physicsContactCursor);
+      if (records.isNotEmpty) _physicsContactCursor = records.last.sequence;
+      return records
+          .map(
+            (record) => {
+              'sequence': record.sequence,
+              'phase': record.event.phase.name,
+              'entity_a': record.event.entityA.id,
+              'entity_b': record.event.entityB.id,
+              'contacts': [
+                for (final contact in record.event.contacts)
+                  {
+                    'position': _vectorTable(contact.worldPosition),
+                    'normal': _vectorTable(contact.worldNormal),
+                    'impulse': contact.impulse,
+                    'separation': contact.separation,
+                  },
+              ],
+            },
+          )
+          .toList(growable: false);
+    });
     _expose('physics_set_velocity', (args) {
       _physics.setLinearVelocity(_entity(args), _vector3(_argument(args, 1)));
       return null;
     });
     _expose('physics_apply_impulse', (args) {
       _physics.applyImpulse(_entity(args), _vector3(_argument(args, 1)));
+      return null;
+    });
+    _expose('physics_apply_force', (args) {
+      _physics.applyForce(_entity(args), _vector3(_argument(args, 1)));
       return null;
     });
     _expose('asset_load_text', (args) {
@@ -2610,6 +2807,36 @@ end
         final num value => value.toDouble(),
         _ => fallback,
       };
+
+  scene_physics.Shape _physicsShape(Map<String, Object?> data) =>
+      switch (data['shape']?.toString()) {
+        'sphere' => scene_physics.SphereShape(
+          radius: _mapNumber(data, 'radius', .5),
+        ),
+        'capsule' => scene_physics.CapsuleShape(
+          radius: _mapNumber(data, 'radius', .5),
+          halfHeight: _mapNumber(data, 'half_height', .5),
+        ),
+        'cylinder' => scene_physics.CylinderShape(
+          radius: _mapNumber(data, 'radius', .5),
+          halfHeight: _mapNumber(data, 'half_height', .5),
+        ),
+        _ => scene_physics.BoxShape(
+          halfExtents: _vector3(data['half_extents'], Vector3.all(.5)),
+        ),
+      };
+
+  Quaternion _quaternion(Object? value) {
+    final euler = _vector3(value);
+    return Quaternion.euler(euler.y, euler.x, euler.z);
+  }
+
+  Map<String, Object?> _physicsHitTable(PhysicsRayHit hit) => {
+    'entity': hit.entity.id,
+    'point': _vectorTable(hit.point),
+    'normal': _vectorTable(hit.normal),
+    'distance': hit.distance,
+  };
 
   PhysicsRuntime get _physics =>
       engine.resources.maybeGet<PhysicsRuntime>() ??

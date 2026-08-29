@@ -667,6 +667,66 @@
 ---@field normal? Vec3 # World surface normal.
 ---@field distance? number # Distance from query origin.
 
+---@class PhysicsShapeOptions
+---Primitive shape accepted by casts and colliders.
+---
+---@field shape? "box"|"sphere"|"capsule"|"cylinder" # Shape kind.
+---@field half_extents? Vec3 # Box half-size.
+---@field radius? number # Round shape radius.
+---@field half_height? number # Capsule or cylinder half-height.
+
+---@class PhysicsJointOptions
+---Constraint between an entity body and another body or the world.
+---
+---@field kind? "fixed"|"spherical"|"revolute"|"prismatic" # Constraint type.
+---@field connected_entity? integer # Other body entity; omit to anchor to the world.
+---@field local_anchor? Vec3 # Anchor in the owning body.
+---@field connected_anchor? Vec3 # Anchor in the connected body.
+---@field axis? Vec3 # Hinge or slider axis.
+---@field lower_limit? number # Optional lower motion limit.
+---@field upper_limit? number # Optional upper motion limit.
+---@field motor_velocity? number # Optional motor target velocity.
+---@field motor_max_force? number # Optional motor force cap.
+---@field collisions_enabled? boolean # Allows joined bodies to collide.
+
+---@class PhysicsCharacterOptions
+---Kinematic character move-and-slide configuration.
+---
+---@field up? Vec3 # Character up direction.
+---@field offset? number # Clearance retained around obstacles.
+---@field slide? boolean # Slides along blocked surfaces.
+---@field max_slope_climb_angle? number # Steepest climbable slope in radians.
+---@field min_slope_slide_angle? number # Slope angle that begins sliding.
+---@field snap_to_ground? number|boolean # Ground snap distance, or false to disable.
+---@field autostep? boolean # Enables automatic step climbing.
+---@field autostep_max_height? number # Maximum automatic step height.
+---@field autostep_min_width? number # Minimum landing width.
+---@field autostep_dynamic? boolean # Allows stepping on dynamic bodies.
+---@field mass? number # Mass used when pushing dynamic bodies.
+
+---@class PhysicsCharacterState
+---Result of the most recent character movement.
+---
+---@field grounded? boolean # Whether the character is supported.
+---@field sliding_down_slope? boolean # Whether slope rules forced a slide.
+
+---@class PhysicsContactEvent
+---A collision or trigger transition resolved to ECS entities.
+---
+---@field sequence? integer # Monotonic event sequence.
+---@field phase? "began"|"ended"|"triggerEntered"|"triggerExited" # Contact transition.
+---@field entity_a? integer # First entity.
+---@field entity_b? integer # Second entity.
+---@field contacts? PhysicsContactPoint[] # Contact manifold points for a began event.
+
+---@class PhysicsContactPoint
+---One point in a collision contact manifold.
+---
+---@field position? Vec3 # World position.
+---@field normal? Vec3 # World normal.
+---@field impulse? number # Resolved impulse.
+---@field separation? number # Signed shape separation.
+
 ---@class AudioSourceOptions
 ---Flutter Scene compatible clip and spatialization settings.
 ---
@@ -1046,6 +1106,48 @@ function physics_raycast(...) end
 function physics_overlap_sphere(...) end
 
 ---@private
+---Internal Node Engine compatibility binding `physics_overlap_box`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function physics_overlap_box(...) end
+
+---@private
+---Internal Node Engine compatibility binding `physics_shape_cast`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function physics_shape_cast(...) end
+
+---@private
+---Internal Node Engine compatibility binding `physics_set_joint`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function physics_set_joint(...) end
+
+---@private
+---Internal Node Engine compatibility binding `physics_set_character`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function physics_set_character(...) end
+
+---@private
+---Internal Node Engine compatibility binding `physics_move_character`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function physics_move_character(...) end
+
+---@private
+---Internal Node Engine compatibility binding `physics_character_state`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function physics_character_state(...) end
+
+---@private
+---Internal Node Engine compatibility binding `physics_contact_events`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function physics_contact_events(...) end
+
+---@private
 ---Internal Node Engine compatibility binding `physics_set_velocity`.
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
@@ -1056,6 +1158,12 @@ function physics_set_velocity(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function physics_apply_impulse(...) end
+
+---@private
+---Internal Node Engine compatibility binding `physics_apply_force`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function physics_apply_force(...) end
 
 ---@private
 ---Internal Node Engine compatibility binding `asset_load_text`.
@@ -1762,6 +1870,46 @@ function Physics.raycast(origin, direction, options) end
 ---@return integer[] # Unique overlapping entity identifiers.
 function Physics.overlap_sphere(center, radius, options) end
 
+---@nodiscard
+---Returns entities overlapping an oriented box.
+---@param center Vec3 # World-space box center.
+---@param half_extents Vec3 # Box half-size.
+---@param options? PhysicsQueryOptions # Query filters.
+function Physics.overlap_box(center, half_extents, options) end
+
+---@nodiscard
+---Sweeps a collision shape and returns its closest hit.
+---@param shape PhysicsShapeOptions # Shape to sweep.
+---@param origin Vec3 # Starting world position.
+---@param direction Vec3 # Sweep direction.
+---@param distance number # Maximum sweep distance.
+---@param options? PhysicsQueryOptions # Query filters.
+function Physics.shape_cast(shape, origin, direction, distance, options) end
+
+---Creates or replaces a constraint on an entity body.
+---@param entity integer # Owning body entity.
+---@param options PhysicsJointOptions # Joint definition.
+function Physics.joint(entity, options) end
+
+---Creates or replaces a kinematic move-and-slide controller.
+---@param entity integer # Character entity.
+---@param options PhysicsCharacterOptions # Controller settings.
+function Physics.character(entity, options) end
+
+---Queues desired movement for the next fixed physics step.
+---@param entity integer # Character entity.
+---@param translation Vec3 # Desired translation.
+function Physics.move_character(entity, translation) end
+
+---@nodiscard
+---Returns the latest character grounding result.
+---@param entity integer # Character entity.
+function Physics.character_state(entity) end
+
+---@nodiscard
+---Returns collision events not yet read by this Lua VM.
+function Physics.contact_events() end
+
 ---Sets a registered body linear velocity.
 ---@param entity integer # Entity identifier.
 ---@param velocity Vec3 # World-space velocity.
@@ -1771,6 +1919,11 @@ function Physics.set_velocity(entity, velocity) end
 ---@param entity integer # Entity identifier.
 ---@param impulse Vec3 # World-space impulse.
 function Physics.apply_impulse(entity, impulse) end
+
+---Applies a continuous force to a body.
+---@param entity integer # Entity identifier.
+---@param force Vec3 # World-space force.
+function Physics.apply_force(entity, force) end
 
 ---@type table
 Assets = Assets or {}

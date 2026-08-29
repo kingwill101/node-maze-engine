@@ -29,6 +29,10 @@ void main() {
     expect(annotations, contains('function World.query(...)'));
     expect(annotations, contains('function Physics.raycast('));
     expect(annotations, contains('---@class PhysicsColliderOptions'));
+    expect(annotations, contains('---@class PhysicsJointOptions'));
+    expect(annotations, contains('---@class PhysicsCharacterOptions'));
+    expect(annotations, contains('function Physics.shape_cast('));
+    expect(annotations, contains('function Physics.contact_events()'));
     expect(annotations, contains('function Assets.load_text(path)'));
     expect(annotations, contains('---@alias AssetLoadState'));
     expect(annotations, contains('function Audio.source(entity, options)'));
@@ -690,6 +694,48 @@ void main() {
     expect(engine.world.has<PhysicsCollider3d>(entity), isTrue);
     expect(
       engine.world.get<ScriptProperties>(entity).values['physics_hit'],
+      entity.id,
+    );
+    await app.dispose();
+  });
+
+  test('Lua authors advanced portable physics components', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(PhysicsPlugin());
+    final entity = engine.world.create([
+      Transform3(0, 0, 3),
+      ScriptProperties(),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Physics.body(entity, { kind = 'kinematic' })
+        Physics.collider(entity, { shape = 'capsule', radius = 0.4 })
+        Physics.joint(entity, { kind = 'revolute', axis = { x = 0, y = 1, z = 0 } })
+        Physics.character(entity, { autostep = true, snap_to_ground = 0.2 })
+        Physics.move_character(entity, { x = 1, y = 0, z = 0 })
+      end
+
+      function update(entity, delta)
+        local hit = Physics.shape_cast(
+          { shape = 'sphere', radius = 0.25 },
+          { x = 0, y = 0, z = 0 },
+          { x = 0, y = 0, z = 1 }, 10
+        )
+        entity_set_property(entity, 'shape_hit', hit and hit.entity or 0)
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+    await lua.update(entity, 1 / 60);
+
+    expect(engine.world.has<PhysicsJoint3d>(entity), isTrue);
+    final controller = engine.world.get<PhysicsCharacterController3d>(entity);
+    // BasicSimulation deliberately leaves authored character requests inert.
+    expect(controller.desiredTranslation.x, 1);
+    expect(
+      engine.world.get<ScriptProperties>(entity).values['shape_hit'],
       entity.id,
     );
     await app.dispose();
