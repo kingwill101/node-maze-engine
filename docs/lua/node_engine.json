@@ -2736,6 +2736,42 @@
           ]
         },
         {
+          "name": "SceneAnimationOptions",
+          "description": "One concurrently blendable imported animation clip.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Imported clip name.",
+              "required": true
+            },
+            {
+              "key": "playing",
+              "type": "boolean",
+              "description": "Whether playback advances.",
+              "required": false
+            },
+            {
+              "key": "loop",
+              "type": "boolean",
+              "description": "Whether playback wraps.",
+              "required": false
+            },
+            {
+              "key": "weight",
+              "type": "number",
+              "description": "Blend weight from 0 to 1.",
+              "required": false
+            },
+            {
+              "key": "speed",
+              "type": "number",
+              "description": "Playback rate; negative reverses.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneModelOptions",
           "description": "Imported Flutter Scene model and playback settings.",
           "fields": [
@@ -2767,6 +2803,12 @@
               "key": "auto_play",
               "type": "boolean",
               "description": "Starts the selected animation automatically.",
+              "required": false
+            },
+            {
+              "key": "animations",
+              "type": "SceneAnimationOptions[]",
+              "description": "Concurrent clips blended by weight.",
               "required": false
             }
           ]

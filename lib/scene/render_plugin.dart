@@ -324,6 +324,16 @@ class ExtractSceneSystem implements EngineSystem {
     materialVariant: value.materialVariant,
     animation: value.animation,
     autoPlay: value.autoPlay,
+    animations: [
+      for (final animation in value.animations)
+        SceneAnimation3d(
+          animation.name,
+          playing: animation.playing,
+          loop: animation.loop,
+          weight: animation.weight,
+          speed: animation.speed,
+        ),
+    ],
   );
 
   static SceneParticle3d _particle(SceneParticle3d value) => SceneParticle3d(

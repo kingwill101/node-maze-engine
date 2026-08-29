@@ -257,6 +257,22 @@ class SceneCamera3d {
   double far;
 }
 
+class SceneAnimation3d {
+  SceneAnimation3d(
+    this.name, {
+    this.playing = true,
+    this.loop = true,
+    this.weight = 1,
+    this.speed = 1,
+  });
+
+  String name;
+  bool playing;
+  bool loop;
+  double weight;
+  double speed;
+}
+
 class SceneAsset3d {
   SceneAsset3d(
     this.path, {
@@ -264,13 +280,15 @@ class SceneAsset3d {
     this.materialVariant,
     this.animation,
     this.autoPlay = true,
-  });
+    List<SceneAnimation3d>? animations,
+  }) : animations = animations ?? <SceneAnimation3d>[];
 
   String path;
   String? subtree;
   String? materialVariant;
   String? animation;
   bool autoPlay;
+  final List<SceneAnimation3d> animations;
 }
 
 enum SceneWidgetUpdatePolicy { everyFrame, interval, manual }

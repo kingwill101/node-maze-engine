@@ -1099,6 +1099,17 @@ class LuaBehaviorRuntime {
               data['variant']?.toString(),
           animation: data['animation']?.toString(),
           autoPlay: data['auto_play'] != false,
+          animations: [
+            for (final raw in _objectList(data['animations']))
+              if (_stringObjectMap(raw) case final animation)
+                SceneAnimation3d(
+                  animation['name']?.toString() ?? '',
+                  playing: animation['playing'] != false,
+                  loop: animation['loop'] != false,
+                  weight: _mapNumber(animation, 'weight', 1),
+                  speed: _mapNumber(animation, 'speed', 1),
+                ),
+          ],
         ),
       );
       return entity.id;

@@ -410,6 +410,38 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       ],
     ),
     TableDoc(
+      name: 'SceneAnimationOptions',
+      description: 'One concurrently blendable imported animation clip.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Imported clip name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'playing',
+          type: 'boolean',
+          description: 'Whether playback advances.',
+        ),
+        FieldDoc(
+          key: 'loop',
+          type: 'boolean',
+          description: 'Whether playback wraps.',
+        ),
+        FieldDoc(
+          key: 'weight',
+          type: 'number',
+          description: 'Blend weight from 0 to 1.',
+        ),
+        FieldDoc(
+          key: 'speed',
+          type: 'number',
+          description: 'Playback rate; negative reverses.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneModelOptions',
       description: 'Imported Flutter Scene model and playback settings.',
       fields: [
@@ -433,6 +465,11 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'auto_play',
           type: 'boolean',
           description: 'Starts the selected animation automatically.',
+        ),
+        FieldDoc(
+          key: 'animations',
+          type: 'SceneAnimationOptions[]',
+          description: 'Concurrent clips blended by weight.',
         ),
       ],
     ),

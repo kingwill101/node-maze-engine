@@ -51,6 +51,7 @@ void main() {
     expect(annotations, contains('---@class SceneSemanticsOptions'));
     expect(annotations, contains('function Scene.semantics(entity, options)'));
     expect(annotations, contains('---@class SceneModelOptions'));
+    expect(annotations, contains('---@class SceneAnimationOptions'));
     expect(annotations, contains('---@class SceneWidgetSurfaceOptions'));
     expect(annotations, contains('function Scene.widget_surface('));
     expect(annotations, contains('---@class SceneSplatOptions'));
@@ -778,6 +779,10 @@ void main() {
         Scene.model(entity, {
           path = 'assets/models/courier.glb', variant = 'winter',
           animation = 'run', auto_play = true,
+          animations = {
+            { name = 'run', weight = 0.75, speed = 1.5 },
+            { name = 'wave', playing = false, loop = false, weight = 0.25 },
+          },
         })
         Scene.particles(entity, {
           max_particles = 256, rate = 30, lifetime = 2,
@@ -876,6 +881,13 @@ void main() {
     expect(material.parameters['glow'], 3);
     expect(engine.world.get<SceneCamera3d>(entity).fovRadians, .9);
     expect(engine.world.get<SceneAsset3d>(entity).animation, 'run');
+    final animations = engine.world.get<SceneAsset3d>(entity).animations;
+    expect(animations, hasLength(2));
+    expect(animations.first.name, 'run');
+    expect(animations.first.weight, .75);
+    expect(animations.first.speed, 1.5);
+    expect(animations.last.playing, isFalse);
+    expect(animations.last.loop, isFalse);
     expect(engine.world.get<SceneParticle3d>(entity).modules, [
       'gravity',
       'turbulence',

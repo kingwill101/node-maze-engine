@@ -37,6 +37,15 @@
 ---@field bounds_max? Vec3 # Optional local focus bounds maximum.
 ---@field actions? ("tap"|"long_press"|"increase"|"decrease"|"focus_gained"|"focus_lost")[] # Actions dispatched to the host action handler.
 
+---@class SceneAnimationOptions
+---One concurrently blendable imported animation clip.
+---
+---@field name string # Imported clip name.
+---@field playing? boolean # Whether playback advances.
+---@field loop? boolean # Whether playback wraps.
+---@field weight? number # Blend weight from 0 to 1.
+---@field speed? number # Playback rate; negative reverses.
+
 ---@class SceneModelOptions
 ---Imported Flutter Scene model and playback settings.
 ---
@@ -45,6 +54,7 @@
 ---@field material_variant? string # KHR_materials_variants name.
 ---@field animation? string # Animation clip name.
 ---@field auto_play? boolean # Starts the selected animation automatically.
+---@field animations? SceneAnimationOptions[] # Concurrent clips blended by weight.
 
 ---@class SceneWidgetSurfaceOptions
 ---Host-registered Flutter widget capture in world space.

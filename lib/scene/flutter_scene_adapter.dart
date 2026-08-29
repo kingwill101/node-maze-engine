@@ -267,8 +267,17 @@ class FlutterSceneAdapter {
           name: 'ecs-scene-model-${entity.entity.id}',
           variant: asset.materialVariant ?? asset.subtree,
           animations: [
+            for (final animation in asset.animations)
+              SceneAnimationSpec(
+                animation.name,
+                playing: animation.playing,
+                loop: animation.loop,
+                weight: animation.weight,
+                speed: animation.speed,
+              ),
             if (asset.animation case final animation?)
-              SceneAnimationSpec(animation, playing: asset.autoPlay),
+              if (!asset.animations.any((item) => item.name == animation))
+                SceneAnimationSpec(animation, playing: asset.autoPlay),
           ],
           transform: entity.transform,
           components: [
