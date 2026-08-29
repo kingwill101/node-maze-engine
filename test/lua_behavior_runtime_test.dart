@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:node/assets/assets.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/runtime.dart';
 import 'package:node/engine/scene_tree.dart';
@@ -20,6 +23,8 @@ void main() {
     expect(annotations, contains('function World.query(...)'));
     expect(annotations, contains('function Physics.raycast('));
     expect(annotations, contains('---@class PhysicsColliderOptions'));
+    expect(annotations, contains('function Assets.load_text(path)'));
+    expect(annotations, contains('---@alias AssetLoadState'));
     expect(
       annotations,
       contains(
@@ -29,6 +34,35 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua awaits typed text assets through AssetServer', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)
+      ..addPlugin(
+        AssetPlugin(
+          source: MemoryAssetSource({
+            'dialogue.txt': utf8.encode('The moon gate remembers.'),
+          }),
+        ),
+      );
+    final entity = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        local handle = Assets.load_text('dialogue.txt')
+        local text = Assets.text(handle)
+        entity_set_property(entity, 'dialogue', text)
+        entity_set_property(entity, 'asset_state', Assets.state(handle))
+      end
+    ''');
+
+    await lua.ready(entity);
+
+    final properties = engine.world.get<ScriptProperties>(entity).values;
+    expect(properties['dialogue'], 'The moon gate remembers.');
+    expect(properties['asset_state'], 'loaded');
+    await app.dispose();
   });
 
   test('Lua authors and queries an ECS physics scene', () async {

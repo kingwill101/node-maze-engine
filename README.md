@@ -64,6 +64,14 @@ an internal, renderer-independent implementation detail. Structural changes
 are command-buffered until the end of a system tick, making queries safe for
 Dart and Lua behaviors.
 
+`AssetPlugin` provides typed, stable `AssetHandle<T>` values, asynchronous
+loaders, path/type deduplication, dependency loading, load/error state,
+in-memory assets, reload-by-path, lifecycle events, and disposal. Asset bytes
+come through an `AssetSource`, so the same server works with Flutter bundles,
+files, HTTP, tests, or an editor asset database. Renderer plugins register
+Flutter Scene loaders for models, textures, materials, shaders, skies, and
+other GPU resources without coupling the ECS kernel to `dart:ui`.
+
 The first vertical slice includes typed components, one- and two-component queries, fixed and
 frame systems, an event bus, Godot-style behavior lifecycle contracts, a restricted Lua-to-ECS
 bridge, a maze, movement, joined wall geometry, pellets, scoring, and a procedural Flutter Scene

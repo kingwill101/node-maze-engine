@@ -162,6 +162,21 @@ Physics.apply_impulse(entity, { x = 0, y = 8, z = 0 })
 `dynamic` bodies use the same Lua API but require a solver implementation to
 be injected into `PhysicsPlugin`.
 
+## Assets
+
+`Assets` uses the engine's typed asynchronous `AssetServer`. Handles remain
+stable across reloads and duplicate paths share one cached load:
+
+```lua
+local dialogue = Assets.load_text('assets/dialogue/moon_gate.txt')
+print(Assets.state(dialogue)) -- loading, loaded, failed, or not_loaded
+local text = Assets.text(dialogue) -- suspends this Lua call until loaded
+local updated = Assets.reload(dialogue)
+```
+
+The host chooses the asset source, so the same scripts work with Flutter asset
+bundles, web delivery, native files, or editor-managed sources.
+
 ## Platformer example
 
 `Moonfall Causeway` demonstrates genre-specific gameplay authored on the same

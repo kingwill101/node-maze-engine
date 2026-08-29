@@ -3,6 +3,7 @@ import 'package:lualike/lualike.dart';
 import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
 
+import '../assets/assets.dart';
 import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/runtime.dart';
@@ -51,6 +52,7 @@ class LuaBehaviorRuntime {
   final LuaLike _lua = LuaLike();
   final Map<String, NodeLuaCallback> _bindings = {};
   final Map<String, _ScriptTimer> _timers = {};
+  final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
 
   bool isEntityAlive(Entity entity) => engine.world.isAlive(entity);
 
@@ -403,6 +405,50 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam('impulse', 'Vec3', 'World-space impulse.'),
             ]),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Assets',
+        summary: 'Asynchronous typed asset loading and hot reload.',
+        functions: {
+          'load_text': (
+            callback: native('asset_load_text'),
+            doc: doc(
+              'Starts loading a text asset and returns its stable handle.',
+              [DocParam('path', 'string', 'Logical asset path.')],
+              returns: 'Text asset handle.',
+              returnType: 'integer',
+            ),
+          ),
+          'state': (
+            callback: native('asset_state'),
+            doc: doc(
+              'Returns the current state of a text asset handle.',
+              [DocParam('handle', 'integer', 'Text asset handle.')],
+              returns: 'Current asynchronous load state.',
+              returnType: 'AssetLoadState',
+            ),
+          ),
+          'text': (
+            callback: native('asset_text'),
+            doc: doc(
+              'Waits for and returns a text asset.',
+              [DocParam('handle', 'integer', 'Text asset handle.')],
+              returns: 'Loaded UTF-8 text.',
+              returnType: 'string',
+            ),
+          ),
+          'reload': (
+            callback: native('asset_reload'),
+            doc: doc(
+              'Reloads an asset while preserving its handle.',
+              [DocParam('handle', 'integer', 'Text asset handle.')],
+              returns: 'Reloaded UTF-8 text.',
+              returnType: 'string',
+            ),
           ),
         },
       ),
@@ -806,6 +852,28 @@ class LuaBehaviorRuntime {
     _expose('physics_apply_impulse', (args) {
       _physics.applyImpulse(_entity(args), _vector3(_argument(args, 1)));
       return null;
+    });
+    _expose('asset_load_text', (args) {
+      final handle = _assets.load<TextAsset>(_string(args, 0));
+      _luaTextAssets[handle.id] = handle;
+      return handle.id;
+    });
+    _expose('asset_state', (args) {
+      final handle = _textAssetHandle(args);
+      return switch (_assets.state(handle)) {
+        AssetLoadState.notLoaded => 'not_loaded',
+        AssetLoadState.loading => 'loading',
+        AssetLoadState.loaded => 'loaded',
+        AssetLoadState.failed => 'failed',
+      };
+    });
+    _expose('asset_text', (args) async {
+      final asset = await _assets.wait(_textAssetHandle(args));
+      return asset.text;
+    });
+    _expose('asset_reload', (args) async {
+      final asset = await _assets.reload(_textAssetHandle(args));
+      return asset.text;
     });
     _expose('entity_add_component', (args) {
       final entity = _entity(args);
@@ -1467,6 +1535,19 @@ end
         'PhysicsPlugin is not installed. Add PhysicsPlugin to GameApp before '
         'calling Physics queries or forces.',
       ));
+
+  AssetServer get _assets =>
+      engine.resources.maybeGet<AssetServer>() ??
+      (throw StateError(
+        'AssetPlugin is not installed. Add AssetPlugin or DefaultPlugins to '
+        'GameApp before calling Assets.',
+      ));
+
+  AssetHandle<TextAsset> _textAssetHandle(List<Object?> arguments) {
+    final id = (_argument(arguments, 0) as num).toInt();
+    return _luaTextAssets[id] ??
+        (throw StateError('Unknown Lua text asset handle $id'));
+  }
 
   void _ensureLocalTransform(Entity entity) {
     if (engine.world.has<LocalTransform>(entity)) return;

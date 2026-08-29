@@ -38,6 +38,9 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
     for (final table in tables) {
       context.describeTable(table.name, table);
     }
+    for (final alias in aliases) {
+      context.describeAlias(alias.name, alias);
+    }
   }
 
   static FunctionDoc _fallback(String name) => FunctionDoc(
@@ -455,6 +458,14 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           description: 'Distance from query origin.',
         ),
       ],
+    ),
+  ];
+
+  static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'AssetLoadState',
+      type: '"not_loaded"|"loading"|"loaded"|"failed"',
+      description: 'Asynchronous state returned by Assets.state.',
     ),
   ];
 }

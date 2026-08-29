@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
+
 ---@class QueryFilter
 ---Dynamic ECS query filters used by World.query.
 ---
@@ -290,6 +292,30 @@ function physics_set_velocity(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function physics_apply_impulse(...) end
+
+---@private
+---Internal Node Engine compatibility binding `asset_load_text`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function asset_load_text(...) end
+
+---@private
+---Internal Node Engine compatibility binding `asset_state`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function asset_state(...) end
+
+---@private
+---Internal Node Engine compatibility binding `asset_text`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function asset_text(...) end
+
+---@private
+---Internal Node Engine compatibility binding `asset_reload`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function asset_reload(...) end
 
 ---Adds or replaces a script-defined component.
 ---@param entity integer # Entity identifier.
@@ -783,4 +809,31 @@ function Physics.set_velocity(entity, velocity) end
 ---@param entity integer # Entity identifier.
 ---@param impulse Vec3 # World-space impulse.
 function Physics.apply_impulse(entity, impulse) end
+
+---@type table
+Assets = Assets or {}
+
+---@nodiscard
+---Starts loading a text asset and returns its stable handle.
+---@param path string # Logical asset path.
+---@return integer # Text asset handle.
+function Assets.load_text(path) end
+
+---@nodiscard
+---Returns the current state of a text asset handle.
+---@param handle integer # Text asset handle.
+---@return AssetLoadState # Current asynchronous load state.
+function Assets.state(handle) end
+
+---@nodiscard
+---Waits for and returns a text asset.
+---@param handle integer # Text asset handle.
+---@return string # Loaded UTF-8 text.
+function Assets.text(handle) end
+
+---@nodiscard
+---Reloads an asset while preserving its handle.
+---@param handle integer # Text asset handle.
+---@return string # Reloaded UTF-8 text.
+function Assets.reload(handle) end
 

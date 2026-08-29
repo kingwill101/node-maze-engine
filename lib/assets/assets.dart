@@ -1,0 +1,382 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../engine/app.dart';
+import '../engine/events.dart';
+import '../engine/plugin.dart';
+import '../engine/resources.dart';
+
+enum AssetLoadState { notLoaded, loading, loaded, failed }
+
+/// Stable, typed identity for one cached asset.
+class AssetHandle<T extends Object> {
+  const AssetHandle._(this.id, this.path);
+
+  final int id;
+  final String path;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AssetHandle<T> && other.id == id && other.path == path;
+
+  @override
+  int get hashCode => Object.hash(T, id, path);
+
+  @override
+  String toString() => 'AssetHandle<$T>($id, $path)';
+}
+
+enum AssetEventKind { added, loaded, modified, failed, removed }
+
+class AssetEvent<T extends Object> {
+  const AssetEvent(this.kind, this.handle, {this.error});
+
+  final AssetEventKind kind;
+  final AssetHandle<T> handle;
+  final Object? error;
+}
+
+/// Optional lifecycle hook for assets owning native or external resources.
+abstract interface class DisposableAsset {
+  FutureOr<void> dispose();
+}
+
+/// Abstract byte source, allowing Flutter bundles, files, HTTP, and memory.
+abstract interface class AssetSource {
+  Future<Uint8List> read(String path);
+}
+
+class CallbackAssetSource implements AssetSource {
+  const CallbackAssetSource(this.callback);
+
+  final FutureOr<Uint8List> Function(String path) callback;
+
+  @override
+  Future<Uint8List> read(String path) async => callback(path);
+}
+
+class MemoryAssetSource implements AssetSource {
+  MemoryAssetSource([Map<String, List<int>> assets = const {}])
+    : assets = {
+        for (final entry in assets.entries)
+          entry.key: Uint8List.fromList(entry.value),
+      };
+
+  final Map<String, Uint8List> assets;
+
+  @override
+  Future<Uint8List> read(String path) async =>
+      assets[path] ?? (throw StateError('Asset "$path" does not exist'));
+}
+
+class MissingAssetSource implements AssetSource {
+  const MissingAssetSource();
+
+  @override
+  Future<Uint8List> read(String path) =>
+      Future.error(StateError('No AssetSource is installed for "$path"'));
+}
+
+abstract interface class AssetLoader<T extends Object> {
+  bool canLoad(String path);
+  FutureOr<T> load(String path, AssetLoadContext context);
+}
+
+class AssetLoadContext {
+  const AssetLoadContext(this.server, this.source);
+
+  final AssetServer server;
+  final AssetSource source;
+
+  Future<Uint8List> read(String path) => source.read(path);
+  AssetHandle<T> load<T extends Object>(String path) => server.load<T>(path);
+  Future<T> wait<T extends Object>(AssetHandle<T> handle) =>
+      server.wait(handle);
+}
+
+class BinaryAsset {
+  const BinaryAsset(this.bytes);
+  final Uint8List bytes;
+}
+
+class TextAsset {
+  const TextAsset(this.text);
+  final String text;
+}
+
+class BinaryAssetLoader implements AssetLoader<BinaryAsset> {
+  const BinaryAssetLoader();
+
+  @override
+  bool canLoad(String path) => true;
+
+  @override
+  Future<BinaryAsset> load(String path, AssetLoadContext context) async =>
+      BinaryAsset(await context.read(path));
+}
+
+class TextAssetLoader implements AssetLoader<TextAsset> {
+  const TextAssetLoader({this.extensions = const {'.txt', '.json', '.lua'}});
+
+  final Set<String> extensions;
+
+  @override
+  bool canLoad(String path) =>
+      extensions.any((extension) => path.toLowerCase().endsWith(extension));
+
+  @override
+  Future<TextAsset> load(String path, AssetLoadContext context) async =>
+      TextAsset(utf8.decode(await context.read(path)));
+}
+
+/// Bevy-style typed asset cache with asynchronous loaders and stable handles.
+class AssetServer implements DisposableResource {
+  AssetServer(this.events, {this.source = const MissingAssetSource()});
+
+  final EventBus events;
+  final AssetSource source;
+  final Map<Type, List<Object>> _loaders = {};
+  final Map<_AssetKey, _AssetRecord<Object>> _records = {};
+  int _nextId = 1;
+  bool _disposed = false;
+
+  void registerLoader<T extends Object>(AssetLoader<T> loader) =>
+      (_loaders[T] ??= <Object>[]).add(loader);
+
+  AssetHandle<T> load<T extends Object>(String path) {
+    _checkAlive();
+    final normalized = _normalize(path);
+    final key = _AssetKey(T, normalized);
+    final existing = _records[key];
+    if (existing != null) return existing.handle as AssetHandle<T>;
+    final handle = AssetHandle<T>._(_nextId++, normalized);
+    final record = _AssetRecord<T>(handle);
+    record.reload = () async {
+      record.completer = Completer<T>();
+      _start(record, modified: true);
+      await record.completer.future;
+    };
+    _records[key] = record as _AssetRecord<Object>;
+    _start(record, modified: false);
+    return handle;
+  }
+
+  AssetHandle<T> add<T extends Object>(T asset, {String? label}) {
+    _checkAlive();
+    final path = label ?? 'memory://${T.toString()}/$_nextId';
+    final key = _AssetKey(T, path);
+    final existing = _records[key];
+    if (existing != null) {
+      final typed = existing as _AssetRecord<T>;
+      _disposeValue(typed.value);
+      typed
+        ..value = asset
+        ..state = AssetLoadState.loaded
+        ..error = null;
+      events.emit(AssetEvent<T>(AssetEventKind.modified, typed.handle));
+      return typed.handle;
+    }
+    final handle = AssetHandle<T>._(_nextId++, path);
+    final record = _AssetRecord<T>(handle)
+      ..value = asset
+      ..state = AssetLoadState.loaded;
+    _records[key] = record as _AssetRecord<Object>;
+    events.emit(AssetEvent<T>(AssetEventKind.added, handle));
+    return handle;
+  }
+
+  AssetLoadState state<T extends Object>(AssetHandle<T> handle) =>
+      _record(handle)?.state ?? AssetLoadState.notLoaded;
+
+  T? get<T extends Object>(AssetHandle<T> handle) => _record(handle)?.value;
+
+  Object? error<T extends Object>(AssetHandle<T> handle) =>
+      _record(handle)?.error;
+
+  Future<T> wait<T extends Object>(AssetHandle<T> handle) {
+    final record = _record(handle);
+    if (record == null) return Future.error(StateError('Unknown $handle'));
+    if (record.value case final value?) return Future.value(value);
+    if (record.state == AssetLoadState.failed) {
+      return Future.error(record.error ?? StateError('Failed to load $handle'));
+    }
+    return record.completer.future;
+  }
+
+  Future<T> reload<T extends Object>(AssetHandle<T> handle) async {
+    final record = _record(handle);
+    if (record == null) throw StateError('Unknown $handle');
+    record.completer = Completer<T>();
+    _start(record, modified: true);
+    return record.completer.future;
+  }
+
+  Future<void> reloadPath(String path) async {
+    final normalized = _normalize(path);
+    final matching = _records.values
+        .where((record) => record.handle.path == normalized)
+        .toList();
+    await Future.wait([for (final record in matching) _reloadUntyped(record)]);
+  }
+
+  Future<void> remove<T extends Object>(AssetHandle<T> handle) async {
+    final key = _AssetKey(T, handle.path);
+    final record = _records.remove(key) as _AssetRecord<T>?;
+    if (record == null || record.handle.id != handle.id) return;
+    await _disposeValue(record.value);
+    events.emit(AssetEvent<T>(AssetEventKind.removed, handle));
+  }
+
+  Iterable<AssetHandle<T>> handles<T extends Object>() sync* {
+    for (final entry in _records.entries) {
+      if (entry.key.type == T) yield entry.value.handle as AssetHandle<T>;
+    }
+  }
+
+  _AssetRecord<T>? _record<T extends Object>(AssetHandle<T> handle) {
+    final record = _records[_AssetKey(T, handle.path)];
+    if (record == null || record.handle.id != handle.id) return null;
+    return record as _AssetRecord<T>;
+  }
+
+  void _start<T extends Object>(
+    _AssetRecord<T> record, {
+    required bool modified,
+  }) {
+    final loaders = (_loaders[T] ?? const <Object>[]).cast<AssetLoader<T>>();
+    final loader = loaders
+        .where((candidate) => candidate.canLoad(record.handle.path))
+        .firstOrNull;
+    if (loader == null) {
+      final error = StateError(
+        'No AssetLoader<$T> accepts "${record.handle.path}"',
+      );
+      record
+        ..state = AssetLoadState.failed
+        ..error = error;
+      record.completer.completeError(error);
+      events.emit(
+        AssetEvent<T>(AssetEventKind.failed, record.handle, error: error),
+      );
+      return;
+    }
+    record
+      ..state = AssetLoadState.loading
+      ..error = null;
+    final generation = ++record.generation;
+    Future<T>.sync(
+      () => loader.load(record.handle.path, AssetLoadContext(this, source)),
+    ).then(
+      (asset) async {
+        if (_disposed || record.generation != generation) {
+          await _disposeValue(asset);
+          return;
+        }
+        final previous = record.value;
+        record
+          ..value = asset
+          ..state = AssetLoadState.loaded;
+        await _disposeValue(previous);
+        events.emit(
+          AssetEvent<T>(
+            modified ? AssetEventKind.modified : AssetEventKind.loaded,
+            record.handle,
+          ),
+        );
+        if (!record.completer.isCompleted) record.completer.complete(asset);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (_disposed || record.generation != generation) return;
+        record
+          ..state = AssetLoadState.failed
+          ..error = error;
+        if (!record.completer.isCompleted) {
+          record.completer.completeError(error, stackTrace);
+        }
+        events.emit(
+          AssetEvent<T>(AssetEventKind.failed, record.handle, error: error),
+        );
+      },
+    );
+  }
+
+  Future<void> _reloadUntyped(_AssetRecord<Object> record) async {
+    await record.reload();
+  }
+
+  static String _normalize(String path) {
+    final parts = <String>[];
+    for (final part in path.replaceAll('\\', '/').split('/')) {
+      if (part.isEmpty || part == '.') continue;
+      if (part == '..' && parts.isNotEmpty) {
+        parts.removeLast();
+      } else if (part != '..') {
+        parts.add(part);
+      }
+    }
+    return parts.join('/');
+  }
+
+  void _checkAlive() {
+    if (_disposed) throw StateError('AssetServer is disposed');
+  }
+
+  static Future<void> _disposeValue(Object? value) async {
+    if (value is DisposableAsset) await value.dispose();
+  }
+
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    for (final record in _records.values) {
+      record.generation++;
+      await _disposeValue(record.value);
+    }
+    _records.clear();
+    _loaders.clear();
+  }
+}
+
+class AssetPlugin implements GamePlugin {
+  const AssetPlugin({this.source = const MissingAssetSource()});
+
+  final AssetSource source;
+
+  @override
+  String get name => 'node.assets';
+
+  @override
+  void build(GameApp app) {
+    final server = AssetServer(app.context.events, source: source)
+      ..registerLoader(const BinaryAssetLoader())
+      ..registerLoader(const TextAssetLoader());
+    app.insertResource(server);
+  }
+}
+
+class _AssetKey {
+  const _AssetKey(this.type, this.path);
+  final Type type;
+  final String path;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _AssetKey && other.type == type && other.path == path;
+
+  @override
+  int get hashCode => Object.hash(type, path);
+}
+
+class _AssetRecord<T extends Object> {
+  _AssetRecord(this.handle);
+
+  final AssetHandle<T> handle;
+  AssetLoadState state = AssetLoadState.loading;
+  T? value;
+  Object? error;
+  int generation = 0;
+  Completer<T> completer = Completer<T>();
+  late Future<void> Function() reload;
+}

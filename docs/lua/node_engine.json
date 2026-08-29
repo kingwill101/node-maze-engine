@@ -718,6 +718,86 @@
           "scope": "private"
         },
         {
+          "name": "asset_load_text",
+          "qualifiedName": "asset_load_text",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "asset_load_text ...",
+          "summary": "Internal Node Engine compatibility binding `asset_load_text`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "asset_state",
+          "qualifiedName": "asset_state",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "asset_state ...",
+          "summary": "Internal Node Engine compatibility binding `asset_state`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "asset_text",
+          "qualifiedName": "asset_text",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "asset_text ...",
+          "summary": "Internal Node Engine compatibility binding `asset_text`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "asset_reload",
+          "qualifiedName": "asset_reload",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "asset_reload ...",
+          "summary": "Internal Node Engine compatibility binding `asset_reload`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "entity_add_component",
           "qualifiedName": "entity_add_component",
           "kind": "function",
@@ -1712,6 +1792,13 @@
           "returns": "The operation result, or nil.",
           "returnType": "any",
           "scope": "private"
+        }
+      ],
+      "aliases": [
+        {
+          "name": "AssetLoadState",
+          "type": "\"not_loaded\"|\"loading\"|\"loaded\"|\"failed\"",
+          "description": "Asynchronous state returned by Assets.state."
         }
       ],
       "tables": [
@@ -2904,6 +2991,92 @@
               "optional": false
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Assets",
+      "description": "Asynchronous typed asset loading and hot reload.",
+      "functions": [
+        {
+          "name": "load_text",
+          "qualifiedName": "Assets.load_text",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "load_text path",
+          "summary": "Starts loading a text asset and returns its stable handle.",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Logical asset path.",
+              "optional": false
+            }
+          ],
+          "returns": "Text asset handle.",
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "state",
+          "qualifiedName": "Assets.state",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "state handle",
+          "summary": "Returns the current state of a text asset handle.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ],
+          "returns": "Current asynchronous load state.",
+          "returnType": "AssetLoadState",
+          "nodiscard": true
+        },
+        {
+          "name": "text",
+          "qualifiedName": "Assets.text",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "text handle",
+          "summary": "Waits for and returns a text asset.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ],
+          "returns": "Loaded UTF-8 text.",
+          "returnType": "string",
+          "nodiscard": true
+        },
+        {
+          "name": "reload",
+          "qualifiedName": "Assets.reload",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "reload handle",
+          "summary": "Reloads an asset while preserving its handle.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ],
+          "returns": "Reloaded UTF-8 text.",
+          "returnType": "string",
+          "nodiscard": true
         }
       ]
     }
