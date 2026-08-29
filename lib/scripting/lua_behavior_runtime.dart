@@ -174,6 +174,23 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
             ]),
           ),
+          'semantics': (
+            callback: native('scene_set_semantics'),
+            doc: doc('Adds projected 3D accessibility metadata.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam(
+                'options',
+                'SceneSemanticsOptions',
+                'Labels, bounds, and supported actions.',
+              ),
+            ]),
+          ),
+          'remove_semantics': (
+            callback: native('scene_remove_semantics'),
+            doc: doc('Removes projected accessibility metadata.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
           'camera': (
             callback: native('scene_set_camera'),
             doc: doc('Creates or updates an entity camera.', [
@@ -893,6 +910,41 @@ class LuaBehaviorRuntime {
     });
     _expose('scene_remove_light', (args) {
       engine.world.remove<SceneLight3d>(_entity(args));
+      return null;
+    });
+    _expose('scene_set_semantics', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      final actionNames = _stringList(data['actions']);
+      _replaceComponent(
+        entity,
+        SceneSemantics3d(
+          label: data['label']?.toString(),
+          value: data['value']?.toString(),
+          hint: data['hint']?.toString(),
+          button: data['button'] == true,
+          sortOrder: data['sort_order'] is num
+              ? (data['sort_order'] as num).toDouble()
+              : null,
+          textDirection: switch (data['text_direction']?.toString()) {
+            'ltr' => SceneTextDirection.leftToRight,
+            'rtl' => SceneTextDirection.rightToLeft,
+            _ => SceneTextDirection.ambient,
+          },
+          occlusionHiding: data['occlusion_hiding'] != false,
+          boundsMin: data['bounds_min'] == null
+              ? null
+              : _vector3(data['bounds_min']),
+          boundsMax: data['bounds_max'] == null
+              ? null
+              : _vector3(data['bounds_max']),
+          actions: _sceneSemanticActions(actionNames),
+        ),
+      );
+      return entity.id;
+    });
+    _expose('scene_remove_semantics', (args) {
+      engine.world.remove<SceneSemantics3d>(_entity(args));
       return null;
     });
     _expose('scene_set_camera', (args) {
@@ -2295,6 +2347,25 @@ end
     'area' || 'rect_area' => SceneLightKind.area,
     _ => SceneLightKind.point,
   };
+
+  SceneSemanticAction? _sceneSemanticAction(String value) => switch (value) {
+    'tap' => SceneSemanticAction.tap,
+    'long_press' => SceneSemanticAction.longPress,
+    'increase' => SceneSemanticAction.increase,
+    'decrease' => SceneSemanticAction.decrease,
+    'focus_gained' => SceneSemanticAction.focusGained,
+    'focus_lost' => SceneSemanticAction.focusLost,
+    _ => null,
+  };
+
+  Set<SceneSemanticAction> _sceneSemanticActions(Iterable<String> names) {
+    final actions = <SceneSemanticAction>{};
+    for (final name in names) {
+      final action = _sceneSemanticAction(name);
+      if (action != null) actions.add(action);
+    }
+    return actions;
+  }
 
   void _removePrimaryGeometry(Entity entity) {
     if (engine.world.has<SceneMesh3d>(entity)) {

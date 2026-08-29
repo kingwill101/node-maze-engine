@@ -498,6 +498,46 @@
           ]
         },
         {
+          "name": "scene_set_semantics",
+          "qualifiedName": "scene_set_semantics",
+          "kind": "function",
+          "library": "base",
+          "category": "accessibility",
+          "signature": "scene_set_semantics entity options",
+          "summary": "Adds projected accessibility metadata to a 3D entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneSemanticsOptions",
+              "description": "Semantic properties.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "scene_remove_semantics",
+          "qualifiedName": "scene_remove_semantics",
+          "kind": "function",
+          "library": "base",
+          "category": "accessibility",
+          "signature": "scene_remove_semantics entity",
+          "summary": "Removes projected accessibility metadata.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
           "name": "scene_set_camera",
           "qualifiedName": "scene_set_camera",
           "kind": "function",
@@ -2407,6 +2447,72 @@
           ]
         },
         {
+          "name": "SceneSemanticsOptions",
+          "description": "Projected accessibility metadata for a 3D entity.",
+          "fields": [
+            {
+              "key": "label",
+              "type": "string",
+              "description": "Spoken label.",
+              "required": false
+            },
+            {
+              "key": "value",
+              "type": "string",
+              "description": "Spoken value.",
+              "required": false
+            },
+            {
+              "key": "hint",
+              "type": "string",
+              "description": "Interaction hint.",
+              "required": false
+            },
+            {
+              "key": "button",
+              "type": "boolean",
+              "description": "Whether the entity behaves as a button.",
+              "required": false
+            },
+            {
+              "key": "sort_order",
+              "type": "number",
+              "description": "Accessibility traversal order.",
+              "required": false
+            },
+            {
+              "key": "text_direction",
+              "type": "\"ambient\"|\"ltr\"|\"rtl\"",
+              "description": "Direction used to read semantic text.",
+              "required": false
+            },
+            {
+              "key": "occlusion_hiding",
+              "type": "boolean",
+              "description": "Hides semantics while scene geometry occludes it.",
+              "required": false
+            },
+            {
+              "key": "bounds_min",
+              "type": "Vec3",
+              "description": "Optional local focus bounds minimum.",
+              "required": false
+            },
+            {
+              "key": "bounds_max",
+              "type": "Vec3",
+              "description": "Optional local focus bounds maximum.",
+              "required": false
+            },
+            {
+              "key": "actions",
+              "type": "(\"tap\"|\"long_press\"|\"increase\"|\"decrease\"|\"focus_gained\"|\"focus_lost\")[]",
+              "description": "Actions dispatched to the host action handler.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneMaterialOptions",
           "description": "Portable material values realized by the renderer.",
           "fields": [
@@ -3780,6 +3886,46 @@
           "category": "scripting",
           "signature": "remove_light entity",
           "summary": "Removes an entity light.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "semantics",
+          "qualifiedName": "Scene.semantics",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "semantics entity options",
+          "summary": "Adds projected 3D accessibility metadata.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneSemanticsOptions",
+              "description": "Labels, bounds, and supported actions.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove_semantics",
+          "qualifiedName": "Scene.remove_semantics",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_semantics entity",
+          "summary": "Removes projected accessibility metadata.",
           "params": [
             {
               "name": "entity",

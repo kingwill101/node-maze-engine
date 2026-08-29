@@ -33,6 +33,7 @@ class ExtractedSceneEntity {
     this.reflectionProbe,
     this.planarReflector,
     this.irradianceVolume,
+    this.semantics,
   });
 
   final Entity entity;
@@ -56,6 +57,7 @@ class ExtractedSceneEntity {
   final SceneReflectionProbe3d? reflectionProbe;
   final ScenePlanarReflector3d? planarReflector;
   final SceneIrradianceVolume3d? irradianceVolume;
+  final SceneSemantics3d? semantics;
 }
 
 /// Double-buffer friendly render snapshot produced after gameplay updates.
@@ -125,6 +127,7 @@ class ExtractSceneSystem implements EngineSystem {
       final irradianceVolume = context.world.maybeGet<SceneIrradianceVolume3d>(
         entity,
       );
+      final semantics = context.world.maybeGet<SceneSemantics3d>(entity);
       if (mesh == null &&
           material == null &&
           light == null &&
@@ -143,7 +146,8 @@ class ExtractSceneSystem implements EngineSystem {
           environmentVolume == null &&
           reflectionProbe == null &&
           planarReflector == null &&
-          irradianceVolume == null) {
+          irradianceVolume == null &&
+          semantics == null) {
         continue;
       }
       if (camera?.active ?? false) activeCamera ??= entity;
@@ -186,6 +190,7 @@ class ExtractSceneSystem implements EngineSystem {
           irradianceVolume: irradianceVolume == null
               ? null
               : _irradianceVolume(irradianceVolume),
+          semantics: semantics == null ? null : _semantics(semantics),
         ),
       );
     }
@@ -432,4 +437,18 @@ class ExtractSceneSystem implements EngineSystem {
     hysteresis: value.hysteresis,
     visibility: value.visibility,
   )..invalidationRevision = value.invalidationRevision;
+
+  static SceneSemantics3d _semantics(SceneSemantics3d value) =>
+      SceneSemantics3d(
+        label: value.label,
+        value: value.value,
+        hint: value.hint,
+        button: value.button,
+        sortOrder: value.sortOrder,
+        textDirection: value.textDirection,
+        occlusionHiding: value.occlusionHiding,
+        boundsMin: value.boundsMin?.clone(),
+        boundsMax: value.boundsMax?.clone(),
+        actions: value.actions,
+      );
 }

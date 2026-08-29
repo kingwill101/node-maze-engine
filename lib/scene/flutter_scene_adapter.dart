@@ -13,14 +13,23 @@ typedef SceneMaterialResolver = Material Function(
   SceneMesh3d mesh,
 );
 
+typedef SceneSemanticActionHandler = void Function(
+  Entity entity,
+  SceneSemanticAction action,
+);
+
 /// Flutter Scene realization backend for extracted ECS scene components.
 ///
 /// Geometry objects are cached once per adapter. Construct this only after
 /// Flutter GPU has been enabled and the Flutter binding has initialized.
 class FlutterSceneAdapter {
-  FlutterSceneAdapter({required this.materialResolver});
+  FlutterSceneAdapter({
+    required this.materialResolver,
+    this.semanticActionHandler,
+  });
 
   final SceneMaterialResolver materialResolver;
+  final SceneSemanticActionHandler? semanticActionHandler;
   final CuboidGeometry _box = CuboidGeometry(Vector3.all(1));
   final SphereGeometry _sphere = SphereGeometry(radius: .5);
   final IcosphereGeometry _icosphere = IcosphereGeometry(radius: .5);
@@ -78,6 +87,7 @@ class FlutterSceneAdapter {
   final Map<Entity, PlanarReflectorComponent> _planarReflectors = {};
   final Map<Entity, ({int revision, IrradianceVolumeComponent component})>
   _irradianceVolumes = {};
+  final Map<Entity, _RetainedSemantics> _semantics = {};
 
   Widget mesh({
     required Entity entity,
@@ -85,6 +95,7 @@ class FlutterSceneAdapter {
     required SceneMaterial3d? material,
     Vector3? position,
     Matrix4? transform,
+    List<Component> components = const [],
   }) => SceneMesh(
     key: ValueKey<String>('ecs-scene-mesh-${entity.id}'),
     name: 'ecs-scene-mesh-${entity.id}',
@@ -94,6 +105,7 @@ class FlutterSceneAdapter {
     transform: transform,
     scale: Vector3(mesh.width, mesh.height, mesh.depth),
     visible: mesh.visible,
+    components: components,
   );
 
   Widget light({
@@ -109,115 +121,164 @@ class FlutterSceneAdapter {
     components: [_lightComponent(light)],
   );
 
-  List<Widget> entity(ExtractedSceneEntity entity) => [
-    if (entity.light case final sceneLight?)
-      light(
-        entity: entity.entity,
-        light: sceneLight,
-        transform: entity.transform,
-      ),
-    if (entity.mesh case final sceneMesh?)
-      mesh(
-        entity: entity.entity,
-        mesh: sceneMesh,
-        material: entity.material,
-        transform: entity.transform,
-      ),
-    if (entity.asset case final asset?)
-      SceneModel(
-        asset.path,
-        key: ValueKey<String>('ecs-scene-model-${entity.entity.id}'),
-        name: 'ecs-scene-model-${entity.entity.id}',
-        variant: asset.subtree,
-        animations: [
-          if (asset.animation case final animation?)
-            SceneAnimationSpec(animation, playing: asset.autoPlay),
-        ],
-        transform: entity.transform,
-      ),
-    if (entity.particle case final particle?)
-      SceneNode(
-        key: ValueKey<String>('ecs-scene-particles-${entity.entity.id}'),
-        name: 'ecs-scene-particles-${entity.entity.id}',
-        transform: entity.transform,
-        components: [_particle(entity.entity, particle)],
-      ),
-    if (entity.meshParticle case final particle?)
-      SceneNode(
-        key: ValueKey<String>('ecs-mesh-particles-${entity.entity.id}'),
-        name: 'ecs-mesh-particles-${entity.entity.id}',
-        transform: entity.transform,
-        components: [_meshParticle(entity.entity, particle, entity.material)],
-      ),
-    if (entity.trail case final trail?)
-      SceneNode(
-        key: ValueKey<String>('ecs-scene-trail-${entity.entity.id}'),
-        name: 'ecs-scene-trail-${entity.entity.id}',
-        transform: entity.transform,
-        components: [_trail(entity.entity, trail)],
-      ),
-    if (entity.instancedMesh case final batch?)
-      SceneNode(
-        key: ValueKey<String>('ecs-instanced-mesh-${entity.entity.id}'),
-        name: 'ecs-instanced-mesh-${entity.entity.id}',
-        transform: entity.transform,
-        visible: batch.mesh.visible,
-        components: [_instancedMesh(entity.entity, batch, entity.material)],
-      ),
-    if (entity.lod case final lod?)
-      SceneNode(
-        key: ValueKey<String>('ecs-lod-${entity.entity.id}'),
-        name: 'ecs-lod-${entity.entity.id}',
-        transform: Matrix4.copy(entity.transform)
-          ..multiply(
-            Matrix4.diagonal3(Vector3(lod.width, lod.height, lod.depth)),
-          ),
-        visible: lod.visible,
-        components: [_lod(entity.entity, lod, entity.material)],
-      ),
-    if (entity.billboards case final billboards?)
-      _billboard(entity.entity, billboards, entity.material, entity.transform),
-    if (entity.audioSource case final source?)
-      SceneNode(
-        key: ValueKey<String>('ecs-audio-source-${entity.entity.id}'),
-        name: 'ecs-audio-source-${entity.entity.id}',
-        transform: entity.transform,
-        components: [_audioSource(entity.entity, source)],
-      ),
-    if (entity.sweptGeometry case final swept?)
-      _sweptGeometry(entity.entity, swept, entity.material, entity.transform),
-    if (entity.audioListener != null)
-      SceneNode(
-        key: ValueKey<String>('ecs-audio-listener-${entity.entity.id}'),
-        name: 'ecs-audio-listener-${entity.entity.id}',
-        transform: entity.transform,
-        components: [
-          _audioListeners.putIfAbsent(
-            entity.entity,
-            scene_audio.AudioListener.new,
-          ),
-        ],
-      ),
-    if (entity.environmentVolume != null ||
-        entity.reflectionProbe != null ||
-        entity.planarReflector != null ||
-        entity.irradianceVolume != null)
-      SceneNode(
-        key: ValueKey<String>('ecs-environment-feature-${entity.entity.id}'),
-        name: 'ecs-environment-feature-${entity.entity.id}',
-        transform: entity.transform,
-        components: [
-          if (entity.environmentVolume case final volume?)
-            _environmentVolume(entity.entity, volume),
-          if (entity.reflectionProbe case final probe?)
-            _reflectionProbe(entity.entity, probe),
-          if (entity.planarReflector case final reflector?)
-            _planarReflector(entity.entity, reflector),
-          if (entity.irradianceVolume case final volume?)
-            _irradianceVolume(entity.entity, volume),
-        ],
-      ),
-  ];
+  List<Widget> entity(ExtractedSceneEntity entity) {
+    final semantics = entity.semantics == null
+        ? null
+        : _semanticsComponent(entity.entity, entity.semantics!);
+    final semanticTarget = entity.mesh != null
+        ? 'mesh'
+        : entity.asset != null
+        ? 'asset'
+        : entity.instancedMesh != null
+        ? 'instances'
+        : entity.lod != null
+        ? 'lod'
+        : entity.billboards != null
+        ? 'billboards'
+        : entity.sweptGeometry != null
+        ? 'swept'
+        : 'standalone';
+    return [
+      if (entity.light case final sceneLight?)
+        light(
+          entity: entity.entity,
+          light: sceneLight,
+          transform: entity.transform,
+        ),
+      if (entity.mesh case final sceneMesh?)
+        mesh(
+          entity: entity.entity,
+          mesh: sceneMesh,
+          material: entity.material,
+          transform: entity.transform,
+          components: [
+            if (semanticTarget == 'mesh' && semantics != null) semantics,
+          ],
+        ),
+      if (entity.asset case final asset?)
+        SceneModel(
+          asset.path,
+          key: ValueKey<String>('ecs-scene-model-${entity.entity.id}'),
+          name: 'ecs-scene-model-${entity.entity.id}',
+          variant: asset.subtree,
+          animations: [
+            if (asset.animation case final animation?)
+              SceneAnimationSpec(animation, playing: asset.autoPlay),
+          ],
+          transform: entity.transform,
+          components: [
+            if (semanticTarget == 'asset' && semantics != null) semantics,
+          ],
+        ),
+      if (entity.particle case final particle?)
+        SceneNode(
+          key: ValueKey<String>('ecs-scene-particles-${entity.entity.id}'),
+          name: 'ecs-scene-particles-${entity.entity.id}',
+          transform: entity.transform,
+          components: [_particle(entity.entity, particle)],
+        ),
+      if (entity.meshParticle case final particle?)
+        SceneNode(
+          key: ValueKey<String>('ecs-mesh-particles-${entity.entity.id}'),
+          name: 'ecs-mesh-particles-${entity.entity.id}',
+          transform: entity.transform,
+          components: [_meshParticle(entity.entity, particle, entity.material)],
+        ),
+      if (entity.trail case final trail?)
+        SceneNode(
+          key: ValueKey<String>('ecs-scene-trail-${entity.entity.id}'),
+          name: 'ecs-scene-trail-${entity.entity.id}',
+          transform: entity.transform,
+          components: [_trail(entity.entity, trail)],
+        ),
+      if (entity.instancedMesh case final batch?)
+        SceneNode(
+          key: ValueKey<String>('ecs-instanced-mesh-${entity.entity.id}'),
+          name: 'ecs-instanced-mesh-${entity.entity.id}',
+          transform: entity.transform,
+          visible: batch.mesh.visible,
+          components: [
+            _instancedMesh(entity.entity, batch, entity.material),
+            if (semanticTarget == 'instances' && semantics != null) semantics,
+          ],
+        ),
+      if (entity.lod case final lod?)
+        SceneNode(
+          key: ValueKey<String>('ecs-lod-${entity.entity.id}'),
+          name: 'ecs-lod-${entity.entity.id}',
+          transform: Matrix4.copy(entity.transform)
+            ..multiply(
+              Matrix4.diagonal3(Vector3(lod.width, lod.height, lod.depth)),
+            ),
+          visible: lod.visible,
+          components: [
+            _lod(entity.entity, lod, entity.material),
+            if (semanticTarget == 'lod' && semantics != null) semantics,
+          ],
+        ),
+      if (entity.billboards case final billboards?)
+        _billboard(
+          entity.entity,
+          billboards,
+          entity.material,
+          entity.transform,
+          semanticTarget == 'billboards' ? semantics : null,
+        ),
+      if (entity.audioSource case final source?)
+        SceneNode(
+          key: ValueKey<String>('ecs-audio-source-${entity.entity.id}'),
+          name: 'ecs-audio-source-${entity.entity.id}',
+          transform: entity.transform,
+          components: [_audioSource(entity.entity, source)],
+        ),
+      if (entity.sweptGeometry case final swept?)
+        _sweptGeometry(
+          entity.entity,
+          swept,
+          entity.material,
+          entity.transform,
+          semanticTarget == 'swept' ? semantics : null,
+        ),
+      if (entity.audioListener != null)
+        SceneNode(
+          key: ValueKey<String>('ecs-audio-listener-${entity.entity.id}'),
+          name: 'ecs-audio-listener-${entity.entity.id}',
+          transform: entity.transform,
+          components: [
+            _audioListeners.putIfAbsent(
+              entity.entity,
+              scene_audio.AudioListener.new,
+            ),
+          ],
+        ),
+      if (entity.environmentVolume != null ||
+          entity.reflectionProbe != null ||
+          entity.planarReflector != null ||
+          entity.irradianceVolume != null)
+        SceneNode(
+          key: ValueKey<String>('ecs-environment-feature-${entity.entity.id}'),
+          name: 'ecs-environment-feature-${entity.entity.id}',
+          transform: entity.transform,
+          components: [
+            if (entity.environmentVolume case final volume?)
+              _environmentVolume(entity.entity, volume),
+            if (entity.reflectionProbe case final probe?)
+              _reflectionProbe(entity.entity, probe),
+            if (entity.planarReflector case final reflector?)
+              _planarReflector(entity.entity, reflector),
+            if (entity.irradianceVolume case final volume?)
+              _irradianceVolume(entity.entity, volume),
+          ],
+        ),
+      if (semanticTarget == 'standalone' && semantics != null)
+        SceneNode(
+          key: ValueKey<String>('ecs-semantics-${entity.entity.id}'),
+          name: 'ecs-semantics-${entity.entity.id}',
+          transform: entity.transform,
+          components: [semantics],
+        ),
+    ];
+  }
 
   PerspectiveCamera? camera(ExtractedScene scene) {
     final cameraEntity = scene.activeCamera;
@@ -610,6 +671,7 @@ class FlutterSceneAdapter {
     SceneBillboardBatch3d spec,
     SceneMaterial3d? material,
     Matrix4 transform,
+    SemanticsComponent? semantics,
   ) {
     final signature = Object.hash(
       spec.capacity,
@@ -681,6 +743,7 @@ class FlutterSceneAdapter {
       material: cached.material,
       transform: transform,
       visible: spec.visible,
+      components: [?semantics],
     );
   }
 
@@ -689,6 +752,7 @@ class FlutterSceneAdapter {
     SceneSweptGeometry3d spec,
     SceneMaterial3d? material,
     Matrix4 transform,
+    SemanticsComponent? semantics,
   ) {
     final signature = Object.hash(
       spec.kind,
@@ -782,7 +846,17 @@ class FlutterSceneAdapter {
       material: cached.material,
       transform: transform,
       visible: spec.visible,
+      components: [?semantics],
     );
+  }
+
+  SemanticsComponent _semanticsComponent(Entity entity, SceneSemantics3d spec) {
+    final retained = _semantics.putIfAbsent(
+      entity,
+      () => _RetainedSemantics(entity, semanticActionHandler),
+    );
+    retained.update(spec, semanticActionHandler);
+    return retained.component;
   }
 
   ScenePath _scenePath(SceneSweptGeometry3d spec) => switch (spec.pathKind) {
@@ -947,5 +1021,58 @@ class FlutterSceneAdapter {
         ? (int.tryParse(normalized.substring(0, 2), radix: 16) ?? 255) / 255
         : 1.0;
     return Vector4(color.x, color.y, color.z, alpha);
+  }
+}
+
+class _RetainedSemantics {
+  _RetainedSemantics(this.entity, this.handler)
+    : component = SemanticsComponent();
+
+  final Entity entity;
+  final SemanticsComponent component;
+  SceneSemanticActionHandler? handler;
+
+  void tap() => handler?.call(entity, SceneSemanticAction.tap);
+  void longPress() => handler?.call(entity, SceneSemanticAction.longPress);
+  void increase() => handler?.call(entity, SceneSemanticAction.increase);
+  void decrease() => handler?.call(entity, SceneSemanticAction.decrease);
+  void focusGained() => handler?.call(entity, SceneSemanticAction.focusGained);
+  void focusLost() => handler?.call(entity, SceneSemanticAction.focusLost);
+
+  void update(SceneSemantics3d spec, SceneSemanticActionHandler? nextHandler) {
+    handler = nextHandler;
+    component
+      ..label = spec.label
+      ..value = spec.value
+      ..hint = spec.hint
+      ..button = spec.button
+      ..sortOrder = spec.sortOrder
+      ..textDirection = switch (spec.textDirection) {
+        SceneTextDirection.ambient => null,
+        SceneTextDirection.leftToRight => TextDirection.ltr,
+        SceneTextDirection.rightToLeft => TextDirection.rtl,
+      }
+      ..occlusionHiding = spec.occlusionHiding
+      ..boundsOverride = spec.boundsMin == null
+          ? null
+          : Aabb3.minMax(spec.boundsMin!, spec.boundsMax!)
+      ..onTap = spec.actions.contains(SceneSemanticAction.tap) ? tap : null
+      ..onLongPress = spec.actions.contains(SceneSemanticAction.longPress)
+          ? longPress
+          : null
+      ..onIncrease = spec.actions.contains(SceneSemanticAction.increase)
+          ? increase
+          : null
+      ..onDecrease = spec.actions.contains(SceneSemanticAction.decrease)
+          ? decrease
+          : null
+      ..onDidGainAccessibilityFocus =
+          spec.actions.contains(SceneSemanticAction.focusGained)
+          ? focusGained
+          : null
+      ..onDidLoseAccessibilityFocus =
+          spec.actions.contains(SceneSemanticAction.focusLost)
+          ? focusLost
+          : null;
   }
 }

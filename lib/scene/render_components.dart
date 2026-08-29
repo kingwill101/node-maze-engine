@@ -17,6 +17,50 @@ enum ScenePrimitive {
 
 enum SceneMaterialKind { unlit, physicallyBased, sprite, shader, fmat }
 
+enum SceneTextDirection { ambient, leftToRight, rightToLeft }
+
+enum SceneSemanticAction {
+  tap,
+  longPress,
+  increase,
+  decrease,
+  focusGained,
+  focusLost,
+}
+
+/// Backend-neutral accessibility metadata for a projected 3D entity.
+class SceneSemantics3d {
+  SceneSemantics3d({
+    this.label,
+    this.value,
+    this.hint,
+    this.button = false,
+    this.sortOrder,
+    this.textDirection = SceneTextDirection.ambient,
+    this.occlusionHiding = true,
+    this.boundsMin,
+    this.boundsMax,
+    Set<SceneSemanticAction>? actions,
+  }) : actions = {...?actions} {
+    if ((boundsMin == null) != (boundsMax == null)) {
+      throw ArgumentError(
+        'bounds_min and bounds_max must be provided together',
+      );
+    }
+  }
+
+  String? label;
+  String? value;
+  String? hint;
+  bool button;
+  double? sortOrder;
+  SceneTextDirection textDirection;
+  bool occlusionHiding;
+  Vector3? boundsMin;
+  Vector3? boundsMax;
+  final Set<SceneSemanticAction> actions;
+}
+
 class SceneMesh3d {
   SceneMesh3d({
     required this.primitive,

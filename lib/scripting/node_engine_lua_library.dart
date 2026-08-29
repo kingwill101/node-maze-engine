@@ -200,6 +200,19 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
       params: [DocParam('entity', 'integer', 'Entity identifier.')],
       category: 'rendering',
     ),
+    'scene_set_semantics': FunctionDoc(
+      summary: 'Adds projected accessibility metadata to a 3D entity.',
+      params: [
+        DocParam('entity', 'integer', 'Entity identifier.'),
+        DocParam('options', 'SceneSemanticsOptions', 'Semantic properties.'),
+      ],
+      category: 'accessibility',
+    ),
+    'scene_remove_semantics': FunctionDoc(
+      summary: 'Removes projected accessibility metadata.',
+      params: [DocParam('entity', 'integer', 'Entity identifier.')],
+      category: 'accessibility',
+    ),
     'set_timer': FunctionDoc(
       summary: 'Schedules a Lua callback after a delay.',
       params: [
@@ -276,6 +289,50 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
           key: 'radius',
           type: 'number',
           description: 'Radius for rounded primitives.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneSemanticsOptions',
+      description: 'Projected accessibility metadata for a 3D entity.',
+      fields: [
+        FieldDoc(key: 'label', type: 'string', description: 'Spoken label.'),
+        FieldDoc(key: 'value', type: 'string', description: 'Spoken value.'),
+        FieldDoc(key: 'hint', type: 'string', description: 'Interaction hint.'),
+        FieldDoc(
+          key: 'button',
+          type: 'boolean',
+          description: 'Whether the entity behaves as a button.',
+        ),
+        FieldDoc(
+          key: 'sort_order',
+          type: 'number',
+          description: 'Accessibility traversal order.',
+        ),
+        FieldDoc(
+          key: 'text_direction',
+          type: '"ambient"|"ltr"|"rtl"',
+          description: 'Direction used to read semantic text.',
+        ),
+        FieldDoc(
+          key: 'occlusion_hiding',
+          type: 'boolean',
+          description: 'Hides semantics while scene geometry occludes it.',
+        ),
+        FieldDoc(
+          key: 'bounds_min',
+          type: 'Vec3',
+          description: 'Optional local focus bounds minimum.',
+        ),
+        FieldDoc(
+          key: 'bounds_max',
+          type: 'Vec3',
+          description: 'Optional local focus bounds maximum.',
+        ),
+        FieldDoc(
+          key: 'actions',
+          type: '("tap"|"long_press"|"increase"|"decrease"|"focus_gained"|"focus_lost")[]',
+          description: 'Actions dispatched to the host action handler.',
         ),
       ],
     ),

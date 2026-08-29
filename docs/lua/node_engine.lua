@@ -23,6 +23,20 @@
 ---@field depth? number # Depth in world units.
 ---@field radius? number # Radius for rounded primitives.
 
+---@class SceneSemanticsOptions
+---Projected accessibility metadata for a 3D entity.
+---
+---@field label? string # Spoken label.
+---@field value? string # Spoken value.
+---@field hint? string # Interaction hint.
+---@field button? boolean # Whether the entity behaves as a button.
+---@field sort_order? number # Accessibility traversal order.
+---@field text_direction? "ambient"|"ltr"|"rtl" # Direction used to read semantic text.
+---@field occlusion_hiding? boolean # Hides semantics while scene geometry occludes it.
+---@field bounds_min? Vec3 # Optional local focus bounds minimum.
+---@field bounds_max? Vec3 # Optional local focus bounds maximum.
+---@field actions? ("tap"|"long_press"|"increase"|"decrease"|"focus_gained"|"focus_lost")[] # Actions dispatched to the host action handler.
+
 ---@class SceneMaterialOptions
 ---Portable material values realized by the renderer.
 ---
@@ -423,6 +437,15 @@ function scene_set_light(entity, options) end
 ---Removes the light from an entity.
 ---@param entity integer # Entity identifier.
 function scene_remove_light(entity) end
+
+---Adds projected accessibility metadata to a 3D entity.
+---@param entity integer # Entity identifier.
+---@param options SceneSemanticsOptions # Semantic properties.
+function scene_set_semantics(entity, options) end
+
+---Removes projected accessibility metadata.
+---@param entity integer # Entity identifier.
+function scene_remove_semantics(entity) end
 
 ---@private
 ---Internal Node Engine compatibility binding `scene_set_camera`.
@@ -1007,6 +1030,15 @@ function Scene.remove_mesh(entity) end
 ---Removes an entity light.
 ---@param entity integer # Entity identifier.
 function Scene.remove_light(entity) end
+
+---Adds projected 3D accessibility metadata.
+---@param entity integer # Entity identifier.
+---@param options SceneSemanticsOptions # Labels, bounds, and supported actions.
+function Scene.semantics(entity, options) end
+
+---Removes projected accessibility metadata.
+---@param entity integer # Entity identifier.
+function Scene.remove_semantics(entity) end
 
 ---Creates or updates an entity camera.
 ---@param entity integer # Entity identifier.

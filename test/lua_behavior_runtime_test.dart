@@ -45,6 +45,8 @@ void main() {
     expect(annotations, contains('function Scene.update_swept_path('));
     expect(annotations, contains('---@class SceneMeshParticleOptions'));
     expect(annotations, contains('function Scene.mesh_particles_paused('));
+    expect(annotations, contains('---@class SceneSemanticsOptions'));
+    expect(annotations, contains('function Scene.semantics(entity, options)'));
     expect(
       annotations,
       contains(
@@ -54,6 +56,47 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors projected 3D semantics and standard actions', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.semantics(entity, {
+          label = 'Moon gate', value = 'sealed',
+          hint = 'Collect seven crystals', button = true,
+          sort_order = 3, text_direction = 'ltr',
+          occlusion_hiding = true,
+          bounds_min = { x = -1, y = 0, z = -0.5 },
+          bounds_max = { x = 1, y = 2, z = 0.5 },
+          actions = { 'tap', 'long_press', 'focus_gained' },
+        })
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+
+    final semantics = engine.world.get<SceneSemantics3d>(entity);
+    expect(semantics.label, 'Moon gate');
+    expect(semantics.value, 'sealed');
+    expect(semantics.button, isTrue);
+    expect(semantics.sortOrder, 3);
+    expect(semantics.textDirection, SceneTextDirection.leftToRight);
+    expect(semantics.boundsMin, Vector3(-1, 0, -.5));
+    expect(semantics.boundsMax, Vector3(1, 2, .5));
+    expect(semantics.actions, {
+      SceneSemanticAction.tap,
+      SceneSemanticAction.longPress,
+      SceneSemanticAction.focusGained,
+    });
+    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    expect(extracted.semantics?.hint, 'Collect seven crystals');
+    expect(extracted.semantics?.boundsMin, isNot(same(semantics.boundsMin)));
+    await app.dispose();
   });
 
   test('Lua authors instanced 3D mesh particles and transport state', () async {
