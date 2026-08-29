@@ -5,6 +5,14 @@ against Node Engine's backend-neutral ECS components, Lua API, and concrete
 adapter. It targets Flutter Scene `0.23.0` and should be updated when that
 dependency changes.
 
+The machine-readable [`flutter_scene_api.json`](flutter_scene_api.json)
+inventories every explicitly exported symbol from `scene.dart`, `physics.dart`,
+and `audio.dart`. CI regenerates it in check mode, so dependency upgrades fail
+until additions, removals, and coverage classifications have been reviewed.
+The current `0.23.0` inventory contains 353 symbols. “Portable” includes
+capabilities realized through imported models or assets; it does not imply that
+raw Flutter Scene objects cross into gameplay code.
+
 | Flutter Scene area | Engine status | Portable surface |
 |---|---|---|
 | Scene graph and transforms | Supported | `LocalTransform`, `Parent`, `Children`, `SceneTree`, `SceneNode` realization |

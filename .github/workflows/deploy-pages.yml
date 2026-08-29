@@ -34,6 +34,9 @@ jobs:
       - name: Verify Lua editor API metadata
         run: dart run tool/generate_lua_api_docs.dart --check
 
+      - name: Verify Flutter Scene public API inventory
+        run: dart run tool/audit_flutter_scene_api.dart --check
+
       - name: Build web release
         run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
 

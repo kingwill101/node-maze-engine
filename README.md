@@ -168,6 +168,17 @@ can run the same non-mutating check locally:
 fvm dart run tool/generate_lua_api_docs.dart --check
 ```
 
+Flutter Scene API coverage is audited in the same way. The committed manifest
+contains every public symbol exported by its rendering, physics, and audio
+barrels, including the coverage boundary chosen by the engine:
+
+```sh
+fvm dart run tool/audit_flutter_scene_api.dart --check
+```
+
+After upgrading Flutter Scene, run the command without `--check`, review every
+manifest change against `docs/FLUTTER_SCENE_CAPABILITIES.md`, and commit both.
+
 The included `.luarc.json` makes Lua Language Server index `docs/lua`.
 Edit the ASCII maze to build another level: `#` is a wall, `.` a pellet, `o` a
 power pellet, `P` the player spawn, `A` through `D` are ghost spawns, `K` is a

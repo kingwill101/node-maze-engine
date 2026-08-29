@@ -1,0 +1,1354 @@
+{
+  "package": "flutter_scene",
+  "version": "0.23.0",
+  "generatedBy": "tool/audit_flutter_scene_api.dart",
+  "symbolCount": 353,
+  "coverageLegend": {
+    "portable": "Mapped through backend-neutral ECS/Lua state or imported asset behavior.",
+    "host-extension": "Concrete Flutter, GPU, callback, widget, or backend object stays host-owned.",
+    "low-level": "Renderer implementation utility intentionally below the gameplay API."
+  },
+  "barrels": [
+    {
+      "barrel": "scene.dart",
+      "exports": [
+        {
+          "source": "src/ambient_occlusion.dart",
+          "area": "ambient-occlusion",
+          "coverage": "portable",
+          "symbols": [
+            "AmbientOcclusionMethod",
+            "AmbientOcclusionSettings",
+            "SpecularAmbientOcclusionMode"
+          ]
+        },
+        {
+          "source": "src/animation.dart",
+          "area": "animation",
+          "coverage": "portable",
+          "symbols": [
+            "Animation",
+            "AnimationClip",
+            "AnimationPlayer"
+          ]
+        },
+        {
+          "source": "src/asset_helpers.dart",
+          "area": "asset-helpers",
+          "coverage": "low-level",
+          "symbols": [
+            "gpuTextureFromAsset",
+            "gpuTextureFromImage",
+            "imageFromAsset",
+            "imageFromBytes"
+          ]
+        },
+        {
+          "source": "src/auto_exposure.dart",
+          "area": "auto-exposure",
+          "coverage": "portable",
+          "symbols": [
+            "AutoExposureSettings"
+          ]
+        },
+        {
+          "source": "src/camera.dart",
+          "area": "camera",
+          "coverage": "portable",
+          "symbols": [
+            "Camera",
+            "CameraProjection",
+            "PerspectiveCamera",
+            "PerspectiveProjection"
+          ]
+        },
+        {
+          "source": "src/camera_controllers/camera_controller.dart",
+          "area": "camera_controllers",
+          "coverage": "portable",
+          "symbols": [
+            "CameraController"
+          ]
+        },
+        {
+          "source": "src/camera_controllers/fly_camera_controller.dart",
+          "area": "camera_controllers",
+          "coverage": "portable",
+          "symbols": [
+            "FlyCameraController"
+          ]
+        },
+        {
+          "source": "src/camera_controllers/follow_camera_controller.dart",
+          "area": "camera_controllers",
+          "coverage": "portable",
+          "symbols": [
+            "FollowCameraController"
+          ]
+        },
+        {
+          "source": "src/camera_controllers/orbit_camera_controller.dart",
+          "area": "camera_controllers",
+          "coverage": "portable",
+          "symbols": [
+            "OrbitCameraController"
+          ]
+        },
+        {
+          "source": "src/components/camera_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "CameraComponent",
+            "NodeCamera"
+          ]
+        },
+        {
+          "source": "src/components/component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "Component"
+          ]
+        },
+        {
+          "source": "src/components/directional_light_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "DirectionalLightComponent"
+          ]
+        },
+        {
+          "source": "src/components/environment_volume_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "EnvironmentVolumeComponent",
+            "EnvironmentVolumeShape"
+          ]
+        },
+        {
+          "source": "src/components/image_based_light_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "ImageBasedLightComponent"
+          ]
+        },
+        {
+          "source": "src/components/instanced_mesh_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "InstancedMeshComponent"
+          ]
+        },
+        {
+          "source": "src/components/irradiance_volume_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "IrradianceVolumeComponent"
+          ]
+        },
+        {
+          "source": "src/components/lod_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "LodComponent"
+          ]
+        },
+        {
+          "source": "src/components/materials_variants_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "MaterialsVariantsComponent"
+          ]
+        },
+        {
+          "source": "src/components/mesh_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "MeshComponent"
+          ]
+        },
+        {
+          "source": "src/components/mesh_particle_emitter_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "MeshParticleEmitterComponent",
+            "MeshParticleFacing"
+          ]
+        },
+        {
+          "source": "src/components/particle_emitter_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "ParticleEmitterComponent"
+          ]
+        },
+        {
+          "source": "src/components/planar_reflector_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "PlanarReflectorComponent"
+          ]
+        },
+        {
+          "source": "src/components/point_light_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "PointLightComponent"
+          ]
+        },
+        {
+          "source": "src/components/rect_area_light_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "RectAreaLightComponent"
+          ]
+        },
+        {
+          "source": "src/components/reflection_probe_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "ReflectionProbeComponent"
+          ]
+        },
+        {
+          "source": "src/components/semantics_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "SemanticsComponent"
+          ]
+        },
+        {
+          "source": "src/components/splat_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "SplatComponent"
+          ]
+        },
+        {
+          "source": "src/components/spot_light_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "SpotLightComponent"
+          ]
+        },
+        {
+          "source": "src/components/trail_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "TrailComponent"
+          ]
+        },
+        {
+          "source": "src/components/widget_component.dart",
+          "area": "components",
+          "coverage": "portable",
+          "symbols": [
+            "WidgetComponent",
+            "WidgetInput"
+          ]
+        },
+        {
+          "source": "src/depth_of_field.dart",
+          "area": "depth-of-field",
+          "coverage": "portable",
+          "symbols": [
+            "DepthOfField",
+            "DepthOfFieldQuality"
+          ]
+        },
+        {
+          "source": "src/environment_settings.dart",
+          "area": "environment-settings",
+          "coverage": "portable",
+          "symbols": [
+            "EnvironmentSettings"
+          ]
+        },
+        {
+          "source": "src/environment_volume.dart",
+          "area": "environment-volume",
+          "coverage": "portable",
+          "symbols": [
+            "BoxVolumeBounds",
+            "EnvironmentVolume",
+            "EnvironmentVolumeBounds",
+            "SphereVolumeBounds",
+            "blendEnvironmentVolumes"
+          ]
+        },
+        {
+          "source": "src/fmat/material_registry.dart",
+          "area": "fmat",
+          "coverage": "host-extension",
+          "symbols": [
+            "FmatMaterialFactory",
+            "FmatMaterialRegistry",
+            "loadFmatMaterial",
+            "loadFmatSky"
+          ]
+        },
+        {
+          "source": "src/fog.dart",
+          "area": "fog",
+          "coverage": "portable",
+          "symbols": [
+            "Fog",
+            "FogMode"
+          ]
+        },
+        {
+          "source": "src/geometry/billboard_geometry.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "BillboardFacing",
+            "BillboardGeometry"
+          ]
+        },
+        {
+          "source": "src/geometry/geometry.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "Geometry",
+            "GeometryBufferArena",
+            "SkinnedGeometry",
+            "UnskinnedGeometry"
+          ]
+        },
+        {
+          "source": "src/geometry/line_segments_geometry.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "LineSegmentsGeometry"
+          ]
+        },
+        {
+          "source": "src/geometry/mesh_data.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "LineSegmentData",
+            "MeshAttributeData",
+            "MeshData",
+            "MeshTriangle",
+            "UnweldAttribute"
+          ]
+        },
+        {
+          "source": "src/geometry/mesh_geometry.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "GeometryBuilder",
+            "GeometryStorage",
+            "MeshGeometry"
+          ]
+        },
+        {
+          "source": "src/geometry/morph_targets.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "MorphTargetData",
+            "kMaxGpuMorphTargets"
+          ]
+        },
+        {
+          "source": "src/geometry/morphed_geometry.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "MorphedSkinnedGeometry",
+            "MorphedUnskinnedGeometry"
+          ]
+        },
+        {
+          "source": "src/geometry/polyline_geometry.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "DashPattern",
+            "PolylineCap",
+            "PolylineGeometry",
+            "PolylineWidthMode"
+          ]
+        },
+        {
+          "source": "src/geometry/primitives.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "CapsuleGeometry",
+            "CuboidGeometry",
+            "CylinderGeometry",
+            "DiscGeometry",
+            "IcosphereGeometry",
+            "PlaneGeometry",
+            "RingGeometry",
+            "SphereGeometry",
+            "TorusGeometry",
+            "WedgeGeometry"
+          ]
+        },
+        {
+          "source": "src/geometry/splat_geometry.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "SplatCropMode"
+          ]
+        },
+        {
+          "source": "src/geometry/swept_geometry.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "ExtrudeGeometry",
+            "RibbonAlignment",
+            "RibbonGeometry",
+            "TubeGeometry"
+          ]
+        },
+        {
+          "source": "src/geometry/vertex_layout.dart",
+          "area": "geometry",
+          "coverage": "portable",
+          "symbols": [
+            "VertexAttributeDescriptor",
+            "VertexBufferDescriptor",
+            "VertexLayoutDescriptor"
+          ]
+        },
+        {
+          "source": "src/global_illumination.dart",
+          "area": "global-illumination",
+          "coverage": "portable",
+          "symbols": [
+            "GlobalIlluminationSettings",
+            "IrradianceInjectionResolution",
+            "IrradianceVolumeMode"
+          ]
+        },
+        {
+          "source": "src/god_rays.dart",
+          "area": "god-rays",
+          "coverage": "portable",
+          "symbols": [
+            "GodRaysSettings"
+          ]
+        },
+        {
+          "source": "src/importer/gltf.dart",
+          "area": "importer",
+          "coverage": "portable",
+          "symbols": [
+            "GltfImportWarning",
+            "GltfWarningCallback",
+            "UnsupportedRequiredExtensionException"
+          ]
+        },
+        {
+          "source": "src/importer/scene_registry.dart",
+          "area": "importer",
+          "coverage": "portable",
+          "symbols": [
+            "SceneRegistry",
+            "SceneReloadCallback",
+            "clearSceneTemplateCache",
+            "loadScene",
+            "loadSceneSubtree",
+            "releaseScene"
+          ]
+        },
+        {
+          "source": "src/instanced_mesh.dart",
+          "area": "instanced-mesh",
+          "coverage": "portable",
+          "symbols": [
+            "InstancedMesh"
+          ]
+        },
+        {
+          "source": "src/light.dart",
+          "area": "light",
+          "coverage": "portable",
+          "symbols": [
+            "DirectionalLight",
+            "DirectionalShadowFilter",
+            "Lighting",
+            "PointLight",
+            "RectAreaLight",
+            "ShadowCascade",
+            "ShadowCasterFaces",
+            "SpotLight"
+          ]
+        },
+        {
+          "source": "src/material/diffuse_sh.dart",
+          "area": "material",
+          "coverage": "low-level",
+          "symbols": [
+            "ShDiffuseSummary",
+            "describeDiffuseSphericalHarmonics",
+            "encodeDiffuseShSidecar",
+            "evaluateDiffuseSphericalHarmonics",
+            "kDiffuseShCoefficientCount",
+            "kDiffuseShKtx2Key",
+            "kDiffuseShSidecarByteLength",
+            "kShBand0Basis",
+            "parseDiffuseShSidecar"
+          ]
+        },
+        {
+          "source": "src/material/environment.dart",
+          "area": "material",
+          "coverage": "portable",
+          "symbols": [
+            "EnvironmentMap",
+            "environmentAssetPathOf"
+          ]
+        },
+        {
+          "source": "src/material/equirect_image.dart",
+          "area": "material",
+          "coverage": "low-level",
+          "symbols": [
+            "EquirectImageFormat",
+            "decodeEquirectHdrImage",
+            "detectEquirectImageFormat"
+          ]
+        },
+        {
+          "source": "src/material/exr_decoder.dart",
+          "area": "material",
+          "coverage": "low-level",
+          "symbols": [
+            "ExrFormatException",
+            "decodeOpenExr"
+          ]
+        },
+        {
+          "source": "src/material/hdr_decoder.dart",
+          "area": "material",
+          "coverage": "low-level",
+          "symbols": [
+            "DecodedHdr",
+            "HdrFormatException",
+            "decodeRadianceHdr"
+          ]
+        },
+        {
+          "source": "src/material/material.dart",
+          "area": "material",
+          "coverage": "portable",
+          "symbols": [
+            "Material"
+          ]
+        },
+        {
+          "source": "src/material/material_parameters.dart",
+          "area": "material",
+          "coverage": "portable",
+          "symbols": [
+            "MaterialParameters"
+          ]
+        },
+        {
+          "source": "src/material/physically_based_material.dart",
+          "area": "material",
+          "coverage": "portable",
+          "symbols": [
+            "AlphaMode",
+            "PhysicallyBasedMaterial",
+            "TextureTransform"
+          ]
+        },
+        {
+          "source": "src/material/preprocessed_material.dart",
+          "area": "material",
+          "coverage": "host-extension",
+          "symbols": [
+            "PreprocessedMaterial"
+          ]
+        },
+        {
+          "source": "src/material/preprocessed_sky.dart",
+          "area": "material",
+          "coverage": "host-extension",
+          "symbols": [
+            "PreprocessedSky"
+          ]
+        },
+        {
+          "source": "src/material/shader_material.dart",
+          "area": "material",
+          "coverage": "portable",
+          "symbols": [
+            "ShaderInstanceAttribute",
+            "ShaderInstanceAttributeType",
+            "ShaderMaterial"
+          ]
+        },
+        {
+          "source": "src/material/shader_stage.dart",
+          "area": "material",
+          "coverage": "portable",
+          "symbols": [
+            "MeshVariant",
+            "ShaderStage"
+          ]
+        },
+        {
+          "source": "src/material/shadow_catcher_material.dart",
+          "area": "material",
+          "coverage": "portable",
+          "symbols": [
+            "ShadowCatcherMaterial",
+            "ShadowCatcherMode"
+          ]
+        },
+        {
+          "source": "src/material/sprite_material.dart",
+          "area": "material",
+          "coverage": "portable",
+          "symbols": [
+            "SpriteBlendMode",
+            "SpriteMaterial"
+          ]
+        },
+        {
+          "source": "src/material/unlit_material.dart",
+          "area": "material",
+          "coverage": "portable",
+          "symbols": [
+            "UnlitMaterial"
+          ]
+        },
+        {
+          "source": "src/math_extensions.dart",
+          "area": "math-extensions",
+          "coverage": "portable",
+          "symbols": [
+            "QuaternionSlerp",
+            "Vector3Lerp"
+          ]
+        },
+        {
+          "source": "src/memory_report.dart",
+          "area": "memory-report",
+          "coverage": "portable",
+          "symbols": [
+            "MemoryCategory",
+            "MemoryReport",
+            "takeMemoryReport"
+          ]
+        },
+        {
+          "source": "src/mesh.dart",
+          "area": "mesh",
+          "coverage": "portable",
+          "symbols": [
+            "Mesh",
+            "MeshPrimitive"
+          ]
+        },
+        {
+          "source": "src/node.dart",
+          "area": "node",
+          "coverage": "portable",
+          "symbols": [
+            "Node"
+          ]
+        },
+        {
+          "source": "src/particles/distribution.dart",
+          "area": "particles",
+          "coverage": "portable",
+          "symbols": [
+            "ColorDistribution",
+            "ColorGradient",
+            "ColorStop",
+            "ConstantColor",
+            "ConstantFloat",
+            "CurveFloat",
+            "FloatDistribution",
+            "GradientColor",
+            "ParticleCurve",
+            "ParticleKeyframe",
+            "UniformColor",
+            "UniformCurveFloat",
+            "UniformFloat"
+          ]
+        },
+        {
+          "source": "src/particles/emitter_shape.dart",
+          "area": "particles",
+          "coverage": "portable",
+          "symbols": [
+            "BoxEmitterShape",
+            "ConeEmitterShape",
+            "EmitterShape",
+            "PointEmitterShape",
+            "SphereEmitterShape"
+          ]
+        },
+        {
+          "source": "src/particles/particle_module.dart",
+          "area": "particles",
+          "coverage": "portable",
+          "symbols": [
+            "AccelerationModule",
+            "ColorOverLifeModule",
+            "FlipbookModule",
+            "LinearDragModule",
+            "ParticleModule",
+            "RotationModule",
+            "SizeOverLifeModule",
+            "TurbulenceModule"
+          ]
+        },
+        {
+          "source": "src/particles/particle_storage.dart",
+          "area": "particles",
+          "coverage": "portable",
+          "symbols": [
+            "ParticleStorage"
+          ]
+        },
+        {
+          "source": "src/particles/particle_system.dart",
+          "area": "particles",
+          "coverage": "portable",
+          "symbols": [
+            "ParticleSystem"
+          ]
+        },
+        {
+          "source": "src/particles/spawner.dart",
+          "area": "particles",
+          "coverage": "portable",
+          "symbols": [
+            "ParticleBurst",
+            "Spawner"
+          ]
+        },
+        {
+          "source": "src/post_process/color_lut.dart",
+          "area": "post_process",
+          "coverage": "portable",
+          "symbols": [
+            "ColorLut"
+          ]
+        },
+        {
+          "source": "src/post_process/post_effect.dart",
+          "area": "post_process",
+          "coverage": "portable",
+          "symbols": [
+            "PostEffect",
+            "PostInsertion"
+          ]
+        },
+        {
+          "source": "src/post_process/post_process.dart",
+          "area": "post_process",
+          "coverage": "portable",
+          "symbols": [
+            "BloomSettings",
+            "ChromaticAberrationSettings",
+            "ColorGradingSettings",
+            "FilmGrainSettings",
+            "LensFlareSettings",
+            "PostProcessSettings",
+            "VignetteSettings"
+          ]
+        },
+        {
+          "source": "src/raycast.dart",
+          "area": "raycast",
+          "coverage": "portable",
+          "symbols": [
+            "SceneRaycastHit",
+            "raycastNode",
+            "raycastNodeAll"
+          ]
+        },
+        {
+          "source": "src/render/custom_render_pass.dart",
+          "area": "render",
+          "coverage": "host-extension",
+          "symbols": [
+            "CustomRenderPass",
+            "RenderInput",
+            "RenderPassContext",
+            "RenderStage"
+          ]
+        },
+        {
+          "source": "src/render/env_prefilter.dart",
+          "area": "render",
+          "coverage": "portable",
+          "symbols": [
+            "kPrefilterBandCount",
+            "prefilterEquirectRadiance",
+            "prefilterEquirectRadianceToCube"
+          ]
+        },
+        {
+          "source": "src/render/frame_transients.dart",
+          "area": "render",
+          "coverage": "low-level",
+          "symbols": [
+            "TransientWriter"
+          ]
+        },
+        {
+          "source": "src/render/irradiance_bake.dart",
+          "area": "render",
+          "coverage": "portable",
+          "symbols": [
+            "IrradianceFieldBake",
+            "IrradianceFieldBakeStepper"
+          ]
+        },
+        {
+          "source": "src/render/lod.dart",
+          "area": "render",
+          "coverage": "portable",
+          "symbols": [
+            "LodLevel"
+          ]
+        },
+        {
+          "source": "src/render/object_filter.dart",
+          "area": "render",
+          "coverage": "portable",
+          "symbols": [
+            "NodeFilter"
+          ]
+        },
+        {
+          "source": "src/render/render_graph_capture.dart",
+          "area": "render",
+          "coverage": "portable",
+          "symbols": [
+            "CapturedPass",
+            "CapturedResource",
+            "RenderGraphCaptureRequest",
+            "RenderGraphCaptureResult"
+          ]
+        },
+        {
+          "source": "src/render/render_layers.dart",
+          "area": "render",
+          "coverage": "portable",
+          "symbols": [
+            "kRenderLayerAll",
+            "kRenderLayerDefault"
+          ]
+        },
+        {
+          "source": "src/render/selection_outline_pass.dart",
+          "area": "render",
+          "coverage": "portable",
+          "symbols": [
+            "HighlightStyle"
+          ]
+        },
+        {
+          "source": "src/render/temporal_anti_aliasing.dart",
+          "area": "render",
+          "coverage": "portable",
+          "symbols": [
+            "TemporalAntiAliasingSettings"
+          ]
+        },
+        {
+          "source": "src/render_texture.dart",
+          "area": "render-texture",
+          "coverage": "portable",
+          "symbols": [
+            "RenderTexture",
+            "RenderTextureSampling",
+            "RenderTextureUpdate"
+          ]
+        },
+        {
+          "source": "src/render_view.dart",
+          "area": "render-view",
+          "coverage": "portable",
+          "symbols": [
+            "RenderView"
+          ]
+        },
+        {
+          "source": "src/resource_group.dart",
+          "area": "resource-group",
+          "coverage": "portable",
+          "symbols": [
+            "ResourceGroup"
+          ]
+        },
+        {
+          "source": "src/runtime_importer/gltf_resources.dart",
+          "area": "runtime_importer",
+          "coverage": "portable",
+          "symbols": [
+            "GltfResourceResolver"
+          ]
+        },
+        {
+          "source": "src/scene.dart",
+          "area": "scene",
+          "coverage": "portable",
+          "symbols": [
+            "AntiAliasingMode",
+            "Scene",
+            "SceneGraph"
+          ]
+        },
+        {
+          "source": "src/scene_path.dart",
+          "area": "scene-path",
+          "coverage": "portable",
+          "symbols": [
+            "BezierPath",
+            "CatmullRomPath",
+            "PolylinePath",
+            "ScenePath",
+            "ScenePathFrame"
+          ]
+        },
+        {
+          "source": "src/scene_pointer.dart",
+          "area": "scene-pointer",
+          "coverage": "portable",
+          "symbols": [
+            "ScenePointer"
+          ]
+        },
+        {
+          "source": "src/screen_space_reflections.dart",
+          "area": "screen-space-reflections",
+          "coverage": "portable",
+          "symbols": [
+            "ScreenSpaceReflectionsSettings",
+            "SsrDebugView"
+          ]
+        },
+        {
+          "source": "src/shaders.dart",
+          "area": "shaders",
+          "coverage": "low-level",
+          "symbols": [
+            "baseShaderLibrary",
+            "loadBaseShaderLibrary"
+          ]
+        },
+        {
+          "source": "src/skin.dart",
+          "area": "skin",
+          "coverage": "portable",
+          "symbols": [
+            "Skin"
+          ]
+        },
+        {
+          "source": "src/sky_environment.dart",
+          "area": "sky-environment",
+          "coverage": "portable",
+          "symbols": [
+            "SkyEnvironment",
+            "SkyEnvironmentRefresh"
+          ]
+        },
+        {
+          "source": "src/sky_sources.dart",
+          "area": "sky-sources",
+          "coverage": "portable",
+          "symbols": [
+            "GradientSkySource",
+            "PhysicalSkySource"
+          ]
+        },
+        {
+          "source": "src/skybox.dart",
+          "area": "skybox",
+          "coverage": "portable",
+          "symbols": [
+            "EnvironmentSkySource",
+            "ShaderSkySource",
+            "SkySource",
+            "Skybox",
+            "SunSky"
+          ]
+        },
+        {
+          "source": "src/splats/gaussian_splats.dart",
+          "area": "splats",
+          "coverage": "portable",
+          "symbols": [
+            "GaussianSplats"
+          ]
+        },
+        {
+          "source": "src/splats/splat_codec.dart",
+          "area": "splats",
+          "coverage": "portable",
+          "symbols": [
+            "SplatFormat"
+          ]
+        },
+        {
+          "source": "src/splats/splat_data.dart",
+          "area": "splats",
+          "coverage": "portable",
+          "symbols": [
+            "SplatColorSpace",
+            "SplatData"
+          ]
+        },
+        {
+          "source": "src/sprite.dart",
+          "area": "sprite",
+          "coverage": "portable",
+          "symbols": [
+            "Sprite"
+          ]
+        },
+        {
+          "source": "src/sun_light.dart",
+          "area": "sun-light",
+          "coverage": "portable",
+          "symbols": [
+            "SunLight"
+          ]
+        },
+        {
+          "source": "src/surface.dart",
+          "area": "surface",
+          "coverage": "low-level",
+          "symbols": [
+            "Surface"
+          ]
+        },
+        {
+          "source": "src/texture/external_texture.dart",
+          "area": "texture",
+          "coverage": "host-extension",
+          "symbols": [
+            "ExternalTexture",
+            "ExternalTextureSampling",
+            "ExternalTextureUpdate"
+          ]
+        },
+        {
+          "source": "src/texture/ktx2/ktx2.dart",
+          "area": "texture",
+          "coverage": "portable",
+          "symbols": [
+            "Ktx2FormatException"
+          ]
+        },
+        {
+          "source": "src/texture/mipmap.dart",
+          "area": "texture",
+          "coverage": "low-level",
+          "symbols": [
+            "TextureContent"
+          ]
+        },
+        {
+          "source": "src/texture/texture2d.dart",
+          "area": "texture",
+          "coverage": "host-extension",
+          "symbols": [
+            "GpuTextureSource",
+            "Texture2D",
+            "TextureSampling",
+            "TextureSource"
+          ]
+        },
+        {
+          "source": "src/texture/texture_registry.dart",
+          "area": "texture",
+          "coverage": "portable",
+          "symbols": [
+            "clearTextureCache",
+            "loadTexture",
+            "releaseTexture"
+          ]
+        },
+        {
+          "source": "src/texture_atlas.dart",
+          "area": "texture-atlas",
+          "coverage": "portable",
+          "symbols": [
+            "TextureAtlas",
+            "generateSolidColorAtlasPixels"
+          ]
+        },
+        {
+          "source": "src/tone_mapping.dart",
+          "area": "tone-mapping",
+          "coverage": "portable",
+          "symbols": [
+            "ToneMappingMode"
+          ]
+        },
+        {
+          "source": "src/widget_texture.dart",
+          "area": "widget-texture",
+          "coverage": "host-extension",
+          "symbols": [
+            "WidgetTexture",
+            "WidgetTextureController",
+            "WidgetUpdatePolicy"
+          ]
+        },
+        {
+          "source": "src/widgets/camera_controls.dart",
+          "area": "widgets",
+          "coverage": "host-extension",
+          "symbols": [
+            "CameraControls"
+          ]
+        },
+        {
+          "source": "src/widgets/declarative.dart",
+          "area": "widgets",
+          "coverage": "host-extension",
+          "symbols": [
+            "AssetModelSource",
+            "MemoryModelSource",
+            "SceneAnimationSpec",
+            "SceneMesh",
+            "SceneModel",
+            "SceneModelSource",
+            "SceneNode",
+            "SceneNodeController",
+            "SceneNodeHost",
+            "SceneSubtree"
+          ]
+        },
+        {
+          "source": "src/widgets/render_texture_view.dart",
+          "area": "widgets",
+          "coverage": "host-extension",
+          "symbols": [
+            "RenderTextureView"
+          ]
+        },
+        {
+          "source": "src/widgets/scene_view.dart",
+          "area": "widgets",
+          "coverage": "host-extension",
+          "symbols": [
+            "SceneCameraBuilder",
+            "SceneLoadingBuilder",
+            "SceneScope",
+            "SceneTickCallback",
+            "SceneView",
+            "SceneViewsBuilder"
+          ]
+        }
+      ]
+    },
+    {
+      "barrel": "physics.dart",
+      "exports": [
+        {
+          "source": "package:scene/physics.dart",
+          "area": "physics",
+          "coverage": "portable",
+          "symbols": [
+            "BasicSimulation",
+            "BodyType",
+            "BoxShape",
+            "CapsuleShape",
+            "CharacterMovement",
+            "CombineRule",
+            "CompoundChild",
+            "CompoundShape",
+            "ConvexHullShape",
+            "CylinderShape",
+            "HeightFieldShape",
+            "JointAxis",
+            "JointAxisConfig",
+            "JointAxisMotion",
+            "JointMotor",
+            "JointMotorModel",
+            "PhysicsMaterial",
+            "PhysicsSimulation",
+            "PoseTarget",
+            "Shape",
+            "SimplePoseTarget",
+            "SphereShape",
+            "TriMeshShape"
+          ]
+        },
+        {
+          "source": "src/physics/character_controller.dart",
+          "area": "physics",
+          "coverage": "portable",
+          "symbols": [
+            "KinematicCharacterController"
+          ]
+        },
+        {
+          "source": "src/physics/collider.dart",
+          "area": "physics",
+          "coverage": "portable",
+          "symbols": [
+            "Collider"
+          ]
+        },
+        {
+          "source": "src/physics/events.dart",
+          "area": "physics",
+          "coverage": "portable",
+          "symbols": [
+            "CollisionBegan",
+            "CollisionEnded",
+            "CollisionEvent",
+            "ContactPoint",
+            "TriggerEntered",
+            "TriggerExited"
+          ]
+        },
+        {
+          "source": "src/physics/joint.dart",
+          "area": "physics",
+          "coverage": "portable",
+          "symbols": [
+            "FixedJoint",
+            "GenericJoint",
+            "Joint",
+            "PrismaticJoint",
+            "RevoluteJoint",
+            "SphericalJoint"
+          ]
+        },
+        {
+          "source": "src/physics/physics_world.dart",
+          "area": "physics",
+          "coverage": "portable",
+          "symbols": [
+            "NodePoseTarget",
+            "PhysicsWorld",
+            "findAncestorWorld"
+          ]
+        },
+        {
+          "source": "src/physics/queries.dart",
+          "area": "physics",
+          "coverage": "portable",
+          "symbols": [
+            "OverlapHit",
+            "RaycastHit",
+            "ShapeCastHit"
+          ]
+        },
+        {
+          "source": "src/physics/rigid_body.dart",
+          "area": "physics",
+          "coverage": "portable",
+          "symbols": [
+            "RigidBody"
+          ]
+        }
+      ]
+    },
+    {
+      "barrel": "audio.dart",
+      "exports": [
+        {
+          "source": "src/audio/audio_attenuation.dart",
+          "area": "audio",
+          "coverage": "portable",
+          "symbols": [
+            "AudioAttenuation",
+            "AudioRolloff"
+          ]
+        },
+        {
+          "source": "src/audio/audio_bus.dart",
+          "area": "audio",
+          "coverage": "portable",
+          "symbols": [
+            "AudioBus"
+          ]
+        },
+        {
+          "source": "src/audio/audio_clip.dart",
+          "area": "audio",
+          "coverage": "portable",
+          "symbols": [
+            "AudioClip"
+          ]
+        },
+        {
+          "source": "src/audio/audio_engine.dart",
+          "area": "audio",
+          "coverage": "portable",
+          "symbols": [
+            "AudioEngine"
+          ]
+        },
+        {
+          "source": "src/audio/audio_listener.dart",
+          "area": "audio",
+          "coverage": "portable",
+          "symbols": [
+            "AudioListener"
+          ]
+        },
+        {
+          "source": "src/audio/audio_source.dart",
+          "area": "audio",
+          "coverage": "portable",
+          "symbols": [
+            "AudioSource"
+          ]
+        },
+        {
+          "source": "src/audio/audio_voice.dart",
+          "area": "audio",
+          "coverage": "portable",
+          "symbols": [
+            "AudioVoice"
+          ]
+        },
+        {
+          "source": "src/audio/clip_audio_source.dart",
+          "area": "audio",
+          "coverage": "portable",
+          "symbols": [
+            "ClipAudioSource"
+          ]
+        }
+      ]
+    }
+  ]
+}
