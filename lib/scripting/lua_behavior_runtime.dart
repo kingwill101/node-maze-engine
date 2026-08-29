@@ -340,6 +340,42 @@ class LuaBehaviorRuntime {
               DocParam('name', 'string', 'Imported animation name.'),
             ], returnType: 'SceneAnimationState|nil'),
           ),
+          'model_node': (
+            callback: native('scene_set_model_node'),
+            doc: doc('Overrides a named node inside a loaded model.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+              DocParam(
+                'selector',
+                'string',
+                'Node name, name path, index path, or dot for the root.',
+              ),
+              DocParam(
+                'options',
+                'SceneModelNodeOverrideOptions',
+                'Partial local transform, visibility, and morph state.',
+              ),
+            ]),
+          ),
+          'remove_model_node_override': (
+            callback: native('scene_remove_model_node_override'),
+            doc: doc('Restores a model node to its pre-override state.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+              DocParam('selector', 'string', 'Node selector.'),
+            ]),
+          ),
+          'model_nodes': (
+            callback: native('scene_model_nodes'),
+            doc: doc('Lists the latest realized imported-node inventory.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+            ], returnType: 'SceneModelNodeState[]'),
+          ),
+          'model_node_state': (
+            callback: native('scene_model_node_state'),
+            doc: doc('Finds one realized imported node.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+              DocParam('selector', 'string', 'Path or node name.'),
+            ], returnType: 'SceneModelNodeState|nil'),
+          ),
           'widget_surface': (
             callback: native('scene_set_widget_surface'),
             doc: doc('Places a host-registered Flutter widget in 3D.', [
@@ -1955,6 +1991,7 @@ class LuaBehaviorRuntime {
             for (final raw in _objectList(data['authored_animations']))
               _sceneAuthoredAnimation(raw),
           ],
+          nodeOverrides: _sceneModelNodeOverrides(data['node_overrides']),
         ),
       );
       return entity.id;
@@ -2028,6 +2065,32 @@ class LuaBehaviorRuntime {
         if (animation.name == name) return _sceneAnimationState(animation);
       }
       return null;
+    });
+    _expose('scene_set_model_node', (args) {
+      final asset = engine.world.get<SceneAsset3d>(_entity(args));
+      final selector = _string(args, 1);
+      asset.nodeOverrides[selector] = _sceneModelNodeOverride(
+        _stringObjectMap(_argument(args, 2)),
+      );
+      return selector;
+    });
+    _expose('scene_remove_model_node_override', (args) {
+      final asset = engine.world.get<SceneAsset3d>(_entity(args));
+      asset.nodeOverrides.remove(_string(args, 1));
+      return null;
+    });
+    _expose('scene_model_nodes', (args) {
+      final registry = engine.resources.maybeGet<SceneModelNodeRegistry>();
+      if (registry == null) return const <Object?>[];
+      return [
+        for (final node in registry.nodes(_entity(args).id))
+          _sceneModelNodeState(node),
+      ];
+    });
+    _expose('scene_model_node_state', (args) {
+      final registry = engine.resources.maybeGet<SceneModelNodeRegistry>();
+      final node = registry?.find(_entity(args).id, _string(args, 1));
+      return node == null ? null : _sceneModelNodeState(node);
     });
     _expose('scene_set_widget_surface', (args) {
       final entity = _entity(args);
@@ -4016,6 +4079,67 @@ end
       ],
     );
   }
+
+  Map<String, SceneModelNodeOverride3d> _sceneModelNodeOverrides(
+    Object? value,
+  ) => {
+    for (final entry in _stringObjectMap(value).entries)
+      entry.key: _sceneModelNodeOverride(_stringObjectMap(entry.value)),
+  };
+
+  SceneModelNodeOverride3d _sceneModelNodeOverride(Map<String, Object?> data) {
+    Quaternion? rotation;
+    if (data['rotation'] != null) {
+      final values = _numberList(data['rotation']);
+      if (values.length != 4) {
+        throw ArgumentError.value(
+          data['rotation'],
+          'rotation',
+          'Expected an XYZW quaternion',
+        );
+      }
+      rotation = Quaternion(values[0], values[1], values[2], values[3]);
+      if (rotation.length2 <= 1e-12) {
+        throw ArgumentError.value(
+          data['rotation'],
+          'rotation',
+          'Cannot be zero',
+        );
+      }
+      rotation.normalize();
+    } else if (data['rotation_euler'] != null) {
+      final euler = _vector3(data['rotation_euler']);
+      rotation = Quaternion.euler(euler.y, euler.x, euler.z);
+    }
+    return SceneModelNodeOverride3d(
+      visible: data.containsKey('visible') ? data['visible'] == true : null,
+      position: data['position'] == null ? null : _vector3(data['position']),
+      rotation: rotation,
+      scale: data['scale'] == null ? null : _vector3(data['scale']),
+      morphWeights: data['morph_weights'] == null
+          ? null
+          : _numberList(data['morph_weights']),
+    );
+  }
+
+  Map<String, Object?> _sceneModelNodeState(SceneModelNodeState3d node) => {
+    'path': node.path,
+    'name_path': node.namePath,
+    'name': node.name,
+    'parent_path': node.parentPath,
+    'visible': node.visible,
+    'position': _vectorTable(node.position),
+    'rotation': {
+      'x': node.rotation.x,
+      'y': node.rotation.y,
+      'z': node.rotation.z,
+      'w': node.rotation.w,
+    },
+    'scale': _vectorTable(node.scale),
+    'world_position': _vectorTable(node.worldPosition),
+    'morph_target_names': node.morphTargetNames,
+    'morph_weights': node.morphWeights,
+  };
 
   Map<String, List<double>> _sceneInstanceAttributes(Object? value) {
     final data = _stringObjectMap(value);

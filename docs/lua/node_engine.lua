@@ -125,6 +125,31 @@
 ---@field name string # Unique clip name.
 ---@field channels SceneAnimationChannelOptions[] # Transform and morph timelines.
 
+---@class SceneModelNodeOverrideOptions
+---Partial override for a node inside an imported model.
+---
+---@field visible? boolean # Node and subtree visibility.
+---@field position? Vec3 # Local translation.
+---@field rotation? Vec4 # Normalized local XYZW quaternion.
+---@field rotation_euler? Vec3 # Local XYZ Euler rotation in radians.
+---@field scale? Vec3 # Local scale.
+---@field morph_weights? number[] # Facial or mesh morph weights in imported target order.
+
+---@class SceneModelNodeState
+---Latest model-load or reconciliation snapshot of one imported model node.
+---
+---@field path string # Stable child-index path.
+---@field name_path string # Readable hierarchy path.
+---@field name string # Imported node name.
+---@field parent_path string|nil # Parent index path.
+---@field visible boolean # Current visibility.
+---@field position Vec3 # Current local position.
+---@field rotation Vec4 # Current local XYZW rotation.
+---@field scale Vec3 # Current local scale.
+---@field world_position Vec3 # Current world position.
+---@field morph_target_names string[] # Imported morph names.
+---@field morph_weights number[]|nil # Current morph weights.
+
 ---@class SceneAnimationControlOptions
 ---Partial update for an imported animation clip.
 ---
@@ -162,6 +187,7 @@
 ---@field auto_play? boolean # Starts the selected animation automatically.
 ---@field animations? SceneAnimationOptions[] # Concurrent clips blended by weight.
 ---@field authored_animations? SceneAuthoredAnimationOptions[] # Reusable transform and morph clips defined in Lua.
+---@field node_overrides? table<string|SceneModelNodeOverrideOptions> # Initial node overrides keyed by name, hierarchy, or index path.
 ---@field render_layer? integer # Render and picking layer mask.
 ---@field raycastable? boolean # Whether picking tests this imported subtree.
 
@@ -1433,6 +1459,28 @@ function Scene.remove_animation(entity, name) end
 ---@param entity integer # Model entity identifier.
 ---@param name string # Imported animation name.
 function Scene.animation_state(entity, name) end
+
+---Overrides a named node inside a loaded model.
+---@param entity integer # Model entity identifier.
+---@param selector string # Node name, name path, index path, or dot for the root.
+---@param options SceneModelNodeOverrideOptions # Partial local transform, visibility, and morph state.
+function Scene.model_node(entity, selector, options) end
+
+---Restores a model node to its pre-override state.
+---@param entity integer # Model entity identifier.
+---@param selector string # Node selector.
+function Scene.remove_model_node_override(entity, selector) end
+
+---@nodiscard
+---Lists the latest realized imported-node inventory.
+---@param entity integer # Model entity identifier.
+function Scene.model_nodes(entity) end
+
+---@nodiscard
+---Finds one realized imported node.
+---@param entity integer # Model entity identifier.
+---@param selector string # Path or node name.
+function Scene.model_node_state(entity, selector) end
 
 ---Places a host-registered Flutter widget in 3D.
 ---@param entity integer # Entity identifier.

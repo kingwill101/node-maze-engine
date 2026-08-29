@@ -475,6 +475,16 @@ class ExtractSceneSystem implements EngineSystem {
           ],
         ),
     ],
+    nodeOverrides: {
+      for (final entry in value.nodeOverrides.entries)
+        entry.key: SceneModelNodeOverride3d(
+          visible: entry.value.visible,
+          position: entry.value.position?.clone(),
+          rotation: entry.value.rotation?.clone(),
+          scale: entry.value.scale?.clone(),
+          morphWeights: entry.value.morphWeights,
+        ),
+    },
   );
 
   static SceneParticle3d _particle(SceneParticle3d value) => SceneParticle3d(

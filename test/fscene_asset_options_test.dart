@@ -1,8 +1,10 @@
 import 'package:flutter_scene/fscene.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:node/engine/entity.dart';
 import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/render_components.dart';
+import 'package:vector_math/vector_math.dart';
 
 void main() {
   test('portable shader raster state maps to Flutter Scene GPU state', () {
@@ -140,5 +142,39 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  test('model node controller resolves paths, inventories, and restores', () {
+    final root = Node(name: 'Hero');
+    final armature = Node(name: 'Armature');
+    final leftHand = Node(name: 'Hand')..position = Vector3(1, 0, 0);
+    final rightHand = Node(name: 'Hand')..position = Vector3(-1, 0, 0);
+    armature
+      ..add(leftHand)
+      ..add(rightHand);
+    root.add(armature);
+    final registry = SceneModelNodeRegistry();
+    const entity = Entity(42);
+    final controller = SceneModelNodeController(entity, registry)..bind(root);
+
+    expect(selectSceneModelNode(root, 'Armature/Hand'), same(leftHand));
+    expect(selectSceneModelNode(root, '0/1'), same(rightHand));
+    controller.apply({
+      '0/1': SceneModelNodeOverride3d(
+        visible: false,
+        position: Vector3(3, 2, 1),
+        scale: Vector3.all(2),
+      ),
+    });
+    expect(rightHand.visible, isFalse);
+    expect(rightHand.position, Vector3(3, 2, 1));
+    expect(registry.nodes(entity.id), hasLength(4));
+    expect(registry.find(entity.id, '0/1')?.name, 'Hand');
+    expect(registry.find(entity.id, 'Hero/Armature/Hand'), isNotNull);
+
+    controller.apply(const {});
+    expect(rightHand.visible, isTrue);
+    expect(rightHand.position, Vector3(-1, 0, 0));
+    expect(rightHand.scale, Vector3.all(1));
   });
 }

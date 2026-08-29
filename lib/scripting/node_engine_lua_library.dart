@@ -1124,6 +1124,110 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'SceneModelNodeOverrideOptions',
+      description: 'Partial override for a node inside an imported model.',
+      fields: [
+        FieldDoc(
+          key: 'visible',
+          type: 'boolean',
+          description: 'Node and subtree visibility.',
+        ),
+        FieldDoc(
+          key: 'position',
+          type: 'Vec3',
+          description: 'Local translation.',
+        ),
+        FieldDoc(
+          key: 'rotation',
+          type: 'Vec4',
+          description: 'Normalized local XYZW quaternion.',
+        ),
+        FieldDoc(
+          key: 'rotation_euler',
+          type: 'Vec3',
+          description: 'Local XYZ Euler rotation in radians.',
+        ),
+        FieldDoc(key: 'scale', type: 'Vec3', description: 'Local scale.'),
+        FieldDoc(
+          key: 'morph_weights',
+          type: 'number[]',
+          description: 'Facial or mesh morph weights in imported target order.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneModelNodeState',
+      description: 'Latest model-load or reconciliation snapshot of one imported model node.',
+      fields: [
+        FieldDoc(
+          key: 'path',
+          type: 'string',
+          description: 'Stable child-index path.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'name_path',
+          type: 'string',
+          description: 'Readable hierarchy path.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Imported node name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'parent_path',
+          type: 'string|nil',
+          description: 'Parent index path.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'visible',
+          type: 'boolean',
+          description: 'Current visibility.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'position',
+          type: 'Vec3',
+          description: 'Current local position.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'rotation',
+          type: 'Vec4',
+          description: 'Current local XYZW rotation.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'scale',
+          type: 'Vec3',
+          description: 'Current local scale.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'world_position',
+          type: 'Vec3',
+          description: 'Current world position.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'morph_target_names',
+          type: 'string[]',
+          description: 'Imported morph names.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'morph_weights',
+          type: 'number[]|nil',
+          description: 'Current morph weights.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneAnimationControlOptions',
       description: 'Partial update for an imported animation clip.',
       fields: [
@@ -1273,6 +1377,12 @@ class NodeEngineLuaLibrary extends Library {
           key: 'authored_animations',
           type: 'SceneAuthoredAnimationOptions[]',
           description: 'Reusable transform and morph clips defined in Lua.',
+        ),
+        FieldDoc(
+          key: 'node_overrides',
+          type: 'table<string, SceneModelNodeOverrideOptions>',
+          description:
+              'Initial node overrides keyed by name, hierarchy, or index path.',
         ),
         FieldDoc(
           key: 'render_layer',

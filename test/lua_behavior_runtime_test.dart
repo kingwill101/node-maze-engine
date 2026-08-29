@@ -92,6 +92,9 @@ void main() {
     expect(annotations, contains('---@class SceneAuthoredAnimationOptions'));
     expect(annotations, contains('function Scene.define_animation('));
     expect(annotations, contains('function Scene.remove_defined_animation('));
+    expect(annotations, contains('---@class SceneModelNodeState'));
+    expect(annotations, contains('function Scene.model_node('));
+    expect(annotations, contains('function Scene.model_nodes('));
     expect(
       annotations,
       contains('---@field attributes? table<string|number|number[]>'),
@@ -1817,6 +1820,58 @@ void main() {
       expect(asset.authoredAnimations.single.channels.single.times.last, 2);
     },
   );
+
+  test('Lua controls and inspects named nodes in imported models', () async {
+    final engine = EngineContext();
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final registry = SceneModelNodeRegistry()
+      ..replace(entity.id, [
+        SceneModelNodeState3d(
+          path: '0/1',
+          namePath: 'Hero/Armature/Hand.R',
+          name: 'Hand.R',
+          parentPath: '0',
+          visible: true,
+          position: Vector3(1, 2, 3),
+          rotation: Quaternion.identity(),
+          scale: Vector3.all(1),
+          worldPosition: Vector3(4, 5, 6),
+          morphTargetNames: const ['smile'],
+          morphWeights: const [.25],
+        ),
+      ]);
+    engine.resources.insert(registry);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Scene.model(entity, {
+          path = 'assets/models/hero.glb',
+          node_overrides = {
+            ['Armature/Hand.L'] = { visible = false },
+          },
+        })
+        Scene.model_node(entity, '0/1', {
+          position = { x = 2, y = 3, z = 4 },
+          rotation_euler = { x = 0, y = 1.57, z = 0 },
+          scale = { 1.2, 1.2, 1.2 }, morph_weights = { 1, 0.5 },
+        })
+        local hand = Scene.model_node_state(entity, 'Hand.R')
+        assert(hand.path == '0/1')
+        assert(hand.world_position.y == 5)
+        assert(#Scene.model_nodes(entity) == 1)
+        Scene.remove_model_node_override(entity, 'Armature/Hand.L')
+      end
+    ''');
+
+    await lua.ready(entity);
+    final asset = engine.world.get<SceneAsset3d>(entity);
+    expect(asset.nodeOverrides, hasLength(1));
+    final override = asset.nodeOverrides['0/1']!;
+    expect(override.position, Vector3(2, 3, 4));
+    expect(override.scale, Vector3.all(1.2));
+    expect(override.morphWeights, [1, .5]);
+    expect(override.rotation, isNotNull);
+  });
 
   test('Lua authors arbitrary dynamic mesh buffers and attributes', () async {
     final engine = EngineContext();

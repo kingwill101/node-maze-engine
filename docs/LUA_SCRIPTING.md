@@ -298,6 +298,38 @@ Defining the same name again hot-reloads the clip and preserves its playback
 API. `Scene.remove_defined_animation(hero, name)` removes the authored
 definition and restores an imported clip it temporarily overrode.
 
+Loaded model nodes are also available without leaking Flutter Scene objects
+into gameplay code. Once loading completes, `Scene.model_nodes` returns both a
+readable name path and a stable child-index path; the latter disambiguates
+repeated bone or mesh names:
+
+The inventory is refreshed when a model loads or its ECS description is
+reconciled. It is structural inspection, not frame-by-frame animation telemetry.
+Avoid overriding a transform or morph property that an active animation clip also
+drives; animation evaluation owns that property while the clip is playing.
+
+```lua
+for _, node in ipairs(Scene.model_nodes(hero)) do
+  print(node.path, node.name_path, node.world_position.y)
+end
+
+Scene.model_node(hero, 'Armature/Hand.R', {
+  visible = true,
+  position = { x = 0.02, y = 0, z = 0 },
+  rotation_euler = { x = 0, y = 0, z = 0.4 },
+})
+
+-- Facial targets use the order reported by morph_target_names.
+local face = Scene.model_node_state(hero, 'Face')
+if face ~= nil then
+  Scene.model_node(hero, face.path, { morph_weights = { 1, 0.35, 0 } })
+end
+```
+
+Selectors accept `.`, a simple depth-first name, a slash-separated name path,
+or the inventory's numeric index path. Removing an override restores the
+node's original imported transform, visibility, and morph state.
+
 Generated Flutter Scene documents are also first-class. They use Flutter
 Scene's manifest-backed `SceneRegistry`, share realized templates across
 instances, patch live node graphs during debug hot reload, and release their

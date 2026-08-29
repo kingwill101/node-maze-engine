@@ -764,6 +764,168 @@ scene_animation.Animation realizeSceneAuthoredAnimation(
   ],
 );
 
+/// Resolves a portable selector against an imported Flutter Scene subtree.
+///
+/// `.` selects the root, `0/2` is a stable child-index path, a slash-separated
+/// name path walks direct children, and a single name performs depth-first
+/// lookup. Inventories expose both path forms so duplicate names remain
+/// addressable through their index path.
+Node? selectSceneModelNode(Node root, String selector) {
+  if (selector.isEmpty || selector == '.') return root;
+  final segments = selector
+      .split('/')
+      .where((part) => part.isNotEmpty)
+      .toList();
+  if (segments.isNotEmpty &&
+      segments.every((part) => int.tryParse(part) != null)) {
+    Node current = root;
+    for (final segment in segments) {
+      final index = int.parse(segment);
+      if (index < 0 || index >= current.children.length) return null;
+      current = current.children[index];
+    }
+    return current;
+  }
+  if (segments.length > 1) {
+    Node current = root;
+    var index = segments.first == root.name ? 1 : 0;
+    for (; index < segments.length; index++) {
+      Node? next;
+      for (final child in current.children) {
+        if (child.name == segments[index]) {
+          next = child;
+          break;
+        }
+      }
+      if (next == null) return null;
+      current = next;
+    }
+    return current;
+  }
+  return root.name == selector ? root : root.getChildByName(selector);
+}
+
+class _ModelNodeSnapshot {
+  _ModelNodeSnapshot(Node node)
+    : visible = node.visible,
+      position = node.position,
+      rotation = node.rotation,
+      scale = node.scale,
+      morphWeights = node.morphWeights?.toList();
+
+  final bool visible;
+  final Vector3 position;
+  final Quaternion rotation;
+  final Vector3 scale;
+  final List<double>? morphWeights;
+
+  void restore(Node node) {
+    node
+      ..visible = visible
+      ..position = position
+      ..rotation = rotation
+      ..scale = scale;
+    if (morphWeights != null && node.morphTargetCount > 0) {
+      node.setMorphWeights(morphWeights!);
+    }
+  }
+}
+
+class _AppliedModelNodeOverride {
+  _AppliedModelNodeOverride(this.node, this.original);
+  final Node node;
+  final _ModelNodeSnapshot original;
+}
+
+/// Retained bridge for path-addressed changes inside an imported model.
+class SceneModelNodeController {
+  SceneModelNodeController(this.entity, this.registry);
+
+  final Entity entity;
+  final SceneModelNodeRegistry? registry;
+  Node? _root;
+  final Map<String, _AppliedModelNodeOverride> _applied = {};
+
+  void bind(Node? root) {
+    for (final applied in _applied.values) {
+      applied.original.restore(applied.node);
+    }
+    _applied.clear();
+    _root = root;
+    if (root == null) registry?.clear(entity.id);
+  }
+
+  void apply(Map<String, SceneModelNodeOverride3d> overrides) {
+    final root = _root;
+    if (root == null) return;
+    for (final selector in _applied.keys.toList()) {
+      if (overrides.containsKey(selector)) continue;
+      final previous = _applied.remove(selector)!;
+      previous.original.restore(previous.node);
+    }
+    for (final entry in overrides.entries) {
+      final node = selectSceneModelNode(root, entry.key);
+      final previous = _applied[entry.key];
+      if (node == null) {
+        if (previous != null) {
+          previous.original.restore(previous.node);
+          _applied.remove(entry.key);
+        }
+        continue;
+      }
+      if (previous == null || !identical(previous.node, node)) {
+        previous?.original.restore(previous.node);
+        _applied[entry.key] = _AppliedModelNodeOverride(
+          node,
+          _ModelNodeSnapshot(node),
+        );
+      }
+      final override = entry.value;
+      if (override.visible case final visible?) node.visible = visible;
+      if (override.position case final position?) node.position = position;
+      if (override.rotation case final rotation?) node.rotation = rotation;
+      if (override.scale case final scale?) node.scale = scale;
+      if (override.morphWeights case final weights?) {
+        if (node.morphTargetCount > 0) node.setMorphWeights(weights);
+      }
+    }
+    registry?.replace(entity.id, _inventory(root));
+  }
+
+  static List<SceneModelNodeState3d> _inventory(Node root) {
+    final result = <SceneModelNodeState3d>[];
+    void visit(Node node, String path, String namePath, String? parentPath) {
+      result.add(
+        SceneModelNodeState3d(
+          path: path,
+          namePath: namePath,
+          name: node.name,
+          parentPath: parentPath,
+          visible: node.visible,
+          position: node.position,
+          rotation: node.rotation,
+          scale: node.scale,
+          worldPosition: node.globalTransform.getTranslation(),
+          morphTargetNames: node.morphTargetNames,
+          morphWeights: node.morphWeights?.toList(),
+        ),
+      );
+      for (var index = 0; index < node.children.length; index++) {
+        final child = node.children[index];
+        visit(
+          child,
+          path == '.' ? '$index' : '$path/$index',
+          namePath.isEmpty ? child.name : '$namePath/${child.name}',
+          path,
+        );
+      }
+    }
+
+    visit(root, '.', root.name, null);
+    return result;
+  }
+}
+
 /// Shared async cache for equirectangular HDR/EXR/LDR and pre-baked KTX2 IBL.
 class SceneEnvironmentRegistry extends ChangeNotifier
     implements SceneEnvironmentAssetBackend {
@@ -854,6 +1016,7 @@ class FlutterSceneAdapter {
     this.irradianceBakeRegistry,
     this.environmentRegistry,
     this.shaderMaterialRegistry,
+    this.modelNodeRegistry,
   });
 
   /// Optional custom material hook. When absent, portable material components
@@ -869,6 +1032,7 @@ class FlutterSceneAdapter {
   final SceneIrradianceBakeRegistry? irradianceBakeRegistry;
   final SceneEnvironmentRegistry? environmentRegistry;
   final SceneShaderMaterialRegistry? shaderMaterialRegistry;
+  final SceneModelNodeRegistry? modelNodeRegistry;
   late final SceneResourceBackend _resourceBackend =
       _FlutterSceneResourceBackend();
   final CuboidGeometry _box = CuboidGeometry(Vector3.all(1));
@@ -884,6 +1048,7 @@ class FlutterSceneAdapter {
   final Map<Entity, ({int signature, ParticleEmitterComponent component})>
   _particleEmitters = {};
   final Map<Entity, SceneModelAnimationController> _modelAnimations = {};
+  final Map<Entity, SceneModelNodeController> _modelNodes = {};
   final Map<Entity, ({int signature, MeshParticleEmitterComponent component})>
   _meshParticleEmitters = {};
   final Map<
@@ -1328,6 +1493,7 @@ class FlutterSceneAdapter {
     required SceneRenderPolicy3d? renderPolicy,
   }) {
     if (asset.kind == SceneAssetKind3d.fscene) {
+      _modelNodes.remove(entity)?.bind(null);
       return _FsceneAssetWidget(
         key: key,
         path: asset.path,
@@ -1361,11 +1527,16 @@ class FlutterSceneAdapter {
       entity,
       SceneModelAnimationController.new,
     )..apply(animations, authored: asset.authoredAnimations);
+    final nodeController = _modelNodes.putIfAbsent(
+      entity,
+      () => SceneModelNodeController(entity, modelNodeRegistry),
+    )..apply(asset.nodeOverrides);
     final sourceName = asset.modelSource;
     final source = sourceName == null
         ? null
         : modelSourceRegistry?.resolve(sourceName);
     if (sourceName != null && source == null) {
+      nodeController.bind(null);
       return SceneNode(
         key: key,
         name: name,
@@ -1387,6 +1558,9 @@ class FlutterSceneAdapter {
           animationController
             ..bind(root)
             ..apply(animations, authored: asset.authoredAnimations);
+          nodeController
+            ..bind(root)
+            ..apply(asset.nodeOverrides);
         },
       );
     }
@@ -1403,6 +1577,9 @@ class FlutterSceneAdapter {
         animationController
           ..bind(root)
           ..apply(animations, authored: asset.authoredAnimations);
+        nodeController
+          ..bind(root)
+          ..apply(asset.nodeOverrides);
       },
     );
   }

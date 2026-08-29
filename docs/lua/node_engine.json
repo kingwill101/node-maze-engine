@@ -483,6 +483,120 @@
           ]
         },
         {
+          "name": "SceneModelNodeOverrideOptions",
+          "description": "Partial override for a node inside an imported model.",
+          "fields": [
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Node and subtree visibility.",
+              "required": false
+            },
+            {
+              "key": "position",
+              "type": "Vec3",
+              "description": "Local translation.",
+              "required": false
+            },
+            {
+              "key": "rotation",
+              "type": "Vec4",
+              "description": "Normalized local XYZW quaternion.",
+              "required": false
+            },
+            {
+              "key": "rotation_euler",
+              "type": "Vec3",
+              "description": "Local XYZ Euler rotation in radians.",
+              "required": false
+            },
+            {
+              "key": "scale",
+              "type": "Vec3",
+              "description": "Local scale.",
+              "required": false
+            },
+            {
+              "key": "morph_weights",
+              "type": "number[]",
+              "description": "Facial or mesh morph weights in imported target order.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneModelNodeState",
+          "description": "Latest model-load or reconciliation snapshot of one imported model node.",
+          "fields": [
+            {
+              "key": "path",
+              "type": "string",
+              "description": "Stable child-index path.",
+              "required": true
+            },
+            {
+              "key": "name_path",
+              "type": "string",
+              "description": "Readable hierarchy path.",
+              "required": true
+            },
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Imported node name.",
+              "required": true
+            },
+            {
+              "key": "parent_path",
+              "type": "string|nil",
+              "description": "Parent index path.",
+              "required": true
+            },
+            {
+              "key": "visible",
+              "type": "boolean",
+              "description": "Current visibility.",
+              "required": true
+            },
+            {
+              "key": "position",
+              "type": "Vec3",
+              "description": "Current local position.",
+              "required": true
+            },
+            {
+              "key": "rotation",
+              "type": "Vec4",
+              "description": "Current local XYZW rotation.",
+              "required": true
+            },
+            {
+              "key": "scale",
+              "type": "Vec3",
+              "description": "Current local scale.",
+              "required": true
+            },
+            {
+              "key": "world_position",
+              "type": "Vec3",
+              "description": "Current world position.",
+              "required": true
+            },
+            {
+              "key": "morph_target_names",
+              "type": "string[]",
+              "description": "Imported morph names.",
+              "required": true
+            },
+            {
+              "key": "morph_weights",
+              "type": "number[]|nil",
+              "description": "Current morph weights.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "SceneAnimationControlOptions",
           "description": "Partial update for an imported animation clip.",
           "fields": [
@@ -652,6 +766,12 @@
               "key": "authored_animations",
               "type": "SceneAuthoredAnimationOptions[]",
               "description": "Reusable transform and morph clips defined in Lua.",
+              "required": false
+            },
+            {
+              "key": "node_overrides",
+              "type": "table<string, SceneModelNodeOverrideOptions>",
+              "description": "Initial node overrides keyed by name, hierarchy, or index path.",
               "required": false
             },
             {
@@ -6495,6 +6615,102 @@
             }
           ],
           "returnType": "SceneAnimationState|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "model_node",
+          "qualifiedName": "Scene.model_node",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "model_node entity selector options",
+          "summary": "Overrides a named node inside a loaded model.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Model entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "selector",
+              "type": "string",
+              "description": "Node name, name path, index path, or dot for the root.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneModelNodeOverrideOptions",
+              "description": "Partial local transform, visibility, and morph state.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove_model_node_override",
+          "qualifiedName": "Scene.remove_model_node_override",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "remove_model_node_override entity selector",
+          "summary": "Restores a model node to its pre-override state.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Model entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "selector",
+              "type": "string",
+              "description": "Node selector.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "model_nodes",
+          "qualifiedName": "Scene.model_nodes",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "model_nodes entity",
+          "summary": "Lists the latest realized imported-node inventory.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Model entity identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "SceneModelNodeState[]",
+          "nodiscard": true
+        },
+        {
+          "name": "model_node_state",
+          "qualifiedName": "Scene.model_node_state",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "model_node_state entity selector",
+          "summary": "Finds one realized imported node.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Model entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "selector",
+              "type": "string",
+              "description": "Path or node name.",
+              "optional": false
+            }
+          ],
+          "returnType": "SceneModelNodeState|nil",
           "nodiscard": true
         },
         {

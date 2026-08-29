@@ -809,6 +809,110 @@ class SceneAuthoredAnimation3d {
   final int revision;
 }
 
+/// Declarative changes applied to a named node inside an imported model.
+class SceneModelNodeOverride3d {
+  SceneModelNodeOverride3d({
+    this.visible,
+    Vector3? position,
+    Quaternion? rotation,
+    Vector3? scale,
+    List<double>? morphWeights,
+  }) : position = position?.clone(),
+       rotation = rotation == null ? null : (rotation.clone()..normalize()),
+       scale = scale?.clone(),
+       morphWeights = morphWeights == null
+           ? null
+           : List<double>.unmodifiable(morphWeights) {
+    bool finiteVector(Vector3? value) =>
+        value == null ||
+        (value.x.isFinite && value.y.isFinite && value.z.isFinite);
+    if (!finiteVector(this.position) || !finiteVector(this.scale)) {
+      throw ArgumentError('Model node vectors must be finite');
+    }
+    if (rotation != null &&
+        (!rotation.length2.isFinite || rotation.length2 <= 1e-12)) {
+      throw ArgumentError.value(
+        rotation,
+        'rotation',
+        'Must be finite and non-zero',
+      );
+    }
+    if (morphWeights?.any((value) => !value.isFinite) ?? false) {
+      throw ArgumentError.value(
+        morphWeights,
+        'morphWeights',
+        'Weights must be finite',
+      );
+    }
+  }
+
+  final bool? visible;
+  final Vector3? position;
+  final Quaternion? rotation;
+  final Vector3? scale;
+  final List<double>? morphWeights;
+}
+
+/// Read-only snapshot of one realized node in an imported model.
+class SceneModelNodeState3d {
+  SceneModelNodeState3d({
+    required this.path,
+    required this.namePath,
+    required this.name,
+    required this.parentPath,
+    required this.visible,
+    required this.position,
+    required this.rotation,
+    required this.scale,
+    required this.worldPosition,
+    required List<String> morphTargetNames,
+    List<double>? morphWeights,
+  }) : morphTargetNames = List.unmodifiable(morphTargetNames),
+       morphWeights = morphWeights == null
+           ? null
+           : List<double>.unmodifiable(morphWeights);
+
+  /// Stable index path (`.` for the root, then `0/2/...` for descendants).
+  final String path;
+  final String namePath;
+  final String name;
+  final String? parentPath;
+  final bool visible;
+  final Vector3 position;
+  final Quaternion rotation;
+  final Vector3 scale;
+  final Vector3 worldPosition;
+  final List<String> morphTargetNames;
+  final List<double>? morphWeights;
+}
+
+/// Renderer-fed inventory used by Lua to inspect asynchronously loaded models.
+class SceneModelNodeRegistry {
+  final Map<int, List<SceneModelNodeState3d>> _nodes = {};
+
+  List<SceneModelNodeState3d> nodes(int entity) =>
+      List.unmodifiable(_nodes[entity] ?? const []);
+
+  SceneModelNodeState3d? find(int entity, String selector) {
+    for (final node in _nodes[entity] ?? const []) {
+      if (node.path == selector ||
+          node.namePath == selector ||
+          node.name == selector) {
+        return node;
+      }
+    }
+    return null;
+  }
+
+  void replace(int entity, List<SceneModelNodeState3d> nodes) {
+    _nodes[entity] = List.unmodifiable(nodes);
+  }
+
+  void clear(int entity) => _nodes.remove(entity);
+
+  void clearAll() => _nodes.clear();
+}
+
 enum SceneAssetKind3d { model, fscene }
 
 class SceneAsset3d {
@@ -828,8 +932,10 @@ class SceneAsset3d {
     this.raycastable = true,
     List<SceneAnimation3d>? animations,
     List<SceneAuthoredAnimation3d>? authoredAnimations,
+    Map<String, SceneModelNodeOverride3d>? nodeOverrides,
   }) : animations = animations ?? <SceneAnimation3d>[],
        authoredAnimations = authoredAnimations ?? <SceneAuthoredAnimation3d>[],
+       nodeOverrides = nodeOverrides ?? <String, SceneModelNodeOverride3d>{},
        lazySubtrees = lazySubtrees ?? <String>[];
 
   String path;
@@ -847,6 +953,7 @@ class SceneAsset3d {
   bool raycastable;
   final List<SceneAnimation3d> animations;
   final List<SceneAuthoredAnimation3d> authoredAnimations;
+  final Map<String, SceneModelNodeOverride3d> nodeOverrides;
 }
 
 enum SceneWidgetUpdatePolicy { everyFrame, interval, manual }

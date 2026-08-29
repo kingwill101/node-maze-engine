@@ -229,6 +229,13 @@ void main() {
               ],
             ),
           ],
+          nodeOverrides: {
+            'Rig/Face': SceneModelNodeOverride3d(
+              visible: false,
+              position: Vector3(1, 2, 3),
+              morphWeights: const [.8, .2],
+            ),
+          },
         ),
         SceneRenderPolicy3d(
           frustumCulled: false,
@@ -339,6 +346,15 @@ void main() {
         extracted.asset?.authoredAnimations.single.channels.single.values.last,
         [0, 1, 0],
       );
+      expect(extracted.asset?.nodeOverrides['Rig/Face']?.visible, isFalse);
+      expect(
+        extracted.asset?.nodeOverrides['Rig/Face']?.position,
+        Vector3(1, 2, 3),
+      );
+      expect(extracted.asset?.nodeOverrides['Rig/Face']?.morphWeights, [
+        .8,
+        .2,
+      ]);
       expect(extracted.renderPolicy?.frustumCulled, isFalse);
       expect(extracted.renderPolicy?.lightChannelMask, 3);
       expect(extracted.renderPolicy?.shadowStatic, isTrue);
