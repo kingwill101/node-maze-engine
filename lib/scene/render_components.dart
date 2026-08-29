@@ -487,6 +487,7 @@ class SceneAnimation3d {
 class SceneAsset3d {
   SceneAsset3d(
     this.path, {
+    this.modelSource,
     this.subtree,
     this.materialVariant,
     this.animation,
@@ -497,6 +498,7 @@ class SceneAsset3d {
   }) : animations = animations ?? <SceneAnimation3d>[];
 
   String path;
+  String? modelSource;
   String? subtree;
   String? materialVariant;
   String? animation;

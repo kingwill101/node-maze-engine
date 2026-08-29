@@ -803,6 +803,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   late final SceneTextureRegistry sceneTextureRegistry;
   late final SceneLiveTextureRegistry sceneLiveTextureRegistry;
   late final SceneColorLutRegistry sceneColorLutRegistry;
+  late final SceneModelSourceRegistry sceneModelSourceRegistry;
   late final SceneEnvironmentRegistry sceneEnvironmentRegistry;
   late final SceneShaderMaterialRegistry sceneShaderMaterialRegistry;
   late final FlutterSceneAdapter ecsSceneAdapter;
@@ -855,6 +856,8 @@ class _MazeGameViewState extends State<MazeGameView> {
       ..addListener(_onSceneTextureReady);
     sceneColorLutRegistry = SceneColorLutRegistry()
       ..addListener(_onSceneTextureReady);
+    sceneModelSourceRegistry = SceneModelSourceRegistry()
+      ..addListener(_onSceneTextureReady);
     sceneEnvironmentRegistry = SceneEnvironmentRegistry()
       ..addListener(_onSceneTextureReady);
     sceneShaderMaterialRegistry = SceneShaderMaterialRegistry()
@@ -863,6 +866,7 @@ class _MazeGameViewState extends State<MazeGameView> {
       textureRegistry: sceneTextureRegistry,
       liveTextureRegistry: sceneLiveTextureRegistry,
       colorLutRegistry: sceneColorLutRegistry,
+      modelSourceRegistry: sceneModelSourceRegistry,
       environmentRegistry: sceneEnvironmentRegistry,
       shaderMaterialRegistry: sceneShaderMaterialRegistry,
     );
@@ -982,6 +986,8 @@ class _MazeGameViewState extends State<MazeGameView> {
     sceneLiveTextureRegistry.dispose();
     sceneColorLutRegistry.removeListener(_onSceneTextureReady);
     sceneColorLutRegistry.dispose();
+    sceneModelSourceRegistry.removeListener(_onSceneTextureReady);
+    sceneModelSourceRegistry.dispose();
     sceneEnvironmentRegistry.removeListener(_onSceneTextureReady);
     sceneEnvironmentRegistry.dispose();
     sceneShaderMaterialRegistry.removeListener(_onSceneTextureReady);

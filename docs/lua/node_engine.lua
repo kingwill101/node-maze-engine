@@ -100,6 +100,7 @@
 ---Imported Flutter Scene model and playback settings.
 ---
 ---@field path? string # Asset path.
+---@field source? string # Host-registered runtime model source for downloaded, generated, or multi-file content.
 ---@field subtree? string # Optional imported subtree selector.
 ---@field material_variant? string # KHR_materials_variants name.
 ---@field animation? string # Animation clip name.

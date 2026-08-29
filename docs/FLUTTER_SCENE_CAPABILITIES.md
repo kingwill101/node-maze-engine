@@ -11,7 +11,7 @@ dependency changes.
 | Primitive geometry | Supported | box, sphere, icosphere, plane, cylinder, capsule, torus, disc, ring, wedge |
 | Arbitrary procedural geometry | Supported | immutable or updatable structure-of-arrays meshes; triangle/strip/line/point topology, generated normals, indices, two UV sets, colors, tangents, custom shader attributes, raycasting, ECS + Lua |
 | Morph targets | Supported | procedural additive position/normal/tangent targets with names/defaults and per-entity live weights; Flutter Scene selects its GPU path or CPU fallback |
-| Imported models and subtrees | Supported | `Scene.model`, material variants, async model loading |
+| Imported models and subtrees | Supported | runtime asset GLB import plus host-registered `SceneModelSource` transports for downloaded/generated GLB and custom multi-file glTF importers; material variants and async loading through `Scene.model` |
 | Imported animation | Supported | concurrent clips, play/pause, loop, weight blending, speed and reverse playback |
 | Unlit and PBR materials | Supported | alpha, UV transforms, normal/occlusion/lightmaps, specular/IOR, clearcoat, sheen, transmission, volume, dispersion, iridescence, anisotropy |
 | Sprite materials and billboards | Supported | alpha/additive sprites, fades, flipbooks, velocity stretching and facing modes |

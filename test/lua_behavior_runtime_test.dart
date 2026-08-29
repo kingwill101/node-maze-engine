@@ -75,6 +75,7 @@ void main() {
     expect(annotations, contains('---@class SceneSemanticsOptions'));
     expect(annotations, contains('function Scene.semantics(entity, options)'));
     expect(annotations, contains('---@class SceneModelOptions'));
+    expect(annotations, contains('---@field source? string'));
     expect(annotations, contains('---@class SceneAnimationOptions'));
     expect(annotations, contains('---@class SceneWidgetSurfaceOptions'));
     expect(annotations, contains('function Scene.widget_surface('));
@@ -1191,7 +1192,8 @@ void main() {
         })
         Scene.camera(entity, { active = true, fov = 0.9, near = 0.1, far = 900 })
         Scene.model(entity, {
-          path = 'assets/models/courier.glb', variant = 'winter',
+          path = 'assets/models/courier.glb', source = 'network.courier',
+          variant = 'winter',
           animation = 'run', auto_play = true,
           animations = {
             { name = 'run', weight = 0.75, speed = 1.5 },
@@ -1321,6 +1323,10 @@ void main() {
     expect(material.parameters['glow'], 3);
     expect(engine.world.get<SceneCamera3d>(entity).fovRadians, .9);
     expect(engine.world.get<SceneAsset3d>(entity).animation, 'run');
+    expect(
+      engine.world.get<SceneAsset3d>(entity).modelSource,
+      'network.courier',
+    );
     final animations = engine.world.get<SceneAsset3d>(entity).animations;
     expect(animations, hasLength(2));
     expect(animations.first.name, 'run');

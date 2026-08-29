@@ -207,6 +207,30 @@ class SceneColorLutRegistry extends ChangeNotifier {
       });
 }
 
+/// Host-owned runtime model sources referenced by stable ECS/Lua names.
+///
+/// Register a [MemoryModelSource] for downloaded/generated GLB bytes, or a
+/// custom [SceneModelSource] whose `createNode` imports multi-file glTF or any
+/// other application-specific representation.
+class SceneModelSourceRegistry extends ChangeNotifier {
+  final Map<String, SceneModelSource> _sources = {};
+
+  SceneModelSource? resolve(String name) => _sources[name];
+  Iterable<String> get names => _sources.keys;
+
+  void register(String name, SceneModelSource source) {
+    if (name.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'must not be empty');
+    }
+    _sources[name] = source;
+    notifyListeners();
+  }
+
+  void unregister(String name) {
+    if (_sources.remove(name) != null) notifyListeners();
+  }
+}
+
 /// Async shader-bundle and FMAT cache used by portable custom materials.
 class SceneShaderMaterialRegistry extends ChangeNotifier {
   final Map<String, scene_gpu.Shader> _shaders = {};
@@ -355,6 +379,7 @@ class FlutterSceneAdapter {
     this.textureRegistry,
     this.liveTextureRegistry,
     this.colorLutRegistry,
+    this.modelSourceRegistry,
     this.environmentRegistry,
     this.shaderMaterialRegistry,
   });
@@ -368,6 +393,7 @@ class FlutterSceneAdapter {
   final SceneTextureRegistry? textureRegistry;
   final SceneLiveTextureRegistry? liveTextureRegistry;
   final SceneColorLutRegistry? colorLutRegistry;
+  final SceneModelSourceRegistry? modelSourceRegistry;
   final SceneEnvironmentRegistry? environmentRegistry;
   final SceneShaderMaterialRegistry? shaderMaterialRegistry;
   late final SceneResourceBackend _resourceBackend =
@@ -624,24 +650,10 @@ class FlutterSceneAdapter {
           semanticTarget == 'procedural_mesh' ? highlight : null,
         ),
       if (entity.asset case final asset?)
-        SceneModel(
-          asset.path,
+        _sceneModel(
+          asset,
           key: ValueKey<String>('ecs-scene-model-${entity.entity.id}'),
           name: 'ecs-scene-model-${entity.entity.id}',
-          variant: asset.materialVariant ?? asset.subtree,
-          animations: [
-            for (final animation in asset.animations)
-              SceneAnimationSpec(
-                animation.name,
-                playing: animation.playing,
-                loop: animation.loop,
-                weight: animation.weight,
-                speed: animation.speed,
-              ),
-            if (asset.animation case final animation?)
-              if (!asset.animations.any((item) => item.name == animation))
-                SceneAnimationSpec(animation, playing: asset.autoPlay),
-          ],
           transform: entity.transform,
           components: [
             _EcsEntityMetadata(
@@ -821,6 +833,60 @@ class FlutterSceneAdapter {
           components: [highlight],
         ),
     ];
+  }
+
+  Widget _sceneModel(
+    SceneAsset3d asset, {
+    required Key key,
+    required String name,
+    required Matrix4 transform,
+    required List<Component> components,
+  }) {
+    final animations = [
+      for (final animation in asset.animations)
+        SceneAnimationSpec(
+          animation.name,
+          playing: animation.playing,
+          loop: animation.loop,
+          weight: animation.weight,
+          speed: animation.speed,
+        ),
+      if (asset.animation case final animation?)
+        if (!asset.animations.any((item) => item.name == animation))
+          SceneAnimationSpec(animation, playing: asset.autoPlay),
+    ];
+    final sourceName = asset.modelSource;
+    final source = sourceName == null
+        ? null
+        : modelSourceRegistry?.resolve(sourceName);
+    if (sourceName != null && source == null) {
+      return SceneNode(
+        key: key,
+        name: name,
+        transform: transform,
+        components: components,
+      );
+    }
+    if (source != null) {
+      return SceneModel.from(
+        source,
+        key: key,
+        name: name,
+        variant: asset.materialVariant ?? asset.subtree,
+        animations: animations,
+        transform: transform,
+        components: components,
+      );
+    }
+    return SceneModel(
+      asset.path,
+      key: key,
+      name: name,
+      variant: asset.materialVariant ?? asset.subtree,
+      animations: animations,
+      transform: transform,
+      components: components,
+    );
   }
 
   PerspectiveCamera? camera(ExtractedScene scene) {

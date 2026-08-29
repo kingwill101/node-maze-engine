@@ -391,6 +391,12 @@
               "required": false
             },
             {
+              "key": "source",
+              "type": "string",
+              "description": "Host-registered runtime model source for downloaded, generated, or multi-file content.",
+              "required": false
+            },
+            {
               "key": "subtree",
               "type": "string",
               "description": "Optional imported subtree selector.",

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/scene/flutter_scene_adapter.dart';
@@ -73,6 +75,23 @@ void main() {
 
     smooth.dispose();
     pixelated.dispose();
+    registry.dispose();
+  });
+
+  test('runtime model sources can be replaced by stable name', () {
+    final registry = SceneModelSourceRegistry();
+    var revisions = 0;
+    registry.addListener(() => revisions++);
+    final first = MemoryModelSource(Uint8List.fromList([1]), key: 'first');
+    final second = MemoryModelSource(Uint8List.fromList([2]), key: 'second');
+
+    registry.register('network.hero', first);
+    expect(registry.resolve('network.hero'), same(first));
+    registry.register('network.hero', second);
+    expect(registry.resolve('network.hero'), same(second));
+    registry.unregister('network.hero');
+    expect(registry.resolve('network.hero'), isNull);
+    expect(revisions, 3);
     registry.dispose();
   });
 }

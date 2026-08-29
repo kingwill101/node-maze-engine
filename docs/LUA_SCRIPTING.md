@@ -227,6 +227,25 @@ Flutter GPU upload. Sampling options apply to cooked static assets; a live or
 render-target source owns its sampler. Atlas bounds are inset by their gutter
 and compose with `offset`, `scale`, and `rotation`.
 
+### Runtime model sources
+
+`Scene.model` normally imports an asset-bundle GLB at runtime. A host can also
+register `MemoryModelSource` bytes—or any custom `SceneModelSource`, including
+one overriding `createNode` for multi-file glTF—in
+`SceneModelSourceRegistry`. Lua references only its stable name:
+
+```lua
+Scene.model(ship, {
+  source = 'network.player_ship',
+  material_variant = 'damaged',
+  animations = { { name = 'Engines', loop = true } },
+})
+```
+
+Replacing or removing a registered source notifies the adapter and rebuilds
+the declarative scene binding. Concrete bytes, URI resolvers, credentials, and
+network clients remain host-owned.
+
 `Assets` uses the engine's typed asynchronous `AssetServer`. Handles remain
 stable across reloads and duplicate paths share one cached load:
 

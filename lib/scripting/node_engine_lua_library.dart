@@ -797,6 +797,11 @@ class NodeEngineLuaLibrary extends Library {
       fields: [
         FieldDoc(key: 'path', type: 'string', description: 'Asset path.'),
         FieldDoc(
+          key: 'source',
+          type: 'string',
+          description: 'Host-registered runtime model source for downloaded, generated, or multi-file content.',
+        ),
+        FieldDoc(
           key: 'subtree',
           type: 'string',
           description: 'Optional imported subtree selector.',
