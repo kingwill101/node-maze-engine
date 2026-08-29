@@ -1,6 +1,7 @@
 import 'package:vector_math/vector_math.dart';
 
 import '../assets/assets.dart';
+import '../audio/audio_components.dart';
 import 'app.dart';
 import 'entity.dart';
 import 'plugin.dart';
@@ -267,6 +268,7 @@ class DefaultPlugins extends PluginGroup {
   const DefaultPlugins()
     : super('node.default_plugins', const [
         AssetPlugin(),
+        AudioPlugin(),
         TimePlugin(),
         InputPlugin(),
         TransformPlugin(),

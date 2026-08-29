@@ -1,5 +1,6 @@
 import 'package:vector_math/vector_math.dart';
 
+import '../audio/audio_components.dart';
 import '../engine/app.dart';
 import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
@@ -20,6 +21,8 @@ class ExtractedSceneEntity {
     this.asset,
     this.particle,
     this.environment,
+    this.audioSource,
+    this.audioListener,
   });
 
   final Entity entity;
@@ -31,6 +34,8 @@ class ExtractedSceneEntity {
   final SceneAsset3d? asset;
   final SceneParticle3d? particle;
   final SceneEnvironment3d? environment;
+  final AudioSource3d? audioSource;
+  final AudioListener3d? audioListener;
 }
 
 /// Double-buffer friendly render snapshot produced after gameplay updates.
@@ -77,13 +82,17 @@ class ExtractSceneSystem implements EngineSystem {
       final asset = context.world.maybeGet<SceneAsset3d>(entity);
       final particle = context.world.maybeGet<SceneParticle3d>(entity);
       final environment = context.world.maybeGet<SceneEnvironment3d>(entity);
+      final audioSource = context.world.maybeGet<AudioSource3d>(entity);
+      final audioListener = context.world.maybeGet<AudioListener3d>(entity);
       if (mesh == null &&
           material == null &&
           light == null &&
           camera == null &&
           asset == null &&
           particle == null &&
-          environment == null) {
+          environment == null &&
+          audioSource == null &&
+          audioListener == null) {
         continue;
       }
       if (camera?.active ?? false) activeCamera ??= entity;
@@ -100,6 +109,8 @@ class ExtractSceneSystem implements EngineSystem {
           asset: asset == null ? null : _asset(asset),
           particle: particle == null ? null : _particle(particle),
           environment: environment == null ? null : _environment(environment),
+          audioSource: audioSource == null ? null : _audioSource(audioSource),
+          audioListener: audioListener == null ? null : const AudioListener3d(),
         ),
       );
     }
@@ -191,4 +202,20 @@ class ExtractSceneSystem implements EngineSystem {
         chromaticAberration: value.chromaticAberration,
         filmGrain: value.filmGrain,
       );
+
+  static AudioSource3d _audioSource(AudioSource3d value) => AudioSource3d(
+    asset: value.asset,
+    playback: value.playback,
+    autoplay: value.autoplay,
+    looping: value.looping,
+    volume: value.volume,
+    pitch: value.pitch,
+    positional: value.positional,
+    bus: value.bus,
+    minDistance: value.minDistance,
+    maxDistance: value.maxDistance,
+    rolloff: value.rolloff,
+    rolloffFactor: value.rolloffFactor,
+    dopplerFactor: value.dopplerFactor,
+  );
 }

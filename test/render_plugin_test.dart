@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/core_plugins.dart';
 import 'package:node/scene/render_components.dart';
@@ -21,6 +22,12 @@ void main() {
         SceneMaterial3d(color: '#44ccff', metallic: .8),
         SceneLight3d(kind: SceneLightKind.point, intensity: 3),
         SceneParticle3d(rate: 20, modules: ['gravity', 'trails']),
+        AudioSource3d(
+          asset: 'assets/audio/steps.ogg',
+          playback: AudioPlayback.playing,
+          looping: true,
+          rolloff: AudioRolloff3d.linear,
+        ),
       ]);
 
       app.update(1 / 60);
@@ -37,6 +44,9 @@ void main() {
       expect(extracted.material?.metallic, .8);
       expect(extracted.light?.intensity, 3);
       expect(extracted.particle?.modules, ['gravity', 'trails']);
+      expect(extracted.audioSource?.asset, 'assets/audio/steps.ogg');
+      expect(extracted.audioSource?.playback, AudioPlayback.playing);
+      expect(extracted.audioSource?.rolloff, AudioRolloff3d.linear);
 
       app.context.world.get<SceneMesh3d>(actor).height = 99;
       app.context.world.get<SceneParticle3d>(actor).modules.add('noise');
@@ -49,5 +59,34 @@ void main() {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     expect(app.plugins, contains('node.transform'));
     expect(app.context.resources.contains<ExtractedScene>(), isTrue);
+  });
+
+  test('audio plugin installs extraction and transport helpers mutate ECS', () {
+    final app = GameApp()..addPlugin(const AudioPlugin());
+    final entity = app.context.world.create([
+      LocalTransform(),
+      AudioSource3d(asset: 'assets/audio/wind.ogg'),
+      const AudioListener3d(),
+    ]);
+
+    playAudio(app.context, entity);
+    app.update(1 / 60);
+    final extracted = app.context.resources
+        .get<ExtractedScene>()
+        .entities
+        .single;
+    expect(extracted.audioSource?.playback, AudioPlayback.playing);
+    expect(extracted.audioListener, isNotNull);
+
+    pauseAudio(app.context, entity);
+    expect(
+      app.context.world.get<AudioSource3d>(entity).playback,
+      AudioPlayback.paused,
+    );
+    stopAudio(app.context, entity);
+    expect(
+      app.context.world.get<AudioSource3d>(entity).playback,
+      AudioPlayback.stopped,
+    );
   });
 }

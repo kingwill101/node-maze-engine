@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/assets/assets.dart';
+import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/runtime.dart';
 import 'package:node/engine/scene_tree.dart';
 import 'package:node/game/components.dart';
 import 'package:node/physics/physics_plugin.dart';
 import 'package:node/scene/render_components.dart';
+import 'package:node/scene/render_plugin.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 
 void main() {
@@ -25,6 +27,8 @@ void main() {
     expect(annotations, contains('---@class PhysicsColliderOptions'));
     expect(annotations, contains('function Assets.load_text(path)'));
     expect(annotations, contains('---@alias AssetLoadState'));
+    expect(annotations, contains('function Audio.source(entity, options)'));
+    expect(annotations, contains('---@class AudioSourceOptions'));
     expect(
       annotations,
       contains(
@@ -34,6 +38,43 @@ void main() {
     );
     expect(metadata, contains('query_components'));
     expect(metadata, contains('QueryFilter'));
+  });
+
+  test('Lua authors spatial audio sources, listeners, and buses', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const AudioPlugin());
+    final entity = engine.world.create([Transform3(1, 2, 3)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Audio.source(entity, {
+          asset = 'assets/audio/moon_gate.ogg',
+          autoplay = true, looping = true, volume = 0.7, pitch = 1.1,
+          positional = true, bus = 'ambience',
+          min_distance = 2, max_distance = 80,
+          rolloff = 'exponential', doppler_factor = 0.5,
+        })
+        Audio.listener(entity)
+        Audio.play(entity)
+        Audio.bus_volume('ambience', 0.4)
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+
+    final source = engine.world.get<AudioSource3d>(entity);
+    expect(source.asset, 'assets/audio/moon_gate.ogg');
+    expect(source.playback, AudioPlayback.playing);
+    expect(source.rolloff, AudioRolloff3d.exponential);
+    expect(source.dopplerFactor, .5);
+    expect(engine.world.has<AudioListener3d>(entity), isTrue);
+    expect(engine.resources.get<AudioBusSettings>().volumes['ambience'], .4);
+    expect(
+      engine.resources.get<ExtractedScene>().entities.single.audioSource?.asset,
+      source.asset,
+    );
+    await app.dispose();
   });
 
   test('Lua awaits typed text assets through AssetServer', () async {

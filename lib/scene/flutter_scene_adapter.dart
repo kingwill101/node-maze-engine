@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart' hide Matrix4;
+import 'package:flutter_scene/audio.dart' as scene_audio;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../engine/entity.dart';
+import '../audio/audio_components.dart';
 import 'render_components.dart';
 import 'render_plugin.dart';
 
@@ -31,6 +33,12 @@ class FlutterSceneAdapter {
   final WedgeGeometry _wedge = WedgeGeometry(Vector3.all(1));
   final Map<Entity, ({int signature, ParticleEmitterComponent component})>
   _particleEmitters = {};
+  final Map<
+    Entity,
+    ({AudioPlayback playback, scene_audio.ClipAudioSource source})
+  >
+  _audioSources = {};
+  final Map<Entity, scene_audio.AudioListener> _audioListeners = {};
 
   Widget mesh({
     required Entity entity,
@@ -95,6 +103,25 @@ class FlutterSceneAdapter {
         transform: entity.transform,
         components: [_particle(entity.entity, particle)],
       ),
+    if (entity.audioSource case final source?)
+      SceneNode(
+        key: ValueKey<String>('ecs-audio-source-${entity.entity.id}'),
+        name: 'ecs-audio-source-${entity.entity.id}',
+        transform: entity.transform,
+        components: [_audioSource(entity.entity, source)],
+      ),
+    if (entity.audioListener != null)
+      SceneNode(
+        key: ValueKey<String>('ecs-audio-listener-${entity.entity.id}'),
+        name: 'ecs-audio-listener-${entity.entity.id}',
+        transform: entity.transform,
+        components: [
+          _audioListeners.putIfAbsent(
+            entity.entity,
+            scene_audio.AudioListener.new,
+          ),
+        ],
+      ),
   ];
 
   PerspectiveCamera? camera(ExtractedScene scene) {
@@ -150,6 +177,20 @@ class FlutterSceneAdapter {
       (entity) => entity.environment?.temporalAntiAliasing ?? false,
     );
     scene.antiAliasingMode = taa ? AntiAliasingMode.taa : AntiAliasingMode.msaa;
+  }
+
+  /// Configures a concrete Flutter Scene audio backend for an ECS scene root.
+  /// Attach the returned engine to an ancestor [SceneNode] of realized audio.
+  scene_audio.AudioEngine configureAudio(
+    scene_audio.AudioEngine engine,
+    AudioBusSettings settings,
+  ) {
+    engine.masterVolume = settings.masterVolume;
+    for (final entry in settings.volumes.entries) {
+      final bus = engine.findBus(entry.key) ?? engine.createBus(entry.key);
+      bus.volume = entry.value;
+    }
+    return engine;
   }
 
   Geometry geometry(ScenePrimitive primitive) => switch (primitive) {
@@ -243,6 +284,53 @@ class FlutterSceneAdapter {
     final component = ParticleEmitterComponent(system: system);
     _particleEmitters[entity] = (signature: signature, component: component);
     return component;
+  }
+
+  scene_audio.ClipAudioSource _audioSource(Entity entity, AudioSource3d spec) {
+    final existing = _audioSources[entity];
+    final source =
+        existing?.source ??
+        scene_audio.ClipAudioSource(
+          asset: spec.asset,
+          autoplay: spec.autoplay || spec.playback == AudioPlayback.playing,
+          looping: spec.looping,
+          volume: spec.volume,
+          pitch: spec.pitch,
+          positional: spec.positional,
+          busName: spec.bus,
+        );
+    source
+      ..asset = spec.asset
+      ..autoplay = spec.autoplay
+      ..looping = spec.looping
+      ..volume = spec.volume
+      ..pitch = spec.pitch
+      ..positional = spec.positional
+      ..busName = spec.bus
+      ..attenuation = scene_audio.AudioAttenuation(
+        minDistance: spec.minDistance,
+        maxDistance: spec.maxDistance,
+        rolloff: switch (spec.rolloff) {
+          AudioRolloff3d.none => scene_audio.AudioRolloff.none,
+          AudioRolloff3d.inverse => scene_audio.AudioRolloff.inverse,
+          AudioRolloff3d.linear => scene_audio.AudioRolloff.linear,
+          AudioRolloff3d.exponential => scene_audio.AudioRolloff.exponential,
+        },
+        rolloffFactor: spec.rolloffFactor,
+        dopplerFactor: spec.dopplerFactor,
+      );
+    if (existing == null || existing.playback != spec.playback) {
+      switch (spec.playback) {
+        case AudioPlayback.playing:
+          source.play();
+        case AudioPlayback.paused:
+          source.pause();
+        case AudioPlayback.stopped:
+          source.stop();
+      }
+    }
+    _audioSources[entity] = (playback: spec.playback, source: source);
+    return source;
   }
 
   static Vector3 _linearColor(String source) {

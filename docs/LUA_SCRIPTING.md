@@ -177,6 +177,35 @@ local updated = Assets.reload(dialogue)
 The host chooses the asset source, so the same scripts work with Flutter asset
 bundles, web delivery, native files, or editor-managed sources.
 
+## Spatial audio
+
+`Audio` authors backend-neutral source and listener components that the Flutter
+Scene adapter realizes using `ClipAudioSource`, `AudioListener`, mix buses, and
+distance attenuation. The host supplies a concrete `AudioEngine` backend.
+
+```lua
+Audio.source(entity, {
+  asset = 'assets/audio/portal.ogg',
+  autoplay = true,
+  looping = true,
+  positional = true,
+  bus = 'ambience',
+  volume = 0.7,
+  min_distance = 2,
+  max_distance = 80,
+  rolloff = 'exponential',
+  doppler_factor = 0.5,
+})
+Audio.listener(player)
+Audio.bus_volume('ambience', 0.4)
+Audio.play(entity)
+Audio.pause(entity)
+Audio.stop(entity)
+```
+
+Supported rolloff modes match Flutter Scene: `none`, `inverse`, `linear`, and
+`exponential`.
+
 ## Platformer example
 
 `Moonfall Causeway` demonstrates genre-specific gameplay authored on the same

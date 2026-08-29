@@ -93,6 +93,23 @@
 ---@field normal? Vec3 # World surface normal.
 ---@field distance? number # Distance from query origin.
 
+---@class AudioSourceOptions
+---Flutter Scene compatible clip and spatialization settings.
+---
+---@field asset? string # Flutter audio asset key.
+---@field playback? "stopped"|"playing"|"paused" # Initial transport state.
+---@field autoplay? boolean # Starts after the source loads and mounts.
+---@field looping? boolean # Repeats playback.
+---@field volume? number # Linear source gain.
+---@field pitch? number # Playback-rate multiplier.
+---@field positional? boolean # Enables world-space spatialization.
+---@field bus? string # Named output mix bus.
+---@field min_distance? number # Distance where attenuation begins.
+---@field max_distance? number # Maximum attenuation distance.
+---@field rolloff? "none"|"inverse"|"linear"|"exponential" # Distance attenuation curve.
+---@field rolloff_factor? number # Attenuation curve steepness.
+---@field doppler_factor? number # Doppler strength; zero disables it.
+
 ---@nodiscard
 ---Finds an entity by its scene-tree path.
 ---@param path string # Scene-tree path.
@@ -316,6 +333,48 @@ function asset_text(...) end
 ---@param ... any # Native function arguments.
 ---@return any # The operation result, or nil.
 function asset_reload(...) end
+
+---@private
+---Internal Node Engine compatibility binding `audio_set_source`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function audio_set_source(...) end
+
+---@private
+---Internal Node Engine compatibility binding `audio_set_listener`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function audio_set_listener(...) end
+
+---@private
+---Internal Node Engine compatibility binding `audio_play`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function audio_play(...) end
+
+---@private
+---Internal Node Engine compatibility binding `audio_pause`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function audio_pause(...) end
+
+---@private
+---Internal Node Engine compatibility binding `audio_stop`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function audio_stop(...) end
+
+---@private
+---Internal Node Engine compatibility binding `audio_set_bus_volume`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function audio_set_bus_volume(...) end
+
+---@private
+---Internal Node Engine compatibility binding `audio_remove`.
+---@param ... any # Native function arguments.
+---@return any # The operation result, or nil.
+function audio_remove(...) end
 
 ---Adds or replaces a script-defined component.
 ---@param entity integer # Entity identifier.
@@ -836,4 +895,37 @@ function Assets.text(handle) end
 ---@param handle integer # Text asset handle.
 ---@return string # Reloaded UTF-8 text.
 function Assets.reload(handle) end
+
+---@type table
+Audio = Audio or {}
+
+---Creates or replaces an entity audio source.
+---@param entity integer # Entity identifier.
+---@param options AudioSourceOptions # Source settings.
+function Audio.source(entity, options) end
+
+---Makes an entity the spatial listener.
+---@param entity integer # Entity identifier.
+function Audio.listener(entity) end
+
+---Starts or resumes an entity audio source.
+---@param entity integer # Entity identifier.
+function Audio.play(entity) end
+
+---Pauses an entity audio source.
+---@param entity integer # Entity identifier.
+function Audio.pause(entity) end
+
+---Stops and rewinds an entity audio source.
+---@param entity integer # Entity identifier.
+function Audio.stop(entity) end
+
+---Sets a named mix-bus volume.
+---@param name string # Bus name or master.
+---@param volume number # Linear gain.
+function Audio.bus_volume(name, volume) end
+
+---Removes audio components from an entity.
+---@param entity integer # Entity identifier.
+function Audio.remove(entity) end
 

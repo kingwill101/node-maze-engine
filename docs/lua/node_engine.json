@@ -798,6 +798,146 @@
           "scope": "private"
         },
         {
+          "name": "audio_set_source",
+          "qualifiedName": "audio_set_source",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "audio_set_source ...",
+          "summary": "Internal Node Engine compatibility binding `audio_set_source`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "audio_set_listener",
+          "qualifiedName": "audio_set_listener",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "audio_set_listener ...",
+          "summary": "Internal Node Engine compatibility binding `audio_set_listener`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "audio_play",
+          "qualifiedName": "audio_play",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "audio_play ...",
+          "summary": "Internal Node Engine compatibility binding `audio_play`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "audio_pause",
+          "qualifiedName": "audio_pause",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "audio_pause ...",
+          "summary": "Internal Node Engine compatibility binding `audio_pause`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "audio_stop",
+          "qualifiedName": "audio_stop",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "audio_stop ...",
+          "summary": "Internal Node Engine compatibility binding `audio_stop`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "audio_set_bus_volume",
+          "qualifiedName": "audio_set_bus_volume",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "audio_set_bus_volume ...",
+          "summary": "Internal Node Engine compatibility binding `audio_set_bus_volume`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
+          "name": "audio_remove",
+          "qualifiedName": "audio_remove",
+          "kind": "function",
+          "library": "base",
+          "category": "engine-internal",
+          "signature": "audio_remove ...",
+          "summary": "Internal Node Engine compatibility binding `audio_remove`.",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Native function arguments.",
+              "optional": false
+            }
+          ],
+          "returns": "The operation result, or nil.",
+          "returnType": "any",
+          "scope": "private"
+        },
+        {
           "name": "entity_add_component",
           "qualifiedName": "entity_add_component",
           "kind": "function",
@@ -2161,6 +2301,90 @@
               "required": false
             }
           ]
+        },
+        {
+          "name": "AudioSourceOptions",
+          "description": "Flutter Scene compatible clip and spatialization settings.",
+          "fields": [
+            {
+              "key": "asset",
+              "type": "string",
+              "description": "Flutter audio asset key.",
+              "required": false
+            },
+            {
+              "key": "playback",
+              "type": "\"stopped\"|\"playing\"|\"paused\"",
+              "description": "Initial transport state.",
+              "required": false
+            },
+            {
+              "key": "autoplay",
+              "type": "boolean",
+              "description": "Starts after the source loads and mounts.",
+              "required": false
+            },
+            {
+              "key": "looping",
+              "type": "boolean",
+              "description": "Repeats playback.",
+              "required": false
+            },
+            {
+              "key": "volume",
+              "type": "number",
+              "description": "Linear source gain.",
+              "required": false
+            },
+            {
+              "key": "pitch",
+              "type": "number",
+              "description": "Playback-rate multiplier.",
+              "required": false
+            },
+            {
+              "key": "positional",
+              "type": "boolean",
+              "description": "Enables world-space spatialization.",
+              "required": false
+            },
+            {
+              "key": "bus",
+              "type": "string",
+              "description": "Named output mix bus.",
+              "required": false
+            },
+            {
+              "key": "min_distance",
+              "type": "number",
+              "description": "Distance where attenuation begins.",
+              "required": false
+            },
+            {
+              "key": "max_distance",
+              "type": "number",
+              "description": "Maximum attenuation distance.",
+              "required": false
+            },
+            {
+              "key": "rolloff",
+              "type": "\"none\"|\"inverse\"|\"linear\"|\"exponential\"",
+              "description": "Distance attenuation curve.",
+              "required": false
+            },
+            {
+              "key": "rolloff_factor",
+              "type": "number",
+              "description": "Attenuation curve steepness.",
+              "required": false
+            },
+            {
+              "key": "doppler_factor",
+              "type": "number",
+              "description": "Doppler strength; zero disables it.",
+              "required": false
+            }
+          ]
         }
       ]
     },
@@ -3077,6 +3301,143 @@
           "returns": "Reloaded UTF-8 text.",
           "returnType": "string",
           "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "Audio",
+      "description": "Spatial audio emitters, listeners, transport, and buses.",
+      "functions": [
+        {
+          "name": "source",
+          "qualifiedName": "Audio.source",
+          "kind": "function",
+          "library": "Audio",
+          "category": "scripting",
+          "signature": "source entity options",
+          "summary": "Creates or replaces an entity audio source.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "AudioSourceOptions",
+              "description": "Source settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "listener",
+          "qualifiedName": "Audio.listener",
+          "kind": "function",
+          "library": "Audio",
+          "category": "scripting",
+          "signature": "listener entity",
+          "summary": "Makes an entity the spatial listener.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "play",
+          "qualifiedName": "Audio.play",
+          "kind": "function",
+          "library": "Audio",
+          "category": "scripting",
+          "signature": "play entity",
+          "summary": "Starts or resumes an entity audio source.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "pause",
+          "qualifiedName": "Audio.pause",
+          "kind": "function",
+          "library": "Audio",
+          "category": "scripting",
+          "signature": "pause entity",
+          "summary": "Pauses an entity audio source.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "stop",
+          "qualifiedName": "Audio.stop",
+          "kind": "function",
+          "library": "Audio",
+          "category": "scripting",
+          "signature": "stop entity",
+          "summary": "Stops and rewinds an entity audio source.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "bus_volume",
+          "qualifiedName": "Audio.bus_volume",
+          "kind": "function",
+          "library": "Audio",
+          "category": "scripting",
+          "signature": "bus_volume name volume",
+          "summary": "Sets a named mix-bus volume.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Bus name or master.",
+              "optional": false
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "Linear gain.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "qualifiedName": "Audio.remove",
+          "kind": "function",
+          "library": "Audio",
+          "category": "scripting",
+          "signature": "remove entity",
+          "summary": "Removes audio components from an entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
         }
       ]
     }

@@ -88,6 +88,13 @@ queries and triggers; inject a solver implementation into `PhysicsPlugin` for
 dynamic rigid bodies. Plugin resources implement `DisposableResource`, so
 `await app.dispose()` releases subscriptions and backend/native state.
 
+`AudioPlugin` extracts positional or flat `AudioSource3d` emitters and
+`AudioListener3d` markers into Flutter Scene clip sources and listeners. It
+supports transport, looping, pitch, hierarchical named buses, all four Flutter
+Scene attenuation curves, and doppler. A concrete Flutter Scene `AudioEngine`
+backend is configured at the presentation boundary; Lua owns source and bus
+authoring through its documented `Audio` library.
+
 The current game loop also includes ECS-owned session state, power pellets,
 frightened ghost scoring, lives and respawning, win/game-over phases, restart
 controls, a Lua-driven ghost, and a composed 3D heroine based on the checked-in

@@ -4,6 +4,7 @@
   "diagnostics.globals": [
     "App",
     "Assets",
+    "Audio",
     "Commands",
     "Component",
     "HUD",

@@ -4,6 +4,7 @@ import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
 
 import '../assets/assets.dart';
+import '../audio/audio_components.dart';
 import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/runtime.dart';
@@ -453,6 +454,58 @@ class LuaBehaviorRuntime {
         },
       ),
     );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Audio',
+        summary: 'Spatial audio emitters, listeners, transport, and buses.',
+        functions: {
+          'source': (
+            callback: native('audio_set_source'),
+            doc: doc('Creates or replaces an entity audio source.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('options', 'AudioSourceOptions', 'Source settings.'),
+            ]),
+          ),
+          'listener': (
+            callback: native('audio_set_listener'),
+            doc: doc('Makes an entity the spatial listener.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+          'play': (
+            callback: native('audio_play'),
+            doc: doc('Starts or resumes an entity audio source.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+          'pause': (
+            callback: native('audio_pause'),
+            doc: doc('Pauses an entity audio source.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+          'stop': (
+            callback: native('audio_stop'),
+            doc: doc('Stops and rewinds an entity audio source.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+          'bus_volume': (
+            callback: native('audio_set_bus_volume'),
+            doc: doc('Sets a named mix-bus volume.', [
+              DocParam('name', 'string', 'Bus name or master.'),
+              DocParam('volume', 'number', 'Linear gain.'),
+            ]),
+          ),
+          'remove': (
+            callback: native('audio_remove'),
+            doc: doc('Removes audio components from an entity.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+        },
+      ),
+    );
   }
 
   void _registerApi() {
@@ -874,6 +927,75 @@ class LuaBehaviorRuntime {
     _expose('asset_reload', (args) async {
       final asset = await _assets.reload(_textAssetHandle(args));
       return asset.text;
+    });
+    _expose('audio_set_source', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _ensureLocalTransform(entity);
+      _replaceComponent(
+        entity,
+        AudioSource3d(
+          asset: data['asset']?.toString() ?? '',
+          playback: switch (data['playback']?.toString()) {
+            'playing' => AudioPlayback.playing,
+            'paused' => AudioPlayback.paused,
+            _ => AudioPlayback.stopped,
+          },
+          autoplay: data['autoplay'] == true,
+          looping: data['looping'] == true,
+          volume: _mapNumber(data, 'volume', 1),
+          pitch: _mapNumber(data, 'pitch', 1),
+          positional: data['positional'] != false,
+          bus: data['bus']?.toString() ?? 'master',
+          minDistance: _mapNumber(data, 'min_distance', 1),
+          maxDistance: _mapNumber(data, 'max_distance', 500),
+          rolloff: switch (data['rolloff']?.toString()) {
+            'none' => AudioRolloff3d.none,
+            'linear' => AudioRolloff3d.linear,
+            'exponential' => AudioRolloff3d.exponential,
+            _ => AudioRolloff3d.inverse,
+          },
+          rolloffFactor: _mapNumber(data, 'rolloff_factor', 1),
+          dopplerFactor: _mapNumber(data, 'doppler_factor', 1),
+        ),
+      );
+      return entity.id;
+    });
+    _expose('audio_set_listener', (args) {
+      final entity = _entity(args);
+      _ensureLocalTransform(entity);
+      _replaceComponent(entity, const AudioListener3d());
+      return entity.id;
+    });
+    _expose('audio_play', (args) {
+      playAudio(engine, _entity(args));
+      return null;
+    });
+    _expose('audio_pause', (args) {
+      pauseAudio(engine, _entity(args));
+      return null;
+    });
+    _expose('audio_stop', (args) {
+      stopAudio(engine, _entity(args));
+      return null;
+    });
+    _expose('audio_set_bus_volume', (args) {
+      final settings = engine.resources.get<AudioBusSettings>();
+      final name = _string(args, 0);
+      final volume = _number(args, 1);
+      if (name == 'master') {
+        settings.masterVolume = volume;
+      } else {
+        settings.volumes[name] = volume;
+      }
+      return null;
+    });
+    _expose('audio_remove', (args) {
+      final entity = _entity(args);
+      engine.world
+        ..remove<AudioSource3d>(entity)
+        ..remove<AudioListener3d>(entity);
+      return null;
     });
     _expose('entity_add_component', (args) {
       final entity = _entity(args);

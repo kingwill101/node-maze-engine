@@ -459,6 +459,77 @@ class NodeEngineLuaLibrary extends NodeEngineDocumentedLibrary {
         ),
       ],
     ),
+    TableDoc(
+      name: 'AudioSourceOptions',
+      description: 'Flutter Scene compatible clip and spatialization settings.',
+      fields: [
+        FieldDoc(
+          key: 'asset',
+          type: 'string',
+          description: 'Flutter audio asset key.',
+        ),
+        FieldDoc(
+          key: 'playback',
+          type: '"stopped"|"playing"|"paused"',
+          description: 'Initial transport state.',
+        ),
+        FieldDoc(
+          key: 'autoplay',
+          type: 'boolean',
+          description: 'Starts after the source loads and mounts.',
+        ),
+        FieldDoc(
+          key: 'looping',
+          type: 'boolean',
+          description: 'Repeats playback.',
+        ),
+        FieldDoc(
+          key: 'volume',
+          type: 'number',
+          description: 'Linear source gain.',
+        ),
+        FieldDoc(
+          key: 'pitch',
+          type: 'number',
+          description: 'Playback-rate multiplier.',
+        ),
+        FieldDoc(
+          key: 'positional',
+          type: 'boolean',
+          description: 'Enables world-space spatialization.',
+        ),
+        FieldDoc(
+          key: 'bus',
+          type: 'string',
+          description: 'Named output mix bus.',
+        ),
+        FieldDoc(
+          key: 'min_distance',
+          type: 'number',
+          description: 'Distance where attenuation begins.',
+        ),
+        FieldDoc(
+          key: 'max_distance',
+          type: 'number',
+          description: 'Maximum attenuation distance.',
+        ),
+        FieldDoc(
+          key: 'rolloff',
+          type: '"none"|"inverse"|"linear"|"exponential"',
+          description: 'Distance attenuation curve.',
+        ),
+        FieldDoc(
+          key: 'rolloff_factor',
+          type: 'number',
+          description: 'Attenuation curve steepness.',
+        ),
+        FieldDoc(
+          key: 'doppler_factor',
+          type: 'number',
+          description: 'Doppler strength; zero disables it.',
+        ),
+      ],
+    ),
   ];
 
   static const aliases = <AliasDoc>[
