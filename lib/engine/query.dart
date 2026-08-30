@@ -16,11 +16,13 @@ class QueryFilter {
     Iterable<Object> none = const <Object>[],
     Iterable<Object> added = const <Object>[],
     Iterable<Object> changed = const <Object>[],
+    Iterable<ComponentQueryClause> anyOf = const <ComponentQueryClause>[],
   }) : all = UnmodifiableSetView(<Object>{...all, ...added, ...changed}),
        any = UnmodifiableSetView(<Object>{...any}),
        none = UnmodifiableSetView(<Object>{...none}),
        added = UnmodifiableSetView(<Object>{...added}),
-       changed = UnmodifiableSetView(<Object>{...changed}) {
+       changed = UnmodifiableSetView(<Object>{...changed}),
+       anyOf = List<ComponentQueryClause>.unmodifiable(anyOf) {
     final impossible = this.all.intersection(this.none);
     if (impossible.isNotEmpty) {
       throw ArgumentError(
@@ -34,6 +36,7 @@ class QueryFilter {
   final Set<Object> none;
   final Set<Object> added;
   final Set<Object> changed;
+  final List<ComponentQueryClause> anyOf;
 }
 
 /// Immutable result of one [QueryState.read] or [QueryState.peek].
@@ -103,11 +106,13 @@ class QueryState {
             withKeys: filter.all,
             anyKeys: filter.any,
             withoutKeys: filter.none,
+            anyOf: filter.anyOf,
           )
         : world.queryComponentKeys(
             withKeys: filter.all,
             anyKeys: filter.any,
             withoutKeys: filter.none,
+            anyOf: filter.anyOf,
           );
     for (final entity in candidates) {
       if (!filter.added.every(
@@ -194,6 +199,7 @@ class QueryRowState {
             withKeys: filter.all,
             anyKeys: filter.any,
             withoutKeys: filter.none,
+            anyOf: filter.anyOf,
           )
         : world.queryRows(
             select: _selected,
@@ -202,6 +208,7 @@ class QueryRowState {
             withKeys: filter.all,
             anyKeys: filter.any,
             withoutKeys: filter.none,
+            anyOf: filter.anyOf,
           );
     for (final row in candidates) {
       if (!filter.added.every(

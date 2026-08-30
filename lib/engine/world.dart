@@ -184,6 +184,34 @@ final class WorldComponentRow {
   T component<T extends Object>() => values[T] as T;
 }
 
+/// One reusable structural branch in an OR-composed component query.
+final class ComponentQueryClause {
+  ComponentQueryClause({
+    Iterable<Object> all = const <Object>[],
+    Iterable<Object> any = const <Object>[],
+    Iterable<Object> none = const <Object>[],
+  }) : all = Set<Object>.unmodifiable(all),
+       any = Set<Object>.unmodifiable(any),
+       none = Set<Object>.unmodifiable(none) {
+    final impossible = this.all.intersection(this.none);
+    if (impossible.isNotEmpty) {
+      throw ArgumentError(
+        'Query clause requires and excludes the same component keys: '
+        '$impossible',
+      );
+    }
+  }
+
+  final Set<Object> all;
+  final Set<Object> any;
+  final Set<Object> none;
+
+  bool matches(Iterable<Object> keys) =>
+      all.every(keys.contains) &&
+      (any.isEmpty || any.any(keys.contains)) &&
+      !none.any(keys.contains);
+}
+
 /// One structural component layout known to a [World].
 ///
 /// Archetype identifiers remain stable for the lifetime of the world, even
@@ -1174,6 +1202,7 @@ class World {
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
+    Iterable<ComponentQueryClause> anyOf = const <ComponentQueryClause>[],
   }) sync* {
     final required = withKeys.toList(growable: false);
     final any = anyKeys.toList(growable: false);
@@ -1182,6 +1211,7 @@ class World {
       withKeys: required,
       anyKeys: any,
       withoutKeys: excluded,
+      anyOf: anyOf,
     ).toList(growable: false);
     candidates.sort((a, b) => a.id.compareTo(b.id));
     yield* candidates;
@@ -1192,16 +1222,20 @@ class World {
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
+    Iterable<ComponentQueryClause> anyOf = const <ComponentQueryClause>[],
   }) sync* {
     final required = withKeys.toList(growable: false);
     final any = anyKeys.toList(growable: false);
     final excluded = withoutKeys.toList(growable: false);
+    final alternatives = anyOf.toList(growable: false);
     for (final archetype in _archetypes.values) {
       if (archetype.entities.isEmpty) continue;
       final keys = archetype.key.keys;
       if (!required.every(keys.contains) ||
           (any.isNotEmpty && !any.any(keys.contains)) ||
-          excluded.any(keys.contains)) {
+          excluded.any(keys.contains) ||
+          (alternatives.isNotEmpty &&
+              !alternatives.any((clause) => clause.matches(keys)))) {
         continue;
       }
       yield* archetype.entities;
@@ -1219,6 +1253,7 @@ class World {
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
+    Iterable<ComponentQueryClause> anyOf = const <ComponentQueryClause>[],
   }) sync* {
     final rows =
         queryRowsUnordered(
@@ -1228,6 +1263,7 @@ class World {
             withKeys: withKeys,
             anyKeys: anyKeys,
             withoutKeys: withoutKeys,
+            anyOf: anyOf,
           ).toList(growable: false)
           ..sort((a, b) => a.entity.id.compareTo(b.entity.id));
     yield* rows;
@@ -1244,6 +1280,7 @@ class World {
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
+    Iterable<ComponentQueryClause> anyOf = const <ComponentQueryClause>[],
   }) sync* {
     final selected = <Object>{...select}.toList(growable: false);
     final optionalSelected = <Object>{...optional}
@@ -1253,6 +1290,7 @@ class World {
     final required = <Object>{...withKeys, ...selected};
     final any = anyKeys.toList(growable: false);
     final excluded = withoutKeys.toList(growable: false);
+    final alternatives = anyOf.toList(growable: false);
     final impossible = required.where(excluded.contains).toList();
     if (impossible.isNotEmpty) {
       throw ArgumentError(
@@ -1264,7 +1302,9 @@ class World {
       final keys = archetype.key.keys;
       if (!required.every(keys.contains) ||
           (any.isNotEmpty && !any.any(keys.contains)) ||
-          excluded.any(keys.contains)) {
+          excluded.any(keys.contains) ||
+          (alternatives.isNotEmpty &&
+              !alternatives.any((clause) => clause.matches(keys)))) {
         continue;
       }
       for (var row = 0; row < archetype.entities.length; row++) {
@@ -1299,6 +1339,7 @@ class World {
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
+    Iterable<ComponentQueryClause> anyOf = const <ComponentQueryClause>[],
   }) sync* {
     final writable = <Object>{...write}.toList(growable: false);
     if (writable.isEmpty) {
@@ -1312,6 +1353,7 @@ class World {
       withKeys: withKeys,
       anyKeys: anyKeys,
       withoutKeys: withoutKeys,
+      anyOf: anyOf,
     )) {
       for (final key in writable) {
         markComponentKeyChanged(row.entity, key);
@@ -1329,6 +1371,7 @@ class World {
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
+    Iterable<ComponentQueryClause> anyOf = const <ComponentQueryClause>[],
   }) sync* {
     final writable = <Object>{...write}.toList(growable: false);
     if (writable.isEmpty) {
@@ -1342,6 +1385,7 @@ class World {
       withKeys: withKeys,
       anyKeys: anyKeys,
       withoutKeys: withoutKeys,
+      anyOf: anyOf,
     )) {
       for (final key in writable) {
         markComponentKeyChanged(row.entity, key);

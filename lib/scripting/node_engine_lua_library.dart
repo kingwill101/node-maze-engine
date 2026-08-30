@@ -1615,6 +1615,38 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'StructuralQueryClause',
+      description: 'One structural branch used inside QueryFilter.any_of.',
+      fields: [
+        FieldDoc(
+          key: 'with',
+          type: 'string[]',
+          description: 'Components that must all be present.',
+        ),
+        FieldDoc(key: 'all', type: 'string[]', description: 'Alias for with.'),
+        FieldDoc(
+          key: 'any',
+          type: 'string[]',
+          description: 'At least one component must be present.',
+        ),
+        FieldDoc(
+          key: 'without',
+          type: 'string[]',
+          description: 'Components that must be absent.',
+        ),
+        FieldDoc(
+          key: 'none',
+          type: 'string[]',
+          description: 'Alias for without.',
+        ),
+        FieldDoc(
+          key: 'groups',
+          type: 'string[]',
+          description: 'Scene groups that must all be present.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'QueryFilter',
       description: 'Declarative ECS filters used by World queries and systems.',
       fields: [
@@ -1643,6 +1675,11 @@ class NodeEngineLuaLibrary extends Library {
           key: 'groups',
           type: 'string[]',
           description: 'Required scene groups.',
+        ),
+        FieldDoc(
+          key: 'any_of',
+          type: 'StructuralQueryClause[]',
+          description: 'Matches when at least one complete structural clause matches, in addition to the outer filter.',
         ),
         FieldDoc(
           key: 'fetch',

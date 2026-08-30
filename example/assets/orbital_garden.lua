@@ -24,6 +24,10 @@ App.add_system('inspect_orbits', 'fixed_update', {
     fetch = { 'orbit_motion' },
     fetch_optional = { 'garden_director' },
     has = { 'garden_director' },
+    any_of = {
+      { all = { 'garden_director' } },
+      { all = { 'local_transform' } },
+    },
     unordered = true,
   },
   before = 'sample_director',

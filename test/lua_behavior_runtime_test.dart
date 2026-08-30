@@ -204,10 +204,12 @@ void main() {
     expect(metadata, contains('QueryFilter'));
     expect(annotations, contains('---@class QueryCursor'));
     expect(annotations, contains('---@class QueryRow'));
+    expect(annotations, contains('---@class StructuralQueryClause'));
     expect(annotations, contains('---@class QueryChangeResult'));
     expect(annotations, contains('---@field fetch? string|string[]'));
     expect(annotations, contains('---@field fetch_optional? string|string[]'));
     expect(annotations, contains('---@field has? string|string[]'));
+    expect(annotations, contains('---@field any_of? StructuralQueryClause[]'));
     expect(annotations, contains('---@field write? string|string[]'));
     expect(annotations, contains('---@field rows? QueryRow[]'));
     expect(annotations, contains('---@field removals_truncated? boolean'));
@@ -1716,6 +1718,14 @@ void main() {
         if row.has.disabled then present_rows = present_rows + 1 end
       end
       entity_set_property($root, 'presence_rows', present_rows)
+      local alternative_rows = World.query_rows({
+        fetch_optional = { 'transform' },
+        any_of = {
+          { all = { 'velocity' }, none = { 'disabled' } },
+          { all = { 'disabled' } },
+        },
+      })
+      entity_set_property($root, 'alternative_rows', #alternative_rows)
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
@@ -1781,6 +1791,10 @@ void main() {
       expect(
         engine.world.get<ScriptProperties>(root).values['presence_rows'],
         1,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['alternative_rows'],
+        2,
       );
       expect(
         engine.world.queryComponentKeys(

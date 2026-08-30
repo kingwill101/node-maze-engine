@@ -20,6 +20,27 @@ void main() {
     expect(state.read(world).entities, [first, second]);
   });
 
+  test('native query filters compose structural OR clauses', () {
+    final world = World();
+    const flying = RuntimeComponentKey('game', 'flying');
+    final groundedMover = world.create([_Position(1), _Velocity(1)]);
+    final flyingMover = world.create([_Position(2)]);
+    world.addRuntime(flyingMover, flying, true);
+    world.create([_Position(3)]);
+
+    final query = QueryState(
+      QueryFilter(
+        all: const [_Position],
+        anyOf: [
+          ComponentQueryClause(all: const [_Velocity]),
+          ComponentQueryClause(all: const [flying]),
+        ],
+      ),
+    );
+
+    expect(query.read(world).entities, [groundedMover, flyingMover]);
+  });
+
   test('query states retain independent added and changed cursors', () {
     final world = World();
     final first = world.create([_Position(1), const _Flying()]);

@@ -280,6 +280,10 @@ stored value is explicitly `null`.
 provide Bevy-style `Has<T>` data without fetching the component value. Lua
 rows expose the requested booleans through `row.has`; presence reads are also
 included in inferred scheduler access so they cannot race an unordered writer.
+Native `ComponentQueryClause` values and Lua `any_of` clauses compose complete
+structural alternatives. This expresses filters such as `(player + grounded)
+OR (enemy + flying)` while the outer query still supplies shared requirements,
+exclusions, lifecycle filters, and fetched columns.
 
 Native systems that need both lifecycle filters and packed data retain a
 `QueryRowState`. It combines `QueryFilter` with explicit read/write columns,

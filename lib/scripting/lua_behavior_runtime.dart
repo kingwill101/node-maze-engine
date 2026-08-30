@@ -7393,6 +7393,63 @@ end
         !withoutComponents.any((name) => _hasNamedComponent(entity, name));
   }
 
+  List<Map<String, Object?>> _queryAnyOf(Map<String, Object?> filter) {
+    const allowed = <String>{'with', 'all', 'any', 'without', 'none', 'groups'};
+    return [
+      for (final raw in _objectList(filter['any_of']))
+        () {
+          final clause = _stringObjectMap(raw);
+          final unknown = clause.keys.where((key) => !allowed.contains(key));
+          if (unknown.isNotEmpty) {
+            throw ArgumentError(
+              'Query any_of clauses are structural; unsupported keys: '
+              '${unknown.join(', ')}',
+            );
+          }
+          final required = <String>{
+            ..._filterNames(clause, 'with'),
+            ..._filterNames(clause, 'all'),
+          };
+          final excluded = <String>{
+            ..._filterNames(clause, 'without'),
+            ..._filterNames(clause, 'none'),
+          };
+          final impossible = required.intersection(excluded);
+          if (impossible.isNotEmpty) {
+            throw ArgumentError(
+              'Query any_of clause requires and excludes: '
+              '${impossible.join(', ')}',
+            );
+          }
+          return clause;
+        }(),
+    ];
+  }
+
+  bool _matchesScriptClause(Entity entity, Map<String, Object?> clause) {
+    final required = <String>{
+      ..._filterNames(clause, 'with'),
+      ..._filterNames(clause, 'all'),
+    };
+    final any = _filterNames(clause, 'any');
+    final excluded = <String>{
+      ..._filterNames(clause, 'without'),
+      ..._filterNames(clause, 'none'),
+    };
+    final groups = _filterNames(clause, 'groups');
+    return required.every((name) => _hasNamedComponent(entity, name)) &&
+        (any.isEmpty || any.any((name) => _hasNamedComponent(entity, name))) &&
+        !excluded.any((name) => _hasNamedComponent(entity, name)) &&
+        groups.every(
+          (group) =>
+              engine.world
+                  .maybeGet<ScriptGroups>(entity)
+                  ?.values
+                  .contains(group) ??
+              false,
+        );
+  }
+
   static const _scriptComponentNamespace = 'node.lua';
 
   RuntimeComponentKey _scriptComponentKey(String name) =>
@@ -7546,6 +7603,7 @@ end
     }.toList();
     final anyComponents = _filterNames(filter, 'any');
     final groups = _filterNames(filter, 'groups');
+    final anyOf = _queryAnyOf(filter);
     final fetch = _filterNames(filter, 'fetch');
     final optionalFetch = _filterNames(filter, 'fetch_optional');
     final presence = _filterNames(filter, 'has');
@@ -7558,6 +7616,12 @@ end
     final added = _filterNames(filter, 'added');
     final changed = _filterNames(filter, 'changed');
     final removed = _filterNames(filter, 'removed');
+    if (removed.isNotEmpty && anyOf.isNotEmpty) {
+      throw ArgumentError(
+        'Query any_of cannot be combined with removed because removed '
+        'entities no longer have a current structural layout',
+      );
+    }
     final worldSince = (cursor['world_tick'] as num?)?.toInt() ?? 0;
     final removalsTruncated = removed.any(
       (name) => _namedRemovalHistoryTruncated(name, worldSince),
@@ -7605,6 +7669,10 @@ end
                             .contains(group) ??
                         false),
               ) ||
+              (anyOf.isNotEmpty &&
+                  !anyOf.any(
+                    (clause) => _matchesScriptClause(entity, clause),
+                  )) ||
               !added.every(
                 (name) => _wasNamedAdded(entity, name, worldSince),
               ) ||

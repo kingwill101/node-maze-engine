@@ -261,6 +261,16 @@
 ---@field cursors? {[string]:integer} # Per-name cursors for the next read.
 ---@field missed? {[string]:integer} # Per-name retention-overflow counts.
 
+---@class StructuralQueryClause
+---One structural branch used inside QueryFilter.any_of.
+---
+---@field with? string[] # Components that must all be present.
+---@field all? string[] # Alias for with.
+---@field any? string[] # At least one component must be present.
+---@field without? string[] # Components that must be absent.
+---@field none? string[] # Alias for without.
+---@field groups? string[] # Scene groups that must all be present.
+
 ---@class QueryFilter
 ---Declarative ECS filters used by World queries and systems.
 ---
@@ -270,6 +280,7 @@
 ---@field without? string[] # Components that must be absent.
 ---@field none? string[] # Alias for without.
 ---@field groups? string[] # Required scene groups.
+---@field any_of? StructuralQueryClause[] # Matches when at least one complete structural clause matches, in addition to the outer filter.
 ---@field fetch? string|string[] # Components copied into query rows; fetched components are implicitly required.
 ---@field fetch_optional? string|string[] # Components copied when present without restricting which entities match.
 ---@field has? string|string[] # Component names reported as booleans in QueryRow.has without fetching their values or restricting matches.
