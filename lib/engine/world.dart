@@ -672,10 +672,15 @@ class World {
   }
 
   void markChangedType(Entity entity, Type type) {
-    if (!hasType(entity, type)) {
-      throw StateError('Entity $entity does not have component $type');
+    markComponentKeyChanged(entity, type);
+  }
+
+  /// Marks a native or runtime-defined component as mutably accessed.
+  void markComponentKeyChanged(Entity entity, Object key) {
+    if (!hasComponentKey(entity, key)) {
+      throw StateError('Entity $entity does not have component $key');
     }
-    (_changedTicks[type] ??= {})[entity] = _nextChangeTick();
+    (_changedTicks[key] ??= {})[entity] = _nextChangeTick();
   }
 
   bool wasAddedSince(Entity entity, Type type, int tick) =>
@@ -1083,6 +1088,23 @@ class World {
     }
   }
 
+  /// Reads one typed column mutably and conservatively marks yielded rows.
+  ///
+  /// Like Bevy's `&mut T`, merely yielding a row counts as mutable access even
+  /// when the caller ultimately leaves the component object unchanged.
+  Iterable<(Entity, T)> queryMut<T extends Object>() sync* {
+    for (final row in queryRowsMut(write: <Object>[T])) {
+      yield (row.entity, row.component<T>());
+    }
+  }
+
+  /// Mutable single-column traversal in direct packed archetype order.
+  Iterable<(Entity, T)> queryMutUnordered<T extends Object>() sync* {
+    for (final row in queryRowsMutUnordered(write: <Object>[T])) {
+      yield (row.entity, row.component<T>());
+    }
+  }
+
   Iterable<(Entity, A, B)> query2<A extends Object, B extends Object>() sync* {
     final rows = query2Unordered<A, B>().toList(growable: false)
       ..sort((a, b) => a.$1.id.compareTo(b.$1.id));
@@ -1237,6 +1259,61 @@ class World {
           },
         );
       }
+    }
+  }
+
+  /// Fetches declared read/write columns and marks writable values changed.
+  ///
+  /// [read] and [write] keys are implicit structural requirements. Writable
+  /// keys are marked only as rows are consumed, preserving lazy query behavior.
+  Iterable<WorldComponentRow> queryRowsMut({
+    Iterable<Object> read = const <Object>[],
+    required Iterable<Object> write,
+    Iterable<Object> withKeys = const <Object>[],
+    Iterable<Object> anyKeys = const <Object>[],
+    Iterable<Object> withoutKeys = const <Object>[],
+  }) sync* {
+    final writable = <Object>{...write}.toList(growable: false);
+    if (writable.isEmpty) {
+      throw ArgumentError.value(write, 'write', 'must not be empty');
+    }
+    final selected = <Object>{...read, ...writable}.toList(growable: false);
+    for (final row in queryRows(
+      select: selected,
+      withKeys: withKeys,
+      anyKeys: anyKeys,
+      withoutKeys: withoutKeys,
+    )) {
+      for (final key in writable) {
+        markComponentKeyChanged(row.entity, key);
+      }
+      yield row;
+    }
+  }
+
+  /// Mutable mixed-column traversal in direct packed archetype order.
+  Iterable<WorldComponentRow> queryRowsMutUnordered({
+    Iterable<Object> read = const <Object>[],
+    required Iterable<Object> write,
+    Iterable<Object> withKeys = const <Object>[],
+    Iterable<Object> anyKeys = const <Object>[],
+    Iterable<Object> withoutKeys = const <Object>[],
+  }) sync* {
+    final writable = <Object>{...write}.toList(growable: false);
+    if (writable.isEmpty) {
+      throw ArgumentError.value(write, 'write', 'must not be empty');
+    }
+    final selected = <Object>{...read, ...writable}.toList(growable: false);
+    for (final row in queryRowsUnordered(
+      select: selected,
+      withKeys: withKeys,
+      anyKeys: anyKeys,
+      withoutKeys: withoutKeys,
+    )) {
+      for (final key in writable) {
+        markComponentKeyChanged(row.entity, key);
+      }
+      yield row;
     }
   }
 

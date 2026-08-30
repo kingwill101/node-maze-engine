@@ -247,23 +247,30 @@ Resource.insert("difficulty", { multiplier = 1.5 })
 
 App.add_system("movement", "fixed_update", {
   query = {
-    with = { "transform", "velocity" },
+    fetch = { "velocity" },
+    write = { "transform" },
     without = { "paused" },
   },
-  reads = { "velocity" },
-  writes = { "transform" },
-}, function(entities, delta)
-  for _, entity in ipairs(entities) do
-    local velocity = World.get(entity, "velocity")
-    entity_set_position(
-      entity,
-      entity_get_x(entity) + velocity.x * delta,
-      entity_get_y(entity) + velocity.y * delta,
-      entity_get_z(entity) + velocity.z * delta
-    )
+}, function(rows, delta)
+  for _, row in ipairs(rows) do
+    local velocity = row.components.velocity
+    local transform = row.components.transform
+    transform.x = transform.x + velocity.x * delta
+    transform.y = transform.y + velocity.y * delta
+    transform.z = transform.z + velocity.z * delta
   end
 end)
 ```
+
+`fetch` and `write` are implicit structural requirements and automatically
+declare scheduler read/write access. Writable Lua rows are schema-validated as
+a complete batch after the handler succeeds, then committed and marked changed.
+Native Dart hot systems use `World.queryRowsMut` or
+`World.queryRowsMutUnordered`; these read packed columns directly and
+conservatively mark only declared write keys as each lazy row is consumed.
+`World.queryMut<T>` is the concise single-component equivalent. Ordinary
+`query`, `query2`, `query3`, and `queryRows` remain read-only for change-tracking
+purposes even though Dart component objects may themselves be mutable.
 
 Structural creation is command-buffered. `Commands.spawn` reserves a stable id
 immediately, accepts a name-to-fields component bundle, and may be chained with

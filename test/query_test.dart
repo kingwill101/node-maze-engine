@@ -156,6 +156,60 @@ void main() {
     );
   });
 
+  test('mutable rows mark only declared write columns when consumed', () {
+    final world = World();
+    const mood = RuntimeComponentKey('game', 'mood');
+    final first = world.create([_Position(1), const _Flying()]);
+    final second = world.create([_Position(2), const _Flying()]);
+    world.addRuntime(first, mood, <String, Object?>{'value': 'idle'});
+    world.addRuntime(second, mood, <String, Object?>{'value': 'idle'});
+    final positions = QueryState(QueryFilter(changed: const [_Position]));
+    final moods = QueryState(QueryFilter(changed: const [mood]));
+    positions.read(world);
+    moods.read(world);
+
+    final lazy = world.queryRowsMut(
+      read: const [_Position],
+      write: const [mood],
+    );
+    expect(positions.peek(world), isEmpty);
+    expect(moods.peek(world), isEmpty);
+
+    final row = lazy.first;
+    (row[mood] as Map<String, Object?>)['value'] = 'alert';
+    expect(row.entity, first);
+    expect(positions.read(world), isEmpty);
+    expect(moods.read(world).entities, [first]);
+    expect(
+      (world.getRuntime(first, mood)! as Map<String, Object?>)['value'],
+      'alert',
+    );
+    expect(
+      (world.getRuntime(second, mood)! as Map<String, Object?>)['value'],
+      'idle',
+    );
+  });
+
+  test('typed mutable queries participate in change detection', () {
+    final world = World();
+    final first = world.create([_Position(1)]);
+    final second = world.create([_Position(2)]);
+    final changes = QueryState(QueryFilter(changed: const [_Position]));
+    changes.read(world);
+
+    for (final (_, position) in world.queryMut<_Position>()) {
+      position.x += 10;
+    }
+
+    expect(world.get<_Position>(first).x, 11);
+    expect(world.get<_Position>(second).x, 12);
+    expect(changes.read(world).entities, [first, second]);
+    expect(
+      () => world.queryRowsMut(write: const <Object>[]).toList(),
+      throwsArgumentError,
+    );
+  });
+
   test('query filters reject contradictory structural constraints', () {
     expect(
       () => QueryFilter(all: const [_Position], none: const [_Position]),

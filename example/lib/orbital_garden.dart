@@ -370,21 +370,20 @@ class SeedGardenSystem implements EngineSystem {
 }
 
 class OrbitSystem implements EngineSystem {
-  final QueryState movers = QueryState(
-    QueryFilter(all: const [OrbitMotion, LocalTransform]),
-  );
-
   @override
   void update(EngineContext context, double deltaSeconds) {
-    for (final entity in movers.read(context.world)) {
-      final orbit = context.world.getMut<OrbitMotion>(entity);
+    for (final row in context.world.queryRowsMutUnordered(
+      write: const [OrbitMotion, LocalTransform],
+    )) {
+      final entity = row.entity;
+      final orbit = row.component<OrbitMotion>();
       final previous = orbit.phase;
       orbit.phase += orbit.speed * deltaSeconds;
       if ((previous / (math.pi * 2)).floor() !=
           (orbit.phase / (math.pi * 2)).floor()) {
         context.events.emit(OrbitCompleted(entity));
       }
-      final transform = context.world.getMut<LocalTransform>(entity);
+      final transform = row.component<LocalTransform>();
       transform.translation
         ..x = math.cos(orbit.phase) * orbit.radius
         ..y = .35 + math.sin(orbit.phase * 1.7) * .42
