@@ -62,12 +62,18 @@
       "tables": [
         {
           "name": "QueryFilter",
-          "description": "Dynamic ECS query filters used by World.query.",
+          "description": "Declarative ECS filters used by World queries and systems.",
           "fields": [
+            {
+              "key": "with",
+              "type": "string[]",
+              "description": "Components that must all be present.",
+              "required": false
+            },
             {
               "key": "all",
               "type": "string[]",
-              "description": "Components that must all be present.",
+              "description": "Alias for with.",
               "required": false
             },
             {
@@ -77,15 +83,75 @@
               "required": false
             },
             {
-              "key": "none",
+              "key": "without",
               "type": "string[]",
               "description": "Components that must be absent.",
+              "required": false
+            },
+            {
+              "key": "none",
+              "type": "string[]",
+              "description": "Alias for without.",
               "required": false
             },
             {
               "key": "groups",
               "type": "string[]",
               "description": "Required scene groups.",
+              "required": false
+            },
+            {
+              "key": "added",
+              "type": "string|string[]",
+              "description": "Components added since this system or cursor last ran.",
+              "required": false
+            },
+            {
+              "key": "changed",
+              "type": "string|string[]",
+              "description": "Components added or mutated since the previous run.",
+              "required": false
+            },
+            {
+              "key": "removed",
+              "type": "string|string[]",
+              "description": "Components removed since the previous run.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "QueryCursor",
+          "description": "Opaque lifecycle position returned by World.query_changes.",
+          "fields": [
+            {
+              "key": "world_tick",
+              "type": "integer",
+              "description": "Native ECS lifecycle tick.",
+              "required": false
+            },
+            {
+              "key": "script_tick",
+              "type": "integer",
+              "description": "Lua-defined component lifecycle tick.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "QueryChangeResult",
+          "description": "Incremental query result and its next cursor.",
+          "fields": [
+            {
+              "key": "entities",
+              "type": "integer[]",
+              "description": "Entities matching the query.",
+              "required": false
+            },
+            {
+              "key": "cursor",
+              "type": "QueryCursor",
+              "description": "Cursor to pass to the next query.",
               "required": false
             }
           ]
@@ -6374,24 +6440,44 @@
           "kind": "function",
           "library": "World",
           "category": "scripting",
-          "signature": "query_filtered with_components without_components",
-          "summary": "Returns entities matching include and exclude component lists.",
+          "signature": "query_filtered filter",
+          "summary": "Returns entities matching a declarative ECS query filter.",
           "params": [
             {
-              "name": "with_components",
-              "type": "string[]",
-              "description": "Required components.",
-              "optional": false
-            },
-            {
-              "name": "without_components",
-              "type": "string[]",
-              "description": "Excluded components.",
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Component query rules.",
               "optional": false
             }
           ],
           "returns": "Matching entity identifiers.",
           "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "query_changes",
+          "qualifiedName": "World.query_changes",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_changes filter [cursor]",
+          "summary": "Queries component lifecycle changes and advances a reusable cursor.",
+          "params": [
+            {
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Component and change rules.",
+              "optional": false
+            },
+            {
+              "name": "cursor",
+              "type": "QueryCursor|nil",
+              "description": "Previous cursor.",
+              "optional": true
+            }
+          ],
+          "returns": "Matching entities and the next cursor.",
+          "returnType": "QueryChangeResult",
           "nodiscard": true
         },
         {

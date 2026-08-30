@@ -183,6 +183,12 @@ void main() {
     expect(metadata, isNot(contains('query_components')));
     expect(metadata, contains('"World"'));
     expect(metadata, contains('QueryFilter'));
+    expect(annotations, contains('---@class QueryCursor'));
+    expect(annotations, contains('---@class QueryChangeResult'));
+    expect(
+      annotations,
+      contains('function World.query_changes(filter, cursor)'),
+    );
   });
 
   test('Lua authors advanced Flutter Scene lights', () async {
@@ -1539,6 +1545,7 @@ void main() {
       App.add_system('move', 'fixed_update', {
         with = { 'transform', 'velocity' },
         without = { 'disabled' },
+        changed = 'velocity',
       }, function(entities, delta)
         local difficulty = Resource.get('difficulty')
         for _, entity in ipairs(entities) do
@@ -1551,6 +1558,26 @@ void main() {
           )
         end
       end)
+
+      local removed_velocity = false
+      App.add_system('remove_velocity_once', 'update', function(entity, delta)
+        if not removed_velocity then
+          removed_velocity = true
+          Commands.remove($actor, 'velocity')
+        end
+      end)
+      App.add_system('observe_removed_velocity', 'fixed_update', {
+        removed = 'velocity',
+      }, function(entities, delta)
+        for _, entity in ipairs(entities) do
+          entity_set_position(
+            $root,
+            entity_get_x($root) + 1,
+            entity_get_y($root),
+            entity_get_z($root)
+          )
+        end
+      end)
     ''');
 
       await lua.ready(root);
@@ -1558,9 +1585,28 @@ void main() {
 
       expect(engine.world.get<Transform3>(actor).x, 5);
       expect(engine.world.get<Transform3>(excluded).x, 3);
+      await lua.fixedUpdate(root, .5);
+      expect(
+        engine.world.get<Transform3>(actor).x,
+        5,
+        reason: 'a change-filtered system should not repeat without mutation',
+      );
       expect(
         engine.world.get<ScriptComponents>(actor).values['velocity']?['y'],
         0,
+      );
+      await lua.update(root, .1);
+      await lua.fixedUpdate(root, .5);
+      expect(engine.world.get<Transform3>(root).x, 1);
+      await lua.fixedUpdate(root, .5);
+      expect(
+        engine.world.get<Transform3>(root).x,
+        1,
+        reason: 'removed filters should consume each removal once per system',
+      );
+      expect(
+        engine.world.get<ScriptComponents>(actor).values,
+        isNot(contains('velocity')),
       );
     },
   );

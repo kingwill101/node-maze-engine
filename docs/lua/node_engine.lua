@@ -25,12 +25,29 @@
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
 
 ---@class QueryFilter
----Dynamic ECS query filters used by World.query.
+---Declarative ECS filters used by World queries and systems.
 ---
----@field all? string[] # Components that must all be present.
+---@field with? string[] # Components that must all be present.
+---@field all? string[] # Alias for with.
 ---@field any? string[] # At least one component must be present.
----@field none? string[] # Components that must be absent.
+---@field without? string[] # Components that must be absent.
+---@field none? string[] # Alias for without.
 ---@field groups? string[] # Required scene groups.
+---@field added? string|string[] # Components added since this system or cursor last ran.
+---@field changed? string|string[] # Components added or mutated since the previous run.
+---@field removed? string|string[] # Components removed since the previous run.
+
+---@class QueryCursor
+---Opaque lifecycle position returned by World.query_changes.
+---
+---@field world_tick? integer # Native ECS lifecycle tick.
+---@field script_tick? integer # Lua-defined component lifecycle tick.
+
+---@class QueryChangeResult
+---Incremental query result and its next cursor.
+---
+---@field entities? integer[] # Entities matching the query.
+---@field cursor? QueryCursor # Cursor to pass to the next query.
 
 ---@class SceneMeshOptions
 ---Backend-neutral primitive mesh definition.
@@ -1402,11 +1419,17 @@ World = World or {}
 function World.query(...) end
 
 ---@nodiscard
----Returns entities matching include and exclude component lists.
----@param with_components string[] # Required components.
----@param without_components string[] # Excluded components.
+---Returns entities matching a declarative ECS query filter.
+---@param filter QueryFilter # Component query rules.
 ---@return integer[] # Matching entity identifiers.
-function World.query_filtered(with_components, without_components) end
+function World.query_filtered(filter) end
+
+---@nodiscard
+---Queries component lifecycle changes and advances a reusable cursor.
+---@param filter QueryFilter # Component and change rules.
+---@param cursor? QueryCursor|nil # Previous cursor.
+---@return QueryChangeResult # Matching entities and the next cursor.
+function World.query_changes(filter, cursor) end
 
 ---@nodiscard
 ---Returns a component table for an entity.

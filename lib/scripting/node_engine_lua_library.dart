@@ -872,27 +872,80 @@ class NodeEngineLuaLibrary extends Library {
   static const tables = <TableDoc>[
     TableDoc(
       name: 'QueryFilter',
-      description: 'Dynamic ECS query filters used by World.query.',
+      description: 'Declarative ECS filters used by World queries and systems.',
       fields: [
         FieldDoc(
-          key: 'all',
+          key: 'with',
           type: 'string[]',
           description: 'Components that must all be present.',
         ),
+        FieldDoc(key: 'all', type: 'string[]', description: 'Alias for with.'),
         FieldDoc(
           key: 'any',
           type: 'string[]',
           description: 'At least one component must be present.',
         ),
         FieldDoc(
-          key: 'none',
+          key: 'without',
           type: 'string[]',
           description: 'Components that must be absent.',
+        ),
+        FieldDoc(
+          key: 'none',
+          type: 'string[]',
+          description: 'Alias for without.',
         ),
         FieldDoc(
           key: 'groups',
           type: 'string[]',
           description: 'Required scene groups.',
+        ),
+        FieldDoc(
+          key: 'added',
+          type: 'string|string[]',
+          description: 'Components added since this system or cursor last ran.',
+        ),
+        FieldDoc(
+          key: 'changed',
+          type: 'string|string[]',
+          description: 'Components added or mutated since the previous run.',
+        ),
+        FieldDoc(
+          key: 'removed',
+          type: 'string|string[]',
+          description: 'Components removed since the previous run.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'QueryCursor',
+      description: 'Opaque lifecycle position returned by World.query_changes.',
+      fields: [
+        FieldDoc(
+          key: 'world_tick',
+          type: 'integer',
+          description: 'Native ECS lifecycle tick.',
+        ),
+        FieldDoc(
+          key: 'script_tick',
+          type: 'integer',
+          description: 'Lua-defined component lifecycle tick.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'QueryChangeResult',
+      description: 'Incremental query result and its next cursor.',
+      fields: [
+        FieldDoc(
+          key: 'entities',
+          type: 'integer[]',
+          description: 'Entities matching the query.',
+        ),
+        FieldDoc(
+          key: 'cursor',
+          type: 'QueryCursor',
+          description: 'Cursor to pass to the next query.',
         ),
       ],
     ),

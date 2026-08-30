@@ -29,6 +29,7 @@ import '../scene/render_components.dart';
 import '../scene/render_diagnostics.dart';
 import '../scene/resource_diagnostics.dart';
 import 'node_engine_lua_library.dart';
+import 'script_component_changes.dart';
 
 /// LuaLike bridge for Godot-style behavior callbacks.
 ///
@@ -109,19 +110,39 @@ class LuaBehaviorRuntime {
             ),
           ),
           'query_filtered': (
-            callback: native('query_components'),
+            callback: (args) {
+              final result = _bindings['query_components_since']!([
+                args.isEmpty ? const <String, Object?>{} : args.first,
+                const <String, Object?>{},
+              ]);
+              return (result as Map)['entities'];
+            },
             doc: doc(
-              'Returns entities matching include and exclude component lists.',
-              [
-                DocParam('with_components', 'string[]', 'Required components.'),
-                DocParam(
-                  'without_components',
-                  'string[]',
-                  'Excluded components.',
-                ),
-              ],
+              'Returns entities matching a declarative ECS query filter.',
+              [DocParam('filter', 'QueryFilter', 'Component query rules.')],
               returns: 'Matching entity identifiers.',
               returnType: 'integer[]',
+            ),
+          ),
+          'query_changes': (
+            callback: native('query_components_since'),
+            doc: doc(
+              'Queries component lifecycle changes and advances a reusable cursor.',
+              [
+                DocParam(
+                  'filter',
+                  'QueryFilter',
+                  'Component and change rules.',
+                ),
+                DocParam(
+                  'cursor',
+                  'QueryCursor|nil',
+                  'Previous cursor.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Matching entities and the next cursor.',
+              returnType: 'QueryChangeResult',
             ),
           ),
           'get': (
@@ -1645,25 +1666,7 @@ class LuaBehaviorRuntime {
     _expose('entity_is_alive', (args) => engine.world.isAlive(_entity(args)));
     _expose('entity_has_component', (args) {
       final entity = _entity(args);
-      final name = _string(args, 1);
-      return switch (name) {
-        'transform' => engine.world.has<Transform3>(entity),
-        'mover' => engine.world.has<GridMover>(entity),
-        'player' => engine.world.has<PlayerTag>(entity),
-        'ghost' => engine.world.has<GhostTag>(entity),
-        'properties' => engine.world.has<ScriptProperties>(entity),
-        'groups' => engine.world.has<ScriptGroups>(entity),
-        'drawings' => engine.world.has<ScriptDrawings>(entity),
-        'particles' => engine.world.has<ScriptParticleEmitters>(entity),
-        'hud' => engine.world.has<ScriptHud>(entity),
-        'velocity' => engine.world.has<ScriptVelocity>(entity),
-        'projectile' => engine.world.has<ScriptProjectileTag>(entity),
-        'boss' => engine.world.has<BossTag>(entity),
-        'door' => engine.world.has<DoorTag>(entity),
-        'key' => engine.world.has<KeyPickupTag>(entity),
-        'trap' => engine.world.has<TrapTag>(entity),
-        _ => _scriptComponents(entity).values.containsKey(name),
-      };
+      return _hasNamedComponent(entity, _string(args, 1));
     });
     _expose('add_component', (args) {
       final entity = _entity(args);
@@ -1671,14 +1674,23 @@ class LuaBehaviorRuntime {
       final data = args.length > 2
           ? _stringObjectMap(_argument(args, 2))
           : <String, Object?>{};
-      _scriptComponents(entity).values[type] = data;
+      final components = _scriptComponents(entity);
+      final existed = components.values.containsKey(type);
+      components.values[type] = data;
+      engine.world.markChanged<ScriptComponents>(entity);
+      existed
+          ? _scriptChanges.changed(entity, type)
+          : _scriptChanges.added(entity, type);
       return entity.id;
     });
     _expose('remove_component', (args) {
-      engine.world
-          .maybeGet<ScriptComponents>(_entity(args))
-          ?.values
-          .remove(_string(args, 1));
+      final entity = _entity(args);
+      final type = _string(args, 1);
+      final components = engine.world.maybeGet<ScriptComponents>(entity);
+      if (components?.values.remove(type) != null) {
+        engine.world.markChanged<ScriptComponents>(entity);
+        _scriptChanges.removed(entity, type);
+      }
       return null;
     });
     _expose(
@@ -1701,9 +1713,16 @@ class LuaBehaviorRuntime {
       return data?[_string(args, 2)];
     });
     _expose('set_component_value', (args) {
-      final data = _scriptComponents(_entity(args)).values
-          .putIfAbsent(_string(args, 1), () => {});
+      final entity = _entity(args);
+      final type = _string(args, 1);
+      final components = _scriptComponents(entity);
+      final existed = components.values.containsKey(type);
+      final data = components.values.putIfAbsent(type, () => {});
       data[_string(args, 2)] = _deepUnwrap(_argument(args, 3));
+      engine.world.markChanged<ScriptComponents>(entity);
+      existed
+          ? _scriptChanges.changed(entity, type)
+          : _scriptChanges.added(entity, type);
       return null;
     });
     _expose('get_nodes_with_component', (args) {
@@ -1728,6 +1747,13 @@ class LuaBehaviorRuntime {
           if (_matchesScriptQuery(entity, withComponents, withoutComponents))
             entity.id,
       ];
+    });
+    _expose('query_components_since', (args) {
+      final filter = _stringObjectMap(_argument(args, 0));
+      final cursor = args.length > 1
+          ? _stringObjectMap(_argument(args, 1))
+          : const <String, Object?>{};
+      return _queryComponentChanges(filter, cursor);
     });
     _expose('scene_set_mesh', (args) {
       final entity = _entity(args);
@@ -3603,7 +3629,7 @@ class LuaBehaviorRuntime {
       (args) => engine.world.get<Transform3>(_entity(args)).z,
     );
     _expose('entity_set_position', (args) {
-      final transform = engine.world.get<Transform3>(_entity(args));
+      final transform = engine.world.getMut<Transform3>(_entity(args));
       transform
         ..x = _number(args, 1)
         ..y = _number(args, 2)
@@ -3695,7 +3721,15 @@ class LuaBehaviorRuntime {
     });
     _expose('entity_destroy', (args) {
       final entity = _entity(args);
+      final names = engine.world
+          .maybeGet<ScriptComponents>(entity)
+          ?.values
+          .keys
+          .toList(growable: false);
       engine.world.defer((world) {
+        for (final name in names ?? const <String>[]) {
+          _scriptChanges.removed(entity, name);
+        }
         sceneTree?.unregister(entity);
         world.destroy(entity);
       });
@@ -4032,7 +4066,10 @@ function System.add(name, schedule, query, handler)
   for _, system in ipairs(systems) do
     if system.name == name then error("Duplicate system: " .. tostring(name)) end
   end
-  table.insert(systems, { name = name, query = query, handler = handler })
+  table.insert(systems, {
+    name = name, query = query, handler = handler,
+    cursor = { world_tick = 0, script_tick = 0 }
+  })
 end
 
 local function __node_run_systems(schedule, entity, delta)
@@ -4040,7 +4077,9 @@ local function __node_run_systems(schedule, entity, delta)
     if system.query == nil then
       system.handler(entity, delta)
     else
-      system.handler(World.query_filtered(system.query.with or {}, system.query.without or {}), delta)
+      local result = World.query_changes(system.query, system.cursor)
+      system.cursor = result.cursor
+      system.handler(result.entities, delta)
     end
   end
 end
@@ -4510,20 +4549,164 @@ end
     List<String> withComponents,
     List<String> withoutComponents,
   ) {
-    bool has(String name) {
-      if (name == 'transform') return engine.world.has<Transform3>(entity);
-      if (name == 'properties') {
-        return engine.world.has<ScriptProperties>(entity);
-      }
-      if (name == 'groups') return engine.world.has<ScriptGroups>(entity);
-      return engine.world
-              .maybeGet<ScriptComponents>(entity)
-              ?.values
-              .containsKey(name) ??
-          false;
-    }
+    return withComponents.every((name) => _hasNamedComponent(entity, name)) &&
+        !withoutComponents.any((name) => _hasNamedComponent(entity, name));
+  }
 
-    return withComponents.every(has) && !withoutComponents.any(has);
+  Map<String, Object?> _queryComponentChanges(
+    Map<String, Object?> filter,
+    Map<String, Object?> cursor,
+  ) {
+    final withComponents = <String>{
+      ..._filterNames(filter, 'with'),
+      ..._filterNames(filter, 'all'),
+    }.toList();
+    final withoutComponents = <String>{
+      ..._filterNames(filter, 'without'),
+      ..._filterNames(filter, 'none'),
+    }.toList();
+    final anyComponents = _filterNames(filter, 'any');
+    final groups = _filterNames(filter, 'groups');
+    final added = _filterNames(filter, 'added');
+    final changed = _filterNames(filter, 'changed');
+    final removed = _filterNames(filter, 'removed');
+    final worldSince = (cursor['world_tick'] as num?)?.toInt() ?? 0;
+    final scriptSince = (cursor['script_tick'] as num?)?.toInt() ?? 0;
+    Iterable<Entity> candidates = engine.world.entities;
+    if (removed.isNotEmpty) {
+      Set<Entity>? intersection;
+      for (final name in removed) {
+        final current = _removedNamed(name, worldSince, scriptSince);
+        intersection = intersection == null
+            ? current
+            : intersection.intersection(current);
+      }
+      candidates = intersection ?? const <Entity>{};
+    }
+    final entities = <int>[];
+    for (final entity in candidates) {
+      final alive = engine.world.isAlive(entity);
+      if (removed.isEmpty && !alive) continue;
+      if (alive &&
+          (!_matchesScriptQuery(entity, withComponents, withoutComponents) ||
+              (anyComponents.isNotEmpty &&
+                  !anyComponents.any(
+                    (name) => _hasNamedComponent(entity, name),
+                  )) ||
+              groups.any(
+                (group) =>
+                    !(engine.world
+                            .maybeGet<ScriptGroups>(entity)
+                            ?.values
+                            .contains(group) ??
+                        false),
+              ) ||
+              !added.every(
+                (name) => _wasNamedAdded(entity, name, worldSince, scriptSince),
+              ) ||
+              !changed.every(
+                (name) =>
+                    _wasNamedChanged(entity, name, worldSince, scriptSince),
+              ))) {
+        continue;
+      }
+      entities.add(entity.id);
+    }
+    return {
+      'entities': entities,
+      'cursor': {
+        'world_tick': engine.world.changeTick,
+        'script_tick': _scriptChanges.tick,
+      },
+    };
+  }
+
+  List<String> _filterNames(Map<String, Object?> filter, String key) =>
+      _stringList(filter[key]);
+
+  bool _hasNamedComponent(Entity entity, String name) {
+    if (engine.world
+            .maybeGet<ScriptComponents>(entity)
+            ?.values
+            .containsKey(name) ??
+        false) {
+      return true;
+    }
+    final type = _nativeComponentType(name);
+    return type != null && engine.world.hasType(entity, type);
+  }
+
+  bool _wasNamedAdded(
+    Entity entity,
+    String name,
+    int worldSince,
+    int scriptSince,
+  ) {
+    if (engine.world
+            .maybeGet<ScriptComponents>(entity)
+            ?.values
+            .containsKey(name) ??
+        false) {
+      return scriptSince == 0 ||
+          _scriptChanges.wasAddedSince(entity, name, scriptSince);
+    }
+    final type = _nativeComponentType(name);
+    return type != null && engine.world.wasAddedSince(entity, type, worldSince);
+  }
+
+  bool _wasNamedChanged(
+    Entity entity,
+    String name,
+    int worldSince,
+    int scriptSince,
+  ) {
+    if (engine.world
+            .maybeGet<ScriptComponents>(entity)
+            ?.values
+            .containsKey(name) ??
+        false) {
+      return scriptSince == 0 ||
+          _scriptChanges.wasChangedSince(entity, name, scriptSince);
+    }
+    final type = _nativeComponentType(name);
+    return type != null &&
+        engine.world.wasChangedSince(entity, type, worldSince);
+  }
+
+  Set<Entity> _removedNamed(String name, int worldSince, int scriptSince) {
+    final result = _scriptChanges.removedSince(name, scriptSince).toSet();
+    final type = _nativeComponentType(name);
+    if (type != null) {
+      result.addAll(engine.world.removedSince(type, worldSince));
+    }
+    return result;
+  }
+
+  Type? _nativeComponentType(String name) => switch (name) {
+    'transform' => Transform3,
+    'mover' => GridMover,
+    'player' => PlayerTag,
+    'ghost' => GhostTag,
+    'properties' => ScriptProperties,
+    'groups' => ScriptGroups,
+    'drawings' => ScriptDrawings,
+    'particles' => ScriptParticleEmitters,
+    'hud' => ScriptHud,
+    'velocity' => ScriptVelocity,
+    'projectile' => ScriptProjectileTag,
+    'boss' => BossTag,
+    'door' => DoorTag,
+    'key' => KeyPickupTag,
+    'trap' => TrapTag,
+    _ => null,
+  };
+
+  ScriptComponentChangeTracker get _scriptChanges {
+    final existing = engine.resources.maybeGet<ScriptComponentChangeTracker>();
+    if (existing != null) return existing;
+    final created = ScriptComponentChangeTracker();
+    engine.resources.insert(created);
+    return created;
   }
 
   double _mapNumber(Map<String, Object?> values, String key, double fallback) =>

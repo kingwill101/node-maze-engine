@@ -40,6 +40,44 @@ void main() {
     expect(world.isAlive(entity), isFalse);
   });
 
+  test('tracks added changed and removed components per system cursor', () {
+    final world = World();
+    final cursor = ComponentChangeCursor<Position>();
+    final first = world.create([Position(1)]);
+    final second = world.create([Position(2)]);
+
+    final initial = world.readChanges(cursor);
+    expect(initial.added.map((entry) => entry.$1), [first, second]);
+    expect(initial.changed.map((entry) => entry.$1), [first, second]);
+    expect(initial.removed, isEmpty);
+
+    world.getMut<Position>(first).x = 5;
+    world.add(second, Position(8));
+    final updated = world.readChanges(cursor);
+    expect(updated.added, isEmpty);
+    expect(updated.changed.map((entry) => entry.$1), [first, second]);
+    expect(updated.changed.map((entry) => entry.$2.x), [5, 8]);
+
+    world.remove<Position>(first);
+    world.destroy(second);
+    final removed = world.readChanges(cursor);
+    expect(removed.added, isEmpty);
+    expect(removed.changed, isEmpty);
+    expect(removed.removed, [first, second]);
+    expect(world.readChanges(cursor).removed, isEmpty);
+  });
+
+  test('independent component cursors do not consume each other', () {
+    final world = World();
+    final firstCursor = ComponentChangeCursor<Velocity>();
+    final secondCursor = ComponentChangeCursor<Velocity>();
+    final entity = world.create([Velocity(2)]);
+
+    expect(world.readChanges(firstCursor).added.single.$1, entity);
+    expect(world.readChanges(secondCursor).added.single.$1, entity);
+    expect(world.readChanges(firstCursor).added, isEmpty);
+  });
+
   test('fixed timestep is deterministic', () {
     final runtime = EngineRuntime(fixedDelta: .1, maxFrameDelta: .5);
     final entity = runtime.context.world.create([Position(0), Velocity(10)]);
