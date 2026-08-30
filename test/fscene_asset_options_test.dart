@@ -33,6 +33,16 @@ void main() {
     expect(transformed.transform!.getTranslation(), Vector3(5, 6, 7));
     expect(transformed.transform!.getMaxScaleOnAxis(), 4);
     expect(matrix.getMaxScaleOnAxis(), 1, reason: 'input is not mutated');
+
+    expect(
+      () => SceneNode(
+        position: transformed.position,
+        transform: transformed.transform,
+        scale: transformed.scale,
+      ),
+      returnsNormally,
+      reason: 'the adapter must satisfy Flutter Scene transform exclusivity',
+    );
   });
 
   test('portable FMAT values honor reflected scalar and aggregate types', () {
