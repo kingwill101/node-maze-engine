@@ -134,8 +134,15 @@ commands; direct structural re-entry is rejected to keep store iteration and
 lifecycle ordering deterministic. Cancel handles make plugin-owned observers
 explicitly removable.
 
-The current storage is sparse type maps. It is deliberately behind `World` so
-an archetype/table backend can replace it later without changing game scripts.
+Component values live in sparse typed columns, while `World` maintains a
+stable archetype index for every component layout it encounters. Structural
+add/remove/despawn operations move an entity between layouts, and arbitrary
+`QueryFilter`/Lua queries select matching layouts before visiting entities.
+This provides Bevy-style structural query scaling now while keeping the value
+storage behind `World`, where packed archetype tables can replace the sparse
+columns later without changing systems or scripts. `World.archetypes` and
+Lua's `World.archetypes()` expose stable layout IDs, component sets, live row
+counts, and inactive historical layouts for diagnostics.
 
 Native systems that need more than the typed `query`, `query2`, and `query3`
 helpers use a reusable `QueryState`. `QueryFilter` composes any number of

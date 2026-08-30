@@ -108,6 +108,22 @@ void main() {
     );
     scripts.fixedUpdate(1 / 60);
     await scripts.clear();
+    final archetypes = app.context.resources.get<ScriptResources>().get(
+      'lua_archetypes',
+    );
+    expect(archetypes, isA<Map<Object?, Object?>>());
+    final archetypeMap = archetypes! as Map<Object?, Object?>;
+    expect(archetypeMap, isNotEmpty);
+    expect(
+      archetypeMap.values.whereType<Map<Object?, Object?>>().any(
+        (layout) =>
+            layout['active'] == true &&
+            (layout['components']! as Map<Object?, Object?>).values.contains(
+              'orbit_motion',
+            ),
+      ),
+      isTrue,
+    );
     final ritual = app.context.resources.get<ScriptResources>().get(
       'lua_ritual',
     );

@@ -271,6 +271,14 @@
 ---@field changed? string|string[] # Components added or mutated since the previous run.
 ---@field removed? string|string[] # Components removed since the previous run.
 
+---@class WorldArchetypeInfo
+---Stable native ECS component layout retained by one world.
+---
+---@field id integer # World-local stable archetype identifier.
+---@field components string[] # Sorted reflected names or Dart type names in the layout.
+---@field entities integer # Number of live entities currently in the layout.
+---@field active boolean # Whether the layout currently contains entities.
+
 ---@class QueryCursor
 ---Opaque lifecycle position returned by World.query_changes.
 ---
@@ -1683,6 +1691,11 @@ function World.components(entity) end
 ---@param entity integer # Entity identifier.
 ---@return table<string|any>|nil # A component-name keyed snapshot, or nil when dead.
 function World.inspect(entity) end
+
+---@nodiscard
+---Returns stable native ECS layouts and their live entity counts.
+---@return WorldArchetypeInfo[] # Every archetype encountered by this world.
+function World.archetypes() end
 
 ---@nodiscard
 ---Returns a component table for an entity.

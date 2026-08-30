@@ -74,6 +74,8 @@ void main() {
     expect(annotations, contains('function World.exists(entity)'));
     expect(annotations, contains('function World.components(entity)'));
     expect(annotations, contains('function World.inspect(entity)'));
+    expect(annotations, contains('function World.archetypes()'));
+    expect(annotations, contains('---@class WorldArchetypeInfo'));
     expect(annotations, contains('---@return table<string|any>|nil'));
     expect(annotations, contains('function Physics.raycast('));
     expect(annotations, contains('---@class PhysicsColliderOptions'));
@@ -3405,6 +3407,17 @@ void main() {
         local matches = World.query('native_health')
         assert(#matches == 2)
         assert(matches[1] == entity and matches[2] == spawned_entity)
+        local health_entities = 0
+        for _, layout in ipairs(World.archetypes()) do
+          if layout.active then
+            for _, component in ipairs(layout.components) do
+              if component == 'native_health' then
+                health_entities = health_entities + layout.entities
+              end
+            end
+          end
+        end
+        assert(health_entities == 2)
         local additions = World.query_changes({ added = { 'native_health' } }, {
           world_tick = 0,
           script_tick = 0,

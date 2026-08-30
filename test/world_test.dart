@@ -157,6 +157,44 @@ void main() {
     expect(world.query2<Position, Velocity>().length, 1);
   });
 
+  test('archetype index follows structural changes and drives filters', () {
+    final world = World();
+    final stationary = world.create([Position(1)]);
+    final moving = world.create([Position(2), Velocity(3)]);
+    final empty = world.create();
+
+    expect(world.activeArchetypeCount, 3);
+    expect(world.queryTypes(withTypes: [Position], withoutTypes: [Velocity]), [
+      stationary,
+    ]);
+    expect(world.queryTypes(anyTypes: [Velocity]), [moving]);
+
+    world.add(stationary, Velocity(4));
+    expect(world.queryTypes(withTypes: [Position, Velocity]), [
+      stationary,
+      moving,
+    ]);
+    expect(world.activeArchetypeCount, 2);
+
+    world.remove<Velocity>(moving);
+    expect(world.queryTypes(withTypes: [Position], withoutTypes: [Velocity]), [
+      moving,
+    ]);
+    expect(world.activeArchetypeCount, 3);
+
+    world.destroy(empty);
+    expect(world.queryTypes(), [stationary, moving]);
+    expect(world.activeArchetypeCount, 2);
+
+    final layouts = world.archetypes;
+    expect(layouts.map((layout) => layout.id), orderedEquals([0, 1, 2]));
+    expect(layouts.map((layout) => layout.entityCount), [0, 1, 1]);
+    expect(layouts[1].componentTypes, {Position});
+    expect(layouts[2].componentTypes, {Position, Velocity});
+    expect(() => layouts.add(layouts.first), throwsUnsupportedError);
+    expect(() => layouts.last.componentTypes.clear(), throwsUnsupportedError);
+  });
+
   test('typed insertion preserves an explicit supertype storage key', () {
     final world = World();
     final entity = world.create();

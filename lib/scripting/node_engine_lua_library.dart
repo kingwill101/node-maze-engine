@@ -1644,6 +1644,37 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'WorldArchetypeInfo',
+      description: 'Stable native ECS component layout retained by one world.',
+      fields: [
+        FieldDoc(
+          key: 'id',
+          type: 'integer',
+          description: 'World-local stable archetype identifier.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'components',
+          type: 'string[]',
+          description:
+              'Sorted reflected names or Dart type names in the layout.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'entities',
+          type: 'integer',
+          description: 'Number of live entities currently in the layout.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'active',
+          type: 'boolean',
+          description: 'Whether the layout currently contains entities.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'QueryCursor',
       description: 'Opaque lifecycle position returned by World.query_changes.',
       fields: [

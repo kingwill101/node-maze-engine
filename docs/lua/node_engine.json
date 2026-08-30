@@ -990,6 +990,36 @@
           ]
         },
         {
+          "name": "WorldArchetypeInfo",
+          "description": "Stable native ECS component layout retained by one world.",
+          "fields": [
+            {
+              "key": "id",
+              "type": "integer",
+              "description": "World-local stable archetype identifier.",
+              "required": true
+            },
+            {
+              "key": "components",
+              "type": "string[]",
+              "description": "Sorted reflected names or Dart type names in the layout.",
+              "required": true
+            },
+            {
+              "key": "entities",
+              "type": "integer",
+              "description": "Number of live entities currently in the layout.",
+              "required": true
+            },
+            {
+              "key": "active",
+              "type": "boolean",
+              "description": "Whether the layout currently contains entities.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "QueryCursor",
           "description": "Opaque lifecycle position returned by World.query_changes.",
           "fields": [
@@ -7413,6 +7443,19 @@
           ],
           "returns": "A component-name keyed snapshot, or nil when dead.",
           "returnType": "table<string|any>|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "archetypes",
+          "qualifiedName": "World.archetypes",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "archetypes",
+          "summary": "Returns stable native ECS layouts and their live entity counts.",
+          "params": [],
+          "returns": "Every archetype encountered by this world.",
+          "returnType": "WorldArchetypeInfo[]",
           "nodiscard": true
         },
         {

@@ -486,6 +486,15 @@ class LuaBehaviorRuntime {
               returnType: 'table<string|any>|nil',
             ),
           ),
+          'archetypes': (
+            callback: native('world_archetypes'),
+            doc: doc(
+              'Returns stable native ECS layouts and their live entity counts.',
+              const [],
+              returns: 'Every archetype encountered by this world.',
+              returnType: 'WorldArchetypeInfo[]',
+            ),
+          ),
           'get': (
             callback: native('get_component'),
             doc: doc(
@@ -3168,6 +3177,20 @@ class LuaBehaviorRuntime {
         for (final name in _namedComponentNames(entity))
           name: _portableScriptValue(_getNamedComponent(entity, name)),
       };
+    });
+    _expose('world_archetypes', (args) {
+      return [
+        for (final archetype in engine.world.archetypes)
+          {
+            'id': archetype.id,
+            'components': [
+              for (final type in archetype.componentTypes)
+                _nativeBindings.byType(type)?.name ?? type.toString(),
+            ]..sort(),
+            'entities': archetype.entityCount,
+            'active': archetype.entityCount > 0,
+          },
+      ];
     });
     _expose('entity_has_component', (args) {
       final entity = _entity(args);

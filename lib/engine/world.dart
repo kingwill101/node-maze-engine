@@ -103,6 +103,55 @@ final class WorldChangeTrackingStats {
   final int prunedRemovals;
 }
 
+/// One structural component layout known to a [World].
+///
+/// Archetype identifiers remain stable for the lifetime of the world, even
+/// when the archetype temporarily has no entities. Component values continue
+/// to live in typed sparse columns; this index makes structural queries scale
+/// with matching layouts instead of repeatedly testing every entity.
+final class WorldArchetypeInfo {
+  const WorldArchetypeInfo({
+    required this.id,
+    required this.componentTypes,
+    required this.entityCount,
+  });
+
+  final int id;
+  final Set<Type> componentTypes;
+  final int entityCount;
+}
+
+final class _ArchetypeKey {
+  _ArchetypeKey(Iterable<Type> types)
+    : types = List<Type>.unmodifiable(types),
+      _hashCode = Object.hashAll(types);
+
+  final List<Type> types;
+  final int _hashCode;
+
+  @override
+  int get hashCode => _hashCode;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! _ArchetypeKey || types.length != other.types.length) {
+      return false;
+    }
+    for (var index = 0; index < types.length; index++) {
+      if (types[index] != other.types[index]) return false;
+    }
+    return true;
+  }
+}
+
+final class _WorldArchetype {
+  _WorldArchetype(this.id, this.key);
+
+  final int id;
+  final _ArchetypeKey key;
+  final Set<Entity> entities = <Entity>{};
+}
+
 /// Minimal type-safe entity component store.
 class World {
   World({
@@ -145,6 +194,11 @@ class World {
   final Set<Entity> _reservedEntities = <Entity>{};
   final Set<Entity> _entities = <Entity>{};
   final Map<Type, Map<Entity, Object>> _stores = <Type, Map<Entity, Object>>{};
+  final Map<Type, int> _componentTypeIds = <Type, int>{};
+  final Map<_ArchetypeKey, _WorldArchetype> _archetypes = {};
+  final Map<Entity, _WorldArchetype> _entityArchetypes = {};
+  int _nextComponentTypeId = 0;
+  int _nextArchetypeId = 0;
   final Map<Type, Map<Entity, int>> _addedTicks = {};
   final Map<Type, Map<Entity, int>> _changedTicks = {};
   final Map<Type, List<_ComponentRemoval>> _removed = {};
@@ -160,6 +214,23 @@ class World {
   Iterable<Entity> get entities => _entities;
   int get entityCount => _entities.length;
   int get changeTick => _changeTick;
+
+  /// Stable structural layouts encountered by this world.
+  List<WorldArchetypeInfo> get archetypes =>
+      List<WorldArchetypeInfo>.unmodifiable(
+        (_archetypes.values.toList(
+          growable: false,
+        )..sort((a, b) => a.id.compareTo(b.id))).map(
+          (archetype) => WorldArchetypeInfo(
+            id: archetype.id,
+            componentTypes: Set<Type>.unmodifiable(archetype.key.types),
+            entityCount: archetype.entities.length,
+          ),
+        ),
+      );
+
+  int get activeArchetypeCount =>
+      _archetypes.values.where((value) => value.entities.isNotEmpty).length;
 
   WorldChangeTrackingStats get changeTrackingStats => WorldChangeTrackingStats(
     liveAddedEntries: _addedTicks.values.fold(
@@ -210,6 +281,7 @@ class World {
       throw StateError('Entity $entity was not reserved by this world');
     }
     _entities.add(entity);
+    _enterArchetype(entity, const <Type>[]);
     final added = <Type, Object>{};
     for (final (type, component) in expanded) {
       _insert(type, entity, component, notify: false);
@@ -242,6 +314,7 @@ class World {
   void destroy(Entity entity) {
     _requireStructuralMutationAllowed();
     if (!isAlive(entity)) return;
+    _leaveArchetype(entity);
     for (final entry in _stores.entries.toList(growable: false)) {
       final removed = entry.value.remove(entity);
       if (removed != null) {
@@ -348,6 +421,7 @@ class World {
     _requireRemovalAllowed(entity, T);
     final removed = _stores[T]?.remove(entity) as T?;
     if (removed != null) {
+      _moveArchetype(entity, remove: T);
       _recordRemoved(T, entity);
       _notifyRemoved(T, entity, removed);
     }
@@ -359,6 +433,7 @@ class World {
     _requireRemovalAllowed(entity, type);
     final removed = _stores[type]?.remove(entity);
     if (removed != null) {
+      _moveArchetype(entity, remove: type);
       _recordRemoved(type, entity);
       _notifyRemoved(type, entity, removed);
     }
@@ -498,31 +573,19 @@ class World {
     final required = withTypes.toList(growable: false);
     final any = anyTypes.toList(growable: false);
     final excluded = withoutTypes.toList(growable: false);
-    Iterable<Entity> candidates;
-    if (required.isNotEmpty) {
-      Map<Entity, Object>? smallest;
-      for (final type in required) {
-        final store = _stores[type];
-        if (store == null) return;
-        if (smallest == null || store.length < smallest.length) {
-          smallest = store;
-        }
+    final candidates = <Entity>[];
+    for (final archetype in _archetypes.values) {
+      if (archetype.entities.isEmpty) continue;
+      final types = archetype.key.types;
+      if (!required.every(types.contains) ||
+          (any.isNotEmpty && !any.any(types.contains)) ||
+          excluded.any(types.contains)) {
+        continue;
       }
-      candidates = smallest!.keys;
-    } else if (any.isNotEmpty) {
-      candidates = <Entity>{for (final type in any) ...?_stores[type]?.keys};
-    } else {
-      candidates = _entities;
+      candidates.addAll(archetype.entities);
     }
-    final ordered = candidates.toList(growable: false)
-      ..sort((a, b) => a.id.compareTo(b.id));
-    for (final entity in ordered) {
-      if (required.every((type) => hasType(entity, type)) &&
-          (any.isEmpty || any.any((type) => hasType(entity, type))) &&
-          excluded.every((type) => !hasType(entity, type))) {
-        yield entity;
-      }
-    }
+    final ordered = candidates..sort((a, b) => a.id.compareTo(b.id));
+    yield* ordered;
   }
 
   void defer(WorldCommand command) => _commands.add(command);
@@ -551,6 +614,7 @@ class World {
     final added = !store.containsKey(entity);
     final previous = store[entity];
     store[entity] = component;
+    if (added) _moveArchetype(entity, add: type);
     final tick = _nextChangeTick();
     if (added) (_addedTicks[type] ??= {})[entity] = tick;
     (_changedTicks[type] ??= {})[entity] = tick;
@@ -610,6 +674,41 @@ class World {
   }
 
   int _nextChangeTick() => ++_changeTick;
+
+  _ArchetypeKey _archetypeKey(Iterable<Type> types) {
+    final ordered = types.toList(growable: false);
+    for (final type in ordered) {
+      _componentTypeIds.putIfAbsent(type, () => _nextComponentTypeId++);
+    }
+    ordered.sort(
+      (a, b) => _componentTypeIds[a]!.compareTo(_componentTypeIds[b]!),
+    );
+    return _ArchetypeKey(ordered);
+  }
+
+  void _enterArchetype(Entity entity, Iterable<Type> types) {
+    final key = _archetypeKey(types);
+    final archetype = _archetypes.putIfAbsent(
+      key,
+      () => _WorldArchetype(_nextArchetypeId++, key),
+    );
+    archetype.entities.add(entity);
+    _entityArchetypes[entity] = archetype;
+  }
+
+  void _leaveArchetype(Entity entity) {
+    _entityArchetypes.remove(entity)?.entities.remove(entity);
+  }
+
+  void _moveArchetype(Entity entity, {Type? add, Type? remove}) {
+    final current = _entityArchetypes[entity];
+    if (current == null) return;
+    final types = <Type>{...current.key.types};
+    if (add != null && !types.add(add)) return;
+    if (remove != null && !types.remove(remove)) return;
+    current.entities.remove(entity);
+    _enterArchetype(entity, types);
+  }
 
   void _notifyAdded(Type type, Entity entity, Object component) {
     _withObserverGuard(() {

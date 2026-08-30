@@ -88,6 +88,23 @@ Names are scoped by kind and may therefore repeat across the combined list.
 The generated `docs/lua/node_engine.lua` and `node_engine.json` files document
 this API for Lua language servers and other editor integrations.
 
+The world also exposes its native structural layouts for profilers and editor
+inspectors:
+
+```lua
+for _, archetype in ipairs(World.archetypes()) do
+  print(archetype.id, archetype.entities, archetype.active)
+  for _, component in ipairs(archetype.components) do
+    print('  ' .. component)
+  end
+end
+```
+
+Archetype IDs remain stable for the lifetime of the world. Empty layouts are
+retained with `active = false`, which lets tooling correlate structural churn
+across frames. Reflected native types use their Lua names; engine-internal
+types use their Dart names.
+
 ## Required components
 
 Reusable components can own their structural prerequisites rather than making

@@ -77,10 +77,11 @@ files, HTTP, tests, or an editor asset database. Renderer plugins register
 Flutter Scene loaders for models, textures, materials, shaders, skies, and
 other GPU resources without coupling the ECS kernel to `dart:ui`.
 
-The first vertical slice includes typed components, one- and two-component queries, fixed and
-frame systems, an event bus, Godot-style behavior lifecycle contracts, a restricted Lua-to-ECS
-bridge, a maze, movement, joined wall geometry, pellets, scoring, and a procedural Flutter Scene
-presentation.
+The ECS core includes typed components, generational entities, archetype-indexed
+structural queries, change detection, fixed and frame schedules, an event bus,
+Godot-style behavior lifecycle contracts, and a Lua-first authoring bridge.
+`World.archetypes()` exposes stable layout diagnostics to Lua editors and
+profilers without leaking storage implementation details.
 
 `PhysicsPlugin` binds ECS entities to Flutter Scene's pluggable
 `PhysicsSimulation` contract. `PhysicsBody3d` and `PhysicsCollider3d` support
