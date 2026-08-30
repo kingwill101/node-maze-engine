@@ -50,6 +50,7 @@ class GameApp {
     String? label,
     Set<String> before = const <String>{},
     Set<String> after = const <String>{},
+    Set<String> inSets = const <String>{},
     RunCondition? runIf,
   }) {
     schedules[schedule]!.add(
@@ -58,8 +59,22 @@ class GameApp {
         label: label,
         before: before,
         after: after,
+        inSets: inSets,
         runIf: runIf,
       ),
+    );
+    return this;
+  }
+
+  GameApp configureSet(
+    ScheduleLabel schedule,
+    String name, {
+    Set<String> before = const <String>{},
+    Set<String> after = const <String>{},
+    RunCondition? runIf,
+  }) {
+    schedules[schedule]!.configureSet(
+      SystemSetConfig(name: name, before: before, after: after, runIf: runIf),
     );
     return this;
   }

@@ -4806,6 +4806,12 @@ function Commands.add(entity, component, values)
 end
 function Commands.remove(entity, component) return remove_component(entity, component) end
 
+local function __node_names(value)
+  if value == nil then return {} end
+  if type(value) == "string" then return { value } end
+  return value
+end
+
 System = {}
 function System.add(name, schedule, query, handler)
   if handler == nil then handler, query = query, nil end
@@ -4816,17 +4822,23 @@ function System.add(name, schedule, query, handler)
   end
   local options = query or {}
   local has_system_options = options.query ~= nil or options.before ~= nil or
-    options.after ~= nil or options.in_set ~= nil or options.run_if ~= nil or
+    options.after ~= nil or options.in_set ~= nil or options.in_sets ~= nil or
+    options.run_if ~= nil or
     options.events ~= nil or options.in_state ~= nil or
     options.on_enter ~= nil or options.on_exit ~= nil
   local system_query = query
   if has_system_options then system_query = options.query end
+  local memberships = __node_names(options.in_sets or options.in_set)
+  local sets = __node_system_sets[schedule]
+  for _, set_name in ipairs(memberships) do
+    if sets[set_name] == nil then sets[set_name] = { __implicit = true } end
+  end
   table.insert(systems, {
     name = name,
     query = system_query,
     before = options.before or {},
     after = options.after or {},
-    in_set = options.in_set,
+    in_sets = memberships,
     run_if = options.run_if,
     events = options.events,
     event_cursors = {},
@@ -4841,7 +4853,9 @@ end
 function System.configure_set(name, schedule, options)
   local sets = __node_system_sets[schedule]
   if sets == nil then error("Unknown schedule: " .. tostring(schedule)) end
-  if sets[name] ~= nil then error("Duplicate system set: " .. tostring(name)) end
+  if sets[name] ~= nil and not sets[name].__implicit then
+    error("Duplicate system set: " .. tostring(name))
+  end
   sets[name] = options or {}
 end
 
@@ -4855,12 +4869,6 @@ function Observer.add(name, component, lifecycle, schedule, handler)
   return System.add(name, schedule, { query = query }, handler)
 end
 
-local function __node_names(value)
-  if value == nil then return {} end
-  if type(value) == "string" then return { value } end
-  return value
-end
-
 local function __node_order_systems(schedule)
   local systems = __node_systems[schedule] or {}
   local sets = __node_system_sets[schedule] or {}
@@ -4871,15 +4879,43 @@ local function __node_order_systems(schedule)
   local function targets(label)
     local result = {}
     for index, system in ipairs(systems) do
-      if system.name == label or system.in_set == label then
+      local member = false
+      for _, set_name in ipairs(system.in_sets) do
+        if set_name == label then member = true end
+      end
+      if system.name == label or member then
         table.insert(result, index)
       end
     end
-    if #result == 0 then
+    if #result == 0 and sets[label] == nil then
       error("Unknown Lua system or set dependency: " .. tostring(label))
     end
     return result
   end
+  for _, system in ipairs(systems) do
+    if sets[system.name] ~= nil then
+      error("Lua system and set share a name: " .. tostring(system.name))
+    end
+  end
+  local visiting_sets, complete_sets = {}, {}
+  local function visit_set(name)
+    if complete_sets[name] then return end
+    if visiting_sets[name] then
+      error("Lua system set ordering contains a dependency cycle")
+    end
+    visiting_sets[name] = true
+    local config = sets[name]
+    for _, target in ipairs(__node_names(config.before)) do
+      if sets[target] ~= nil then visit_set(target) end
+    end
+    for dependency, candidate in pairs(sets) do
+      for _, target in ipairs(__node_names(candidate.after)) do
+        if target == name then visit_set(dependency) end
+      end
+    end
+    visiting_sets[name], complete_sets[name] = nil, true
+  end
+  for name, _ in pairs(sets) do visit_set(name) end
   local function edge(from, to)
     if from == to or outgoing[from][to] then return end
     outgoing[from][to] = true
@@ -4929,9 +4965,11 @@ local function __node_run_systems(schedule, entity, delta)
   local sets = __node_system_sets[schedule] or {}
   for _, system in ipairs(__node_order_systems(schedule)) do
     local should_run = system.run_if == nil or system.run_if(entity, delta)
-    local set = system.in_set and sets[system.in_set] or nil
-    if should_run and set ~= nil and set.run_if ~= nil then
-      should_run = set.run_if(entity, delta)
+    for _, set_name in ipairs(system.in_sets) do
+      local set = sets[set_name]
+      if should_run and set ~= nil and set.run_if ~= nil then
+        should_run = set.run_if(entity, delta)
+      end
     end
     local function state_matches(condition, transition_key)
       if condition == nil then return true end

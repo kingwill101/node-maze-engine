@@ -23,11 +23,27 @@ class SystemConfig {
     this.label,
     this.before = const <String>{},
     this.after = const <String>{},
+    this.inSets = const <String>{},
     this.runIf,
   });
 
   final EngineSystem system;
   final String? label;
+  final Set<String> before;
+  final Set<String> after;
+  final Set<String> inSets;
+  final RunCondition? runIf;
+}
+
+class SystemSetConfig {
+  const SystemSetConfig({
+    required this.name,
+    this.before = const <String>{},
+    this.after = const <String>{},
+    this.runIf,
+  });
+
+  final String name;
   final Set<String> before;
   final Set<String> after;
   final RunCondition? runIf;
@@ -36,9 +52,12 @@ class SystemConfig {
 /// Ordered collection of systems with stable before/after constraints.
 class EngineSchedule {
   final List<SystemConfig> _systems = <SystemConfig>[];
+  final Map<String, SystemSetConfig> _sets = <String, SystemSetConfig>{};
+  final Set<String> _configuredSets = <String>{};
   List<SystemConfig>? _ordered;
 
   Iterable<SystemConfig> get systems => List.unmodifiable(_systems);
+  Iterable<SystemSetConfig> get sets => List.unmodifiable(_sets.values);
 
   void add(SystemConfig config) {
     if (config.label != null &&
@@ -46,22 +65,43 @@ class EngineSchedule {
       throw StateError('System label ${config.label} is already registered');
     }
     _systems.add(config);
+    for (final set in config.inSets) {
+      _sets.putIfAbsent(set, () => SystemSetConfig(name: set));
+    }
+    _ordered = null;
+  }
+
+  void configureSet(SystemSetConfig config) {
+    if (config.name.isEmpty) throw ArgumentError('System set name is empty');
+    if (!_configuredSets.add(config.name)) {
+      throw StateError('System set ${config.name} is already configured');
+    }
+    _sets[config.name] = config;
     _ordered = null;
   }
 
   void run(EngineContext context, double deltaSeconds) {
     for (final config in _ordered ??= _sort()) {
-      if (config.runIf?.call(context) ?? true) {
+      final setsRun = config.inSets.every(
+        (set) => _sets[set]?.runIf?.call(context) ?? true,
+      );
+      if (setsRun && (config.runIf?.call(context) ?? true)) {
         config.system.update(context, deltaSeconds);
       }
     }
   }
 
   List<SystemConfig> _sort() {
+    _validateSetCycles();
     final labels = <String, SystemConfig>{};
     for (final system in _systems) {
       final label = system.label;
       if (label != null) labels[label] = system;
+    }
+    for (final set in _sets.keys) {
+      if (labels.containsKey(set)) {
+        throw StateError('System label and set share the name "$set"');
+      }
     }
     final outgoing = <SystemConfig, Set<SystemConfig>>{
       for (final system in _systems) system: <SystemConfig>{},
@@ -73,20 +113,47 @@ class EngineSchedule {
       if (outgoing[from]!.add(to)) indegree[to] = indegree[to]! + 1;
     }
 
+    List<SystemConfig> targets(String name) {
+      final system = labels[name];
+      if (system != null) return [system];
+      if (_sets.containsKey(name)) {
+        return [
+          for (final candidate in _systems)
+            if (candidate.inSets.contains(name)) candidate,
+        ];
+      }
+      throw StateError('Unknown system or set dependency "$name"');
+    }
+
+    void edges(Iterable<SystemConfig> from, Iterable<SystemConfig> to) {
+      for (final source in from) {
+        for (final target in to) {
+          if (!identical(source, target)) edge(source, target);
+        }
+      }
+    }
+
     for (final system in _systems) {
       for (final label in system.after) {
-        final dependency = labels[label];
-        if (dependency == null) {
-          throw StateError('Unknown system dependency "$label"');
-        }
-        edge(dependency, system);
+        edges(targets(label), [system]);
       }
       for (final label in system.before) {
-        final dependency = labels[label];
-        if (dependency == null) {
-          throw StateError('Unknown system dependency "$label"');
+        edges([system], targets(label));
+      }
+    }
+    for (final config in _sets.values) {
+      final members = targets(config.name);
+      for (final name in config.after) {
+        if (name == config.name) {
+          throw StateError('System set ${config.name} depends on itself');
         }
-        edge(system, dependency);
+        edges(targets(name), members);
+      }
+      for (final name in config.before) {
+        if (name == config.name) {
+          throw StateError('System set ${config.name} depends on itself');
+        }
+        edges(members, targets(name));
       }
     }
 
@@ -107,5 +174,38 @@ class EngineSchedule {
       throw StateError('System ordering contains a dependency cycle');
     }
     return result;
+  }
+
+  void _validateSetCycles() {
+    final outgoing = <String, Set<String>>{
+      for (final name in _sets.keys) name: <String>{},
+    };
+    for (final config in _sets.values) {
+      for (final target in config.before) {
+        if (_sets.containsKey(target)) outgoing[config.name]!.add(target);
+      }
+      for (final dependency in config.after) {
+        if (_sets.containsKey(dependency)) {
+          outgoing[dependency]!.add(config.name);
+        }
+      }
+    }
+    final visiting = <String>{};
+    final complete = <String>{};
+    void visit(String name) {
+      if (complete.contains(name)) return;
+      if (!visiting.add(name)) {
+        throw StateError('System set ordering contains a dependency cycle');
+      }
+      for (final target in outgoing[name]!) {
+        visit(target);
+      }
+      visiting.remove(name);
+      complete.add(name);
+    }
+
+    for (final name in outgoing.keys) {
+      visit(name);
+    }
   }
 }

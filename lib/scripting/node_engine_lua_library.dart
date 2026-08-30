@@ -914,7 +914,12 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(
           key: 'in_set',
           type: 'string',
-          description: 'Named set this system belongs to.',
+          description: 'Legacy singular named set this system belongs to.',
+        ),
+        FieldDoc(
+          key: 'in_sets',
+          type: 'string|string[]',
+          description: 'Named sets this system belongs to.',
         ),
         FieldDoc(
           key: 'run_if',

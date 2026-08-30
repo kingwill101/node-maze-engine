@@ -24,6 +24,10 @@ plugins. Lua owns game composition, components, prefabs, systems and rules.
 Fixed schedules consume accumulated time deterministically. Systems can carry a
 stable label, declare `before` and `after` constraints, and have a run
 condition. Invalid dependencies and cycles fail before gameplay proceeds.
+Native `configureSet` groups systems into reusable phases with shared run
+conditions and ordering constraints. A system may belong to several sets; all
+set conditions and its own condition must pass. Dependencies may name either a
+system or a whole set, and label/set namespace collisions fail explicitly.
 
 `EngineRuntime` is the compatibility host used by the existing games. Its old
 `fixedSystems` and `frameSystems` lists are adapters installed in `GameApp`, so
@@ -108,7 +112,7 @@ App.configure_set("simulation", "fixed_update", {
 })
 
 App.add_system("movement", "fixed_update", {
-  in_set = "simulation",
+  in_sets = {"simulation", "gameplay"},
   query = { with = { "transform", "velocity" }, changed = "velocity" },
 }, move_entities)
 
@@ -120,6 +124,11 @@ Unknown dependencies, duplicate labels/sets, and cycles are errors. Stable
 insertion order resolves systems that have no explicit relationship. A skipped
 change-filtered system retains its cursor and observes accumulated changes when
 its `run_if` condition becomes true again.
+
+`in_sets` accepts one name or an array. The older singular `in_set` remains an
+alias for existing games. Sets referenced by membership are created
+implicitly, so a plugin or script may configure them before or after adding
+their systems.
 
 Lua can send and manually read retained events through `Event.send`,
 `Event.read`, and `Event.read_all`. Systems may instead declare

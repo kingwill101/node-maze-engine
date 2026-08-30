@@ -16,6 +16,12 @@ form for Lua component reactions. Lifecycles are `added`, `changed`, and
 another observer's changes. These reactions run at the selected deterministic
 schedule boundary and therefore remain safe for structural commands.
 
+Lua and Dart schedules share system-set semantics. Systems use `in_sets` to
+join one or more phases; every set-wide `run_if` must pass, and set ordering can
+target other sets or individual systems. `in_set` remains a compatibility
+alias. Empty-set cycles are still diagnosed, which keeps plugin ordering errors
+visible before content happens to populate those sets.
+
 ## Scene tree and autoload
 
 `assets/lua/autoload.lua` is attached to `/root` before enemy scripts for every

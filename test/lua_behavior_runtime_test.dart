@@ -195,6 +195,7 @@ void main() {
     expect(annotations, contains('---@alias SystemHandler'));
     expect(annotations, contains('function App.add_system('));
     expect(annotations, contains('function App.configure_set('));
+    expect(annotations, contains('---@field in_sets? string|string[]'));
     expect(annotations, contains('function System.add('));
     expect(annotations, contains('---@class SystemOptions'));
     expect(annotations, contains('---@class SystemSetOptions'));
@@ -1691,17 +1692,22 @@ void main() {
           return Resource.get('enabled')
         end,
       })
+      App.configure_set('enabled', 'update', {
+        run_if = function(entity, delta)
+          return Resource.get('enabled')
+        end,
+      })
       App.add_system('render', 'update', function(entity, delta)
         entity_set_property(entity, 'order', entity_get_property(entity, 'order') .. 'r')
       end)
       App.add_system('movement_b', 'update', {
-        in_set = 'movement', after = 'movement_a',
+        in_sets = {'movement', 'enabled'}, after = 'movement_a',
       }, function(entity, delta)
         entity_set_property(entity, 'order', entity_get_property(entity, 'order') .. 'b')
         Resource.insert('enabled', false)
       end)
       App.add_system('movement_a', 'update', {
-        in_set = 'movement',
+        in_sets = {'movement', 'enabled'},
       }, function(entity, delta)
         entity_set_property(entity, 'order', entity_get_property(entity, 'order') .. 'a')
       end)
@@ -1732,6 +1738,18 @@ void main() {
         predicate((error) => error.toString().contains('dependency cycle')),
       ),
     );
+  });
+
+  test('Lua rejects cycles between empty configured system sets', () async {
+    final engine = EngineContext();
+    final root = engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.configure_set('a', 'update', { before = 'b' })
+      App.configure_set('b', 'update', { before = 'a' })
+    ''');
+
+    await expectLater(lua.update(root, .1), throwsA(isA<Exception>()));
   });
 
   test('Lua scheduled systems read buffered events independently', () async {

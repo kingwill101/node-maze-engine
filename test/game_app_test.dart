@@ -71,6 +71,10 @@ class _TrackedResource implements DisposableResource {
   void dispose() => disposals++;
 }
 
+class _Enabled {
+  bool value = false;
+}
+
 enum _Mode { menu, playing }
 
 void main() {
@@ -162,6 +166,59 @@ void main() {
       'update',
       'update',
     ]);
+  });
+
+  test('system sets order phases and combine shared run conditions', () {
+    final log = _Log();
+    final enabled = _Enabled();
+    final app = GameApp()
+      ..insertResource(log)
+      ..insertResource(enabled)
+      ..configureSet(
+        ScheduleLabel.update,
+        'simulation',
+        before: {'render'},
+        runIf: (context) => context.resources.get<_Enabled>().value,
+      )
+      ..configureSet(ScheduleLabel.update, 'gameplay')
+      ..addSystem(
+        ScheduleLabel.update,
+        const _LogSystem('move'),
+        label: 'move',
+        inSets: {'simulation', 'gameplay'},
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        const _LogSystem('animate'),
+        label: 'animate',
+        inSets: {'simulation'},
+        after: {'move'},
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        const _LogSystem('render'),
+        label: 'render',
+      );
+
+    app.update(.01);
+    expect(log.values, ['render']);
+    enabled.value = true;
+    app.update(.01);
+    expect(log.values, ['render', 'move', 'animate', 'render']);
+  });
+
+  test('system set configuration rejects duplicates and empty-set cycles', () {
+    final duplicate = GameApp()
+      ..configureSet(ScheduleLabel.update, 'simulation');
+    expect(
+      () => duplicate.configureSet(ScheduleLabel.update, 'simulation'),
+      throwsStateError,
+    );
+
+    final cyclic = GameApp()
+      ..configureSet(ScheduleLabel.update, 'a', before: {'b'})
+      ..configureSet(ScheduleLabel.update, 'b', before: {'a'});
+    expect(() => cyclic.update(.01), throwsStateError);
   });
 
   test('commands defer structural mutations until schedule boundaries', () {

@@ -51,7 +51,8 @@
 ---@field query? QueryFilter # Entity query passed to the system handler.
 ---@field before? string|string[] # Systems or sets that must execute later.
 ---@field after? string|string[] # Systems or sets that must execute earlier.
----@field in_set? string # Named set this system belongs to.
+---@field in_set? string # Legacy singular named set this system belongs to.
+---@field in_sets? string|string[] # Named sets this system belongs to.
 ---@field run_if? RunCondition # Condition evaluated before each scheduled run.
 ---@field events? string|string[] # Named buffered events passed as the handler third argument.
 ---@field in_state? StateCondition # Runs only while the named state has this value.
