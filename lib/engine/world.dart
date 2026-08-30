@@ -159,6 +159,25 @@ final class WorldStorageDiagnostics {
   final int changeTick;
 }
 
+/// One entity and its requested component values read from packed storage.
+///
+/// Keys are the same native [Type] or [RuntimeComponentKey] identities passed
+/// to [World.queryRows]. The values map is immutable, while mutable component
+/// objects remain live references just like values returned by [World.get].
+final class WorldComponentRow {
+  WorldComponentRow({
+    required this.entity,
+    required Map<Object, Object?> values,
+  }) : values = Map<Object, Object?>.unmodifiable(values);
+
+  final Entity entity;
+  final Map<Object, Object?> values;
+
+  Object? operator [](Object componentKey) => values[componentKey];
+
+  T component<T extends Object>() => values[T] as T;
+}
+
 /// One structural component layout known to a [World].
 ///
 /// Archetype identifiers remain stable for the lifetime of the world, even
@@ -1158,6 +1177,66 @@ class World {
         continue;
       }
       yield* archetype.entities;
+    }
+  }
+
+  /// Fetches arbitrary native and runtime component columns in entity-id order.
+  ///
+  /// Every key in [select] is an implicit required component. Use
+  /// [queryRowsUnordered] in order-independent hot systems to avoid sorting.
+  Iterable<WorldComponentRow> queryRows({
+    required Iterable<Object> select,
+    Iterable<Object> withKeys = const <Object>[],
+    Iterable<Object> anyKeys = const <Object>[],
+    Iterable<Object> withoutKeys = const <Object>[],
+  }) sync* {
+    final rows =
+        queryRowsUnordered(
+            select: select,
+            withKeys: withKeys,
+            anyKeys: anyKeys,
+            withoutKeys: withoutKeys,
+          ).toList(growable: false)
+          ..sort((a, b) => a.entity.id.compareTo(b.entity.id));
+    yield* rows;
+  }
+
+  /// Fetches arbitrary component columns directly in packed archetype order.
+  ///
+  /// Structural mutation during lazy iteration is unsupported because it can
+  /// move rows between archetypes. Defer those changes until iteration ends.
+  Iterable<WorldComponentRow> queryRowsUnordered({
+    required Iterable<Object> select,
+    Iterable<Object> withKeys = const <Object>[],
+    Iterable<Object> anyKeys = const <Object>[],
+    Iterable<Object> withoutKeys = const <Object>[],
+  }) sync* {
+    final selected = <Object>{...select}.toList(growable: false);
+    final required = <Object>{...withKeys, ...selected};
+    final any = anyKeys.toList(growable: false);
+    final excluded = withoutKeys.toList(growable: false);
+    final impossible = required.where(excluded.contains).toList();
+    if (impossible.isNotEmpty) {
+      throw ArgumentError(
+        'Query requires and excludes the same component keys: $impossible',
+      );
+    }
+    for (final archetype in _archetypes.values) {
+      if (archetype.entities.isEmpty) continue;
+      final keys = archetype.key.keys;
+      if (!required.every(keys.contains) ||
+          (any.isNotEmpty && !any.any(keys.contains)) ||
+          excluded.any(keys.contains)) {
+        continue;
+      }
+      for (var row = 0; row < archetype.entities.length; row++) {
+        yield WorldComponentRow(
+          entity: archetype.entities[row],
+          values: {
+            for (final key in selected) key: archetype.columns[key]![row],
+          },
+        );
+      }
     }
   }
 

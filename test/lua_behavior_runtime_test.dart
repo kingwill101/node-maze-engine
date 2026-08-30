@@ -203,8 +203,12 @@ void main() {
     expect(metadata, contains('"World"'));
     expect(metadata, contains('QueryFilter'));
     expect(annotations, contains('---@class QueryCursor'));
+    expect(annotations, contains('---@class QueryRow'));
     expect(annotations, contains('---@class QueryChangeResult'));
+    expect(annotations, contains('---@field fetch? string[]'));
+    expect(annotations, contains('---@field rows? QueryRow[]'));
     expect(annotations, contains('---@field removals_truncated? boolean'));
+    expect(annotations, contains('function World.query_rows(filter)'));
     expect(
       annotations,
       contains('function World.query_changes(filter, cursor)'),
@@ -1678,25 +1682,35 @@ void main() {
       entity_set_property($root, 'actor_row', actor_location.row)
       local indexed = World.query_changes({
         with = { 'transform', 'velocity' },
+        fetch = { 'transform', 'velocity' },
         without = { 'disabled' },
         changed = 'velocity',
       }, { world_tick = 0 })
       entity_set_property($root, 'indexed_count', #indexed.entities)
+      entity_set_property($root, 'indexed_rows', #indexed.rows)
+      entity_set_property($root, 'indexed_velocity', indexed.rows[1].components.velocity.x)
+      local direct_rows = World.query_rows({
+        fetch = { 'velocity' },
+        without = { 'disabled' },
+      })
+      entity_set_property($root, 'direct_rows', #direct_rows)
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
-        with = { 'transform', 'velocity' },
+        fetch = { 'transform', 'velocity' },
         without = { 'disabled' },
         changed = 'velocity',
-      }, function(entities, delta)
+      }, function(rows, delta)
         local difficulty = Resource.get('difficulty')
-        for _, entity in ipairs(entities) do
-          local velocity = World.get(entity, 'velocity')
+        for _, row in ipairs(rows) do
+          local entity = row.entity
+          local velocity = row.components.velocity
+          local transform = row.components.transform
           entity_set_position(
             entity,
-            entity_get_x(entity) + velocity.x * difficulty.multiplier * delta,
-            entity_get_y(entity),
-            entity_get_z(entity)
+            transform.x + velocity.x * difficulty.multiplier * delta,
+            transform.y,
+            transform.z
           )
         end
       end)
@@ -1729,6 +1743,15 @@ void main() {
         engine.world.get<ScriptProperties>(root).values['indexed_count'],
         1,
       );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['indexed_rows'],
+        1,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['indexed_velocity'],
+        3,
+      );
+      expect(engine.world.get<ScriptProperties>(root).values['direct_rows'], 1);
       expect(
         engine.world.queryComponentKeys(
           withKeys: [Transform3, velocityKey],
@@ -2104,8 +2127,8 @@ void main() {
         writes = { 'transform' },
       }, function(entities, delta) end)
       App.add_system('camera', 'update', {
-        reads = { 'transform' },
-      }, function(entities, delta) end)
+        query = { fetch = { 'transform' } },
+      }, function(rows, delta) end)
     ''');
 
     await expectLater(

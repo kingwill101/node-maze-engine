@@ -1645,6 +1645,11 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Required scene groups.',
         ),
         FieldDoc(
+          key: 'fetch',
+          type: 'string[]',
+          description: 'Components copied into query rows; fetched components are implicitly required.',
+        ),
+        FieldDoc(
           key: 'added',
           type: 'string|string[]',
           description: 'Components added since this system or cursor last ran.',
@@ -1790,6 +1795,24 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'QueryRow',
+      description: 'One live entity and its fetched component snapshots.',
+      fields: [
+        FieldDoc(
+          key: 'entity',
+          type: 'integer',
+          description: 'Matching entity identifier.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'components',
+          type: 'table<string, any>',
+          description: 'Values keyed by the requested fetch names.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'QueryCursor',
       description: 'Opaque lifecycle position returned by World.query_changes.',
       fields: [
@@ -1808,6 +1831,11 @@ class NodeEngineLuaLibrary extends Library {
           key: 'entities',
           type: 'integer[]',
           description: 'Entities matching the query.',
+        ),
+        FieldDoc(
+          key: 'rows',
+          type: 'QueryRow[]',
+          description: 'Fetched rows when the query declares fetch names.',
         ),
         FieldDoc(
           key: 'cursor',
@@ -6444,8 +6472,8 @@ class NodeEngineLuaLibrary extends Library {
     ),
     AliasDoc(
       name: 'SystemHandler',
-      type: 'fun(context: integer|integer[], delta: number, events: ScriptEvent[])',
-      description: 'Unfiltered systems receive the host entity; queried systems receive entity identifiers.',
+      type: 'fun(context: integer|integer[]|QueryRow[], delta: number, events: ScriptEvent[])',
+      description: 'Unfiltered systems receive the host entity; queried systems receive entity identifiers or fetched rows.',
     ),
     AliasDoc(
       name: 'RunCondition',

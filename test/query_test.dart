@@ -97,6 +97,65 @@ void main() {
     ]);
   });
 
+  test('packed row queries fetch mixed native and runtime columns', () {
+    final world = World();
+    const mood = RuntimeComponentKey('game', 'mood');
+    const target = RuntimeComponentKey('game', 'target');
+    final first = world.create([_Position(1), const _Flying()]);
+    final second = world.create([_Position(2), const _Flying()]);
+    final excluded = world.create([_Position(3), const _Disabled()]);
+    world.addRuntime(first, mood, 'curious');
+    world.addRuntime(first, target, null);
+    world.addRuntime(second, mood, 'sleepy');
+    world.addRuntime(second, target, second.id);
+    world.addRuntime(excluded, mood, 'hidden');
+    world.addRuntime(excluded, target, excluded.id);
+
+    final rows = world
+        .queryRows(
+          select: const [_Position, mood, target, mood],
+          withKeys: const [_Flying],
+          withoutKeys: const [_Disabled],
+        )
+        .toList();
+
+    expect(rows.map((row) => row.entity), [first, second]);
+    expect(rows.first.component<_Position>().x, 1);
+    expect(rows.first[mood], 'curious');
+    expect(rows.first.values.containsKey(target), isTrue);
+    expect(rows.first[target], isNull);
+    expect(rows.first.values.keys, [_Position, mood, target]);
+    expect(() => rows.first.values[mood] = 'changed', throwsUnsupportedError);
+  });
+
+  test('packed row queries can preserve direct archetype order', () {
+    final world = World();
+    final first = world.create([
+      _Position(1),
+      const _Flying(),
+      const _Disabled(),
+    ]);
+    final second = world.create([_Position(2), const _Flying()]);
+    final third = world.create([
+      _Position(3),
+      const _Flying(),
+      const _Disabled(),
+    ]);
+
+    expect(
+      world
+          .queryRows(select: const [_Position, _Flying])
+          .map((row) => row.entity),
+      [first, second, third],
+    );
+    expect(
+      world
+          .queryRowsUnordered(select: const [_Position, _Flying])
+          .map((row) => row.entity),
+      [first, third, second],
+    );
+  });
+
   test('query filters reject contradictory structural constraints', () {
     expect(
       () => QueryFilter(all: const [_Position], none: const [_Position]),

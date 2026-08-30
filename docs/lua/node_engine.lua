@@ -12,7 +12,7 @@
 
 ---@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown"|string Built-in stage or a custom schedule registered with App.add_schedule.
 
----@alias SystemHandler fun(context: integer|integer[], delta: number, events: ScriptEvent[]) Unfiltered systems receive the host entity; queried systems receive entity identifiers.
+---@alias SystemHandler fun(context: integer|integer[]|QueryRow[], delta: number, events: ScriptEvent[]) Unfiltered systems receive the host entity; queried systems receive entity identifiers or fetched rows.
 
 ---@alias RunCondition fun(entity: integer, delta: number): boolean Predicate controlling whether a Lua system or set runs.
 
@@ -270,6 +270,7 @@
 ---@field without? string[] # Components that must be absent.
 ---@field none? string[] # Alias for without.
 ---@field groups? string[] # Required scene groups.
+---@field fetch? string[] # Components copied into query rows; fetched components are implicitly required.
 ---@field added? string|string[] # Components added since this system or cursor last ran.
 ---@field changed? string|string[] # Components added or mutated since the previous run.
 ---@field removed? string|string[] # Components removed since the previous run.
@@ -304,6 +305,12 @@
 ---@field archetype integer # Stable world-local archetype identifier.
 ---@field row integer # Dense row, which may change after structural mutation.
 
+---@class QueryRow
+---One live entity and its fetched component snapshots.
+---
+---@field entity integer # Matching entity identifier.
+---@field components table<string|any> # Values keyed by the requested fetch names.
+
 ---@class QueryCursor
 ---Opaque lifecycle position returned by World.query_changes.
 ---
@@ -313,6 +320,7 @@
 ---Incremental query result and its next cursor.
 ---
 ---@field entities? integer[] # Entities matching the query.
+---@field rows? QueryRow[] # Fetched rows when the query declares fetch names.
 ---@field cursor? QueryCursor # Cursor to pass to the next query.
 ---@field removals_truncated? boolean # True when this cursor lagged behind bounded removal history.
 
@@ -1690,6 +1698,12 @@ function World.query(...) end
 ---@param filter QueryFilter # Component query rules.
 ---@return integer[] # Matching entity identifiers.
 function World.query_filtered(filter) end
+
+---@nodiscard
+---Fetches named component values for entities matching a query.
+---@param filter QueryFilter # Query with fetch names.
+---@return QueryRow[] # Live entity and component-value rows.
+function World.query_rows(filter) end
 
 ---@nodiscard
 ---Queries component lifecycle changes and advances a reusable cursor.

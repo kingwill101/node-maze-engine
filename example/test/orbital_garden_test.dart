@@ -164,6 +164,14 @@ void main() {
     expect(diagnosticMap['packed_rows'], app.context.world.entityCount);
     expect(diagnosticMap['packed_values'], greaterThan(0));
     expect(diagnosticMap['cached_transitions'], isA<num>());
+    final orbitSnapshot = app.context.resources.get<ScriptResources>().get(
+      'lua_orbit_snapshot',
+    );
+    expect(orbitSnapshot, isA<Map<Object?, Object?>>());
+    final orbitSnapshotMap = orbitSnapshot! as Map<Object?, Object?>;
+    expect(orbitSnapshotMap['count'], 11);
+    expect(orbitSnapshotMap['first_entity'], isA<num>());
+    expect(orbitSnapshotMap['first_radius'], isA<num>());
     expect(
       archetypeMap.values.whereType<Map<Object?, Object?>>().any(
         (layout) =>

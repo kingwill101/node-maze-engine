@@ -19,6 +19,20 @@ App.add_system('observe_signal', 'garden_ritual', {
     Resource.insert('lua_director', director)
   end
 end)
+App.add_system('inspect_orbits', 'fixed_update', {
+  query = {
+    fetch = { 'orbit_motion' },
+    unordered = true,
+  },
+  resource_writes = 'lua_orbit_snapshot',
+}, function(rows, delta)
+  local snapshot = { count = #rows }
+  if #rows > 0 then
+    snapshot.first_entity = rows[1].entity
+    snapshot.first_radius = rows[1].components.orbit_motion.radius
+  end
+  Resource.insert('lua_orbit_snapshot', snapshot)
+end)
 
 function ready(entity)
   Commands.add(entity, 'garden_director', { signal = 'verdant' })

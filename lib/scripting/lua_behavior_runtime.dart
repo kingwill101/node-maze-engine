@@ -439,6 +439,21 @@ class LuaBehaviorRuntime {
               returnType: 'integer[]',
             ),
           ),
+          'query_rows': (
+            callback: (args) {
+              final result = _bindings['query_components_since']!([
+                args.isEmpty ? const <String, Object?>{} : args.first,
+                const <String, Object?>{},
+              ]);
+              return (result as Map)['rows'];
+            },
+            doc: doc(
+              'Fetches named component values for entities matching a query.',
+              [DocParam('filter', 'QueryFilter', 'Query with fetch names.')],
+              returns: 'Live entity and component-value rows.',
+              returnType: 'QueryRow[]',
+            ),
+          ),
           'query_changes': (
             callback: native('query_components_since'),
             doc: doc(
@@ -6348,6 +6363,16 @@ function System.add(name, schedule, query, handler)
     options.exclusive ~= nil or options.allow_ambiguous_with ~= nil
   local system_query = query
   if has_system_options then system_query = options.query end
+  local reads = __node_names(options.reads)
+  if system_query ~= nil then
+    for _, component in ipairs(__node_names(system_query.fetch)) do
+      local present = false
+      for _, existing in ipairs(reads) do
+        if existing == component then present = true end
+      end
+      if not present then table.insert(reads, component) end
+    end
+  end
   local memberships = __node_names(options.in_sets or options.in_set)
   local sets = __node_system_sets[schedule]
   for _, set_name in ipairs(memberships) do
@@ -6361,7 +6386,7 @@ function System.add(name, schedule, query, handler)
     in_sets = memberships,
     run_if = options.run_if,
     events = options.events,
-    reads = __node_names(options.reads),
+    reads = reads,
     writes = __node_names(options.writes),
     resource_reads = __node_names(options.resource_reads),
     resource_writes = __node_names(options.resource_writes),
@@ -6621,7 +6646,9 @@ local function __node_run_systems(schedule, entity, delta)
       else
         local result = World.query_changes(system.query, system.cursor)
         system.cursor = result.cursor
-        system.handler(result.entities, delta, event_batch)
+        local context = result.entities
+        if system.query.fetch ~= nil then context = result.rows end
+        system.handler(context, delta, event_batch)
       end
     end
   end
@@ -7438,6 +7465,7 @@ end
     }.toList();
     final anyComponents = _filterNames(filter, 'any');
     final groups = _filterNames(filter, 'groups');
+    final fetch = _filterNames(filter, 'fetch');
     final added = _filterNames(filter, 'added');
     final changed = _filterNames(filter, 'changed');
     final removed = _filterNames(filter, 'removed');
@@ -7446,7 +7474,7 @@ end
       (name) => _namedRemovalHistoryTruncated(name, worldSince),
     );
     Iterable<Entity> candidates = _namedQueryCandidates(
-      <String>{...withComponents, ...added, ...changed},
+      <String>{...withComponents, ...fetch, ...added, ...changed},
       anyComponents: anyComponents,
       withoutComponents: withoutComponents,
       unordered: filter['unordered'] == true,
@@ -7462,11 +7490,20 @@ end
       candidates = intersection ?? const <Entity>{};
     }
     final entities = <int>[];
+    final rows = <Map<String, Object?>>[];
+    final requiredComponents = <String>{
+      ...withComponents,
+      ...fetch,
+    }.toList(growable: false);
     for (final entity in candidates) {
       final alive = engine.world.isAlive(entity);
       if (removed.isEmpty && !alive) continue;
       if (alive &&
-          (!_matchesScriptQuery(entity, withComponents, withoutComponents) ||
+          (!_matchesScriptQuery(
+                entity,
+                requiredComponents,
+                withoutComponents,
+              ) ||
               (anyComponents.isNotEmpty &&
                   !anyComponents.any(
                     (name) => _hasNamedComponent(entity, name),
@@ -7488,9 +7525,19 @@ end
         continue;
       }
       entities.add(entity.id);
+      if (fetch.isNotEmpty && alive) {
+        rows.add({
+          'entity': entity.id,
+          'components': <String, Object?>{
+            for (final name in fetch)
+              name: _portableScriptValue(_getNamedComponent(entity, name)),
+          },
+        });
+      }
     }
     return {
       'entities': entities,
+      'rows': rows,
       'cursor': {'world_tick': engine.world.changeTick},
       'removals_truncated': removalsTruncated,
     };
