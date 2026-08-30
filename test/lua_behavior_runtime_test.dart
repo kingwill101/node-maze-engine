@@ -216,6 +216,7 @@ void main() {
     expect(annotations, contains('function Resource.names('));
     expect(annotations, contains('function Resource.schema('));
     expect(annotations, contains('function Resource.registered('));
+    expect(annotations, contains('function Resource.changes('));
     expect(annotations, contains('function Module.available('));
     expect(annotations, contains('function Module.unload('));
     expect(annotations, contains('function Commands.add('));
@@ -1815,6 +1816,37 @@ void main() {
       throwsA(anything),
     );
   });
+
+  test(
+    'Lua resource lifecycle cursors are independent and serializable',
+    () async {
+      final engine = EngineContext();
+      final root = engine.world.create([ScriptProperties()]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(root)
+        Resource.insert('weather', { kind = 'clear' })
+        local first = Resource.changes('weather')
+        assert(first.exists and first.added and first.changed)
+        local quiet = Resource.changes('weather', first.cursor)
+        assert(not quiet.added and not quiet.changed and not quiet.removed)
+        Resource.insert('weather', { kind = 'storm' })
+        local changed = Resource.changes('weather', quiet.cursor)
+        assert(changed.changed and not changed.added)
+        Resource.remove('weather')
+        local removed = Resource.changes('weather', changed.cursor)
+        assert(removed.removed and not removed.exists)
+        entity_set_property(root, 'resource_cursor_tick', removed.cursor.script_tick)
+      end
+    ''');
+
+      await lua.ready(root);
+      expect(
+        engine.world.get<ScriptProperties>(root).values['resource_cursor_tick'],
+        greaterThan(0),
+      );
+    },
+  );
 
   test(
     'Lua modules resolve dotted names, cache, and explicitly reload',

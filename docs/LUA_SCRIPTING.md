@@ -38,6 +38,24 @@ local names = Resource.names()
 Resource.remove('weather')
 ```
 
+Named resources expose independent, serializable lifecycle cursors:
+
+```lua
+local weather_cursor = nil
+
+App.add_system('weather_changed', 'update', function(entity, delta)
+  local change = Resource.changes('weather', weather_cursor)
+  weather_cursor = change.cursor
+  if change.changed then
+    -- Rebuild only the systems affected by the new weather resource.
+  end
+end)
+```
+
+The result reports `exists`, `added`, `changed`, `removed`, and the next
+cursor. A newly added resource is also changed. Each caller retains its own
+cursor, so inspectors and gameplay systems never consume one another's state.
+
 Resource tables are copied into VM-neutral Dart data when inserted. This keeps
 isolated LuaLike runtimes from sharing interpreter-owned values; call
 `Resource.insert` after changing a retrieved table to publish the replacement.

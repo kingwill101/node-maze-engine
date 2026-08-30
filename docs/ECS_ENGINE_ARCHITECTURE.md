@@ -49,6 +49,14 @@ new plugins and old systems execute against the same world and resources.
 - `StateMachine<T>`: deferred typed state changes with transition events.
 - `SceneTree`: optional stable paths over flat ECS entities for Lua and tools.
 
+`Resources` tracks typed add, change, and removal ticks. Mutable native access
+is explicit through `getMut<T>()`, while replacement through `insert` also
+marks the resource changed. `ResourceChangeCursor<T>` readers are independent.
+The `resourceExists`, `resourceAdded`, `resourceChanged`, and `resourceRemoved`
+helpers create stateful schedule run conditions with private cursors. System-set
+conditions are evaluated exactly once per schedule run, so every member sees
+the same stateful-condition result.
+
 `World.observe<T>` provides immediate typed add, replace, and remove hooks.
 Replacement hooks retain both values, while removal hooks receive the removed
 component before a despawn completes. `observeEntities` runs spawn hooks after

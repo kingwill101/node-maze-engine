@@ -2469,6 +2469,22 @@ class LuaBehaviorRuntime {
               returnType: 'string[]',
             ),
           ),
+          'changes': (
+            callback: native('resource_changes'),
+            doc: doc(
+              'Reads one named resource lifecycle without consuming other readers.',
+              [
+                DocParam('name', 'string', 'Resource name.'),
+                DocParam(
+                  'cursor',
+                  'ResourceChangeCursor|nil',
+                  'Previous cursor, or nil for the full history.',
+                  optional: true,
+                ),
+              ],
+              returnType: 'ResourceChangeResult',
+            ),
+          ),
         },
       ),
     );
@@ -2826,6 +2842,37 @@ class LuaBehaviorRuntime {
         }
       }
       return names.toList(growable: false)..sort();
+    });
+    _expose('resource_changes', (args) {
+      final name = _string(args, 0);
+      final cursor = args.length > 1 && _argument(args, 1) != null
+          ? _stringObjectMap(_argument(args, 1))
+          : const <String, Object?>{};
+      final nativeTick = (cursor['native_tick'] as num?)?.toInt() ?? 0;
+      final scriptTick = (cursor['script_tick'] as num?)?.toInt() ?? 0;
+      final native = _nativeResourceBindings.byName(name);
+      final added = native == null
+          ? _scriptResources.wasAddedSince(name, scriptTick)
+          : engine.resources.wasAddedSince(native.resourceType, nativeTick);
+      final changed = native == null
+          ? _scriptResources.wasChangedSince(name, scriptTick)
+          : engine.resources.wasChangedSince(native.resourceType, nativeTick);
+      final removed = native == null
+          ? _scriptResources.wasRemovedSince(name, scriptTick)
+          : engine.resources.wasRemovedSince(native.resourceType, nativeTick);
+      final exists = native == null
+          ? _scriptResources.contains(name)
+          : engine.resources.containsType(native.resourceType);
+      return {
+        'exists': exists,
+        'added': added,
+        'changed': changed,
+        'removed': removed,
+        'cursor': {
+          'native_tick': engine.resources.changeTick,
+          'script_tick': _scriptResources.changeTick,
+        },
+      };
     });
     _expose('native_resource_schema', (args) {
       final binding = _nativeResourceBindings.byName(_string(args, 0));
@@ -5950,6 +5997,7 @@ end
 function Resource.names() return resource_names() end
 function Resource.schema(name) return native_resource_schema(name) end
 function Resource.registered() return native_resource_names() end
+function Resource.changes(name, cursor) return resource_changes(name, cursor) end
 
 local __node_event_send = Event.send
 function Event.send(name, payload, source)
@@ -6171,12 +6219,15 @@ end
 
 local function __node_run_systems(schedule, entity, delta)
   local sets = __node_system_sets[schedule] or {}
+  local set_conditions = {}
+  for set_name, set in pairs(sets) do
+    set_conditions[set_name] = set.run_if == nil or set.run_if(entity, delta)
+  end
   for _, system in ipairs(__node_order_systems(schedule)) do
     local should_run = system.run_if == nil or system.run_if(entity, delta)
     for _, set_name in ipairs(system.in_sets) do
-      local set = sets[set_name]
-      if should_run and set ~= nil and set.run_if ~= nil then
-        should_run = set.run_if(entity, delta)
+      if should_run and set_conditions[set_name] == false then
+        should_run = false
       end
     end
     local function state_matches(condition, transition_key)

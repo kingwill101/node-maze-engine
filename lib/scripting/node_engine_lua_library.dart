@@ -1176,6 +1176,58 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'ResourceChangeCursor',
+      description: 'Serializable cursor for named resource lifecycle reads.',
+      fields: [
+        FieldDoc(
+          key: 'native_tick',
+          type: 'integer',
+          description: 'Last observed typed-resource tick.',
+        ),
+        FieldDoc(
+          key: 'script_tick',
+          type: 'integer',
+          description: 'Last observed Lua-resource tick.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ResourceChangeResult',
+      description: 'Lifecycle state for one named resource.',
+      fields: [
+        FieldDoc(
+          key: 'exists',
+          type: 'boolean',
+          description: 'Whether the resource currently exists.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'added',
+          type: 'boolean',
+          description: 'Added since the supplied cursor.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'changed',
+          type: 'boolean',
+          description: 'Added or replaced since the supplied cursor.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'removed',
+          type: 'boolean',
+          description: 'Removed since the supplied cursor.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'cursor',
+          type: 'ResourceChangeCursor',
+          description: 'Cursor to provide to the next read.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'LuaModuleAsset',
       description:
           'Named Lua source module preloaded from a game package asset.',

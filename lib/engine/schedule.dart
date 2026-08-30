@@ -1,4 +1,5 @@
 import 'runtime.dart';
+import 'resources.dart';
 
 enum ScheduleLabel {
   startup,
@@ -16,6 +17,24 @@ enum ScheduleLabel {
 }
 
 typedef RunCondition = bool Function(EngineContext context);
+
+RunCondition resourceExists<T extends Object>() =>
+    (context) => context.resources.contains<T>();
+
+RunCondition resourceAdded<T extends Object>() {
+  final cursor = ResourceChangeCursor<T>();
+  return (context) => context.resources.readChanges(cursor).added;
+}
+
+RunCondition resourceChanged<T extends Object>() {
+  final cursor = ResourceChangeCursor<T>();
+  return (context) => context.resources.readChanges(cursor).changed;
+}
+
+RunCondition resourceRemoved<T extends Object>() {
+  final cursor = ResourceChangeCursor<T>();
+  return (context) => context.resources.readChanges(cursor).removed;
+}
 
 class SystemConfig {
   const SystemConfig({
@@ -81,10 +100,12 @@ class EngineSchedule {
   }
 
   void run(EngineContext context, double deltaSeconds) {
+    final setConditions = <String, bool>{
+      for (final entry in _sets.entries)
+        entry.key: entry.value.runIf?.call(context) ?? true,
+    };
     for (final config in _ordered ??= _sort()) {
-      final setsRun = config.inSets.every(
-        (set) => _sets[set]?.runIf?.call(context) ?? true,
-      );
+      final setsRun = config.inSets.every((set) => setConditions[set] ?? true);
       if (setsRun && (config.runIf?.call(context) ?? true)) {
         config.system.update(context, deltaSeconds);
       }

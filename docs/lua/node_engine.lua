@@ -136,6 +136,21 @@
 ---@field allow_extra boolean # Whether undeclared fields are accepted.
 ---@field requires? {[string]:table} # Components automatically installed with this one.
 
+---@class ResourceChangeCursor
+---Serializable cursor for named resource lifecycle reads.
+---
+---@field native_tick? integer # Last observed typed-resource tick.
+---@field script_tick? integer # Last observed Lua-resource tick.
+
+---@class ResourceChangeResult
+---Lifecycle state for one named resource.
+---
+---@field exists boolean # Whether the resource currently exists.
+---@field added boolean # Added since the supplied cursor.
+---@field changed boolean # Added or replaced since the supplied cursor.
+---@field removed boolean # Removed since the supplied cursor.
+---@field cursor ResourceChangeCursor # Cursor to provide to the next read.
+
 ---@class LuaModuleAsset
 ---Named Lua source module preloaded from a game package asset.
 ---
@@ -2786,6 +2801,12 @@ function Resource.schema(name) end
 ---@nodiscard
 ---Returns registered native resource names in stable order.
 function Resource.registered() end
+
+---@nodiscard
+---Reads one named resource lifecycle without consuming other readers.
+---@param name string # Resource name.
+---@param cursor? ResourceChangeCursor|nil # Previous cursor, or nil for the full history.
+function Resource.changes(name, cursor) end
 
 ---@type table
 Reflect = Reflect or {}
