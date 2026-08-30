@@ -350,6 +350,7 @@
 ---@field scanned_archetypes integer # Total layouts examined across plans.
 ---@field matched_archetypes integer # Total matching layouts retained across plans.
 ---@field refreshes integer # Incremental cache refresh passes.
+---@field archetype_checks integer # Actual layout predicate evaluations across all refreshes.
 
 ---@class QueryChangeResult
 ---Incremental query result and its next cursor.

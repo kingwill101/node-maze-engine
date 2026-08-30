@@ -1945,6 +1945,13 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Incremental cache refresh passes.',
           required: true,
         ),
+        FieldDoc(
+          key: 'archetype_checks',
+          type: 'integer',
+          description:
+              'Actual layout predicate evaluations across all refreshes.',
+          required: true,
+        ),
       ],
     ),
     TableDoc(

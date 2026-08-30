@@ -225,6 +225,10 @@ matching Bevy's cached-query behavior. `World.prepareComponentQuery` plus
 `queryPrepared`/`queryRowsPrepared` exposes the same optimization to custom
 native tooling; plan diagnostics report scanned layouts, matching layouts, and
 refresh passes. Plans reject reuse with a different world.
+The world maintains an append-only archetype-ID index, so refresh starts by
+directly indexing the first unseen layout rather than linearly skipping old map
+entries. `archetypeChecks` and `lastRefreshChecks` expose the actual predicate
+work, independently of the total layouts known to the plan.
 Lua runtimes canonicalize named structural filters into the same prepared
 plans, including `any_of` branches. Repeating `World.query_rows` or running a
 system therefore reuses its archetype match cache while newly introduced Lua

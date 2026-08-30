@@ -3489,16 +3489,19 @@ class LuaBehaviorRuntime {
       var scanned = 0;
       var matched = 0;
       var refreshes = 0;
+      var archetypeChecks = 0;
       for (final plan in _namedQueryPlans.values) {
         scanned += plan.scannedArchetypes;
         matched += plan.matchedArchetypes;
         refreshes += plan.refreshes;
+        archetypeChecks += plan.archetypeChecks;
       }
       return <String, Object?>{
         'plans': _namedQueryPlans.length,
         'scanned_archetypes': scanned,
         'matched_archetypes': matched,
         'refreshes': refreshes,
+        'archetype_checks': archetypeChecks,
       };
     });
     _expose('commit_query_rows', (args) {

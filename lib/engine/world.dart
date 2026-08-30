@@ -234,10 +234,14 @@ final class ComponentQueryPlan {
   final List<_WorldArchetype> _matches = [];
   int _scanned = 0;
   int _refreshes = 0;
+  int _archetypeChecks = 0;
+  int _lastRefreshChecks = 0;
 
   int get scannedArchetypes => _scanned;
   int get matchedArchetypes => _matches.length;
   int get refreshes => _refreshes;
+  int get archetypeChecks => _archetypeChecks;
+  int get lastRefreshChecks => _lastRefreshChecks;
 }
 
 /// One structural component layout known to a [World].
@@ -402,6 +406,7 @@ class World {
   final Set<Entity> _entities = <Entity>{};
   final Map<Object, int> _componentKeyIds = <Object, int>{};
   final Map<_ArchetypeKey, _WorldArchetype> _archetypes = {};
+  final List<_WorldArchetype> _archetypeIndex = <_WorldArchetype>[];
   final Map<Entity, _EntityArchetypeLocation> _entityLocations = {};
   int _nextComponentKeyId = 0;
   int _nextArchetypeId = 0;
@@ -424,9 +429,7 @@ class World {
   /// Stable structural layouts encountered by this world.
   List<WorldArchetypeInfo> get archetypes =>
       List<WorldArchetypeInfo>.unmodifiable(
-        (_archetypes.values.toList(
-          growable: false,
-        )..sort((a, b) => a.id.compareTo(b.id))).map(
+        _archetypeIndex.map(
           (archetype) => WorldArchetypeInfo(
             id: archetype.id,
             componentKeys: Set<Object>.unmodifiable(archetype.key.keys),
@@ -438,7 +441,7 @@ class World {
       );
 
   int get activeArchetypeCount =>
-      _archetypes.values.where((value) => value.entities.isNotEmpty).length;
+      _archetypeIndex.where((value) => value.entities.isNotEmpty).length;
 
   /// Current dense archetype location, or `null` for a non-live entity.
   WorldEntityLocation? locationOf(Entity entity) {
@@ -485,12 +488,22 @@ class World {
         'count ${_entities.length}',
       );
     }
+    if (_archetypeIndex.length != _archetypes.length) {
+      throw StateError('Archetype map and index lengths do not match');
+    }
+    for (var index = 0; index < _archetypeIndex.length; index++) {
+      final archetype = _archetypeIndex[index];
+      if (archetype.id != index ||
+          !identical(_archetypes[archetype.key], archetype)) {
+        throw StateError('Archetype index $index is inconsistent');
+      }
+    }
     final seen = <Entity>{};
     var packedRows = 0;
     var packedColumns = 0;
     var packedValues = 0;
     var cachedTransitions = 0;
-    for (final archetype in _archetypes.values) {
+    for (final archetype in _archetypeIndex) {
       final keys = archetype.key.keys.toSet();
       if (archetype.columns.length != keys.length ||
           !archetype.columns.keys.every(keys.contains)) {
@@ -1141,7 +1154,7 @@ class World {
   /// alter iteration order through swap removal; use [query] when stable
   /// entity-id order is part of gameplay or tooling behavior.
   Iterable<(Entity, T)> queryUnordered<T extends Object>() sync* {
-    for (final archetype in _archetypes.values) {
+    for (final archetype in _archetypeIndex) {
       final column = archetype.columns[T];
       if (column == null) continue;
       for (var row = 0; row < archetype.entities.length; row++) {
@@ -1176,7 +1189,7 @@ class World {
   /// Two-component packed traversal in unspecified archetype row order.
   Iterable<(Entity, A, B)>
   query2Unordered<A extends Object, B extends Object>() sync* {
-    for (final archetype in _archetypes.values) {
+    for (final archetype in _archetypeIndex) {
       final aColumn = archetype.columns[A];
       final bColumn = archetype.columns[B];
       if (aColumn == null || bColumn == null) continue;
@@ -1199,7 +1212,7 @@ class World {
     B extends Object,
     C extends Object
   >() sync* {
-    for (final archetype in _archetypes.values) {
+    for (final archetype in _archetypeIndex) {
       final aColumn = archetype.columns[A];
       final bColumn = archetype.columns[B];
       final cColumn = archetype.columns[C];
@@ -1253,9 +1266,10 @@ class World {
     if (!identical(plan.world, this)) {
       throw ArgumentError('A component query plan belongs to another World');
     }
-    if (plan._scanned < _archetypes.length) {
-      final unseen = _archetypes.values.skip(plan._scanned);
-      for (final archetype in unseen) {
+    if (plan._scanned < _archetypeIndex.length) {
+      final start = plan._scanned;
+      for (var index = plan._scanned; index < _archetypeIndex.length; index++) {
+        final archetype = _archetypeIndex[index];
         final keys = archetype.key.keys;
         if (plan.all.every(keys.contains) &&
             (plan.any.isEmpty || plan.any.any(keys.contains)) &&
@@ -1265,7 +1279,9 @@ class World {
           plan._matches.add(archetype);
         }
       }
-      plan._scanned = _archetypes.length;
+      plan._lastRefreshChecks = _archetypeIndex.length - start;
+      plan._archetypeChecks += plan._lastRefreshChecks;
+      plan._scanned = _archetypeIndex.length;
       plan._refreshes++;
     }
     yield* plan._matches;
@@ -1369,7 +1385,7 @@ class World {
     final any = anyKeys.toList(growable: false);
     final excluded = withoutKeys.toList(growable: false);
     final alternatives = anyOf.toList(growable: false);
-    for (final archetype in _archetypes.values) {
+    for (final archetype in _archetypeIndex) {
       if (archetype.entities.isEmpty) continue;
       final keys = archetype.key.keys;
       if (!required.every(keys.contains) ||
@@ -1438,7 +1454,7 @@ class World {
         'Query requires and excludes the same component keys: $impossible',
       );
     }
-    for (final archetype in _archetypes.values) {
+    for (final archetype in _archetypeIndex) {
       if (archetype.entities.isEmpty) continue;
       final keys = archetype.key.keys;
       if (!required.every(keys.contains) ||
@@ -1642,10 +1658,12 @@ class World {
 
   _WorldArchetype _resolveArchetype(Iterable<Object> keys) {
     final key = _archetypeKey(keys);
-    return _archetypes.putIfAbsent(
-      key,
-      () => _WorldArchetype(_nextArchetypeId++, key),
-    );
+    final existing = _archetypes[key];
+    if (existing != null) return existing;
+    final archetype = _WorldArchetype(_nextArchetypeId++, key);
+    _archetypes[key] = archetype;
+    _archetypeIndex.add(archetype);
+    return archetype;
   }
 
   void _enterResolvedArchetype(

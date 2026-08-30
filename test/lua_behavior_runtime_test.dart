@@ -1750,7 +1750,8 @@ void main() {
       entity_set_property(
         $root, 'query_cache_reused',
         cache_after.plans == cache_before.plans and
-          cache_after.refreshes == cache_before.refreshes
+          cache_after.refreshes == cache_before.refreshes and
+          cache_after.archetype_checks == cache_before.archetype_checks
       )
       local unique_disabled = World.query_single({ with = { 'disabled' } })
       local unique_row = World.query_row_single({

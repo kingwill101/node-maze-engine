@@ -49,18 +49,23 @@ void main() {
 
     expect(world.queryPrepared(plan), [first]);
     final initiallyScanned = plan.scannedArchetypes;
+    final initialChecks = plan.archetypeChecks;
     expect(plan.refreshes, 1);
+    expect(plan.lastRefreshChecks, initiallyScanned);
     expect(plan.matchedArchetypes, 1);
 
     final second = world.create([_Position(2)]);
     expect(world.queryPrepared(plan), [first, second]);
     expect(plan.scannedArchetypes, initiallyScanned);
+    expect(plan.archetypeChecks, initialChecks);
     expect(plan.refreshes, 1);
 
     final third = world.create([_Position(3), const _Swimming()]);
     expect(world.queryPrepared(plan), [first, second, third]);
     expect(plan.scannedArchetypes, greaterThan(initiallyScanned));
     expect(plan.refreshes, 2);
+    expect(plan.archetypeChecks, initialChecks + 1);
+    expect(plan.lastRefreshChecks, 1);
     expect(plan.matchedArchetypes, 2);
 
     final other = World();
