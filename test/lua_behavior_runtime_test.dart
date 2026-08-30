@@ -205,7 +205,8 @@ void main() {
     expect(annotations, contains('---@class QueryCursor'));
     expect(annotations, contains('---@class QueryRow'));
     expect(annotations, contains('---@class QueryChangeResult'));
-    expect(annotations, contains('---@field fetch? string[]'));
+    expect(annotations, contains('---@field fetch? string|string[]'));
+    expect(annotations, contains('---@field write? string|string[]'));
     expect(annotations, contains('---@field rows? QueryRow[]'));
     expect(annotations, contains('---@field removals_truncated? boolean'));
     expect(annotations, contains('function World.query_rows(filter)'));
@@ -1697,7 +1698,8 @@ void main() {
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
-        fetch = { 'transform', 'velocity' },
+        fetch = { 'velocity' },
+        write = { 'transform' },
         without = { 'disabled' },
         changed = 'velocity',
       }, function(rows, delta)
@@ -1706,12 +1708,7 @@ void main() {
           local entity = row.entity
           local velocity = row.components.velocity
           local transform = row.components.transform
-          entity_set_position(
-            entity,
-            transform.x + velocity.x * difficulty.multiplier * delta,
-            transform.y,
-            transform.z
-          )
+          transform.x = transform.x + velocity.x * difficulty.multiplier * delta
         end
       end)
 
@@ -1837,6 +1834,62 @@ void main() {
       'retained': 1,
     });
   });
+
+  test(
+    'Lua mutable query rows commit validated native and runtime data',
+    () async {
+      final engine = EngineContext();
+      final root = engine.world.create([
+        Transform3(0, 0, 0),
+        ScriptComponents(),
+      ]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      Component.define('counter', { value = 1 }, {
+        fields = {
+          value = { type = 'number', min = 0, max = 2 },
+        },
+        allow_extra = false,
+      })
+      function ready(entity)
+        Node.add_component(entity, 'counter')
+      end
+      App.add_system('mutate_rows', 'fixed_update', {
+        query = { write = { 'transform', 'counter' } },
+      }, function(rows, delta)
+        for _, row in ipairs(rows) do
+          row.components.transform.x = row.components.transform.x + 1
+          row.components.counter.value = row.components.counter.value + 1
+        end
+      end)
+    ''');
+
+      await lua.ready(root);
+      const counterKey = RuntimeComponentKey('node.lua', 'counter');
+      expect(engine.world.hasRuntime(root, counterKey), isTrue);
+      expect(
+        engine.world.queryComponentKeys(withKeys: [Transform3, counterKey]),
+        [root],
+      );
+      await lua.fixedUpdate(root, .1);
+      expect(engine.world.get<Transform3>(root).x, 1);
+      expect(
+        engine.world.get<ScriptComponents>(root).values['counter']?['value'],
+        2,
+      );
+
+      await expectLater(lua.fixedUpdate(root, .1), throwsA(isA<Exception>()));
+      expect(
+        engine.world.get<Transform3>(root).x,
+        1,
+        reason: 'all writable row values are validated before any commit',
+      );
+      expect(
+        engine.world.get<ScriptComponents>(root).values['counter']?['value'],
+        2,
+      );
+    },
+  );
 
   test('reflected Lua components reject invalid public writes', () async {
     final engine = EngineContext();
@@ -2124,8 +2177,8 @@ void main() {
     final lua = LuaBehaviorRuntime(engine);
     await lua.load('''
       App.add_system('move', 'update', {
-        writes = { 'transform' },
-      }, function(entities, delta) end)
+        query = { write = { 'transform' } },
+      }, function(rows, delta) end)
       App.add_system('camera', 'update', {
         query = { fetch = { 'transform' } },
       }, function(rows, delta) end)

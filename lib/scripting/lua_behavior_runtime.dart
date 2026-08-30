@@ -3401,6 +3401,61 @@ class LuaBehaviorRuntime {
           : const <String, Object?>{};
       return _queryComponentChanges(filter, cursor);
     });
+    _expose('commit_query_rows', (args) {
+      final rows = _objectList(_argument(args, 0));
+      final names = _stringList(_argument(args, 1));
+      final commits =
+          <
+            ({
+              Entity entity,
+              List<Object> native,
+              Map<RuntimeComponentKey, Object?> runtime,
+            })
+          >[];
+      for (final rawRow in rows) {
+        final row = _stringObjectMap(rawRow);
+        final entity = Entity((row['entity'] as num).toInt());
+        if (!engine.world.isAlive(entity)) {
+          throw StateError('Cannot commit query row for dead entity $entity');
+        }
+        final values = _stringObjectMap(row['components']);
+        final native = <Object>[];
+        final runtime = <RuntimeComponentKey, Object?>{};
+        for (final name in names) {
+          if (!values.containsKey(name) || !_hasNamedComponent(entity, name)) {
+            throw StateError(
+              'Writable query row for $entity is missing component `$name`',
+            );
+          }
+          final binding = _nativeBindings.byName(name);
+          if (binding != null) {
+            native.add(binding.decode(_deepUnwrap(values[name])));
+          } else {
+            runtime[_scriptComponentKey(name)] = _stringObjectMap(values[name]);
+          }
+        }
+        commits.add((entity: entity, native: native, runtime: runtime));
+      }
+      for (final commit in commits) {
+        if (commit.native.isNotEmpty) {
+          engine.world.addAll(commit.entity, commit.native);
+        }
+        if (commit.runtime.isNotEmpty) {
+          engine.world.patchRuntime(commit.entity, upsert: commit.runtime);
+          final scriptComponents = engine.world.maybeGet<ScriptComponents>(
+            commit.entity,
+          );
+          if (scriptComponents != null) {
+            for (final entry in commit.runtime.entries) {
+              scriptComponents.values[entry.key.name] =
+                  entry.value! as Map<String, Object?>;
+            }
+            engine.world.markChanged<ScriptComponents>(commit.entity);
+          }
+        }
+      }
+      return rows.length;
+    });
     _expose('script_event_send', (args) {
       final name = _string(args, 0);
       final source = _argument(args, 2);
@@ -6344,6 +6399,16 @@ local function __node_names(value)
   return value
 end
 
+local function __node_append_unique(target, values)
+  for _, value in ipairs(__node_names(values)) do
+    local present = false
+    for _, existing in ipairs(target) do
+      if existing == value then present = true end
+    end
+    if not present then table.insert(target, value) end
+  end
+end
+
 System = {}
 function System.add(name, schedule, query, handler)
   if handler == nil then handler, query = query, nil end
@@ -6365,13 +6430,11 @@ function System.add(name, schedule, query, handler)
   if has_system_options then system_query = options.query end
   local reads = __node_names(options.reads)
   if system_query ~= nil then
-    for _, component in ipairs(__node_names(system_query.fetch)) do
-      local present = false
-      for _, existing in ipairs(reads) do
-        if existing == component then present = true end
-      end
-      if not present then table.insert(reads, component) end
-    end
+    __node_append_unique(reads, system_query.fetch)
+  end
+  local writes = __node_names(options.writes)
+  if system_query ~= nil then
+    __node_append_unique(writes, system_query.write)
   end
   local memberships = __node_names(options.in_sets or options.in_set)
   local sets = __node_system_sets[schedule]
@@ -6387,7 +6450,7 @@ function System.add(name, schedule, query, handler)
     run_if = options.run_if,
     events = options.events,
     reads = reads,
-    writes = __node_names(options.writes),
+    writes = writes,
     resource_reads = __node_names(options.resource_reads),
     resource_writes = __node_names(options.resource_writes),
     exclusive = options.exclusive == true,
@@ -6647,8 +6710,22 @@ local function __node_run_systems(schedule, entity, delta)
         local result = World.query_changes(system.query, system.cursor)
         system.cursor = result.cursor
         local context = result.entities
-        if system.query.fetch ~= nil then context = result.rows end
+        if system.query.fetch ~= nil or system.query.write ~= nil then
+          context = result.rows
+        end
         system.handler(context, delta, event_batch)
+        if system.query.write ~= nil then
+          local write_names = __node_names(system.query.write)
+          for _, row in ipairs(context) do
+            for _, name in ipairs(write_names) do
+              local valid, message = Component.validate(
+                name, row.components[name]
+              )
+              if not valid then error(message) end
+            end
+          end
+          commit_query_rows(context, write_names)
+        end
       end
     end
   end
@@ -7466,6 +7543,8 @@ end
     final anyComponents = _filterNames(filter, 'any');
     final groups = _filterNames(filter, 'groups');
     final fetch = _filterNames(filter, 'fetch');
+    final write = _filterNames(filter, 'write');
+    final rowComponents = <String>{...fetch, ...write}.toList(growable: false);
     final added = _filterNames(filter, 'added');
     final changed = _filterNames(filter, 'changed');
     final removed = _filterNames(filter, 'removed');
@@ -7474,7 +7553,7 @@ end
       (name) => _namedRemovalHistoryTruncated(name, worldSince),
     );
     Iterable<Entity> candidates = _namedQueryCandidates(
-      <String>{...withComponents, ...fetch, ...added, ...changed},
+      <String>{...withComponents, ...rowComponents, ...added, ...changed},
       anyComponents: anyComponents,
       withoutComponents: withoutComponents,
       unordered: filter['unordered'] == true,
@@ -7493,7 +7572,7 @@ end
     final rows = <Map<String, Object?>>[];
     final requiredComponents = <String>{
       ...withComponents,
-      ...fetch,
+      ...rowComponents,
     }.toList(growable: false);
     for (final entity in candidates) {
       final alive = engine.world.isAlive(entity);
@@ -7525,11 +7604,11 @@ end
         continue;
       }
       entities.add(entity.id);
-      if (fetch.isNotEmpty && alive) {
+      if (rowComponents.isNotEmpty && alive) {
         rows.add({
           'entity': entity.id,
           'components': <String, Object?>{
-            for (final name in fetch)
+            for (final name in rowComponents)
               name: _portableScriptValue(_getNamedComponent(entity, name)),
           },
         });

@@ -1646,8 +1646,13 @@ class NodeEngineLuaLibrary extends Library {
         ),
         FieldDoc(
           key: 'fetch',
-          type: 'string[]',
+          type: 'string|string[]',
           description: 'Components copied into query rows; fetched components are implicitly required.',
+        ),
+        FieldDoc(
+          key: 'write',
+          type: 'string|string[]',
+          description: 'Writable components copied into system rows and committed after a successful handler.',
         ),
         FieldDoc(
           key: 'added',
@@ -1796,7 +1801,7 @@ class NodeEngineLuaLibrary extends Library {
     ),
     TableDoc(
       name: 'QueryRow',
-      description: 'One live entity and its fetched component snapshots.',
+      description: 'One live entity and its component snapshots; fields declared by QueryFilter.write are mutable in system handlers.',
       fields: [
         FieldDoc(
           key: 'entity',
@@ -1807,7 +1812,7 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(
           key: 'components',
           type: 'table<string, any>',
-          description: 'Values keyed by the requested fetch names.',
+          description: 'Values keyed by the requested fetch and write names.',
           required: true,
         ),
       ],
@@ -1835,7 +1840,8 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(
           key: 'rows',
           type: 'QueryRow[]',
-          description: 'Fetched rows when the query declares fetch names.',
+          description:
+              'Data rows when the query declares fetch or write names.',
         ),
         FieldDoc(
           key: 'cursor',

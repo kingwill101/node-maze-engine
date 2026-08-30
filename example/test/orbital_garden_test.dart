@@ -173,6 +173,10 @@ void main() {
     expect(orbitSnapshotMap['first_entity'], isA<num>());
     expect(orbitSnapshotMap['first_radius'], isA<num>());
     expect(
+      app.context.world.getRuntime(director, directorKey),
+      containsPair('samples', 1),
+    );
+    expect(
       archetypeMap.values.whereType<Map<Object?, Object?>>().any(
         (layout) =>
             layout['active'] == true &&
