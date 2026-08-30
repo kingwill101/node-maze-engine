@@ -2,6 +2,8 @@
   "package": "flutter_scene",
   "version": "0.23.0",
   "generatedBy": "tool/audit_flutter_scene_api.dart",
+  "reviewPolicy": "explicit-export-allowlist",
+  "reviewedExportCount": 139,
   "symbolCount": 353,
   "coverageLegend": {
     "portable": "Mapped through backend-neutral ECS/Lua state or imported asset behavior.",
