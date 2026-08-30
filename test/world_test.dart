@@ -133,6 +133,11 @@ void main() {
   test('fluent entity commands preserve deferred operation order', () {
     final world = World();
     final commands = Commands(world);
+    final callerOwnedBundle = <Object>[Position(9)];
+    final snapshotted = commands.spawn(callerOwnedBundle);
+    callerOwnedBundle
+      ..clear()
+      ..add(Velocity(99));
     final spawned = commands
         .spawnEntity([Position(1)])
         .insert(Velocity(2))
@@ -140,6 +145,8 @@ void main() {
 
     expect(world.isAlive(spawned.id), isFalse);
     world.flush();
+    expect(world.get<Position>(snapshotted).x, 9);
+    expect(world.has<Velocity>(snapshotted), isFalse);
     expect(world.entity(spawned.id).get<Position>().x, 3);
     expect(world.entity(spawned.id).get<Velocity>().x, 2);
 
@@ -188,9 +195,9 @@ void main() {
 
     final layouts = world.archetypes;
     expect(layouts.map((layout) => layout.id), orderedEquals([0, 1, 2]));
-    expect(layouts.map((layout) => layout.entityCount), [0, 1, 1]);
-    expect(layouts[1].componentTypes, {Position});
-    expect(layouts[2].componentTypes, {Position, Velocity});
+    expect(layouts.map((layout) => layout.entityCount), [1, 1, 0]);
+    expect(layouts[0].componentTypes, {Position});
+    expect(layouts[1].componentTypes, {Position, Velocity});
     expect(() => layouts.add(layouts.first), throwsUnsupportedError);
     expect(() => layouts.last.componentTypes.clear(), throwsUnsupportedError);
   });
@@ -241,6 +248,31 @@ void main() {
     world.add(first, Position(11));
     expect(world.get<Position>(first).x, 11);
     expect(world.queryTypes(withTypes: [Position]), [first, third]);
+  });
+
+  test('native bundles materialize and insert with one archetype move', () {
+    final world = World();
+    final lifecycle = <String>[];
+    world.observe<Position>(onAdd: (_, _, _) => lifecycle.add('position'));
+    world.observe<Velocity>(onAdd: (_, _, _) => lifecycle.add('velocity'));
+    world.observeEntities(onSpawn: (_, _) => lifecycle.add('spawn'));
+
+    final bundled = world.create([Velocity(2), Position(1)]);
+    expect(world.archetypes, hasLength(1));
+    expect(world.activeArchetypeCount, 1);
+    expect(lifecycle.last, 'spawn');
+    expect(lifecycle.take(2), containsAll(['position', 'velocity']));
+
+    final empty = world.create();
+    final layoutsBeforeInsert = world.archetypes.length;
+    world.entityMut(empty).insertAll([Position(3), Velocity(4)]);
+    expect(world.archetypes.length, layoutsBeforeInsert);
+    expect(
+      world.locationOf(empty)!.archetypeId,
+      world.locationOf(bundled)!.archetypeId,
+    );
+    expect(world.get<Position>(empty).x, 3);
+    expect(world.get<Velocity>(empty).x, 4);
   });
 
   test('runtime component keys share archetypes with native types', () {
@@ -310,6 +342,39 @@ void main() {
     expect(world.hasRuntime(first, optionalTarget), isTrue);
     expect(world.getRuntime(first, optionalTarget), isNull);
     expect(world.locationOf(first)!.row, 0);
+  });
+
+  test('runtime bundles patch packed rows with one structural move', () {
+    final world = World();
+    const health = RuntimeComponentKey('lua', 'health');
+    const target = RuntimeComponentKey('lua', 'target');
+    const mood = RuntimeComponentKey('lua', 'mood');
+    final entity = world.create([Position(1)]);
+
+    world.patchRuntime(
+      entity,
+      upsert: {health: 10, target: null, mood: 'calm'},
+    );
+    expect(world.archetypes, hasLength(2));
+    expect(world.getRuntime(entity, health), 10);
+    expect(world.hasRuntime(entity, target), isTrue);
+
+    world.patchRuntime(
+      entity,
+      upsert: {health: 8},
+      remove: const [target, mood],
+    );
+    expect(world.archetypes, hasLength(3));
+    expect(world.getRuntime(entity, health), 8);
+    expect(world.hasRuntime(entity, target), isFalse);
+    expect(
+      () => world.patchRuntime(
+        entity,
+        upsert: {health: 7},
+        remove: const [health],
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('runtime components share world change tracking and observers', () {

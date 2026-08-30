@@ -10,7 +10,8 @@ class Commands {
   /// Reserves an entity immediately so later commands may refer to it.
   Entity spawn([Iterable<Object> components = const []]) {
     final entity = world.reserve();
-    world.defer((world) => world.materialize(entity, components));
+    final bundle = List<Object>.unmodifiable(components);
+    world.defer((world) => world.materialize(entity, bundle));
     return entity;
   }
 
@@ -28,6 +29,12 @@ class Commands {
 
   void addObject(Entity entity, Object component) =>
       world.defer((world) => world.addObject(entity, component));
+
+  /// Defers one atomic native bundle insertion.
+  void addAll(Entity entity, Iterable<Object> components) {
+    final bundle = List<Object>.unmodifiable(components);
+    world.defer((world) => world.addAll(entity, bundle));
+  }
 
   void addRuntime(Entity entity, RuntimeComponentKey key, Object? component) =>
       world.defer((world) => world.addRuntime(entity, key, component));
@@ -65,9 +72,7 @@ class EntityCommands {
   }
 
   EntityCommands insertAll(Iterable<Object> components) {
-    for (final component in components) {
-      insertObject(component);
-    }
+    _commands.addAll(id, components);
     return this;
   }
 

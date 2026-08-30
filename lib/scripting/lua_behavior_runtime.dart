@@ -7296,20 +7296,24 @@ end
       for (final name in values?.keys ?? const <String>[])
         _scriptComponentKey(name),
     };
+    final removed = <RuntimeComponentKey>[];
     for (final key in engine.world.runtimeComponentKeys(entity)) {
       if (key.namespace == _scriptComponentNamespace &&
           !expected.contains(key)) {
-        engine.world.removeRuntime(entity, key);
+        removed.add(key);
       }
     }
-    if (values == null) return;
-    for (final entry in values.entries) {
-      final key = _scriptComponentKey(entry.key);
-      if (!engine.world.hasRuntime(entity, key) ||
-          !identical(engine.world.getRuntime(entity, key), entry.value)) {
-        engine.world.addRuntime(entity, key, entry.value);
+    final upsert = <RuntimeComponentKey, Object?>{};
+    if (values != null) {
+      for (final entry in values.entries) {
+        final key = _scriptComponentKey(entry.key);
+        if (!engine.world.hasRuntime(entity, key) ||
+            !identical(engine.world.getRuntime(entity, key), entry.value)) {
+          upsert[key] = entry.value;
+        }
       }
     }
+    engine.world.patchRuntime(entity, upsert: upsert, remove: removed);
   }
 
   Map<String, Object?> _scriptEventMap(EventRecord<LuaScriptEvent> record) => {

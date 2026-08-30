@@ -246,6 +246,15 @@ Structural creation is command-buffered. `Commands.spawn` reserves a stable id
 immediately, accepts a name-to-fields component bundle, and may be chained with
 more commands while the entity remains invisible to the running query. Script
 components and plugin-reflected native Dart components can share one bundle.
+Native bundles are expanded before storage mutation and materialize directly
+into their final packed archetype row; a spawn never walks through one
+temporary layout per component. `World.addAll`, `EntityMut.insertAll`, and
+deferred `EntityCommands.insertAll` likewise apply a complete native bundle
+with at most one archetype transition while preserving add/replace observers.
+`World.patchRuntime` provides the equivalent addition/replacement/removal batch
+for dynamic component keys. The Lua bridge uses it when mirroring a script
+bundle, so any number of Lua-defined component keys are synchronized with one
+packed-row transition instead of one transition per key.
 Only identifiers reserved by a world may be materialized. Reused indices carry
 an incremented generation in the packed integer, while initial allocations
 remain the familiar `1, 2, 3...` sequence. Exhausted generations retire their

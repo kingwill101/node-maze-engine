@@ -93,6 +93,8 @@ Archetypes store native and Lua component values in packed columns aligned
 with dense entity rows. Typed queries traverse those columns directly, while
 structural changes use constant-time swap removal;
 `World.locationOf` and Lua's `World.location` expose ephemeral row diagnostics.
+Component bundles materialize directly into their final archetype and bulk
+insertion performs at most one structural transition.
 
 `PhysicsPlugin` binds ECS entities to Flutter Scene's pluggable
 `PhysicsSimulation` contract. `PhysicsBody3d` and `PhysicsCollider3d` support

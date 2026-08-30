@@ -371,18 +371,19 @@ class World {
     _requireStructuralMutationAllowed();
     if (isAlive(entity)) throw StateError('Entity $entity is already alive');
     final expanded = componentRegistry.expand(components);
+    final values = <Object, Object?>{
+      for (final (type, component) in expanded) type: component,
+    };
     if (!_reservedEntities.remove(entity)) {
       throw StateError('Entity $entity was not reserved by this world');
     }
     _entities.add(entity);
-    _enterArchetype(entity, const <Type>[]);
-    final added = <Type, Object>{};
+    _enterArchetype(entity, values.keys, values: values);
     for (final (type, component) in expanded) {
-      _insert(type, entity, component, notify: false);
-      added[type] = component;
-    }
-    for (final entry in added.entries) {
-      _notifyAdded(entry.key, entity, entry.value);
+      final tick = _nextChangeTick();
+      (_addedTicks[type] ??= {})[entity] = tick;
+      (_changedTicks[type] ??= {})[entity] = tick;
+      _notifyAdded(type, entity, component);
     }
     _notifyEntity(entity, spawned: true);
   }
@@ -439,6 +440,53 @@ class World {
     _requireStructuralMutationAllowed();
     _requireAlive(entity);
     _insertExpanded(entity, component, rootType: component.runtimeType);
+  }
+
+  /// Inserts one native component bundle with at most one archetype move.
+  ///
+  /// Explicit values replace existing components. Required-component defaults
+  /// are installed only when that component is absent from the entity and the
+  /// explicit bundle, matching repeated [add] calls without intermediate
+  /// layouts.
+  void addAll(Entity entity, Iterable<Object> components) {
+    _requireStructuralMutationAllowed();
+    _requireAlive(entity);
+    final bundle = components.toList(growable: false);
+    if (bundle.isEmpty) return;
+    final explicitTypes = <Type>{
+      for (final component in bundle) component.runtimeType,
+    };
+    final expanded = componentRegistry.expand(bundle);
+    final location = _entityLocations[entity]!;
+    final values = <Object, Object?>{
+      for (final key in location.archetype.key.keys)
+        key: location.archetype.columns[key]![location.row],
+    };
+    final updates = <(Type, Object?, Object, bool)>[];
+    for (final (type, component) in expanded) {
+      final added = !values.containsKey(type);
+      if (!added && !explicitTypes.contains(type)) continue;
+      updates.add((type, values[type], component, added));
+      values[type] = component;
+    }
+    if (updates.isEmpty) return;
+    if (updates.any((update) => update.$4)) {
+      _replaceArchetype(entity, values);
+    } else {
+      for (final (type, _, component, _) in updates) {
+        _writeArchetypeValue(entity, type, component);
+      }
+    }
+    for (final (type, previous, component, added) in updates) {
+      final tick = _nextChangeTick();
+      if (added) (_addedTicks[type] ??= {})[entity] = tick;
+      (_changedTicks[type] ??= {})[entity] = tick;
+      if (added) {
+        _notifyAdded(type, entity, component);
+      } else {
+        _notifyReplaced(type, entity, previous, component);
+      }
+    }
   }
 
   T? maybeGet<T extends Object>(Entity entity) =>
@@ -588,6 +636,64 @@ class World {
     _recordRemoved(key, entity);
     _notifyRemoved(key, entity, removed);
     return removed;
+  }
+
+  /// Applies a runtime-component patch with at most one archetype transition.
+  ///
+  /// This is the packed-storage path for Lua bundles and other dynamic
+  /// component schemas. Replacement, addition, and removal observers retain
+  /// the same ordering as the supplied collections.
+  void patchRuntime(
+    Entity entity, {
+    Map<RuntimeComponentKey, Object?> upsert = const {},
+    Iterable<RuntimeComponentKey> remove = const [],
+  }) {
+    _requireStructuralMutationAllowed();
+    _requireAlive(entity);
+    final removals = remove.toList(growable: false);
+    final conflicts = upsert.keys.toSet().intersection(removals.toSet());
+    if (conflicts.isNotEmpty) {
+      throw ArgumentError('Runtime patch both upserts and removes $conflicts');
+    }
+    final location = _entityLocations[entity]!;
+    final values = <Object, Object?>{
+      for (final key in location.archetype.key.keys)
+        key: location.archetype.columns[key]![location.row],
+    };
+    final removed = <(RuntimeComponentKey, Object?)>[];
+    for (final key in removals) {
+      if (!values.containsKey(key)) continue;
+      removed.add((key, values.remove(key)));
+    }
+    final updated = <(RuntimeComponentKey, Object?, Object?, bool)>[];
+    for (final entry in upsert.entries) {
+      final added = !values.containsKey(entry.key);
+      updated.add((entry.key, values[entry.key], entry.value, added));
+      values[entry.key] = entry.value;
+    }
+    if (removed.isEmpty && updated.isEmpty) return;
+    final structural = removed.isNotEmpty || updated.any((value) => value.$4);
+    if (structural) {
+      _replaceArchetype(entity, values);
+    } else {
+      for (final (key, _, value, _) in updated) {
+        _writeArchetypeValue(entity, key, value);
+      }
+    }
+    for (final (key, previous) in removed) {
+      _recordRemoved(key, entity);
+      _notifyRemoved(key, entity, previous);
+    }
+    for (final (key, previous, value, added) in updated) {
+      final tick = _nextChangeTick();
+      if (added) (_addedTicks[key] ??= {})[entity] = tick;
+      (_changedTicks[key] ??= {})[entity] = tick;
+      if (added) {
+        _notifyAdded(key, entity, value);
+      } else {
+        _notifyReplaced(key, entity, previous, value);
+      }
+    }
   }
 
   /// Observes immediate lifecycle changes for one runtime component key.
@@ -1049,6 +1155,11 @@ class World {
     _enterArchetype(entity, keys, values: values);
   }
 
+  void _replaceArchetype(Entity entity, Map<Object, Object?> values) {
+    _leaveArchetype(entity);
+    _enterArchetype(entity, values.keys, values: values);
+  }
+
   Object? _archetypeValue(Entity entity, Object key) {
     final location = _entityLocations[entity];
     final column = location?.archetype.columns[key];
@@ -1178,9 +1289,7 @@ class EntityMut extends EntityRef {
   }
 
   EntityMut insertAll(Iterable<Object> components) {
-    for (final component in components) {
-      insertObject(component);
-    }
+    world.addAll(id, components);
     return this;
   }
 
