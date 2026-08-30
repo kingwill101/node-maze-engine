@@ -19,6 +19,11 @@
           "description": "Unfiltered systems receive the host entity; queried systems receive entity identifiers."
         },
         {
+          "name": "RunCondition",
+          "type": "fun(entity: integer, delta: number): boolean",
+          "description": "Predicate controlling whether a Lua system or set runs."
+        },
+        {
           "name": "PrefabFactory",
           "type": "fun(path: string, x: number, y: number, z: number): integer",
           "description": "Lua factory used to instantiate a named prefab."
@@ -75,6 +80,66 @@
         }
       ],
       "tables": [
+        {
+          "name": "SystemOptions",
+          "description": "Query, ordering, set membership, and condition for a Lua system.",
+          "fields": [
+            {
+              "key": "query",
+              "type": "QueryFilter",
+              "description": "Entity query passed to the system handler.",
+              "required": false
+            },
+            {
+              "key": "before",
+              "type": "string|string[]",
+              "description": "Systems or sets that must execute later.",
+              "required": false
+            },
+            {
+              "key": "after",
+              "type": "string|string[]",
+              "description": "Systems or sets that must execute earlier.",
+              "required": false
+            },
+            {
+              "key": "in_set",
+              "type": "string",
+              "description": "Named set this system belongs to.",
+              "required": false
+            },
+            {
+              "key": "run_if",
+              "type": "RunCondition",
+              "description": "Condition evaluated before each scheduled run.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SystemSetOptions",
+          "description": "Shared ordering and condition applied to a named system set.",
+          "fields": [
+            {
+              "key": "before",
+              "type": "string|string[]",
+              "description": "Systems or sets that must execute later.",
+              "required": false
+            },
+            {
+              "key": "after",
+              "type": "string|string[]",
+              "description": "Systems or sets that must execute earlier.",
+              "required": false
+            },
+            {
+              "key": "run_if",
+              "type": "RunCondition",
+              "description": "Condition shared by every member of the set.",
+              "required": false
+            }
+          ]
+        },
         {
           "name": "QueryFilter",
           "description": "Declarative ECS filters used by World queries and systems.",
@@ -10120,8 +10185,8 @@
             },
             {
               "name": "query",
-              "type": "QueryFilter|SystemHandler",
-              "description": "Query filter, or the handler when unfiltered.",
+              "type": "QueryFilter|SystemOptions|SystemHandler",
+              "description": "Query/options table, or the handler when unfiltered.",
               "optional": false
             },
             {
@@ -10129,6 +10194,35 @@
               "type": "SystemHandler|nil",
               "description": "Filtered-system handler.",
               "optional": true
+            }
+          ]
+        },
+        {
+          "name": "configure_set",
+          "qualifiedName": "System.configure_set",
+          "kind": "function",
+          "library": "System",
+          "category": "scripting",
+          "signature": "configure_set name schedule options",
+          "summary": "Configures ordering and a shared run condition for a system set.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "System-set name.",
+              "optional": false
+            },
+            {
+              "name": "schedule",
+              "type": "SystemSchedule",
+              "description": "Execution schedule.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SystemSetOptions",
+              "description": "Set configuration.",
+              "optional": false
             }
           ]
         }
@@ -10161,8 +10255,8 @@
             },
             {
               "name": "query",
-              "type": "QueryFilter|SystemHandler",
-              "description": "Query filter, or the handler when unfiltered.",
+              "type": "QueryFilter|SystemOptions|SystemHandler",
+              "description": "Query/options table, or the handler when unfiltered.",
               "optional": false
             },
             {
@@ -10170,6 +10264,35 @@
               "type": "SystemHandler|nil",
               "description": "Filtered-system handler.",
               "optional": true
+            }
+          ]
+        },
+        {
+          "name": "configure_set",
+          "qualifiedName": "App.configure_set",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "configure_set name schedule options",
+          "summary": "Configures ordering and a shared run condition for a system set.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "System-set name.",
+              "optional": false
+            },
+            {
+              "name": "schedule",
+              "type": "SystemSchedule",
+              "description": "Execution schedule.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SystemSetOptions",
+              "description": "Set configuration.",
+              "optional": false
             }
           ]
         }

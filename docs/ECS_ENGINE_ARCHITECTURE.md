@@ -70,6 +70,31 @@ App.add_system("movement", "fixed_update", {
 end)
 ```
 
+Lua schedules have the same deterministic dependency model as native Dart
+schedules. An options table can separate the query from scheduling metadata:
+
+```lua
+App.configure_set("simulation", "fixed_update", {
+  before = "animation",
+  run_if = function(entity, delta)
+    return not Resource.get("game").paused
+  end,
+})
+
+App.add_system("movement", "fixed_update", {
+  in_set = "simulation",
+  query = { with = { "transform", "velocity" }, changed = "velocity" },
+}, move_entities)
+
+App.add_system("animation", "fixed_update", animate_entities)
+```
+
+`before` and `after` accept a system label, set name, or an array of either.
+Unknown dependencies, duplicate labels/sets, and cycles are errors. Stable
+insertion order resolves systems that have no explicit relationship. A skipped
+change-filtered system retains its cursor and observes accumulated changes when
+its `run_if` condition becomes true again.
+
 The Lua surface includes `App`, `System`, `World`, `Commands`, `Component`,
 `Resource`, `Node`, `SceneTree` and `Prefab`. Existing `ready`, `update` and
 `fixed_update` callbacks remain compatible and run alongside registered

@@ -871,6 +871,60 @@ class NodeEngineLuaLibrary extends Library {
 
   static const tables = <TableDoc>[
     TableDoc(
+      name: 'SystemOptions',
+      description:
+          'Query, ordering, set membership, and condition for a Lua system.',
+      fields: [
+        FieldDoc(
+          key: 'query',
+          type: 'QueryFilter',
+          description: 'Entity query passed to the system handler.',
+        ),
+        FieldDoc(
+          key: 'before',
+          type: 'string|string[]',
+          description: 'Systems or sets that must execute later.',
+        ),
+        FieldDoc(
+          key: 'after',
+          type: 'string|string[]',
+          description: 'Systems or sets that must execute earlier.',
+        ),
+        FieldDoc(
+          key: 'in_set',
+          type: 'string',
+          description: 'Named set this system belongs to.',
+        ),
+        FieldDoc(
+          key: 'run_if',
+          type: 'RunCondition',
+          description: 'Condition evaluated before each scheduled run.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SystemSetOptions',
+      description:
+          'Shared ordering and condition applied to a named system set.',
+      fields: [
+        FieldDoc(
+          key: 'before',
+          type: 'string|string[]',
+          description: 'Systems or sets that must execute later.',
+        ),
+        FieldDoc(
+          key: 'after',
+          type: 'string|string[]',
+          description: 'Systems or sets that must execute earlier.',
+        ),
+        FieldDoc(
+          key: 'run_if',
+          type: 'RunCondition',
+          description: 'Condition shared by every member of the set.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'QueryFilter',
       description: 'Declarative ECS filters used by World queries and systems.',
       fields: [
@@ -5558,6 +5612,11 @@ class NodeEngineLuaLibrary extends Library {
       name: 'SystemHandler',
       type: 'fun(context: integer|integer[], delta: number)',
       description: 'Unfiltered systems receive the host entity; queried systems receive entity identifiers.',
+    ),
+    AliasDoc(
+      name: 'RunCondition',
+      type: 'fun(entity: integer, delta: number): boolean',
+      description: 'Predicate controlling whether a Lua system or set runs.',
     ),
     AliasDoc(
       name: 'PrefabFactory',

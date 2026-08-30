@@ -8,6 +8,8 @@
 
 ---@alias SystemHandler fun(context: integer|integer[], delta: number) Unfiltered systems receive the host entity; queried systems receive entity identifiers.
 
+---@alias RunCondition fun(entity: integer, delta: number): boolean Predicate controlling whether a Lua system or set runs.
+
 ---@alias PrefabFactory fun(path: string, x: number, y: number, z: number): integer Lua factory used to instantiate a named prefab.
 
 ---@alias FmatParameterValue number|Vec2|Vec3|Vec4|number[]|string Typed FMAT value; hex strings target source-color-aware vec4 parameters and 16-number arrays target mat4.
@@ -29,6 +31,22 @@
 ---@alias EnvironmentAssetState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous HDR environment residency state.
 
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
+
+---@class SystemOptions
+---Query, ordering, set membership, and condition for a Lua system.
+---
+---@field query? QueryFilter # Entity query passed to the system handler.
+---@field before? string|string[] # Systems or sets that must execute later.
+---@field after? string|string[] # Systems or sets that must execute earlier.
+---@field in_set? string # Named set this system belongs to.
+---@field run_if? RunCondition # Condition evaluated before each scheduled run.
+
+---@class SystemSetOptions
+---Shared ordering and condition applied to a named system set.
+---
+---@field before? string|string[] # Systems or sets that must execute later.
+---@field after? string|string[] # Systems or sets that must execute earlier.
+---@field run_if? RunCondition # Condition shared by every member of the set.
 
 ---@class QueryFilter
 ---Declarative ECS filters used by World queries and systems.
@@ -2330,9 +2348,15 @@ System = System or {}
 ---Registers a function in an engine schedule.
 ---@param name string # Unique system name.
 ---@param schedule SystemSchedule # Execution schedule.
----@param query QueryFilter|SystemHandler # Query filter, or the handler when unfiltered.
+---@param query QueryFilter|SystemOptions|SystemHandler # Query/options table, or the handler when unfiltered.
 ---@param handler? SystemHandler|nil # Filtered-system handler.
 function System.add(name, schedule, query, handler) end
+
+---Configures ordering and a shared run condition for a system set.
+---@param name string # System-set name.
+---@param schedule SystemSchedule # Execution schedule.
+---@param options SystemSetOptions # Set configuration.
+function System.configure_set(name, schedule, options) end
 
 ---@type table
 App = App or {}
@@ -2340,9 +2364,15 @@ App = App or {}
 ---Registers a function in an engine schedule.
 ---@param name string # Unique system name.
 ---@param schedule SystemSchedule # Execution schedule.
----@param query QueryFilter|SystemHandler # Query filter, or the handler when unfiltered.
+---@param query QueryFilter|SystemOptions|SystemHandler # Query/options table, or the handler when unfiltered.
 ---@param handler? SystemHandler|nil # Filtered-system handler.
 function App.add_system(name, schedule, query, handler) end
+
+---Configures ordering and a shared run condition for a system set.
+---@param name string # System-set name.
+---@param schedule SystemSchedule # Execution schedule.
+---@param options SystemSetOptions # Set configuration.
+function App.configure_set(name, schedule, options) end
 
 ---@type table
 Prefab = Prefab or {}

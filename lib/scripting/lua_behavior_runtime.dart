@@ -1744,8 +1744,8 @@ class LuaBehaviorRuntime {
                 DocParam('schedule', 'SystemSchedule', 'Execution schedule.'),
                 DocParam(
                   'query',
-                  'QueryFilter|SystemHandler',
-                  'Query filter, or the handler when unfiltered.',
+                  'QueryFilter|SystemOptions|SystemHandler',
+                  'Query/options table, or the handler when unfiltered.',
                 ),
                 DocParam(
                   'handler',
@@ -1754,6 +1754,17 @@ class LuaBehaviorRuntime {
                   optional: true,
                 ),
               ]),
+            ),
+            'configure_set': (
+              callback: placeholder('$namespace.configure_set'),
+              doc: doc(
+                'Configures ordering and a shared run condition for a system set.',
+                [
+                  DocParam('name', 'string', 'System-set name.'),
+                  DocParam('schedule', 'SystemSchedule', 'Execution schedule.'),
+                  DocParam('options', 'SystemSetOptions', 'Set configuration.'),
+                ],
+              ),
             ),
           },
         ),
@@ -4203,6 +4214,9 @@ local __node_resources = {}
 local __node_systems = {
   startup = {}, pre_update = {}, fixed_update = {}, update = {}, post_update = {}
 }
+local __node_system_sets = {
+  startup = {}, pre_update = {}, fixed_update = {}, update = {}, post_update = {}
+}
 
 local function __node_copy(value)
   if type(value) ~= "table" then return value end
@@ -4251,27 +4265,126 @@ function System.add(name, schedule, query, handler)
   for _, system in ipairs(systems) do
     if system.name == name then error("Duplicate system: " .. tostring(name)) end
   end
+  local options = query or {}
+  local has_system_options = options.query ~= nil or options.before ~= nil or
+    options.after ~= nil or options.in_set ~= nil or options.run_if ~= nil
+  local system_query = query
+  if has_system_options then system_query = options.query end
   table.insert(systems, {
-    name = name, query = query, handler = handler,
+    name = name,
+    query = system_query,
+    before = options.before or {},
+    after = options.after or {},
+    in_set = options.in_set,
+    run_if = options.run_if,
+    handler = handler,
     cursor = { world_tick = 0, script_tick = 0 }
   })
 end
 
+function System.configure_set(name, schedule, options)
+  local sets = __node_system_sets[schedule]
+  if sets == nil then error("Unknown schedule: " .. tostring(schedule)) end
+  if sets[name] ~= nil then error("Duplicate system set: " .. tostring(name)) end
+  sets[name] = options or {}
+end
+
+local function __node_names(value)
+  if value == nil then return {} end
+  if type(value) == "string" then return { value } end
+  return value
+end
+
+local function __node_order_systems(schedule)
+  local systems = __node_systems[schedule] or {}
+  local sets = __node_system_sets[schedule] or {}
+  local outgoing, indegree = {}, {}
+  for index, system in ipairs(systems) do
+    outgoing[index], indegree[index] = {}, 0
+  end
+  local function targets(label)
+    local result = {}
+    for index, system in ipairs(systems) do
+      if system.name == label or system.in_set == label then
+        table.insert(result, index)
+      end
+    end
+    if #result == 0 then
+      error("Unknown Lua system or set dependency: " .. tostring(label))
+    end
+    return result
+  end
+  local function edge(from, to)
+    if from == to or outgoing[from][to] then return end
+    outgoing[from][to] = true
+    indegree[to] = indegree[to] + 1
+  end
+  for index, system in ipairs(systems) do
+    for _, label in ipairs(__node_names(system.after)) do
+      for _, dependency in ipairs(targets(label)) do edge(dependency, index) end
+    end
+    for _, label in ipairs(__node_names(system.before)) do
+      for _, dependency in ipairs(targets(label)) do edge(index, dependency) end
+    end
+  end
+  for set_name, config in pairs(sets) do
+    local members = targets(set_name)
+    for _, label in ipairs(__node_names(config.after)) do
+      for _, dependency in ipairs(targets(label)) do
+        for _, member in ipairs(members) do edge(dependency, member) end
+      end
+    end
+    for _, label in ipairs(__node_names(config.before)) do
+      for _, dependency in ipairs(targets(label)) do
+        for _, member in ipairs(members) do edge(member, dependency) end
+      end
+    end
+  end
+  local result, used = {}, {}
+  while #result < #systems do
+    local selected = nil
+    for index, system in ipairs(systems) do
+      if not used[index] and indegree[index] == 0 then
+        selected = index
+        break
+      end
+    end
+    if selected == nil then error("Lua system ordering contains a dependency cycle") end
+    used[selected] = true
+    table.insert(result, systems[selected])
+    for target, _ in pairs(outgoing[selected]) do
+      indegree[target] = indegree[target] - 1
+    end
+  end
+  return result
+end
+
 local function __node_run_systems(schedule, entity, delta)
-  for _, system in ipairs(__node_systems[schedule] or {}) do
-    if system.query == nil then
-      system.handler(entity, delta)
-    else
-      local result = World.query_changes(system.query, system.cursor)
-      system.cursor = result.cursor
-      system.handler(result.entities, delta)
+  local sets = __node_system_sets[schedule] or {}
+  for _, system in ipairs(__node_order_systems(schedule)) do
+    local should_run = system.run_if == nil or system.run_if(entity, delta)
+    local set = system.in_set and sets[system.in_set] or nil
+    if should_run and set ~= nil and set.run_if ~= nil then
+      should_run = set.run_if(entity, delta)
+    end
+    if should_run then
+      if system.query == nil then
+        system.handler(entity, delta)
+      else
+        local result = World.query_changes(system.query, system.cursor)
+        system.cursor = result.cursor
+        system.handler(result.entities, delta)
+      end
     end
   end
 end
 
-App = { api_version = 1 }
+App = { api_version = 2 }
 function App.add_system(name, schedule, query, handler)
   return System.add(name, schedule, query, handler)
+end
+function App.configure_set(name, schedule, options)
+  return System.configure_set(name, schedule, options)
 end
 
 function Node.add_component(entity, component, data)

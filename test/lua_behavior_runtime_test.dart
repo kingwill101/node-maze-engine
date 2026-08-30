@@ -192,7 +192,11 @@ void main() {
     expect(annotations, contains('---@alias SystemSchedule'));
     expect(annotations, contains('---@alias SystemHandler'));
     expect(annotations, contains('function App.add_system('));
+    expect(annotations, contains('function App.configure_set('));
     expect(annotations, contains('function System.add('));
+    expect(annotations, contains('---@class SystemOptions'));
+    expect(annotations, contains('---@class SystemSetOptions'));
+    expect(annotations, contains('---@alias RunCondition'));
     expect(annotations, contains('function Component.define('));
     expect(annotations, contains('function Resource.insert('));
     expect(annotations, contains('function Commands.add('));
@@ -1618,6 +1622,64 @@ void main() {
       );
     },
   );
+
+  test('Lua systems honor dependencies, sets, and run conditions', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      Transform3(0, 0, 0),
+      ScriptProperties({'order': ''}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Resource.insert('enabled', true)
+      App.configure_set('movement', 'update', {
+        before = 'render',
+        run_if = function(entity, delta)
+          return Resource.get('enabled')
+        end,
+      })
+      App.add_system('render', 'update', function(entity, delta)
+        entity_set_property(entity, 'order', entity_get_property(entity, 'order') .. 'r')
+      end)
+      App.add_system('movement_b', 'update', {
+        in_set = 'movement', after = 'movement_a',
+      }, function(entity, delta)
+        entity_set_property(entity, 'order', entity_get_property(entity, 'order') .. 'b')
+        Resource.insert('enabled', false)
+      end)
+      App.add_system('movement_a', 'update', {
+        in_set = 'movement',
+      }, function(entity, delta)
+        entity_set_property(entity, 'order', entity_get_property(entity, 'order') .. 'a')
+      end)
+    ''');
+
+    await lua.update(root, .1);
+    expect(engine.world.get<ScriptProperties>(root).values['order'], 'abr');
+    await lua.update(root, .1);
+    expect(
+      engine.world.get<ScriptProperties>(root).values['order'],
+      'abrr',
+      reason: 'the disabled set is skipped while render continues',
+    );
+  });
+
+  test('Lua system dependency cycles fail before handlers run', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.add_system('a', 'update', { after = 'b' }, function(entity, delta) end)
+      App.add_system('b', 'update', { after = 'a' }, function(entity, delta) end)
+    ''');
+
+    await expectLater(
+      lua.update(root, .1),
+      throwsA(
+        predicate((error) => error.toString().contains('dependency cycle')),
+      ),
+    );
+  });
 
   test('Lua authors backend-neutral scene meshes and materials', () async {
     final engine = EngineContext();
