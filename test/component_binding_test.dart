@@ -47,6 +47,36 @@ void main() {
     );
   });
 
+  test('native component requirements are normalized and validated', () {
+    final binding = ReflectedNativeComponent<_Marker>(
+      name: 'dependent',
+      schema: const {
+        'requires': {
+          'transform': true,
+          'health': {'current': 10},
+        },
+      },
+      encoder: (_) => const {},
+      decoder: (_) => const _Marker(),
+    );
+
+    expect(binding.schema['requires'], {
+      'transform': <String, Object?>{},
+      'health': {'current': 10},
+    });
+    expect(
+      () => ReflectedNativeComponent<_OtherMarker>(
+        name: 'invalid',
+        schema: const {
+          'requires': {'transform': 1},
+        },
+        encoder: (_) => const {},
+        decoder: (_) => const _OtherMarker(),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('native binding names and Dart types are unique', () {
     final registry = NativeComponentBindingRegistry()
       ..register(

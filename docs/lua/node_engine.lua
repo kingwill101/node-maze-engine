@@ -126,6 +126,7 @@
 ---
 ---@field fields? table<string|ComponentFieldSchema|string> # Field descriptors or shorthand type strings.
 ---@field allow_extra? boolean # Whether undeclared fields are accepted; defaults to true.
+---@field requires? {[string]:table|boolean} # Required component names mapped to defaults, or true for defaults.
 
 ---@class ReflectedComponentSchema
 ---Normalized schema returned by Component.schema.
@@ -133,6 +134,7 @@
 ---@field defaults table # Merged component defaults.
 ---@field fields table<string|ComponentFieldSchema> # Normalized field descriptors.
 ---@field allow_extra boolean # Whether undeclared fields are accepted.
+---@field requires? {[string]:table} # Components automatically installed with this one.
 
 ---@class LuaModuleAsset
 ---Named Lua source module preloaded from a game package asset.

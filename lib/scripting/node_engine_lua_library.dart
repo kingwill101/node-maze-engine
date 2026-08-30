@@ -1139,6 +1139,11 @@ class NodeEngineLuaLibrary extends Library {
           description:
               'Whether undeclared fields are accepted; defaults to true.',
         ),
+        FieldDoc(
+          key: 'requires',
+          type: '{[string]:table|boolean}',
+          description: 'Required component names mapped to defaults, or true for defaults.',
+        ),
       ],
     ),
     TableDoc(
@@ -1162,6 +1167,11 @@ class NodeEngineLuaLibrary extends Library {
           type: 'boolean',
           description: 'Whether undeclared fields are accepted.',
           required: true,
+        ),
+        FieldDoc(
+          key: 'requires',
+          type: '{[string]:table}',
+          description: 'Components automatically installed with this one.',
         ),
       ],
     ),

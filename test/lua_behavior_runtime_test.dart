@@ -207,6 +207,10 @@ void main() {
     expect(annotations, contains('---@class SystemSetOptions'));
     expect(annotations, contains('---@alias RunCondition'));
     expect(annotations, contains('function Component.define('));
+    expect(
+      annotations,
+      contains('---@field requires? {[string]:table|boolean}'),
+    );
     expect(annotations, contains('function Resource.insert('));
     expect(annotations, contains('function Resource.init('));
     expect(annotations, contains('function Resource.names('));
@@ -3135,6 +3139,99 @@ void main() {
       expect(engine.world.get<_NativeHealth>(entity).current, 5);
       engine.world.flush();
       expect(engine.world.has<_NativeHealth>(entity), isFalse);
+    },
+  );
+
+  test(
+    'Lua required components compose bundles and protect invariants',
+    () async {
+      final engine = EngineContext();
+      final root = engine.world.create([ScriptProperties()]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      Component.define('position2d', { x = 0, y = 0 })
+      Component.define('velocity2d', { x = 0, y = 0 }, {
+        requires = { position2d = { x = 4, y = 5 } },
+      })
+      Component.define('controller', { speed = 1 }, {
+        requires = {
+          velocity2d = { x = 2 },
+          transform = { x = 9, y = 1, z = 0 },
+        },
+      })
+
+      function ready(root)
+        Node.add_component(root, 'position2d', { x = 99, y = 88 })
+        Commands.add(root, 'controller', { speed = 8 })
+        local spawned = Commands.spawn({ controller = { speed = 3 } })
+        local queued = Commands.spawn()
+        Commands.add(queued, 'velocity2d', { x = 7 })
+        Commands.add(queued, 'controller', { speed = 6 })
+        entity_set_property(root, 'required_spawn', spawned)
+        entity_set_property(root, 'required_queued', queued)
+      end
+
+      function update(root)
+        Commands.remove(root, 'position2d')
+      end
+    ''');
+
+      await lua.ready(root);
+      engine.world.flush();
+      final rootComponents = engine.world.get<ScriptComponents>(root).values;
+      expect(rootComponents['controller'], containsPair('speed', 8));
+      expect(rootComponents['velocity2d'], containsPair('x', 2));
+      expect(rootComponents['position2d'], containsPair('x', 99));
+      expect(rootComponents['position2d'], containsPair('y', 88));
+      expect(engine.world.get<Transform3>(root).x, 9);
+
+      final spawned = Entity(
+        (engine.world.get<ScriptProperties>(root).values['required_spawn']!
+                as num)
+            .toInt(),
+      );
+      final spawnedComponents = engine.world
+          .get<ScriptComponents>(spawned)
+          .values;
+      expect(
+        spawnedComponents.keys,
+        containsAll(['controller', 'velocity2d', 'position2d']),
+      );
+      expect(engine.world.get<Transform3>(spawned).y, 1);
+
+      final queued = Entity(
+        (engine.world.get<ScriptProperties>(root).values['required_queued']!
+                as num)
+            .toInt(),
+      );
+      final queuedComponents = engine.world
+          .get<ScriptComponents>(queued)
+          .values;
+      expect(queuedComponents['velocity2d'], containsPair('x', 7));
+      expect(queuedComponents['position2d'], containsPair('x', 4));
+      expect(queuedComponents['controller'], containsPair('speed', 6));
+
+      await lua.update(root, 1 / 60);
+      expect(engine.world.flush, throwsStateError);
+      expect(rootComponents, contains('position2d'));
+    },
+  );
+
+  test(
+    'Lua required component cycles fail before commands are queued',
+    () async {
+      final engine = EngineContext();
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      Component.define('cycle_a', {}, { requires = { cycle_b = true } })
+      Component.define('cycle_b', {}, { requires = { cycle_a = true } })
+      function ready(root)
+        Commands.spawn({ cycle_a = {} })
+      end
+    ''');
+
+      await expectLater(lua.ready(engine.world.create()), throwsA(anything));
+      expect(engine.world.entityCount, 1);
     },
   );
 

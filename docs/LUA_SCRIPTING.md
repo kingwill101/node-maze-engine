@@ -70,6 +70,34 @@ Names are scoped by kind and may therefore repeat across the combined list.
 The generated `docs/lua/node_engine.lua` and `node_engine.json` files document
 this API for Lua language servers and other editor integrations.
 
+## Required components
+
+Reusable components can own their structural prerequisites rather than making
+every prefab repeat the same bundle:
+
+```lua
+Component.define('velocity', { x = 0, y = 0 }, {
+  requires = {
+    transform = { x = 0, y = 0, z = 0 },
+  },
+})
+
+Component.define('player_controller', { speed = 8 }, {
+  requires = { velocity = true },
+})
+
+local player = Commands.spawn({
+  player_controller = { speed = 12 },
+})
+```
+
+`true` means “use that component's own defaults.” Requirement defaults are
+used only when the component is absent from the explicit bundle. Requirements
+are recursive, may target reflected native components, and are checked for
+cycles and unknown names. `Commands.add` performs the same expansion.
+`Commands.remove` rejects removal while another component on the entity still
+requires the target, including when both operations were queued in one frame.
+
 ## Lua modules
 
 Hosts register source modules before attaching a behavior. Scripts load them

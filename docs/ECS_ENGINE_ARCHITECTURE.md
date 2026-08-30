@@ -93,6 +93,22 @@ immediately, accepts a name-to-fields component bundle, and may be chained with
 more commands while the entity remains invisible to the running query. Script
 components and plugin-reflected native Dart components can share one bundle.
 
+Components may declare Bevy-style requirements. Spawning or adding the root
+component recursively installs missing dependencies with their declared
+defaults; explicit bundle values win. Dependency cycles and unknown required
+types fail before structural commands are queued. Removing a component while a
+component that requires it remains on the entity fails when commands flush, so
+the invariant also holds when additions and removals share a frame:
+
+```lua
+Component.define('velocity', { x = 0, y = 0 }, {
+  requires = { transform = { x = 0, y = 0, z = 0 } },
+})
+Component.define('player_controller', { speed = 8 }, {
+  requires = { velocity = true },
+})
+```
+
 For concise lifecycle reactions, `Observer.add` builds a change-filtered system
 without repeating the query envelope:
 

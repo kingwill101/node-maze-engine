@@ -13,6 +13,32 @@ Map<String, Object?> normalizeReflectionSchema(
   if (result['allow_extra'] is! bool) {
     throw ArgumentError('$subject schema allow_extra must be boolean');
   }
+  final requires = result['requires'];
+  if (requires != null) {
+    if (requires is! Map) {
+      throw ArgumentError('$subject schema requires must be a map');
+    }
+    final normalized = <String, Object?>{};
+    for (final entry in requires.entries) {
+      final name = entry.key;
+      if (name is! String || name.isEmpty) {
+        throw ArgumentError(
+          '$subject required component names must be non-empty strings',
+        );
+      }
+      final defaults = entry.value;
+      if (defaults == true) {
+        normalized[name] = <String, Object?>{};
+      } else if (defaults is Map) {
+        normalized[name] = copyReflectionValue(defaults);
+      } else {
+        throw ArgumentError(
+          '$subject required component `$name` must use map defaults or true',
+        );
+      }
+    }
+    result['requires'] = normalized;
+  }
   return result;
 }
 

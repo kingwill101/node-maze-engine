@@ -2994,6 +2994,20 @@ class LuaBehaviorRuntime {
       engine.world.defer((_) => _addNamedComponent(entity, type, data));
       return entity.id;
     });
+    _expose('command_add_bundle', (args) {
+      final entity = _entity(args);
+      final bundle = _stringObjectMap(_portableScriptValue(_argument(args, 1)));
+      final order = _stringList(_argument(args, 2));
+      final root = _string(args, 3);
+      engine.world.defer((_) {
+        for (final name in order) {
+          if (name == root || !_hasNamedComponent(entity, name)) {
+            _addNamedComponent(entity, name, bundle[name]);
+          }
+        }
+      });
+      return entity.id;
+    });
     _expose('command_spawn', (args) {
       final bundle = args.isEmpty || _argument(args, 0) == null
           ? const <String, Object?>{}
@@ -3010,7 +3024,20 @@ class LuaBehaviorRuntime {
     _expose('command_remove_component', (args) {
       final entity = _entity(args);
       final type = _string(args, 1);
-      engine.world.defer((_) => _removeNamedComponent(entity, type));
+      final blockers = args.length > 2
+          ? _stringList(_argument(args, 2))
+          : const <String>[];
+      engine.world.defer((_) {
+        final active = blockers
+            .where((name) => _hasNamedComponent(entity, name))
+            .toList(growable: false);
+        if (active.isNotEmpty) {
+          throw StateError(
+            'Cannot remove component $type; required by ${active.join(', ')}',
+          );
+        }
+        _removeNamedComponent(entity, type);
+      });
       return null;
     });
     _expose('has_component', (args) {
@@ -5774,10 +5801,25 @@ function Component.define(name, defaults, options)
       defaults[field] = __node_copy(descriptor.default)
     end
   end
+  local requires = options.requires or {}
+  if type(requires) ~= 'table' then
+    error('Component ' .. tostring(name) .. ' requires must be a table')
+  end
+  for required, values in pairs(requires) do
+    if type(required) ~= 'string' or required == '' then
+      error('Component requirement names must be non-empty strings')
+    end
+    if values == true then
+      requires[required] = {}
+    elseif type(values) ~= 'table' then
+      error('Required component ' .. required .. ' defaults must be a table or true')
+    end
+  end
   __node_component_schemas[name] = {
     defaults = defaults,
     fields = fields,
     allow_extra = options.allow_extra ~= false,
+    requires = requires,
   }
   local valid, message = __node_validate_component(name, defaults, true)
   if not valid then error(message) end
@@ -5830,6 +5872,57 @@ function __node_component_schema_snapshot()
     result[name] = __node_copy(native_component_schema(name))
   end
   return result
+end
+
+local function __node_expand_component(bundle, order, expanded, visiting, name, values)
+  if visiting[name] then
+    error('Required component cycle contains ' .. tostring(name))
+  end
+  if expanded[name] then return end
+  visiting[name] = true
+  local schema = __node_component_schemas[name] or native_component_schema(name)
+  for required, defaults in pairs(schema and schema.requires or {}) do
+    if not Component.has(required) then
+      error('Component ' .. tostring(name) .. ' requires unknown component ' .. required)
+    end
+    if bundle[required] == nil then
+      bundle[required] = Component.new(required, defaults)
+    end
+    __node_expand_component(
+      bundle, order, expanded, visiting, required, bundle[required]
+    )
+  end
+  visiting[name] = nil
+  expanded[name] = true
+  if bundle[name] == nil then bundle[name] = Component.new(name, values) end
+  table.insert(order, name)
+end
+
+local function __node_expand_bundle(components)
+  local bundle, roots = {}, {}
+  for name, values in pairs(components or {}) do
+    bundle[name] = Component.new(name, values)
+    table.insert(roots, name)
+  end
+  table.sort(roots)
+  local order, expanded, visiting = {}, {}, {}
+  for _, name in ipairs(roots) do
+    __node_expand_component(bundle, order, expanded, visiting, name, bundle[name])
+  end
+  return bundle, order
+end
+
+local function __node_requirement_blockers(component)
+  local blockers = {}
+  for _, candidate in ipairs(Component.names()) do
+    local schema = __node_component_schemas[candidate] or native_component_schema(candidate)
+    if schema ~= nil and schema.requires ~= nil and
+      schema.requires[component] ~= nil then
+      table.insert(blockers, candidate)
+    end
+  end
+  table.sort(blockers)
+  return blockers
 end
 
 Resource = {}
@@ -5906,19 +5999,19 @@ end
 
 Commands = {}
 function Commands.spawn(components)
-  local bundle = {}
-  for name, values in pairs(components or {}) do
-    bundle[name] = Component.new(name, values)
-  end
+  local bundle = __node_expand_bundle(components)
   return command_spawn(bundle)
 end
 function Commands.despawn(entity) return entity_destroy(entity) end
 function Commands.despawn_recursive(entity) return entity_destroy_recursive(entity) end
 function Commands.add(entity, component, values)
-  return command_add_component(entity, component, Component.new(component, values))
+  local bundle, order = __node_expand_bundle({ [component] = values or {} })
+  return command_add_bundle(entity, bundle, order, component)
 end
 function Commands.remove(entity, component)
-  return command_remove_component(entity, component)
+  return command_remove_component(
+    entity, component, __node_requirement_blockers(component)
+  )
 end
 
 local function __node_names(value)
@@ -6141,7 +6234,23 @@ function App.configure_set(name, schedule, options)
 end
 
 function Node.add_component(entity, component, data)
-  return add_component(entity, component, Component.new(component, data))
+  local bundle, order = __node_expand_bundle({ [component] = data or {} })
+  for _, name in ipairs(order) do
+    if name == component or not entity_has_component(entity, name) then
+      add_component(entity, name, bundle[name])
+    end
+  end
+  return entity
+end
+function Node.remove_component(entity, component)
+  local active = {}
+  for _, candidate in ipairs(__node_requirement_blockers(component)) do
+    if entity_has_component(entity, candidate) then table.insert(active, candidate) end
+  end
+  if #active > 0 then
+    error('Cannot remove component ' .. component .. '; required by ' .. table.concat(active, ', '))
+  end
+  return remove_component(entity, component)
 end
 function Node.set_value(entity, component, key, value)
   local data = __node_copy(get_component(entity, component) or {})
