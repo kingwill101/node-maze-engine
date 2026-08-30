@@ -101,6 +101,11 @@ for _, archetype in ipairs(World.archetypes()) do
 end
 ```
 
+`World.diagnostics()` performs a complete packed-storage validation and returns
+row, column, value, archetype, transition-cache, reserved-entity, pending-command,
+and change-tick counts. Use it in editor inspectors and debug checks rather than
+every gameplay frame.
+
 Archetype IDs remain stable for the lifetime of the world. Empty layouts are
 retained with `active = false`, which lets tooling correlate structural churn
 across frames. Every Lua-defined component has its own runtime component key,

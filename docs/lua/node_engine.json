@@ -1044,6 +1044,78 @@
           ]
         },
         {
+          "name": "WorldStorageDiagnostics",
+          "description": "Validated packed ECS storage shape for profiling and tools.",
+          "fields": [
+            {
+              "key": "entities",
+              "type": "integer",
+              "description": "Live entities.",
+              "required": true
+            },
+            {
+              "key": "reserved_entities",
+              "type": "integer",
+              "description": "Reserved but not yet materialized entities.",
+              "required": true
+            },
+            {
+              "key": "archetypes",
+              "type": "integer",
+              "description": "Stable layouts retained by the world.",
+              "required": true
+            },
+            {
+              "key": "active_archetypes",
+              "type": "integer",
+              "description": "Layouts containing live rows.",
+              "required": true
+            },
+            {
+              "key": "packed_rows",
+              "type": "integer",
+              "description": "Dense entity rows across all layouts.",
+              "required": true
+            },
+            {
+              "key": "packed_columns",
+              "type": "integer",
+              "description": "Packed component columns across all layouts.",
+              "required": true
+            },
+            {
+              "key": "packed_values",
+              "type": "integer",
+              "description": "Component values stored across all packed columns.",
+              "required": true
+            },
+            {
+              "key": "component_keys",
+              "type": "integer",
+              "description": "Native and runtime component identities known to the world.",
+              "required": true
+            },
+            {
+              "key": "cached_transitions",
+              "type": "integer",
+              "description": "Reciprocal archetype transition edges.",
+              "required": true
+            },
+            {
+              "key": "pending_commands",
+              "type": "integer",
+              "description": "Deferred structural commands awaiting flush.",
+              "required": true
+            },
+            {
+              "key": "change_tick",
+              "type": "integer",
+              "description": "Current world change-detection tick.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "WorldEntityLocation",
           "description": "Ephemeral dense row occupied by an entity in its current archetype.",
           "fields": [
@@ -7492,6 +7564,19 @@
           "params": [],
           "returns": "Every archetype encountered by this world.",
           "returnType": "WorldArchetypeInfo[]",
+          "nodiscard": true
+        },
+        {
+          "name": "diagnostics",
+          "qualifiedName": "World.diagnostics",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "diagnostics",
+          "summary": "Validates packed ECS storage and returns its current shape.",
+          "params": [],
+          "returns": "Validated world storage diagnostics.",
+          "returnType": "WorldStorageDiagnostics",
           "nodiscard": true
         },
         {

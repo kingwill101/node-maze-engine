@@ -169,6 +169,15 @@ without knowing a Lua component at compile time. The aggregate
 `ScriptComponents` value remains a serialization mirror for existing scene
 archives rather than being the query identity.
 
+`World.validateStorage` performs an explicit full consistency scan for tests
+and tooling. It verifies dense row uniqueness, entity/location agreement,
+column/key alignment, column lengths, live membership, transition destinations,
+and reciprocal add/remove edges. The returned `WorldStorageDiagnostics`
+snapshot reports rows, columns, values, component identities, pending commands,
+reserved entities, and transition-cache size. Lua exposes the same validated
+snapshot through `World.diagnostics()`; it is intentionally not a per-frame
+hot-path API.
+
 Native systems that need more than the typed `query`, `query2`, and `query3`
 helpers use a reusable `QueryState`. `QueryFilter` composes any number of
 required (`all`), disjunctive (`any`), excluded (`none`), newly added, and

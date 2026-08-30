@@ -155,6 +155,15 @@ void main() {
       ),
       isTrue,
     );
+    final diagnostics = app.context.resources.get<ScriptResources>().get(
+      'lua_world_diagnostics',
+    );
+    expect(diagnostics, isA<Map<Object?, Object?>>());
+    final diagnosticMap = diagnostics! as Map<Object?, Object?>;
+    expect(diagnosticMap['entities'], app.context.world.entityCount);
+    expect(diagnosticMap['packed_rows'], app.context.world.entityCount);
+    expect(diagnosticMap['packed_values'], greaterThan(0));
+    expect(diagnosticMap['cached_transitions'], isA<num>());
     expect(
       archetypeMap.values.whereType<Map<Object?, Object?>>().any(
         (layout) =>

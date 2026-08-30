@@ -496,6 +496,15 @@ class LuaBehaviorRuntime {
               returnType: 'WorldArchetypeInfo[]',
             ),
           ),
+          'diagnostics': (
+            callback: native('world_diagnostics'),
+            doc: doc(
+              'Validates packed ECS storage and returns its current shape.',
+              const [],
+              returns: 'Validated world storage diagnostics.',
+              returnType: 'WorldStorageDiagnostics',
+            ),
+          ),
           'location': (
             callback: native('world_entity_location'),
             doc: doc(
@@ -3211,6 +3220,22 @@ class LuaBehaviorRuntime {
             'cached_transitions': archetype.cachedTransitionCount,
           },
       ];
+    });
+    _expose('world_diagnostics', (args) {
+      final value = engine.world.validateStorage();
+      return {
+        'entities': value.entities,
+        'reserved_entities': value.reservedEntities,
+        'archetypes': value.archetypes,
+        'active_archetypes': value.activeArchetypes,
+        'packed_rows': value.packedRows,
+        'packed_columns': value.packedColumns,
+        'packed_values': value.packedValues,
+        'component_keys': value.componentKeys,
+        'cached_transitions': value.cachedTransitions,
+        'pending_commands': value.pendingCommands,
+        'change_tick': value.changeTick,
+      };
     });
     _expose('world_entity_location', (args) {
       final entity = _entity(args);

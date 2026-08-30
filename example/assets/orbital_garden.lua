@@ -37,6 +37,7 @@ end
 function fixed_update(entity, delta)
   Resource.insert('lua_director_location', World.location(entity))
   Resource.insert('lua_archetypes', World.archetypes())
+  Resource.insert('lua_world_diagnostics', World.diagnostics())
   App.run_schedule('garden_ritual', entity, delta)
   if not World.has(entity, 'orbit_motion') then return end
   local orbit = World.get(entity, 'orbit_motion')

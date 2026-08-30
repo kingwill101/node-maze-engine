@@ -130,6 +130,35 @@ final class WorldChangeTrackingStats {
   final int prunedRemovals;
 }
 
+/// Validated storage-shape snapshot for profiling and editor diagnostics.
+final class WorldStorageDiagnostics {
+  const WorldStorageDiagnostics({
+    required this.entities,
+    required this.reservedEntities,
+    required this.archetypes,
+    required this.activeArchetypes,
+    required this.packedRows,
+    required this.packedColumns,
+    required this.packedValues,
+    required this.componentKeys,
+    required this.cachedTransitions,
+    required this.pendingCommands,
+    required this.changeTick,
+  });
+
+  final int entities;
+  final int reservedEntities;
+  final int archetypes;
+  final int activeArchetypes;
+  final int packedRows;
+  final int packedColumns;
+  final int packedValues;
+  final int componentKeys;
+  final int cachedTransitions;
+  final int pendingCommands;
+  final int changeTick;
+}
+
 /// One structural component layout known to a [World].
 ///
 /// Archetype identifiers remain stable for the lifetime of the world, even
@@ -244,6 +273,11 @@ final class _EntityArchetypeLocation {
   final int row;
 }
 
+bool _sameComponentKeys(Set<Object> expected, Iterable<Object> actual) {
+  final values = actual.toSet();
+  return values.length == expected.length && values.every(expected.contains);
+}
+
 /// Minimal type-safe entity component store.
 class World {
   World({
@@ -354,6 +388,103 @@ class World {
       (total, count) => total + count,
     ),
   );
+
+  /// Validates every packed-table invariant and returns its current shape.
+  ///
+  /// This intentionally performs a complete scan and belongs in tests,
+  /// inspectors, diagnostics screens, and explicit debug checks rather than a
+  /// per-frame gameplay system.
+  WorldStorageDiagnostics validateStorage() {
+    if (_reservedEntities.any(_entities.contains)) {
+      throw StateError('Reserved and live entity sets overlap');
+    }
+    if (_entityLocations.length != _entities.length) {
+      throw StateError(
+        'Location count ${_entityLocations.length} does not match live entity '
+        'count ${_entities.length}',
+      );
+    }
+    final seen = <Entity>{};
+    var packedRows = 0;
+    var packedColumns = 0;
+    var packedValues = 0;
+    var cachedTransitions = 0;
+    for (final archetype in _archetypes.values) {
+      final keys = archetype.key.keys.toSet();
+      if (archetype.columns.length != keys.length ||
+          !archetype.columns.keys.every(keys.contains)) {
+        throw StateError('Archetype ${archetype.id} column keys do not match');
+      }
+      packedRows += archetype.entities.length;
+      packedColumns += archetype.columns.length;
+      cachedTransitions +=
+          archetype.addTransitions.length + archetype.removeTransitions.length;
+      for (final column in archetype.columns.entries) {
+        if (column.value.length != archetype.entities.length) {
+          throw StateError(
+            'Archetype ${archetype.id} column ${column.key} has '
+            '${column.value.length} values for '
+            '${archetype.entities.length} rows',
+          );
+        }
+        packedValues += column.value.length;
+      }
+      for (var row = 0; row < archetype.entities.length; row++) {
+        final entity = archetype.entities[row];
+        if (!_entities.contains(entity)) {
+          throw StateError('Archetype ${archetype.id} contains dead $entity');
+        }
+        if (!seen.add(entity)) {
+          throw StateError('Entity $entity occupies multiple packed rows');
+        }
+        final location = _entityLocations[entity];
+        if (location == null ||
+            !identical(location.archetype, archetype) ||
+            location.row != row) {
+          throw StateError('Entity $entity has an invalid packed location');
+        }
+      }
+      for (final edge in archetype.addTransitions.entries) {
+        final expected = <Object>{...keys, edge.key};
+        if (keys.contains(edge.key) ||
+            !_sameComponentKeys(expected, edge.value.key.keys) ||
+            !identical(edge.value.removeTransitions[edge.key], archetype)) {
+          throw StateError(
+            'Archetype ${archetype.id} has an invalid add edge ${edge.key}',
+          );
+        }
+      }
+      for (final edge in archetype.removeTransitions.entries) {
+        final expected = <Object>{...keys}..remove(edge.key);
+        if (!keys.contains(edge.key) ||
+            !_sameComponentKeys(expected, edge.value.key.keys) ||
+            !identical(edge.value.addTransitions[edge.key], archetype)) {
+          throw StateError(
+            'Archetype ${archetype.id} has an invalid remove edge ${edge.key}',
+          );
+        }
+      }
+    }
+    if (packedRows != _entities.length || seen.length != _entities.length) {
+      throw StateError(
+        'Packed row count $packedRows does not match live entity count '
+        '${_entities.length}',
+      );
+    }
+    return WorldStorageDiagnostics(
+      entities: _entities.length,
+      reservedEntities: _reservedEntities.length,
+      archetypes: _archetypes.length,
+      activeArchetypes: activeArchetypeCount,
+      packedRows: packedRows,
+      packedColumns: packedColumns,
+      packedValues: packedValues,
+      componentKeys: _componentKeyIds.length,
+      cachedTransitions: cachedTransitions,
+      pendingCommands: _commands.length,
+      changeTick: _changeTick,
+    );
+  }
 
   Entity create([Iterable<Object> components = const []]) {
     final entity = reserve();

@@ -100,6 +100,8 @@ Component bundles materialize directly into their final archetype and bulk
 insertion performs at most one structural transition.
 Repeated single-component moves reuse cached reciprocal archetype edges; their
 counts are visible through Dart and Lua archetype diagnostics.
+`World.validateStorage()` and Lua `World.diagnostics()` verify the complete
+packed table and return a profiling snapshot for tests and editor tooling.
 
 `PhysicsPlugin` binds ECS entities to Flutter Scene's pluggable
 `PhysicsSimulation` contract. `PhysicsBody3d` and `PhysicsCollider3d` support

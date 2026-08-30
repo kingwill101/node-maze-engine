@@ -283,6 +283,21 @@
 ---@field entities integer # Number of live entities currently in the layout.
 ---@field active boolean # Whether the layout currently contains entities.
 
+---@class WorldStorageDiagnostics
+---Validated packed ECS storage shape for profiling and tools.
+---
+---@field entities integer # Live entities.
+---@field reserved_entities integer # Reserved but not yet materialized entities.
+---@field archetypes integer # Stable layouts retained by the world.
+---@field active_archetypes integer # Layouts containing live rows.
+---@field packed_rows integer # Dense entity rows across all layouts.
+---@field packed_columns integer # Packed component columns across all layouts.
+---@field packed_values integer # Component values stored across all packed columns.
+---@field component_keys integer # Native and runtime component identities known to the world.
+---@field cached_transitions integer # Reciprocal archetype transition edges.
+---@field pending_commands integer # Deferred structural commands awaiting flush.
+---@field change_tick integer # Current world change-detection tick.
+
 ---@class WorldEntityLocation
 ---Ephemeral dense row occupied by an entity in its current archetype.
 ---
@@ -1705,6 +1720,11 @@ function World.inspect(entity) end
 ---Returns stable native and Lua ECS layouts with live entity counts.
 ---@return WorldArchetypeInfo[] # Every archetype encountered by this world.
 function World.archetypes() end
+
+---@nodiscard
+---Validates packed ECS storage and returns its current shape.
+---@return WorldStorageDiagnostics # Validated world storage diagnostics.
+function World.diagnostics() end
 
 ---@nodiscard
 ---Returns an entity current dense archetype row.

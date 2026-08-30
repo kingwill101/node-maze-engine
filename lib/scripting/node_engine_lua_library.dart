@@ -1697,6 +1697,80 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'WorldStorageDiagnostics',
+      description:
+          'Validated packed ECS storage shape for profiling and tools.',
+      fields: [
+        FieldDoc(
+          key: 'entities',
+          type: 'integer',
+          description: 'Live entities.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'reserved_entities',
+          type: 'integer',
+          description: 'Reserved but not yet materialized entities.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'archetypes',
+          type: 'integer',
+          description: 'Stable layouts retained by the world.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'active_archetypes',
+          type: 'integer',
+          description: 'Layouts containing live rows.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'packed_rows',
+          type: 'integer',
+          description: 'Dense entity rows across all layouts.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'packed_columns',
+          type: 'integer',
+          description: 'Packed component columns across all layouts.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'packed_values',
+          type: 'integer',
+          description: 'Component values stored across all packed columns.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'component_keys',
+          type: 'integer',
+          description:
+              'Native and runtime component identities known to the world.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'cached_transitions',
+          type: 'integer',
+          description: 'Reciprocal archetype transition edges.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'pending_commands',
+          type: 'integer',
+          description: 'Deferred structural commands awaiting flush.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'change_tick',
+          type: 'integer',
+          description: 'Current world change-detection tick.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'WorldEntityLocation',
       description:
           'Ephemeral dense row occupied by an entity in its current archetype.',

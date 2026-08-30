@@ -323,6 +323,38 @@ void main() {
     expect(layouts[movingArchetype]!.cachedAddTransitions, 0);
     expect(layouts[movingArchetype]!.cachedRemoveTransitions, 1);
     expect(layouts[positionArchetype]!.cachedTransitionCount, 1);
+
+    final diagnostics = world.validateStorage();
+    expect(diagnostics.entities, 2);
+    expect(diagnostics.reservedEntities, 0);
+    expect(diagnostics.archetypes, 2);
+    expect(diagnostics.activeArchetypes, 1);
+    expect(diagnostics.packedRows, 2);
+    expect(diagnostics.packedColumns, 3);
+    expect(diagnostics.packedValues, 2);
+    expect(diagnostics.componentKeys, 2);
+    expect(diagnostics.cachedTransitions, 2);
+    expect(diagnostics.pendingCommands, 0);
+    expect(diagnostics.changeTick, world.changeTick);
+  });
+
+  test('storage diagnostics include reserved entities and commands', () {
+    final world = World();
+    final commands = Commands(world);
+    commands.spawn([Position(1)]);
+
+    final pending = world.validateStorage();
+    expect(pending.entities, 0);
+    expect(pending.reservedEntities, 1);
+    expect(pending.pendingCommands, 1);
+
+    world.flush();
+    final materialized = world.validateStorage();
+    expect(materialized.entities, 1);
+    expect(materialized.reservedEntities, 0);
+    expect(materialized.pendingCommands, 0);
+    expect(materialized.packedRows, 1);
+    expect(materialized.packedValues, 1);
   });
 
   test('native bundles materialize and insert with one archetype move', () {

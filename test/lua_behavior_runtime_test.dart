@@ -77,6 +77,8 @@ void main() {
     expect(annotations, contains('function World.archetypes()'));
     expect(annotations, contains('---@class WorldArchetypeInfo'));
     expect(annotations, contains('---@field cached_transitions integer'));
+    expect(annotations, contains('---@class WorldStorageDiagnostics'));
+    expect(annotations, contains('function World.diagnostics()'));
     expect(annotations, contains('---@field unordered? boolean'));
     expect(annotations, contains('---@return table<string|any>|nil'));
     expect(annotations, contains('function Physics.raycast('));
