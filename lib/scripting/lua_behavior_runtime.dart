@@ -71,6 +71,7 @@ class LuaBehaviorRuntime {
   final LuaLike _lua = LuaLike();
   final Map<String, NodeLuaCallback> _bindings = {};
   final Map<String, _ScriptTimer> _timers = {};
+  final _LuaTimeState _time = _LuaTimeState();
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
   int _physicsContactCursor = 0;
   int _pointerEventCursor = 0;
@@ -1615,6 +1616,159 @@ class LuaBehaviorRuntime {
             callback: native('audio_remove'),
             doc: doc('Removes audio components from an entity.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Time',
+        summary: 'Scaled and unscaled frame and fixed-step clocks.',
+        functions: {
+          'delta': (
+            callback: native('time_delta'),
+            doc: doc(
+              'Returns the current scaled frame delta.',
+              const [],
+              returnType: 'number',
+            ),
+          ),
+          'elapsed': (
+            callback: native('time_elapsed'),
+            doc: doc(
+              'Returns scaled frame time since script load.',
+              const [],
+              returnType: 'number',
+            ),
+          ),
+          'unscaled_delta': (
+            callback: native('time_unscaled_delta'),
+            doc: doc(
+              'Returns the current host frame delta.',
+              const [],
+              returnType: 'number',
+            ),
+          ),
+          'unscaled_elapsed': (
+            callback: native('time_unscaled_elapsed'),
+            doc: doc(
+              'Returns host time since script load.',
+              const [],
+              returnType: 'number',
+            ),
+          ),
+          'frame': (
+            callback: native('time_frame'),
+            doc: doc(
+              'Returns the frame counter.',
+              const [],
+              returnType: 'integer',
+            ),
+          ),
+          'fixed_delta': (
+            callback: native('time_fixed_delta'),
+            doc: doc(
+              'Returns the current scaled fixed delta.',
+              const [],
+              returnType: 'number',
+            ),
+          ),
+          'fixed_elapsed': (
+            callback: native('time_fixed_elapsed'),
+            doc: doc(
+              'Returns accumulated scaled fixed time.',
+              const [],
+              returnType: 'number',
+            ),
+          ),
+          'fixed_tick': (
+            callback: native('time_fixed_tick'),
+            doc: doc(
+              'Returns the fixed-tick counter.',
+              const [],
+              returnType: 'integer',
+            ),
+          ),
+          'scale': (
+            callback: native('time_scale'),
+            doc: doc(
+              'Returns the relative simulation speed.',
+              const [],
+              returnType: 'number',
+            ),
+          ),
+          'set_scale': (
+            callback: native('time_set_scale'),
+            doc: doc('Sets a finite non-negative simulation speed.', [
+              DocParam('scale', 'number', 'Relative speed.'),
+            ]),
+          ),
+          'pause': (
+            callback: native('time_pause'),
+            doc: doc('Pauses scaled Lua clocks and timers.', const []),
+          ),
+          'resume': (
+            callback: native('time_resume'),
+            doc: doc('Resumes scaled Lua clocks and timers.', const []),
+          ),
+          'is_paused': (
+            callback: native('time_is_paused'),
+            doc: doc(
+              'Tests whether scaled time is paused.',
+              const [],
+              returnType: 'boolean',
+            ),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Timer',
+        summary: 'Named deterministic frame or fixed-clock timers.',
+        functions: {
+          'start': (
+            callback: native('timer_start'),
+            doc: doc('Starts or replaces a named timer.', [
+              DocParam('name', 'string', 'Timer name.'),
+              DocParam('duration', 'number', 'Positive duration in seconds.'),
+              DocParam(
+                'options',
+                'TimerOptions|nil',
+                'Timer behavior.',
+                optional: true,
+              ),
+            ], returnType: 'string'),
+          ),
+          'cancel': (
+            callback: native('timer_cancel'),
+            doc: doc('Cancels a named timer.', [
+              DocParam('name', 'string', 'Timer name.'),
+            ]),
+          ),
+          'has': (
+            callback: native('timer_has'),
+            doc: doc('Tests whether a timer exists.', [
+              DocParam('name', 'string', 'Timer name.'),
+            ], returnType: 'boolean'),
+          ),
+          'remaining': (
+            callback: native('timer_remaining'),
+            doc: doc('Returns remaining seconds, or nil.', [
+              DocParam('name', 'string', 'Timer name.'),
+            ], returnType: 'number|nil'),
+          ),
+          'pause': (
+            callback: native('timer_pause'),
+            doc: doc('Pauses one timer.', [
+              DocParam('name', 'string', 'Timer name.'),
+            ]),
+          ),
+          'resume': (
+            callback: native('timer_resume'),
+            doc: doc('Resumes one timer.', [
+              DocParam('name', 'string', 'Timer name.'),
             ]),
           ),
         },
@@ -4242,6 +4396,63 @@ class LuaBehaviorRuntime {
       );
       return null;
     });
+    _expose('time_delta', (args) => _time.delta);
+    _expose('time_elapsed', (args) => _time.elapsed);
+    _expose('time_unscaled_delta', (args) => _time.unscaledDelta);
+    _expose('time_unscaled_elapsed', (args) => _time.unscaledElapsed);
+    _expose('time_frame', (args) => _time.frame);
+    _expose('time_fixed_delta', (args) => _time.fixedDelta);
+    _expose('time_fixed_elapsed', (args) => _time.fixedElapsed);
+    _expose('time_fixed_tick', (args) => _time.fixedTick);
+    _expose('time_scale', (args) => _time.scale);
+    _expose('time_set_scale', (args) {
+      _time.setScale(_number(args, 0));
+      return null;
+    });
+    _expose('time_pause', (args) {
+      _time.paused = true;
+      return null;
+    });
+    _expose('time_resume', (args) {
+      _time.paused = false;
+      return null;
+    });
+    _expose('time_is_paused', (args) => _time.paused);
+    _expose('timer_start', (args) {
+      final name = _string(args, 0);
+      final duration = _number(args, 1);
+      if (!duration.isFinite || duration <= 0) {
+        throw ArgumentError.value(duration, 'duration', 'must be positive');
+      }
+      final options = args.length > 2
+          ? _stringObjectMap(_argument(args, 2))
+          : const <String, Object?>{};
+      _timers[name] = _ScriptTimer(
+        duration,
+        options['repeating'] == true,
+        clock: options['clock']?.toString() == 'frame'
+            ? _ScriptTimerClock.frame
+            : _ScriptTimerClock.fixed,
+        paused: options['paused'] == true,
+      );
+      return name;
+    });
+    _expose('timer_cancel', (args) {
+      _timers.remove(_string(args, 0));
+      return null;
+    });
+    _expose('timer_has', (args) => _timers.containsKey(_string(args, 0)));
+    _expose('timer_remaining', (args) => _timers[_string(args, 0)]?.remaining);
+    _expose('timer_pause', (args) {
+      final timer = _timers[_string(args, 0)];
+      if (timer != null) timer.paused = true;
+      return null;
+    });
+    _expose('timer_resume', (args) {
+      final timer = _timers[_string(args, 0)];
+      if (timer != null) timer.paused = false;
+      return null;
+    });
     _expose('set_timer', (args) {
       final name = _string(args, 0);
       _timers[name] = _ScriptTimer(
@@ -4652,24 +4863,55 @@ end
 
   Future<Object?> ready(Entity entity) =>
       _lua.call('__node_ready', [entity.id]);
-  Future<Object?> update(Entity entity, double delta) =>
-      _lua.call('__node_tick', ['update', entity.id, delta]);
+  Future<Object?> update(Entity entity, double delta) async {
+    final scaledDelta = _time.advanceFrame(delta);
+    await _advanceTimers(entity, _ScriptTimerClock.frame, scaledDelta);
+    return _lua.call('__node_tick', ['update', entity.id, scaledDelta]);
+  }
+
   Future<Object?> fixedUpdate(Entity entity, double delta) async {
+    final scaledDelta = _time.advanceFixed(delta);
+    await _advanceTimers(entity, _ScriptTimerClock.fixed, scaledDelta);
+    return _lua.call('__node_tick', ['fixed_update', entity.id, scaledDelta]);
+  }
+
+  Future<void> _advanceTimers(
+    Entity entity,
+    _ScriptTimerClock clock,
+    double delta,
+  ) async {
+    if (delta <= 0) return;
     final expired = <String>[];
     for (final entry in _timers.entries.toList()) {
-      entry.value.remaining -= delta;
-      if (entry.value.remaining > 0) continue;
+      final timer = entry.value;
+      if (timer.clock != clock || timer.paused) continue;
+      timer.remaining -= delta;
+      if (timer.remaining > 1e-12) continue;
       expired.add(entry.key);
-      if (entry.value.repeating) {
-        entry.value.remaining += entry.value.duration;
+      if (timer.repeating) {
+        while (timer.remaining <= 1e-12) {
+          timer.remaining += timer.duration;
+        }
       } else {
         _timers.remove(entry.key);
       }
     }
     for (final name in expired) {
+      final event = LuaScriptEvent(
+        name: 'timer_finished',
+        source: entity.id,
+        payload: {'name': name, 'clock': clock.name},
+      );
+      engine.events.emit(event);
+      engine.events.emit(
+        LuaScriptEvent(
+          name: 'timer_finished:$name',
+          source: entity.id,
+          payload: event.payload,
+        ),
+      );
       await _lua.call('__node_timeout', [entity.id, name]);
     }
-    return _lua.call('__node_tick', ['fixed_update', entity.id, delta]);
   }
 
   Future<Object?> signalReceived(Entity entity, LuaSignal signal) => _lua.call(
@@ -6262,10 +6504,75 @@ end
   }
 }
 
+enum _ScriptTimerClock { frame, fixed }
+
 class _ScriptTimer {
-  _ScriptTimer(this.duration, this.repeating) : remaining = duration;
+  _ScriptTimer(
+    this.duration,
+    this.repeating, {
+    this.clock = _ScriptTimerClock.fixed,
+    this.paused = false,
+  }) : remaining = duration;
 
   final double duration;
   final bool repeating;
+  final _ScriptTimerClock clock;
+  bool paused;
   double remaining;
+}
+
+class _LuaTimeState {
+  double scale = 1;
+  bool paused = false;
+  double delta = 0;
+  double elapsed = 0;
+  double unscaledDelta = 0;
+  double unscaledElapsed = 0;
+  int frame = 0;
+  double fixedDelta = 0;
+  double fixedElapsed = 0;
+  double unscaledFixedElapsed = 0;
+  int fixedTick = 0;
+
+  void setScale(double value) {
+    if (!value.isFinite || value < 0) {
+      throw ArgumentError.value(
+        value,
+        'scale',
+        'must be finite and non-negative',
+      );
+    }
+    scale = value;
+  }
+
+  double advanceFrame(double value) {
+    if (!value.isFinite || value < 0) {
+      throw ArgumentError.value(
+        value,
+        'delta',
+        'must be finite and non-negative',
+      );
+    }
+    unscaledDelta = value;
+    unscaledElapsed += value;
+    delta = paused ? 0 : value * scale;
+    elapsed += delta;
+    frame++;
+    return delta;
+  }
+
+  double advanceFixed(double value) {
+    if (!value.isFinite || value < 0) {
+      throw ArgumentError.value(
+        value,
+        'delta',
+        'must be finite and non-negative',
+      );
+    }
+    unscaledFixedElapsed += value;
+    fixedDelta = paused ? 0 : value * scale;
+    fixedElapsed += fixedDelta;
+    fixedTick++;
+    return fixedDelta;
+  }
 }

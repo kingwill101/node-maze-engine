@@ -134,13 +134,23 @@ systems.
 
 `DefaultPlugins` is the reusable baseline and currently installs:
 
-- `TimePlugin`: separate render-frame and deterministic fixed-step clocks;
+- `TimePlugin`: scaled and unscaled render-frame clocks plus deterministic
+  fixed-step time; every `GameApp` has a `TimeControl` resource for pause and
+  non-negative relative speed, and fixed schedules stop consuming time while
+  paused;
 - `InputPlugin`: platform-neutral button transitions and named action maps;
 - `TransformPlugin`: local/global transforms plus parent/children propagation.
 
 Platform adapters feed stable button codes into `ButtonInput<String>` before
 `GameApp.update`. Game code consumes named actions through `ActionInput`, so
 keyboard, controller and touch mappings do not leak into gameplay systems.
+
+Each isolated Lua VM exposes matching `Time` clocks and named `Timer` values.
+Timers select `frame` or `fixed` time, preserve repeating-timer overshoot, can
+pause independently, continue to support the legacy `timeout` callback, and
+also emit buffered `timer_finished` and `timer_finished:<name>` events. This
+keeps pause screens, slow motion, cooldowns, animation cues, and deterministic
+gameplay timers in Lua without adding host-specific Dart branches.
 
 Hierarchy is represented by `Parent` and `Children`, while
 `TransformPropagationSystem` computes `GlobalTransform` from `LocalTransform`.

@@ -9,6 +9,11 @@
       "functions": [],
       "aliases": [
         {
+          "name": "TimerClock",
+          "type": "\"frame\"|\"fixed\"",
+          "description": "Scaled clock driving a Lua timer."
+        },
+        {
           "name": "StateValue",
           "type": "string|number|boolean",
           "description": "Comparable scalar value stored by a Lua state machine."
@@ -85,6 +90,30 @@
         }
       ],
       "tables": [
+        {
+          "name": "TimerOptions",
+          "description": "Configuration for a named Lua timer.",
+          "fields": [
+            {
+              "key": "repeating",
+              "type": "boolean",
+              "description": "Restarts while preserving overshoot after expiration.",
+              "required": false
+            },
+            {
+              "key": "clock",
+              "type": "TimerClock",
+              "description": "Clock advanced by update or fixed_update.",
+              "required": false
+            },
+            {
+              "key": "paused",
+              "type": "boolean",
+              "description": "Starts this timer paused.",
+              "required": false
+            }
+          ]
+        },
         {
           "name": "SystemOptions",
           "description": "Query, ordering, set membership, and condition for a Lua system.",
@@ -10065,6 +10094,295 @@
               "name": "entity",
               "type": "integer",
               "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Time",
+      "description": "Scaled and unscaled frame and fixed-step clocks.",
+      "functions": [
+        {
+          "name": "delta",
+          "qualifiedName": "Time.delta",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "delta",
+          "summary": "Returns the current scaled frame delta.",
+          "params": [],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "elapsed",
+          "qualifiedName": "Time.elapsed",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "elapsed",
+          "summary": "Returns scaled frame time since script load.",
+          "params": [],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "unscaled_delta",
+          "qualifiedName": "Time.unscaled_delta",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "unscaled_delta",
+          "summary": "Returns the current host frame delta.",
+          "params": [],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "unscaled_elapsed",
+          "qualifiedName": "Time.unscaled_elapsed",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "unscaled_elapsed",
+          "summary": "Returns host time since script load.",
+          "params": [],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "frame",
+          "qualifiedName": "Time.frame",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "frame",
+          "summary": "Returns the frame counter.",
+          "params": [],
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "fixed_delta",
+          "qualifiedName": "Time.fixed_delta",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "fixed_delta",
+          "summary": "Returns the current scaled fixed delta.",
+          "params": [],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "fixed_elapsed",
+          "qualifiedName": "Time.fixed_elapsed",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "fixed_elapsed",
+          "summary": "Returns accumulated scaled fixed time.",
+          "params": [],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "fixed_tick",
+          "qualifiedName": "Time.fixed_tick",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "fixed_tick",
+          "summary": "Returns the fixed-tick counter.",
+          "params": [],
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "scale",
+          "qualifiedName": "Time.scale",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "scale",
+          "summary": "Returns the relative simulation speed.",
+          "params": [],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "set_scale",
+          "qualifiedName": "Time.set_scale",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "set_scale scale",
+          "summary": "Sets a finite non-negative simulation speed.",
+          "params": [
+            {
+              "name": "scale",
+              "type": "number",
+              "description": "Relative speed.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "pause",
+          "qualifiedName": "Time.pause",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "pause",
+          "summary": "Pauses scaled Lua clocks and timers.",
+          "params": []
+        },
+        {
+          "name": "resume",
+          "qualifiedName": "Time.resume",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "resume",
+          "summary": "Resumes scaled Lua clocks and timers.",
+          "params": []
+        },
+        {
+          "name": "is_paused",
+          "qualifiedName": "Time.is_paused",
+          "kind": "function",
+          "library": "Time",
+          "category": "scripting",
+          "signature": "is_paused",
+          "summary": "Tests whether scaled time is paused.",
+          "params": [],
+          "returnType": "boolean",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "Timer",
+      "description": "Named deterministic frame or fixed-clock timers.",
+      "functions": [
+        {
+          "name": "start",
+          "qualifiedName": "Timer.start",
+          "kind": "function",
+          "library": "Timer",
+          "category": "scripting",
+          "signature": "start name duration [options]",
+          "summary": "Starts or replaces a named timer.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Timer name.",
+              "optional": false
+            },
+            {
+              "name": "duration",
+              "type": "number",
+              "description": "Positive duration in seconds.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "TimerOptions|nil",
+              "description": "Timer behavior.",
+              "optional": true
+            }
+          ],
+          "returnType": "string",
+          "nodiscard": true
+        },
+        {
+          "name": "cancel",
+          "qualifiedName": "Timer.cancel",
+          "kind": "function",
+          "library": "Timer",
+          "category": "scripting",
+          "signature": "cancel name",
+          "summary": "Cancels a named timer.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Timer name.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "has",
+          "qualifiedName": "Timer.has",
+          "kind": "function",
+          "library": "Timer",
+          "category": "scripting",
+          "signature": "has name",
+          "summary": "Tests whether a timer exists.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Timer name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "remaining",
+          "qualifiedName": "Timer.remaining",
+          "kind": "function",
+          "library": "Timer",
+          "category": "scripting",
+          "signature": "remaining name",
+          "summary": "Returns remaining seconds, or nil.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Timer name.",
+              "optional": false
+            }
+          ],
+          "returnType": "number|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "pause",
+          "qualifiedName": "Timer.pause",
+          "kind": "function",
+          "library": "Timer",
+          "category": "scripting",
+          "signature": "pause name",
+          "summary": "Pauses one timer.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Timer name.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "resume",
+          "qualifiedName": "Timer.resume",
+          "kind": "function",
+          "library": "Timer",
+          "category": "scripting",
+          "signature": "resume name",
+          "summary": "Resumes one timer.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Timer name.",
               "optional": false
             }
           ]

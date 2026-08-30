@@ -210,6 +210,9 @@ void main() {
     expect(annotations, contains('---@class StateCondition'));
     expect(annotations, contains('function State.define('));
     expect(annotations, contains('function State.set('));
+    expect(annotations, contains('---@class TimerOptions'));
+    expect(annotations, contains('function Time.set_scale('));
+    expect(annotations, contains('function Timer.start('));
   });
 
   test('Lua authors advanced Flutter Scene lights', () async {
@@ -1812,6 +1815,72 @@ void main() {
     expect(properties['entered'], 1);
     expect(properties['exited'], 1);
     expect(properties['transitions'], 1);
+  });
+
+  test('Lua scaled clocks pause and drive frame and fixed timers', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      Transform3(0, 0, 0),
+      ScriptProperties({'timer_events': 0, 'timeouts': 0}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Time.set_scale(0.5)
+      Timer.start('frame_alarm', 0.1, { clock = 'frame' })
+      Timer.start('fixed_alarm', 0.2, { clock = 'fixed' })
+      local updates = 0
+
+      App.add_system('timer_events', 'update', {
+        events = 'timer_finished',
+      }, function(entity, delta, events)
+        entity_set_property(
+          entity,
+          'timer_events',
+          entity_get_property(entity, 'timer_events') + #events
+        )
+      end)
+
+      function update(entity, delta)
+        updates = updates + 1
+        entity_set_property(entity, 'delta', Time.delta())
+        entity_set_property(entity, 'elapsed', Time.elapsed())
+        entity_set_property(entity, 'frame', Time.frame())
+        if updates == 1 then Time.pause() end
+        if updates == 2 then Time.resume() end
+      end
+
+      function timeout(entity, name)
+        entity_set_property(
+          entity,
+          'timeouts',
+          entity_get_property(entity, 'timeouts') + 1
+        )
+        entity_set_property(entity, name, true)
+      end
+    ''');
+
+    await lua.update(root, .1);
+    var properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['delta'], .05);
+    expect(properties['elapsed'], .05);
+    expect(properties['frame'], 1);
+
+    await lua.update(root, .1);
+    properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['delta'], 0);
+    expect(properties['elapsed'], .05);
+
+    await lua.update(root, .1);
+    properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['frame_alarm'], isTrue);
+    expect(properties['timer_events'], 1);
+
+    for (var index = 0; index < 4; index++) {
+      await lua.fixedUpdate(root, .1);
+    }
+    properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['fixed_alarm'], isTrue);
+    expect(properties['timeouts'], 2);
   });
 
   test('Lua authors backend-neutral scene meshes and materials', () async {

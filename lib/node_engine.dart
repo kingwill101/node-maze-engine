@@ -15,6 +15,7 @@ export 'engine/runtime.dart';
 export 'engine/scene_tree.dart';
 export 'engine/schedule.dart';
 export 'engine/state.dart';
+export 'engine/time.dart';
 export 'engine/world.dart';
 export 'physics/physics_plugin.dart';
 export 'scene/render_components.dart';

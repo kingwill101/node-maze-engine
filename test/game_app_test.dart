@@ -4,6 +4,7 @@ import 'package:node/engine/plugin.dart';
 import 'package:node/engine/runtime.dart';
 import 'package:node/engine/schedule.dart';
 import 'package:node/engine/state.dart';
+import 'package:node/engine/time.dart';
 
 class _Log {
   final List<String> values = <String>[];
@@ -109,6 +110,34 @@ void main() {
 
     expect(observed?.from, _Mode.menu);
     expect(observed?.to, _Mode.playing);
+  });
+
+  test('time scaling and pause control fixed schedule consumption', () {
+    final log = _Log();
+    final app = GameApp(fixedDelta: .1)
+      ..insertResource(log)
+      ..addSystem(ScheduleLabel.fixedUpdate, const _LogSystem('fixed'));
+    final time = app.context.resources.get<TimeControl>();
+    time.relativeSpeed = .5;
+
+    app.update(.2);
+    expect(log.values, ['fixed']);
+    expect(time.delta, .1);
+    expect(time.elapsed, .1);
+    expect(time.unscaledElapsed, .2);
+
+    time.pause();
+    app.update(.2);
+    expect(log.values, ['fixed']);
+    expect(time.delta, 0);
+    expect(time.unscaledElapsed, .4);
+
+    time
+      ..relativeSpeed = 2
+      ..resume();
+    app.update(.1);
+    expect(log.values, ['fixed', 'fixed', 'fixed']);
+    expect(time.elapsed, closeTo(.3, 1e-10));
   });
 
   test('dependency cycles and missing labels fail loudly', () {

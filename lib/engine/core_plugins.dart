@@ -7,12 +7,17 @@ import 'entity.dart';
 import 'plugin.dart';
 import 'runtime.dart';
 import 'schedule.dart';
+import 'time.dart';
 
 /// Per-render-frame timing information.
 class FrameTime {
   double delta = 0;
   double elapsed = 0;
+  double unscaledDelta = 0;
+  double unscaledElapsed = 0;
   int frame = 0;
+  bool paused = false;
+  double relativeSpeed = 1;
 }
 
 /// Deterministic fixed-step timing information.
@@ -54,9 +59,14 @@ class _FrameTimeSystem implements EngineSystem {
   @override
   void update(EngineContext context, double deltaSeconds) {
     final time = context.resources.get<FrameTime>();
+    final control = context.resources.get<TimeControl>();
     time
       ..delta = deltaSeconds
-      ..elapsed += deltaSeconds;
+      ..elapsed = control.elapsed
+      ..unscaledDelta = control.unscaledDelta
+      ..unscaledElapsed = control.unscaledElapsed
+      ..paused = control.paused
+      ..relativeSpeed = control.relativeSpeed;
     time.frame++;
   }
 }

@@ -871,6 +871,27 @@ class NodeEngineLuaLibrary extends Library {
 
   static const tables = <TableDoc>[
     TableDoc(
+      name: 'TimerOptions',
+      description: 'Configuration for a named Lua timer.',
+      fields: [
+        FieldDoc(
+          key: 'repeating',
+          type: 'boolean',
+          description: 'Restarts while preserving overshoot after expiration.',
+        ),
+        FieldDoc(
+          key: 'clock',
+          type: 'TimerClock',
+          description: 'Clock advanced by update or fixed_update.',
+        ),
+        FieldDoc(
+          key: 'paused',
+          type: 'boolean',
+          description: 'Starts this timer paused.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SystemOptions',
       description:
           'Query, ordering, set membership, and condition for a Lua system.',
@@ -5718,6 +5739,11 @@ class NodeEngineLuaLibrary extends Library {
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'TimerClock',
+      type: '"frame"|"fixed"',
+      description: 'Scaled clock driving a Lua timer.',
+    ),
     AliasDoc(
       name: 'StateValue',
       type: 'string|number|boolean',

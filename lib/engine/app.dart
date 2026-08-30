@@ -5,6 +5,7 @@ import 'resources.dart';
 import 'runtime.dart';
 import 'schedule.dart';
 import 'state.dart';
+import 'time.dart';
 
 /// Bevy-inspired application host over the Dart ECS world.
 class GameApp {
@@ -13,7 +14,9 @@ class GameApp {
     this.maxFrameDelta = .25,
     EngineContext? context,
   }) : context = context ?? EngineContext() {
-    this.context.resources.insert(FixedInterpolation());
+    this.context.resources
+      ..insert(FixedInterpolation())
+      ..insert(TimeControl());
   }
 
   final double fixedDelta;
@@ -68,7 +71,8 @@ class GameApp {
       _started = true;
       _run(ScheduleLabel.startup, 0);
     }
-    final delta = frameDelta.clamp(0.0, maxFrameDelta).toDouble();
+    final realDelta = frameDelta.clamp(0.0, maxFrameDelta).toDouble();
+    final delta = context.resources.get<TimeControl>().advance(realDelta);
     _run(ScheduleLabel.first, delta);
     _run(ScheduleLabel.preUpdate, delta);
     _accumulator += delta;

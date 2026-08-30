@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias TimerClock "frame"|"fixed" Scaled clock driving a Lua timer.
+
 ---@alias StateValue string|number|boolean Comparable scalar value stored by a Lua state machine.
 
 ---@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update" Engine stage in which a Lua ECS system executes.
@@ -33,6 +35,13 @@
 ---@alias EnvironmentAssetState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous HDR environment residency state.
 
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
+
+---@class TimerOptions
+---Configuration for a named Lua timer.
+---
+---@field repeating? boolean # Restarts while preserving overshoot after expiration.
+---@field clock? TimerClock # Clock advanced by update or fixed_update.
+---@field paused? boolean # Starts this timer paused.
 
 ---@class SystemOptions
 ---Query, ordering, set membership, and condition for a Lua system.
@@ -2321,6 +2330,91 @@ function Audio.bus_volume(name, volume) end
 ---Removes audio components from an entity.
 ---@param entity integer # Entity identifier.
 function Audio.remove(entity) end
+
+---@type table
+Time = Time or {}
+
+---@nodiscard
+---Returns the current scaled frame delta.
+function Time.delta() end
+
+---@nodiscard
+---Returns scaled frame time since script load.
+function Time.elapsed() end
+
+---@nodiscard
+---Returns the current host frame delta.
+function Time.unscaled_delta() end
+
+---@nodiscard
+---Returns host time since script load.
+function Time.unscaled_elapsed() end
+
+---@nodiscard
+---Returns the frame counter.
+function Time.frame() end
+
+---@nodiscard
+---Returns the current scaled fixed delta.
+function Time.fixed_delta() end
+
+---@nodiscard
+---Returns accumulated scaled fixed time.
+function Time.fixed_elapsed() end
+
+---@nodiscard
+---Returns the fixed-tick counter.
+function Time.fixed_tick() end
+
+---@nodiscard
+---Returns the relative simulation speed.
+function Time.scale() end
+
+---Sets a finite non-negative simulation speed.
+---@param scale number # Relative speed.
+function Time.set_scale(scale) end
+
+---Pauses scaled Lua clocks and timers.
+function Time.pause() end
+
+---Resumes scaled Lua clocks and timers.
+function Time.resume() end
+
+---@nodiscard
+---Tests whether scaled time is paused.
+function Time.is_paused() end
+
+---@type table
+Timer = Timer or {}
+
+---@nodiscard
+---Starts or replaces a named timer.
+---@param name string # Timer name.
+---@param duration number # Positive duration in seconds.
+---@param options? TimerOptions|nil # Timer behavior.
+function Timer.start(name, duration, options) end
+
+---Cancels a named timer.
+---@param name string # Timer name.
+function Timer.cancel(name) end
+
+---@nodiscard
+---Tests whether a timer exists.
+---@param name string # Timer name.
+function Timer.has(name) end
+
+---@nodiscard
+---Returns remaining seconds, or nil.
+---@param name string # Timer name.
+function Timer.remaining(name) end
+
+---Pauses one timer.
+---@param name string # Timer name.
+function Timer.pause(name) end
+
+---Resumes one timer.
+---@param name string # Timer name.
+function Timer.resume(name) end
 
 ---@type table
 Event = Event or {}
