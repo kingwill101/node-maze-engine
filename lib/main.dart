@@ -809,6 +809,8 @@ class _MazeGameViewState extends State<MazeGameView> {
   late final SceneShaderMaterialRegistry sceneShaderMaterialRegistry;
   final SceneModelNodeRegistry sceneModelNodeRegistry =
       SceneModelNodeRegistry();
+  final SceneModelVariantRegistry sceneModelVariantRegistry =
+      SceneModelVariantRegistry();
   late final FlutterSceneAdapter ecsSceneAdapter;
   late final SceneCustomEffectsBackend sceneCustomEffectsBackend;
   late final Scene renderScene;
@@ -876,6 +878,7 @@ class _MazeGameViewState extends State<MazeGameView> {
       environmentRegistry: sceneEnvironmentRegistry,
       shaderMaterialRegistry: sceneShaderMaterialRegistry,
       modelNodeRegistry: sceneModelNodeRegistry,
+      modelVariantRegistry: sceneModelVariantRegistry,
     );
     renderScene = Scene();
     sceneCustomEffectsBackend = ecsSceneAdapter.customEffectsBackend(
@@ -893,6 +896,7 @@ class _MazeGameViewState extends State<MazeGameView> {
 
   void _installSceneBackendResources() {
     sceneModelNodeRegistry.clearAll();
+    sceneModelVariantRegistry.clearAll();
     game.runtime.context.resources.insert(
       ScenePickingRuntime(
         (
@@ -929,6 +933,7 @@ class _MazeGameViewState extends State<MazeGameView> {
       SceneCustomEffects(sceneCustomEffectsBackend),
     );
     game.runtime.context.resources.insert(sceneModelNodeRegistry);
+    game.runtime.context.resources.insert(sceneModelVariantRegistry);
   }
 
   void _onSceneTextureReady() {

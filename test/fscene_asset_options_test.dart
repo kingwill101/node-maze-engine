@@ -262,4 +262,24 @@ void main() {
     expect(rightHand.position, Vector3(-1, 0, 0));
     expect(rightHand.scale, Vector3.all(1));
   });
+
+  test('model material variant controller reports unavailable selections', () {
+    final root = Node(name: 'plain-model');
+    final registry = SceneModelVariantRegistry();
+    const entity = Entity(43);
+    final controller = SceneModelVariantController(entity, registry)
+      ..requested = 'damaged'
+      ..bind(root)
+      ..apply();
+
+    expect(registry.state(entity.id)?.available, isEmpty);
+    expect(registry.state(entity.id)?.selected, isNull);
+    expect(registry.state(entity.id)?.error, contains('damaged'));
+
+    controller
+      ..requested = null
+      ..apply()
+      ..bind(null);
+    expect(registry.state(entity.id), isNull);
+  });
 }

@@ -193,6 +193,15 @@
 ---@field render_layer? integer # Render and picking layer mask.
 ---@field raycastable? boolean # Whether picking tests this imported subtree.
 
+---@class SceneModelVariantState
+---Requested and renderer-discovered KHR_materials_variants state.
+---
+---@field requested string|nil # Variant requested in ECS, or nil for source defaults.
+---@field selected string|nil # Variant applied by the loaded Flutter Scene model.
+---@field available string[] # Variant names discovered across the model subtree.
+---@field loaded boolean # Whether renderer inventory is available.
+---@field error string|nil # Selection error, such as an unknown variant.
+
 ---@class SceneWidgetSurfaceOptions
 ---Host-registered Flutter widget capture in world space.
 ---
@@ -1530,6 +1539,22 @@ function Scene.model_nodes(entity) end
 ---@param entity integer # Model entity identifier.
 ---@param selector string # Path or node name.
 function Scene.model_node_state(entity, selector) end
+
+---@nodiscard
+---Selects a named material variant on a loaded model.
+---@param entity integer # Model entity identifier.
+---@param name string # KHR_materials_variants name.
+function Scene.material_variant(entity, name) end
+
+---@nodiscard
+---Restores the source materials on a loaded model.
+---@param entity integer # Model entity identifier.
+function Scene.reset_material_variant(entity) end
+
+---@nodiscard
+---Returns the realized material-variant inventory.
+---@param entity integer # Model entity identifier.
+function Scene.material_variant_state(entity) end
 
 ---Places a host-registered Flutter widget in 3D.
 ---@param entity integer # Entity identifier.

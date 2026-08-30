@@ -926,6 +926,37 @@ class SceneModelNodeRegistry {
   void clearAll() => _nodes.clear();
 }
 
+/// Renderer-fed material-variant inventory for an asynchronously loaded model.
+class SceneModelVariantState3d {
+  const SceneModelVariantState3d({
+    this.available = const <String>[],
+    this.selected,
+    this.error,
+  });
+
+  final List<String> available;
+  final String? selected;
+  final String? error;
+}
+
+class SceneModelVariantRegistry {
+  final Map<int, SceneModelVariantState3d> _states = {};
+
+  SceneModelVariantState3d? state(int entity) => _states[entity];
+
+  void replace(int entity, SceneModelVariantState3d state) {
+    _states[entity] = SceneModelVariantState3d(
+      available: List.unmodifiable(state.available),
+      selected: state.selected,
+      error: state.error,
+    );
+  }
+
+  void clear(int entity) => _states.remove(entity);
+
+  void clearAll() => _states.clear();
+}
+
 enum SceneAssetKind3d { model, fscene }
 
 class SceneAsset3d {

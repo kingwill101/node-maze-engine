@@ -319,6 +319,31 @@ class NodeEngineLuaLibrary extends Library {
       ],
       category: 'rendering',
     ),
+    'scene_set_material_variant': FunctionDoc(
+      summary: 'Selects a named material variant on an imported model.',
+      params: [
+        DocParam('entity', 'integer', 'Model entity identifier.'),
+        DocParam('name', 'string', 'KHR_materials_variants name.'),
+      ],
+      returns: 'Requested and realized variant state.',
+      returnType: 'SceneModelVariantState',
+      category: 'rendering',
+    ),
+    'scene_reset_material_variant': FunctionDoc(
+      summary: 'Restores an imported model\'s source materials.',
+      params: [DocParam('entity', 'integer', 'Model entity identifier.')],
+      returns: 'Requested and realized variant state.',
+      returnType: 'SceneModelVariantState',
+      category: 'rendering',
+    ),
+    'scene_material_variant_state': FunctionDoc(
+      summary: 'Inspects material variants discovered on a loaded model.',
+      params: [DocParam('entity', 'integer', 'Model entity identifier.')],
+      returns: 'Requested and realized variant state.',
+      returnType: 'SceneModelVariantState',
+      category: 'rendering',
+      nodiscard: true,
+    ),
     'scene_physical_camera_exposure': FunctionDoc(
       summary: 'Computes physical pinhole-camera exposure.',
       params: [
@@ -1478,6 +1503,43 @@ class NodeEngineLuaLibrary extends Library {
           key: 'raycastable',
           type: 'boolean',
           description: 'Whether picking tests this imported subtree.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneModelVariantState',
+      description:
+          'Requested and renderer-discovered KHR_materials_variants state.',
+      fields: [
+        FieldDoc(
+          key: 'requested',
+          type: 'string|nil',
+          description: 'Variant requested in ECS, or nil for source defaults.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'selected',
+          type: 'string|nil',
+          description: 'Variant applied by the loaded Flutter Scene model.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'available',
+          type: 'string[]',
+          description: 'Variant names discovered across the model subtree.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'loaded',
+          type: 'boolean',
+          description: 'Whether renderer inventory is available.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'error',
+          type: 'string|nil',
+          description: 'Selection error, such as an unknown variant.',
+          required: true,
         ),
       ],
     ),

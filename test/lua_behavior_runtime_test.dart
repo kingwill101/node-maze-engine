@@ -77,6 +77,8 @@ void main() {
     expect(annotations, contains('function Camera.controller('));
     expect(annotations, contains('---@class ScenePickHit'));
     expect(annotations, contains('function Scene.pick('));
+    expect(annotations, contains('function Scene.material_variant('));
+    expect(annotations, contains('---@class SceneModelVariantState'));
     expect(annotations, contains('---@class ScenePointerEvent'));
     expect(annotations, contains('function Pointer.events()'));
     expect(annotations, contains('function Assets.load_text(path)'));
@@ -1981,6 +1983,15 @@ void main() {
         ),
       ]);
     engine.resources.insert(registry);
+    engine.resources.insert(
+      SceneModelVariantRegistry()..replace(
+        entity.id,
+        const SceneModelVariantState3d(
+          available: ['moonlit', 'damaged'],
+          selected: 'moonlit',
+        ),
+      ),
+    );
     final lua = LuaBehaviorRuntime(engine);
     await lua.load('''
       function ready(entity)
@@ -1999,6 +2010,14 @@ void main() {
         assert(hand.path == '0/1')
         assert(hand.world_position.y == 5)
         assert(#Scene.model_nodes(entity) == 1)
+        local variants = Scene.material_variant_state(entity)
+        assert(variants.loaded and #variants.available == 2)
+        assert(variants.selected == 'moonlit')
+        local changed = Scene.material_variant(entity, 'damaged')
+        assert(changed.requested == 'damaged')
+        local reset = Scene.reset_material_variant(entity)
+        assert(reset.requested == nil)
+        Scene.material_variant(entity, 'moonlit')
         Scene.remove_model_node_override(entity, 'Armature/Hand.L')
       end
     ''');
@@ -2011,6 +2030,7 @@ void main() {
     expect(override.scale, Vector3.all(1.2));
     expect(override.morphWeights, [1, .5]);
     expect(override.rotation, isNotNull);
+    expect(asset.materialVariant, 'moonlit');
   });
 
   test('Lua authors arbitrary dynamic mesh buffers and attributes', () async {

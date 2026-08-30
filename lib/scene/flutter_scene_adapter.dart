@@ -107,6 +107,7 @@ class _FsceneAssetWidget extends StatefulWidget {
     required this.lazySubtrees,
     required this.streamAllLazySubtrees,
     required this.renderPolicy,
+    required this.variantController,
     super.key,
   });
 
@@ -120,6 +121,7 @@ class _FsceneAssetWidget extends StatefulWidget {
   final List<String> lazySubtrees;
   final bool streamAllLazySubtrees;
   final SceneRenderPolicy3d? renderPolicy;
+  final SceneModelVariantController variantController;
 
   @override
   State<_FsceneAssetWidget> createState() => _FsceneAssetWidgetState();
@@ -158,6 +160,9 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
         oldWidget.streamAllLazySubtrees != widget.streamAllLazySubtrees ||
         !_sameStrings(oldWidget.lazySubtrees, widget.lazySubtrees)) {
       _load();
+    } else if (oldWidget.variantController.requested !=
+        widget.variantController.requested) {
+      widget.variantController.apply();
     } else if (!identical(oldWidget.renderPolicy, widget.renderPolicy)) {
       final root = _root;
       final policy = widget.renderPolicy;
@@ -188,6 +193,9 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
     await _streamRequested(root);
     final policy = widget.renderPolicy;
     if (policy != null) applySceneRenderPolicy(root, policy);
+    widget.variantController
+      ..bind(root)
+      ..apply();
   }
 
   Future<void> _load() async {
@@ -197,6 +205,7 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
     _claimedPath = null;
     _claimedPackage = null;
     _root = null;
+    widget.variantController.bind(null);
     if (mounted) setState(() {});
     if (oldPath != null) {
       await releaseScene(oldPath, package: oldPackage);
@@ -236,6 +245,7 @@ class _FsceneAssetWidgetState extends State<_FsceneAssetWidget> {
     if (path != null) {
       releaseScene(path, package: _claimedPackage);
     }
+    widget.variantController.bind(null);
     super.dispose();
   }
 
@@ -926,6 +936,51 @@ class SceneModelNodeController {
   }
 }
 
+/// Retained bridge for `KHR_materials_variants` on imported model subtrees.
+class SceneModelVariantController {
+  SceneModelVariantController(this.entity, this.registry);
+
+  final Entity entity;
+  final SceneModelVariantRegistry? registry;
+  Node? _root;
+  String? requested;
+
+  void bind(Node? root) {
+    _root = root;
+    if (root == null) registry?.clear(entity.id);
+  }
+
+  void apply() {
+    final root = _root;
+    if (root == null) return;
+    final components = MaterialsVariantsComponent.allOf(root);
+    final available = <String>{
+      for (final component in components) ...component.variants,
+    }.toList(growable: false);
+    String? error;
+    var applied = false;
+    for (final component in components) {
+      if (requested == null || component.variants.contains(requested)) {
+        component.select(requested);
+        applied = true;
+      } else {
+        component.select(null);
+      }
+    }
+    if (requested != null && !applied) {
+      error = 'Unknown material variant "$requested"';
+    }
+    registry?.replace(
+      entity.id,
+      SceneModelVariantState3d(
+        available: available,
+        selected: applied ? requested : null,
+        error: error,
+      ),
+    );
+  }
+}
+
 /// Shared async cache for equirectangular HDR/EXR/LDR and pre-baked KTX2 IBL.
 class SceneEnvironmentRegistry extends ChangeNotifier
     implements SceneEnvironmentAssetBackend {
@@ -1017,6 +1072,7 @@ class FlutterSceneAdapter {
     this.environmentRegistry,
     this.shaderMaterialRegistry,
     this.modelNodeRegistry,
+    this.modelVariantRegistry,
   });
 
   /// Optional custom material hook. When absent, portable material components
@@ -1033,6 +1089,7 @@ class FlutterSceneAdapter {
   final SceneEnvironmentRegistry? environmentRegistry;
   final SceneShaderMaterialRegistry? shaderMaterialRegistry;
   final SceneModelNodeRegistry? modelNodeRegistry;
+  final SceneModelVariantRegistry? modelVariantRegistry;
   late final SceneResourceBackend _resourceBackend =
       _FlutterSceneResourceBackend();
   final CuboidGeometry _box = CuboidGeometry(Vector3.all(1));
@@ -1049,6 +1106,7 @@ class FlutterSceneAdapter {
   _particleEmitters = {};
   final Map<Entity, SceneModelAnimationController> _modelAnimations = {};
   final Map<Entity, SceneModelNodeController> _modelNodes = {};
+  final Map<Entity, SceneModelVariantController> _modelVariants = {};
   final Map<Entity, ({int signature, MeshParticleEmitterComponent component})>
   _meshParticleEmitters = {};
   final Map<
@@ -1494,6 +1552,10 @@ class FlutterSceneAdapter {
   }) {
     if (asset.kind == SceneAssetKind3d.fscene) {
       _modelNodes.remove(entity)?.bind(null);
+      final variantController = _modelVariants.putIfAbsent(
+        entity,
+        () => SceneModelVariantController(entity, modelVariantRegistry),
+      )..requested = asset.materialVariant;
       return _FsceneAssetWidget(
         key: key,
         path: asset.path,
@@ -1506,6 +1568,7 @@ class FlutterSceneAdapter {
         lazySubtrees: List.of(asset.lazySubtrees),
         streamAllLazySubtrees: asset.streamAllLazySubtrees,
         renderPolicy: renderPolicy,
+        variantController: variantController,
       );
     }
     final animations = [
@@ -1531,12 +1594,18 @@ class FlutterSceneAdapter {
       entity,
       () => SceneModelNodeController(entity, modelNodeRegistry),
     )..apply(asset.nodeOverrides);
+    final variantController = _modelVariants.putIfAbsent(
+      entity,
+      () => SceneModelVariantController(entity, modelVariantRegistry),
+    )..requested = asset.materialVariant;
+    variantController.apply();
     final sourceName = asset.modelSource;
     final source = sourceName == null
         ? null
         : modelSourceRegistry?.resolve(sourceName);
     if (sourceName != null && source == null) {
       nodeController.bind(null);
+      variantController.bind(null);
       return SceneNode(
         key: key,
         name: name,
@@ -1561,6 +1630,9 @@ class FlutterSceneAdapter {
           nodeController
             ..bind(root)
             ..apply(asset.nodeOverrides);
+          variantController
+            ..bind(root)
+            ..apply();
         },
       );
     }
@@ -1580,6 +1652,9 @@ class FlutterSceneAdapter {
         nodeController
           ..bind(root)
           ..apply(asset.nodeOverrides);
+        variantController
+          ..bind(root)
+          ..apply();
       },
     );
   }

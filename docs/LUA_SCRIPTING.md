@@ -587,6 +587,22 @@ store those names. Flutter Scene's progressive bake stepper stays renderer-owned
 because it requires the active render scene, transient pools, environment, and
 light frame.
 
+Imported GLB and generated fscene models expose their
+`KHR_materials_variants` inventory after realization. Selection changes only
+the affected primitive materials and does not reload the model:
+
+```lua
+local state = Scene.material_variant_state(hero)
+if state.loaded and #state.available > 0 then
+  Scene.material_variant(hero, state.available[1])
+end
+Scene.reset_material_variant(hero) -- restore source materials
+```
+
+`requested` records ECS intent immediately, while `selected`, `available`, and
+`error` report the most recent renderer realization. This keeps asynchronous
+asset state explicit to Lua tools and editors.
+
 Lua can also validate nine-coefficient diffuse SH data against the exact
 polynomial used by Flutter Scene's standard shader:
 

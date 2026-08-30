@@ -379,6 +379,25 @@ class LuaBehaviorRuntime {
               DocParam('selector', 'string', 'Path or node name.'),
             ], returnType: 'SceneModelNodeState|nil'),
           ),
+          'material_variant': (
+            callback: native('scene_set_material_variant'),
+            doc: doc('Selects a named material variant on a loaded model.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+              DocParam('name', 'string', 'KHR_materials_variants name.'),
+            ], returnType: 'SceneModelVariantState'),
+          ),
+          'reset_material_variant': (
+            callback: native('scene_reset_material_variant'),
+            doc: doc('Restores the source materials on a loaded model.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+            ], returnType: 'SceneModelVariantState'),
+          ),
+          'material_variant_state': (
+            callback: native('scene_material_variant_state'),
+            doc: doc('Returns the realized material-variant inventory.', [
+              DocParam('entity', 'integer', 'Model entity identifier.'),
+            ], returnType: 'SceneModelVariantState'),
+          ),
           'widget_surface': (
             callback: native('scene_set_widget_surface'),
             doc: doc('Places a host-registered Flutter widget in 3D.', [
@@ -2213,6 +2232,25 @@ class LuaBehaviorRuntime {
       final registry = engine.resources.maybeGet<SceneModelNodeRegistry>();
       final node = registry?.find(_entity(args).id, _string(args, 1));
       return node == null ? null : _sceneModelNodeState(node);
+    });
+    _expose('scene_set_material_variant', (args) {
+      final entity = _entity(args);
+      final asset = engine.world.get<SceneAsset3d>(entity);
+      asset.materialVariant = _string(args, 1);
+      return _sceneModelVariantState(entity, asset);
+    });
+    _expose('scene_reset_material_variant', (args) {
+      final entity = _entity(args);
+      final asset = engine.world.get<SceneAsset3d>(entity);
+      asset.materialVariant = null;
+      return _sceneModelVariantState(entity, asset);
+    });
+    _expose('scene_material_variant_state', (args) {
+      final entity = _entity(args);
+      return _sceneModelVariantState(
+        entity,
+        engine.world.get<SceneAsset3d>(entity),
+      );
     });
     _expose('scene_set_widget_surface', (args) {
       final entity = _entity(args);
@@ -4324,6 +4362,22 @@ end
     'morph_target_names': node.morphTargetNames,
     'morph_weights': node.morphWeights,
   };
+
+  Map<String, Object?> _sceneModelVariantState(
+    Entity entity,
+    SceneAsset3d asset,
+  ) {
+    final realized = engine.resources
+        .maybeGet<SceneModelVariantRegistry>()
+        ?.state(entity.id);
+    return {
+      'requested': asset.materialVariant,
+      'selected': realized?.selected,
+      'available': realized?.available ?? const <String>[],
+      'loaded': realized != null,
+      'error': realized?.error,
+    };
+  }
 
   Map<String, List<double>> _sceneInstanceAttributes(Object? value) {
     final data = _stringObjectMap(value);

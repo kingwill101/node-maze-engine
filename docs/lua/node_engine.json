@@ -794,6 +794,42 @@
           ]
         },
         {
+          "name": "SceneModelVariantState",
+          "description": "Requested and renderer-discovered KHR_materials_variants state.",
+          "fields": [
+            {
+              "key": "requested",
+              "type": "string|nil",
+              "description": "Variant requested in ECS, or nil for source defaults.",
+              "required": true
+            },
+            {
+              "key": "selected",
+              "type": "string|nil",
+              "description": "Variant applied by the loaded Flutter Scene model.",
+              "required": true
+            },
+            {
+              "key": "available",
+              "type": "string[]",
+              "description": "Variant names discovered across the model subtree.",
+              "required": true
+            },
+            {
+              "key": "loaded",
+              "type": "boolean",
+              "description": "Whether renderer inventory is available.",
+              "required": true
+            },
+            {
+              "key": "error",
+              "type": "string|nil",
+              "description": "Selection error, such as an unknown variant.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "SceneWidgetSurfaceOptions",
           "description": "Host-registered Flutter widget capture in world space.",
           "fields": [
@@ -6926,6 +6962,69 @@
             }
           ],
           "returnType": "SceneModelNodeState|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "material_variant",
+          "qualifiedName": "Scene.material_variant",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "material_variant entity name",
+          "summary": "Selects a named material variant on a loaded model.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Model entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "KHR_materials_variants name.",
+              "optional": false
+            }
+          ],
+          "returnType": "SceneModelVariantState",
+          "nodiscard": true
+        },
+        {
+          "name": "reset_material_variant",
+          "qualifiedName": "Scene.reset_material_variant",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "reset_material_variant entity",
+          "summary": "Restores the source materials on a loaded model.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Model entity identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "SceneModelVariantState",
+          "nodiscard": true
+        },
+        {
+          "name": "material_variant_state",
+          "qualifiedName": "Scene.material_variant_state",
+          "kind": "function",
+          "library": "Scene",
+          "category": "scripting",
+          "signature": "material_variant_state entity",
+          "summary": "Returns the realized material-variant inventory.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Model entity identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "SceneModelVariantState",
           "nodiscard": true
         },
         {
