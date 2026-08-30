@@ -78,9 +78,12 @@ Native `addSystem` and `addLocalSystem` registrations may install an `onError`
 boundary. It receives a `SystemFailure` containing the system name, engine
 context, frame delta, error, and original stack trace, and must explicitly
 return `continueSchedule` to run later systems. Without a handler—or for any
-other directive—the original error and stack are propagated. This boundary is
-recovery control, not a transaction: immediate mutations and commands already
-queued by the failed system are not rolled back.
+other directive—the original error and stack are propagated.
+`GameApp.setErrorHandler` installs a world-level fallback; a registration's
+`onError` always takes precedence. `SystemErrorHandlers.propagate` and
+`continueSchedule` provide standard policies. This boundary is recovery
+control, not a transaction: immediate mutations and commands already queued by
+the failed system are not rolled back.
 
 `GameApp.addSubApp` attaches independently scheduled ECS applications for
 rendering, editor tooling, telemetry, networking, or other isolated workloads.
@@ -501,6 +504,8 @@ instead receive `(error, system, schedule)` and return `true` to continue; any
 other return propagates the original failure. Failed writable query handlers
 do not commit their copied rows, but direct mutations and queued commands are
 not transactional and remain the script author's responsibility.
+`App.set_error_handler` sets the VM-wide fallback for registrations without an
+`on_error` value, and `nil` restores fail-fast behavior.
 
 Lua state machines use the same deferred-transition rule as Dart states:
 

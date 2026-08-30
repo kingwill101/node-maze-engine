@@ -223,6 +223,10 @@ class GameApp {
     return this;
   }
 
+  /// Sets the fallback for systems without an `onError` override.
+  GameApp setErrorHandler(SystemErrorHandler handler) =>
+      insertResource(FallbackSystemErrorHandler(handler));
+
   GameApp registerComponent(
     NativeComponentBinding binding, {
     bool archive = true,

@@ -322,7 +322,10 @@ class EngineSchedule {
             system.update(context, deltaSeconds);
           }
         } catch (error, stackTrace) {
-          final directive = config.onError?.call(
+          final handler =
+              config.onError ??
+              context.resources.maybeGet<FallbackSystemErrorHandler>()?.handler;
+          final directive = handler?.call(
             SystemFailure(
               context: context,
               system: system,

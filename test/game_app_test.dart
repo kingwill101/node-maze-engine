@@ -593,6 +593,35 @@ void main() {
     expect(failure.context, same(app.context));
   });
 
+  test('fallback system error handlers yield to registration overrides', () {
+    final log = <String>[];
+    final app = GameApp()
+      ..setErrorHandler(SystemErrorHandlers.continueSchedule)
+      ..addSystem(
+        ScheduleLabel.update,
+        _ClosureSystem((_) => throw StateError('fallback failure')),
+        label: 'fallback',
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        _ClosureSystem((_) => log.add('continued')),
+        label: 'continued',
+        after: {'fallback'},
+      );
+
+    app.update(.1);
+    expect(log, ['continued']);
+
+    final overridden = GameApp()
+      ..setErrorHandler(SystemErrorHandlers.continueSchedule)
+      ..addSystem(
+        ScheduleLabel.update,
+        _ClosureSystem((_) => throw StateError('override failure')),
+        onError: SystemErrorHandlers.propagate,
+      );
+    expect(() => overridden.update(.1), throwsStateError);
+  });
+
   test(
     'sub-apps extract into isolated worlds and advance after the parent',
     () {

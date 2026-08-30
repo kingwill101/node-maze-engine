@@ -27,6 +27,8 @@ with `on_error = "continue"`, or provide a callback receiving
 `(error, system, schedule)` and return `true`. This is not a rollback boundary:
 direct mutations and commands already queued before the error remain applied.
 Copied writable query rows are committed only when their handler succeeds.
+`App.set_error_handler(handler)` installs the fallback for systems without an
+override; pass `nil` to return the VM to fail-fast behavior.
 
 Named `Resource` values live in `EngineContext.resources`, not in an individual
 Lua VM. Enemy behaviors, autoloads, and independently scheduled scripts on the

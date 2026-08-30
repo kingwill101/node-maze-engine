@@ -34,6 +34,22 @@ typedef SystemErrorHandler = SystemErrorDirective Function(
   SystemFailure failure,
 );
 
+/// World-level fallback used when a system has no registration-specific
+/// [SystemErrorHandler].
+class FallbackSystemErrorHandler {
+  const FallbackSystemErrorHandler(this.handler);
+
+  final SystemErrorHandler handler;
+}
+
+abstract final class SystemErrorHandlers {
+  static SystemErrorDirective propagate(SystemFailure failure) =>
+      SystemErrorDirective.propagate;
+
+  static SystemErrorDirective continueSchedule(SystemFailure failure) =>
+      SystemErrorDirective.continueSchedule;
+}
+
 typedef LocalSystemInitializer<T> = T Function();
 typedef LocalSystemUpdater<T> = void Function(
   EngineContext context,

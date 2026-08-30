@@ -2979,6 +2979,21 @@ class LuaBehaviorRuntime {
               ),
             ),
             if (namespace == 'App')
+              'set_error_handler': (
+                callback: placeholder('App.set_error_handler'),
+                doc: doc(
+                  'Sets or clears the fallback handler for Lua systems without an on_error override.',
+                  [
+                    DocParam(
+                      'handler',
+                      '"continue"|SystemErrorHandler|nil',
+                      'Fallback handler, or nil to restore fail-fast behavior.',
+                      optional: true,
+                    ),
+                  ],
+                ),
+              ),
+            if (namespace == 'App')
               'add_schedule': (
                 callback: placeholder('App.add_schedule'),
                 doc: doc('Registers an explicitly-run custom schedule.', [
@@ -6187,6 +6202,7 @@ local __node_systems = {
   startup = {}, pre_update = {}, fixed_update = {}, update = {},
   post_update = {}, shutdown = {}
 }
+local __node_fallback_system_error_handler = nil
 local __node_system_sets = {
   startup = {}, pre_update = {}, fixed_update = {}, update = {},
   post_update = {}, shutdown = {}
@@ -6963,9 +6979,13 @@ local function __node_run_systems(schedule, entity, delta)
           system.handler, context, delta, event_batch, system.local_state
         ))
         if result[1] then return true end
-        local handled = system.on_error == "continue"
-        if type(system.on_error) == "function" then
-          handled = system.on_error(
+        local error_handler = system.on_error
+        if error_handler == nil then
+          error_handler = __node_fallback_system_error_handler
+        end
+        local handled = error_handler == "continue"
+        if type(error_handler) == "function" then
+          handled = error_handler(
             tostring(result[2]), system.name, schedule
           ) == true
         end
@@ -7031,6 +7051,12 @@ local function __node_apply_states()
 end
 
 App = { api_version = 2 }
+function App.set_error_handler(handler)
+  if handler ~= nil and handler ~= "continue" and type(handler) ~= "function" then
+    error("App error handler must be nil, 'continue', or a function")
+  end
+  __node_fallback_system_error_handler = handler
+end
 function App.add_system(name, schedule, query, handler)
   return System.add(name, schedule, query, handler)
 end

@@ -3177,6 +3177,10 @@ function App.add_system(name, schedule, query, handler) end
 ---@param options SystemSetOptions # Set configuration.
 function App.configure_set(name, schedule, options) end
 
+---Sets or clears the fallback handler for Lua systems without an on_error override.
+---@param handler? "continue"|SystemErrorHandler|nil # Fallback handler, or nil to restore fail-fast behavior.
+function App.set_error_handler(handler) end
+
 ---Registers an explicitly-run custom schedule.
 ---@param name string # Unique schedule name.
 function App.add_schedule(name) end

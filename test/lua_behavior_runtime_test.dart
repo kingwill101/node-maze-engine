@@ -255,6 +255,7 @@ void main() {
       contains('---@field on_error? "continue"|SystemErrorHandler'),
     );
     expect(annotations, contains('---@alias SystemErrorHandler'));
+    expect(annotations, contains('function App.set_error_handler('));
     expect(annotations, contains('---@field reads? string|string[]'));
     expect(annotations, contains('---@field writes? string|string[]'));
     expect(annotations, contains('---@field resource_reads? string|string[]'));
@@ -2605,6 +2606,45 @@ void main() {
         App.add_system('invalid', 'update', { on_error = 'ignore' },
           function(entity, delta) end)
       '''),
+      throwsA(anything),
+    );
+  });
+
+  test('Lua application error fallback yields to system overrides', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      ScriptProperties({'continued': false}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.set_error_handler('continue')
+      App.add_system('fallback_failure', 'update', function(entity, delta)
+        error('handled by fallback')
+      end)
+      App.add_system('after_failure', 'update', {
+        after = 'fallback_failure',
+      }, function(entity, delta)
+        entity_set_property($root, 'continued', true)
+      end)
+    ''');
+
+    await lua.update(root, .1);
+    expect(
+      engine.world.get<ScriptProperties>(root).values['continued'],
+      isTrue,
+    );
+
+    final strict = LuaBehaviorRuntime(EngineContext());
+    await strict.load('''
+      App.set_error_handler('continue')
+      App.add_system('strict', 'update', {
+        on_error = function(message, system, schedule) return false end,
+      }, function(entity, delta)
+        error('override remains strict')
+      end)
+    ''');
+    await expectLater(
+      strict.update(strict.engine.world.create(), .1),
       throwsA(anything),
     );
   });
