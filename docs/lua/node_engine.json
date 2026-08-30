@@ -986,6 +986,12 @@
               "type": "string|string[]",
               "description": "Components removed since the previous run.",
               "required": false
+            },
+            {
+              "key": "unordered",
+              "type": "boolean",
+              "description": "Streams packed archetype rows without sorting; use only when iteration order is irrelevant.",
+              "required": false
             }
           ]
         },

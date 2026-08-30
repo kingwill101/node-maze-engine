@@ -1641,6 +1641,11 @@ class NodeEngineLuaLibrary extends Library {
           type: 'string|string[]',
           description: 'Components removed since the previous run.',
         ),
+        FieldDoc(
+          key: 'unordered',
+          type: 'boolean',
+          description: 'Streams packed archetype rows without sorting; use only when iteration order is irrelevant.',
+        ),
       ],
     ),
     TableDoc(

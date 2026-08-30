@@ -270,6 +270,7 @@
 ---@field added? string|string[] # Components added since this system or cursor last ran.
 ---@field changed? string|string[] # Components added or mutated since the previous run.
 ---@field removed? string|string[] # Components removed since the previous run.
+---@field unordered? boolean # Streams packed archetype rows without sorting; use only when iteration order is irrelevant.
 
 ---@class WorldArchetypeInfo
 ---Stable native and runtime ECS component layout retained by one world.

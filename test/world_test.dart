@@ -16,6 +16,13 @@ class Velocity {
   double x;
 }
 
+class Acceleration {
+  Acceleration(this.x);
+  double x;
+}
+
+class QueryMarker {}
+
 class SpecialPosition extends Position {
   SpecialPosition(super.x);
 }
@@ -162,6 +169,50 @@ void main() {
     world.create([Position(10)]);
     expect(world.get<Position>(moving).x, 1);
     expect(world.query2<Position, Velocity>().length, 1);
+  });
+
+  test('unordered queries stream packed archetype rows directly', () {
+    final world = World();
+    final first = world.create([
+      Position(1),
+      Velocity(1),
+      Acceleration(1),
+      QueryMarker(),
+    ]);
+    final second = world.create([Position(2), Velocity(2), Acceleration(2)]);
+    final third = world.create([
+      Position(3),
+      Velocity(3),
+      Acceleration(3),
+      QueryMarker(),
+    ]);
+
+    expect(world.query<Position>().map((row) => row.$1), [
+      first,
+      second,
+      third,
+    ]);
+    expect(world.queryUnordered<Position>().map((row) => row.$1), [
+      first,
+      third,
+      second,
+    ]);
+    expect(world.query2Unordered<Position, Velocity>().map((row) => row.$1), [
+      first,
+      third,
+      second,
+    ]);
+    expect(
+      world.query3Unordered<Position, Velocity, Acceleration>().map(
+        (row) => row.$1,
+      ),
+      [first, third, second],
+    );
+    expect(world.queryComponentKeysUnordered(withKeys: [Position]), [
+      first,
+      third,
+      second,
+    ]);
   });
 
   test('archetype index follows structural changes and drives filters', () {

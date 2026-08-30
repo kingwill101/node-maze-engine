@@ -520,7 +520,8 @@ class _PhysicsSyncSystem implements EngineSystem {
   void update(EngineContext context, double deltaSeconds) {
     final runtime = context.resources.get<PhysicsRuntime>();
     final desired = <Entity>{
-      for (final (entity, _) in context.world.query<PhysicsCollider3d>())
+      for (final (entity, _)
+          in context.world.queryUnordered<PhysicsCollider3d>())
         entity,
     };
     for (final entity in runtime._registrations.keys.toList()) {
@@ -551,7 +552,8 @@ class _PhysicsSyncSystem implements EngineSystem {
 
   void _syncJoints(PhysicsRuntime runtime) {
     final desired = <Entity>{
-      for (final (entity, _) in runtime.context.world.query<PhysicsJoint3d>())
+      for (final (entity, _)
+          in runtime.context.world.queryUnordered<PhysicsJoint3d>())
         entity,
     };
     for (final entity in runtime._joints.keys.toList()) {
@@ -762,7 +764,7 @@ class _PhysicsCharacterSystem implements EngineSystem {
     final runtime = context.resources.get<PhysicsRuntime>();
     if (!runtime.supportsCharacters) return;
     for (final (entity, controller)
-        in context.world.query<PhysicsCharacterController3d>()) {
+        in context.world.queryUnordered<PhysicsCharacterController3d>()) {
       if (controller.desiredTranslation.length2 == 0 ||
           !runtime._registrations.containsKey(entity)) {
         continue;

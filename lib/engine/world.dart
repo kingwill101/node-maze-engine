@@ -903,55 +903,72 @@ class World {
   }
 
   Iterable<(Entity, T)> query<T extends Object>() sync* {
-    final rows = <(Entity, T)>[];
+    final rows = queryUnordered<T>().toList(growable: false)
+      ..sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    yield* rows;
+  }
+
+  /// Traverses packed rows directly in archetype order without sorting.
+  ///
+  /// Prefer this in order-independent hot systems. Structural changes can
+  /// alter iteration order through swap removal; use [query] when stable
+  /// entity-id order is part of gameplay or tooling behavior.
+  Iterable<(Entity, T)> queryUnordered<T extends Object>() sync* {
     for (final archetype in _archetypes.values) {
       final column = archetype.columns[T];
       if (column == null) continue;
       for (var row = 0; row < archetype.entities.length; row++) {
-        rows.add((archetype.entities[row], column[row] as T));
+        yield (archetype.entities[row], column[row] as T);
       }
     }
-    rows.sort((a, b) => a.$1.id.compareTo(b.$1.id));
-    yield* rows;
   }
 
   Iterable<(Entity, A, B)> query2<A extends Object, B extends Object>() sync* {
-    final rows = <(Entity, A, B)>[];
+    final rows = query2Unordered<A, B>().toList(growable: false)
+      ..sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    yield* rows;
+  }
+
+  /// Two-component packed traversal in unspecified archetype row order.
+  Iterable<(Entity, A, B)>
+  query2Unordered<A extends Object, B extends Object>() sync* {
     for (final archetype in _archetypes.values) {
       final aColumn = archetype.columns[A];
       final bColumn = archetype.columns[B];
       if (aColumn == null || bColumn == null) continue;
       for (var row = 0; row < archetype.entities.length; row++) {
-        rows.add((
-          archetype.entities[row],
-          aColumn[row] as A,
-          bColumn[row] as B,
-        ));
+        yield (archetype.entities[row], aColumn[row] as A, bColumn[row] as B);
       }
     }
-    rows.sort((a, b) => a.$1.id.compareTo(b.$1.id));
-    yield* rows;
   }
 
   Iterable<(Entity, A, B, C)>
   query3<A extends Object, B extends Object, C extends Object>() sync* {
-    final rows = <(Entity, A, B, C)>[];
+    final rows = query3Unordered<A, B, C>().toList(growable: false)
+      ..sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    yield* rows;
+  }
+
+  /// Three-component packed traversal in unspecified archetype row order.
+  Iterable<(Entity, A, B, C)> query3Unordered<
+    A extends Object,
+    B extends Object,
+    C extends Object
+  >() sync* {
     for (final archetype in _archetypes.values) {
       final aColumn = archetype.columns[A];
       final bColumn = archetype.columns[B];
       final cColumn = archetype.columns[C];
       if (aColumn == null || bColumn == null || cColumn == null) continue;
       for (var row = 0; row < archetype.entities.length; row++) {
-        rows.add((
+        yield (
           archetype.entities[row],
           aColumn[row] as A,
           bColumn[row] as B,
           cColumn[row] as C,
-        ));
+        );
       }
     }
-    rows.sort((a, b) => a.$1.id.compareTo(b.$1.id));
-    yield* rows;
   }
 
   Iterable<Entity> queryTypes({
@@ -973,7 +990,24 @@ class World {
     final required = withKeys.toList(growable: false);
     final any = anyKeys.toList(growable: false);
     final excluded = withoutKeys.toList(growable: false);
-    final candidates = <Entity>[];
+    final candidates = queryComponentKeysUnordered(
+      withKeys: required,
+      anyKeys: any,
+      withoutKeys: excluded,
+    ).toList(growable: false);
+    candidates.sort((a, b) => a.id.compareTo(b.id));
+    yield* candidates;
+  }
+
+  /// Mixed native/runtime structural query in direct packed-row order.
+  Iterable<Entity> queryComponentKeysUnordered({
+    Iterable<Object> withKeys = const <Object>[],
+    Iterable<Object> anyKeys = const <Object>[],
+    Iterable<Object> withoutKeys = const <Object>[],
+  }) sync* {
+    final required = withKeys.toList(growable: false);
+    final any = anyKeys.toList(growable: false);
+    final excluded = withoutKeys.toList(growable: false);
     for (final archetype in _archetypes.values) {
       if (archetype.entities.isEmpty) continue;
       final keys = archetype.key.keys;
@@ -982,10 +1016,8 @@ class World {
           excluded.any(keys.contains)) {
         continue;
       }
-      candidates.addAll(archetype.entities);
+      yield* archetype.entities;
     }
-    final ordered = candidates..sort((a, b) => a.id.compareTo(b.id));
-    yield* ordered;
   }
 
   void defer(WorldCommand command) => _commands.add(command);

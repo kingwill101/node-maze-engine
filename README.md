@@ -90,7 +90,10 @@ game-defined Lua data without introducing matching Dart component classes.
 The same `QueryState` and `QueryFilter` compose Dart `Type` identities and
 runtime keys, including `added` and `changed` filters.
 Archetypes store native and Lua component values in packed columns aligned
-with dense entity rows. Typed queries traverse those columns directly, while
+with dense entity rows. Deterministic queries sort by entity ID, while explicit
+unordered query variants stream packed rows without a result-list allocation
+or sorting.
+Typed queries traverse those columns directly, while
 structural changes use constant-time swap removal;
 `World.locationOf` and Lua's `World.location` expose ephemeral row diagnostics.
 Component bundles materialize directly into their final archetype and bulk

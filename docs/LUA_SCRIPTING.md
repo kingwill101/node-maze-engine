@@ -287,6 +287,14 @@ App.add_system('movement', 'fixed_update', {
 }, move_entities)
 ```
 
+Queries are sorted by entity ID by default. An order-independent hot system can
+set `unordered = true` inside its query to stream packed archetype rows without
+building and sorting a result list:
+
+```lua
+query = { with = { 'transform', 'velocity' }, unordered = true }
+```
+
 Run conditions are ordinary functions and can be composed without rebuilding
 boolean state in every script:
 

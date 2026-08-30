@@ -7274,13 +7274,23 @@ end
     Iterable<String> withComponents, {
     Iterable<String> anyComponents = const <String>[],
     Iterable<String> withoutComponents = const <String>[],
+    bool unordered = false,
   }) {
     _synchronizeScriptRuntimeComponents();
-    return engine.world.queryComponentKeys(
-      withKeys: withComponents.map(_namedComponentKey),
-      anyKeys: anyComponents.map(_namedComponentKey),
-      withoutKeys: withoutComponents.map(_namedComponentKey),
-    );
+    final withKeys = withComponents.map(_namedComponentKey);
+    final anyKeys = anyComponents.map(_namedComponentKey);
+    final withoutKeys = withoutComponents.map(_namedComponentKey);
+    return unordered
+        ? engine.world.queryComponentKeysUnordered(
+            withKeys: withKeys,
+            anyKeys: anyKeys,
+            withoutKeys: withoutKeys,
+          )
+        : engine.world.queryComponentKeys(
+            withKeys: withKeys,
+            anyKeys: anyKeys,
+            withoutKeys: withoutKeys,
+          );
   }
 
   void _synchronizeScriptRuntimeComponents() {
@@ -7411,6 +7421,7 @@ end
       <String>{...withComponents, ...added, ...changed},
       anyComponents: anyComponents,
       withoutComponents: withoutComponents,
+      unordered: filter['unordered'] == true,
     );
     if (removed.isNotEmpty) {
       Set<Entity>? intersection;

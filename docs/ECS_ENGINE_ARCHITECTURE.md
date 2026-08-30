@@ -136,7 +136,14 @@ explicitly removable.
 
 Each archetype owns dense entity rows and a packed value column for every
 native or Lua-defined component in its layout. Typed `query`, `query2`, and
-`query3` traversals read those columns directly. Structural
+`query3` traversals read those columns and preserve stable entity-id ordering
+for deterministic gameplay and tools. Their `queryUnordered`,
+`query2Unordered`, and `query3Unordered` counterparts stream packed rows
+directly without a result list or global sort; order-independent hot systems
+such as physics synchronization use this path. Systems performing immediate
+structural mutation must use a snapshotting query or defer those mutations.
+`queryComponentKeysUnordered` provides the same option for filters mixing
+native and runtime keys. Structural
 add/remove/despawn operations move an entity and its values between layouts
 using constant-time swap removal, repairing the swapped entity's row location.
 These packed columns are the sole component-value storage; change detection
@@ -195,6 +202,8 @@ final activeEnemies = QueryState(QueryFilter(
 captured world tick, and `reset` replays changes from the beginning. Query
 snapshots are eager and immutable, so later structural command flushes cannot
 change the entity list currently being processed.
+`QueryState(filter, unordered: true)` skips entity-id sorting and preserves
+direct archetype row order for order-independent native systems.
 
 Component removal history is bounded per component type (1024 entries by
 default), and added/changed indexes retain only live component instances.

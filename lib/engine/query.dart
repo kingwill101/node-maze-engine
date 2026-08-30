@@ -60,9 +60,12 @@ class QuerySnapshot extends IterableBase<Entity> {
 /// Independent states never consume each other's changes. A state advances
 /// only when [read] is called; [peek] evaluates without advancing it.
 class QueryState {
-  QueryState(this.filter);
+  QueryState(this.filter, {this.unordered = false});
 
   final QueryFilter filter;
+
+  /// Streams matching archetype rows without entity-id sorting.
+  final bool unordered;
   int _tick = 0;
 
   int get tick => _tick;
@@ -77,11 +80,18 @@ class QueryState {
     final since = _tick;
     final through = world.changeTick;
     final entities = <Entity>[];
-    for (final entity in world.queryComponentKeys(
-      withKeys: filter.all,
-      anyKeys: filter.any,
-      withoutKeys: filter.none,
-    )) {
+    final candidates = unordered
+        ? world.queryComponentKeysUnordered(
+            withKeys: filter.all,
+            anyKeys: filter.any,
+            withoutKeys: filter.none,
+          )
+        : world.queryComponentKeys(
+            withKeys: filter.all,
+            anyKeys: filter.any,
+            withoutKeys: filter.none,
+          );
+    for (final entity in candidates) {
       if (!filter.added.every(
         (key) => world.wasComponentKeyAddedSince(entity, key, since),
       )) {

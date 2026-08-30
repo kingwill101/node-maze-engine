@@ -74,6 +74,29 @@ void main() {
     expect(active.read(world), isEmpty);
   });
 
+  test('query state opts into direct archetype order', () {
+    final world = World();
+    final first = world.create([
+      _Position(1),
+      const _Flying(),
+      const _Disabled(),
+    ]);
+    final second = world.create([_Position(2), const _Flying()]);
+    final third = world.create([
+      _Position(3),
+      const _Flying(),
+      const _Disabled(),
+    ]);
+    final filter = QueryFilter(all: const [_Position, _Flying]);
+
+    expect(QueryState(filter).read(world).entities, [first, second, third]);
+    expect(QueryState(filter, unordered: true).read(world).entities, [
+      first,
+      third,
+      second,
+    ]);
+  });
+
   test('query filters reject contradictory structural constraints', () {
     expect(
       () => QueryFilter(all: const [_Position], none: const [_Position]),
