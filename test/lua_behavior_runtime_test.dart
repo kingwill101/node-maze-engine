@@ -51,6 +51,9 @@ void main() {
     expect(annotations, contains('---@class SceneTextureOptions'));
     expect(annotations, contains('---@class SceneMaterialTextures'));
     expect(annotations, contains('---@field textures? SceneMaterialTextures'));
+    expect(annotations, contains('---@field emissive_color? string'));
+    expect(annotations, contains('---@field lightmap_rgbm? boolean'));
+    expect(annotations, contains('---@field clearcoat_normal_scale? Vec2'));
     expect(annotations, contains('---@param options SceneMeshOptions'));
     expect(annotations, isNot(contains('function scene_set_mesh')));
     expect(
@@ -1568,10 +1571,14 @@ void main() {
         Scene.material(entity, {
           kind = 'pbr', color = '#44ccff', metallic = 0.7,
           roughness = 0.2, opacity = 0.8, alpha_mode = 'blend',
+          emissive = 2.5, emissive_color = '#ff8844',
           normal_scale = 0.65, clearcoat = 0.9,
-          clearcoat_roughness = 0.15, transmission = 0.4,
+          specular_color = '#88ccff', clearcoat_roughness = 0.15,
+          clearcoat_normal_scale = { x = 0.4, y = 0.7 }, transmission = 0.4,
+          diffuse_transmission_color = '#ffeecc',
           thickness = 0.25, dispersion = 0.3,
           iridescence = 0.75, anisotropy = 0.6,
+          lightmap_intensity = 1.8, lightmap_rgbm = true,
           sprite_blend_mode = 'additive', soft_depth_fade = 0.5,
           textures = {
             base_color = {
@@ -1696,14 +1703,21 @@ void main() {
     expect(material.kind, SceneMaterialKind.physicallyBased);
     expect(material.color, '#44ccff');
     expect(material.metallic, .7);
+    expect(material.emissive, 2.5);
+    expect(material.emissiveColor, '#ff8844');
     expect(material.opacity, .8);
     expect(material.alphaMode, SceneAlphaMode.blend);
     expect(material.normalScale, .65);
     expect(material.clearcoat, .9);
+    expect(material.specularColor, '#88ccff');
+    expect(material.clearcoatNormalScale, Vector2(.4, .7));
     expect(material.transmission, .4);
+    expect(material.diffuseTransmissionColor, '#ffeecc');
     expect(material.dispersion, .3);
     expect(material.iridescence, .75);
     expect(material.anisotropy, .6);
+    expect(material.lightmapIntensity, 1.8);
+    expect(material.lightmapRgbm, isTrue);
     expect(material.spriteBlendMode, SceneSpriteBlendMode.additive);
     expect(material.textures['base_color']?.asset, 'assets/textures/hero.png');
     expect(material.textures['base_color']?.texCoord, 1);

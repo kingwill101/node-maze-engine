@@ -2185,6 +2185,7 @@ class FlutterSceneAdapter {
       spec.metallic,
       spec.roughness,
       spec.emissive,
+      spec.emissiveColor,
       spec.opacity,
       spec.alphaMode,
       spec.alphaCutoff,
@@ -2192,13 +2193,17 @@ class FlutterSceneAdapter {
       spec.normalScale,
       spec.occlusionStrength,
       spec.specular,
+      spec.specularColor,
       spec.ior,
       spec.clearcoat,
       spec.clearcoatRoughness,
+      spec.clearcoatNormalScale.x,
+      spec.clearcoatNormalScale.y,
       spec.sheenColor,
       spec.sheenRoughness,
       spec.transmission,
       spec.diffuseTransmission,
+      spec.diffuseTransmissionColor,
       spec.thickness,
       spec.attenuationDistance,
       spec.attenuationColor,
@@ -2209,6 +2214,8 @@ class FlutterSceneAdapter {
       spec.iridescenceThicknessMaximum,
       spec.anisotropy,
       spec.anisotropyRotation,
+      spec.lightmapIntensity,
+      spec.lightmapRgbm,
       spec.spriteBlendMode,
       spec.softDepthFade,
       spec.cameraNearFade,
@@ -2465,20 +2472,26 @@ class FlutterSceneAdapter {
           ..baseColorFactor = color
           ..metallicFactor = spec.metallic
           ..roughnessFactor = spec.roughness
-          ..emissiveFactor = Vector4.all(spec.emissive)
+          ..emissiveFactor = _linearColor4(spec.emissiveColor)
+          ..emissiveStrength = spec.emissive
           ..vertexColorWeight = spec.vertexColorWeight
           ..normalScale = spec.normalScale
           ..occlusionStrength = spec.occlusionStrength
           ..alphaMode = _alphaMode(spec.alphaMode)
           ..alphaCutoff = spec.alphaCutoff
           ..specular = spec.specular
+          ..specularColor = _linearColor4(spec.specularColor)
           ..ior = spec.ior
           ..clearcoat = spec.clearcoat
           ..clearcoatRoughness = spec.clearcoatRoughness
+          ..clearcoatNormalScale = spec.clearcoatNormalScale.clone()
           ..sheenColor = _linearColor4(spec.sheenColor)
           ..sheenRoughness = spec.sheenRoughness
           ..transmission = spec.transmission
           ..diffuseTransmission = spec.diffuseTransmission
+          ..diffuseTransmissionColor = _linearColor4(
+            spec.diffuseTransmissionColor,
+          )
           ..thickness = spec.thickness
           ..attenuationDistance = spec.attenuationDistance
           ..attenuationColor = _linearColor4(spec.attenuationColor)
@@ -2490,6 +2503,8 @@ class FlutterSceneAdapter {
           ..anisotropy = spec.anisotropy
           ..anisotropyRotation = spec.anisotropyRotation
           ..lightmapTexture = textures['lightmap']
+          ..lightmapIntensity = spec.lightmapIntensity
+          ..lightmapRgbm = spec.lightmapRgbm
           ..specularTexture = textures['specular']
           ..specularColorTexture = textures['specular_color']
           ..clearcoatTexture = textures['clearcoat']
@@ -2505,7 +2520,7 @@ class FlutterSceneAdapter {
           ..iridescenceTexture = textures['iridescence']
           ..iridescenceThicknessTexture = textures['iridescence_thickness']
           ..anisotropyTexture = textures['anisotropy'];
-        _applyTextureTransforms(result, spec);
+        FlutterSceneAdapter.applyPbrTextureTransforms(result, spec);
         return _applyCommonMaterialState(result, spec);
       case SceneMaterialKind.sprite:
         return _applyCommonMaterialState(
@@ -2557,7 +2572,11 @@ class FlutterSceneAdapter {
     ..doubleSided = spec.doubleSided
     ..depthBias = spec.depthBias;
 
-  void _applyTextureTransforms(
+  /// Applies every portable UV transform and UV-set selection to a PBR slot.
+  ///
+  /// Public so custom presentation hosts can realize [SceneMaterial3d] with
+  /// the same complete Flutter Scene mapping as the default adapter.
+  static void applyPbrTextureTransforms(
     PhysicallyBasedMaterial material,
     SceneMaterial3d spec,
   ) {
@@ -2601,6 +2620,76 @@ class FlutterSceneAdapter {
       'lightmap',
       (v) => material.lightmapTextureTransform = v,
       (v) => material.lightmapTextureTexCoord = v,
+    );
+    apply(
+      'specular',
+      (v) => material.specularTextureTransform = v,
+      (v) => material.specularTextureTexCoord = v,
+    );
+    apply(
+      'specular_color',
+      (v) => material.specularColorTextureTransform = v,
+      (v) => material.specularColorTextureTexCoord = v,
+    );
+    apply(
+      'clearcoat',
+      (v) => material.clearcoatTextureTransform = v,
+      (v) => material.clearcoatTextureTexCoord = v,
+    );
+    apply(
+      'clearcoat_roughness',
+      (v) => material.clearcoatRoughnessTextureTransform = v,
+      (v) => material.clearcoatRoughnessTextureTexCoord = v,
+    );
+    apply(
+      'clearcoat_normal',
+      (v) => material.clearcoatNormalTextureTransform = v,
+      (v) => material.clearcoatNormalTextureTexCoord = v,
+    );
+    apply(
+      'sheen_color',
+      (v) => material.sheenColorTextureTransform = v,
+      (v) => material.sheenColorTextureTexCoord = v,
+    );
+    apply(
+      'sheen_roughness',
+      (v) => material.sheenRoughnessTextureTransform = v,
+      (v) => material.sheenRoughnessTextureTexCoord = v,
+    );
+    apply(
+      'transmission',
+      (v) => material.transmissionTextureTransform = v,
+      (v) => material.transmissionTextureTexCoord = v,
+    );
+    apply(
+      'diffuse_transmission',
+      (v) => material.diffuseTransmissionTextureTransform = v,
+      (v) => material.diffuseTransmissionTextureTexCoord = v,
+    );
+    apply(
+      'diffuse_transmission_color',
+      (v) => material.diffuseTransmissionColorTextureTransform = v,
+      (v) => material.diffuseTransmissionColorTextureTexCoord = v,
+    );
+    apply(
+      'thickness',
+      (v) => material.thicknessTextureTransform = v,
+      (v) => material.thicknessTextureTexCoord = v,
+    );
+    apply(
+      'iridescence',
+      (v) => material.iridescenceTextureTransform = v,
+      (v) => material.iridescenceTextureTexCoord = v,
+    );
+    apply(
+      'iridescence_thickness',
+      (v) => material.iridescenceThicknessTextureTransform = v,
+      (v) => material.iridescenceThicknessTextureTexCoord = v,
+    );
+    apply(
+      'anisotropy',
+      (v) => material.anisotropyTextureTransform = v,
+      (v) => material.anisotropyTextureTexCoord = v,
     );
   }
 

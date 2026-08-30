@@ -2263,8 +2263,8 @@ class NodeEngineLuaLibrary extends Library {
         ),
         FieldDoc(
           key: 'color',
-          type: 'integer',
-          description: 'ARGB color value.',
+          type: 'string',
+          description: 'Hex base color such as #44ccff or #ff44ccff.',
         ),
         FieldDoc(
           key: 'metallic',
@@ -2280,6 +2280,11 @@ class NodeEngineLuaLibrary extends Library {
           key: 'emissive',
           type: 'number',
           description: 'Emission strength.',
+        ),
+        FieldDoc(
+          key: 'emissive_color',
+          type: 'string',
+          description: 'Linearized emissive color multiplied by strength.',
         ),
         FieldDoc(
           key: 'opacity',
@@ -2317,6 +2322,11 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Dielectric specular strength.',
         ),
         FieldDoc(
+          key: 'specular_color',
+          type: 'string',
+          description: 'Dielectric specular tint.',
+        ),
+        FieldDoc(
           key: 'ior',
           type: 'number',
           description: 'Index of refraction.',
@@ -2330,6 +2340,11 @@ class NodeEngineLuaLibrary extends Library {
           key: 'clearcoat_roughness',
           type: 'number',
           description: 'Clearcoat roughness.',
+        ),
+        FieldDoc(
+          key: 'clearcoat_normal_scale',
+          type: 'Vec2',
+          description: 'Clearcoat tangent-space normal XY strength.',
         ),
         FieldDoc(
           key: 'sheen_color',
@@ -2350,6 +2365,11 @@ class NodeEngineLuaLibrary extends Library {
           key: 'diffuse_transmission',
           type: 'number',
           description: 'Diffuse transmission.',
+        ),
+        FieldDoc(
+          key: 'diffuse_transmission_color',
+          type: 'string',
+          description: 'Diffuse transmission tint.',
         ),
         FieldDoc(
           key: 'thickness',
@@ -2400,6 +2420,16 @@ class NodeEngineLuaLibrary extends Library {
           key: 'anisotropy_rotation',
           type: 'number',
           description: 'Anisotropy direction in radians.',
+        ),
+        FieldDoc(
+          key: 'lightmap_intensity',
+          type: 'number',
+          description: 'Baked-light texture multiplier.',
+        ),
+        FieldDoc(
+          key: 'lightmap_rgbm',
+          type: 'boolean',
+          description: 'Decode the lightmap as RGBM-encoded HDR.',
         ),
         FieldDoc(
           key: 'sprite_blend_mode',

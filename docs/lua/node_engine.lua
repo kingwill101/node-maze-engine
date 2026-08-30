@@ -428,10 +428,11 @@
 ---Portable unlit, PBR, sprite, shadow-catcher, or custom material.
 ---
 ---@field kind? "unlit"|"pbr"|"physically_based"|"sprite"|"shadow_catcher"|"shader"|"fmat" # Shading model.
----@field color? integer # ARGB color value.
+---@field color? string # Hex base color such as #44ccff or #ff44ccff.
 ---@field metallic? number # Metallic response from 0 to 1.
 ---@field roughness? number # Surface roughness from 0 to 1.
 ---@field emissive? number # Emission strength.
+---@field emissive_color? string # Linearized emissive color multiplied by strength.
 ---@field opacity? number # Surface opacity.
 ---@field alpha_mode? "opaque"|"mask"|"blend" # Alpha rendering mode.
 ---@field alpha_cutoff? number # Mask cutoff.
@@ -439,13 +440,16 @@
 ---@field normal_scale? number # Normal-map strength.
 ---@field occlusion_strength? number # Occlusion-map strength.
 ---@field specular? number # Dielectric specular strength.
+---@field specular_color? string # Dielectric specular tint.
 ---@field ior? number # Index of refraction.
 ---@field clearcoat? number # Clearcoat layer weight.
 ---@field clearcoat_roughness? number # Clearcoat roughness.
+---@field clearcoat_normal_scale? Vec2 # Clearcoat tangent-space normal XY strength.
 ---@field sheen_color? string # Sheen color.
 ---@field sheen_roughness? number # Sheen roughness.
 ---@field transmission? number # Specular transmission.
 ---@field diffuse_transmission? number # Diffuse transmission.
+---@field diffuse_transmission_color? string # Diffuse transmission tint.
 ---@field thickness? number # Volume thickness.
 ---@field attenuation_distance? number # Volume attenuation distance.
 ---@field attenuation_color? string # Volume attenuation color.
@@ -456,6 +460,8 @@
 ---@field iridescence_thickness_maximum? number # Maximum film thickness.
 ---@field anisotropy? number # Anisotropic response.
 ---@field anisotropy_rotation? number # Anisotropy direction in radians.
+---@field lightmap_intensity? number # Baked-light texture multiplier.
+---@field lightmap_rgbm? boolean # Decode the lightmap as RGBM-encoded HDR.
 ---@field sprite_blend_mode? "alpha"|"additive" # Sprite compositing mode.
 ---@field soft_depth_fade? number # Soft-particle intersection fade.
 ---@field camera_near_fade? number # Near-camera sprite fade.

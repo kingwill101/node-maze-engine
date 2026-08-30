@@ -109,8 +109,15 @@ void main() {
         SceneMaterial3d(
           color: '#44ccff',
           metallic: .8,
+          emissive: 2,
+          emissiveColor: '#ff8800',
           clearcoat: .7,
+          specularColor: '#88ccff',
+          clearcoatNormalScale: Vector2(.4, .6),
           transmission: .25,
+          diffuseTransmissionColor: '#ffeecc',
+          lightmapIntensity: 1.5,
+          lightmapRgbm: true,
           doubleSided: true,
           depthBias: .015,
           textures: {
@@ -281,8 +288,15 @@ void main() {
       expect(extracted.proceduralMesh?.indices, [0, 1, 2]);
       expect(extracted.proceduralMesh?.attributes['seed']?.data, [.2, .3, .4]);
       expect(extracted.material?.metallic, .8);
+      expect(extracted.material?.emissive, 2);
+      expect(extracted.material?.emissiveColor, '#ff8800');
       expect(extracted.material?.clearcoat, .7);
+      expect(extracted.material?.specularColor, '#88ccff');
+      expect(extracted.material?.clearcoatNormalScale, Vector2(.4, .6));
       expect(extracted.material?.transmission, .25);
+      expect(extracted.material?.diffuseTransmissionColor, '#ffeecc');
+      expect(extracted.material?.lightmapIntensity, 1.5);
+      expect(extracted.material?.lightmapRgbm, isTrue);
       expect(extracted.material?.doubleSided, isTrue);
       expect(extracted.material?.depthBias, .015);
       expect(extracted.material?.textures['base_color']?.texCoord, 1);
@@ -360,12 +374,17 @@ void main() {
       expect(extracted.renderPolicy?.shadowStatic, isTrue);
 
       app.context.world.get<SceneMesh3d>(actor).height = 99;
+      app.context.world
+          .get<SceneMaterial3d>(actor)
+          .clearcoatNormalScale
+          .setValues(9, 9);
       app.context.world.get<SceneParticle3d>(actor).modules.add('noise');
       app.context.world
           .get<SceneReflectionProbe3d>(actor)
           .extents
           .setValues(99, 99, 99);
       expect(extracted.mesh?.height, 2);
+      expect(extracted.material?.clearcoatNormalScale, Vector2(.4, .6));
       expect(extracted.particle?.modules, ['gravity', 'trails']);
       expect(extracted.reflectionProbe?.extents, Vector3(4, 3, 2));
     },

@@ -357,6 +357,7 @@ class SceneMaterial3d {
     this.metallic = 0,
     this.roughness = 1,
     this.emissive = 0,
+    this.emissiveColor = '#ffffff',
     this.opacity = 1,
     this.alphaMode = SceneAlphaMode.opaque,
     this.alphaCutoff = .5,
@@ -364,13 +365,16 @@ class SceneMaterial3d {
     this.normalScale = 1,
     this.occlusionStrength = 1,
     this.specular = 1,
+    this.specularColor = '#ffffff',
     this.ior = 1.5,
     this.clearcoat = 0,
     this.clearcoatRoughness = 0,
+    Vector2? clearcoatNormalScale,
     this.sheenColor = '#000000',
     this.sheenRoughness = 0,
     this.transmission = 0,
     this.diffuseTransmission = 0,
+    this.diffuseTransmissionColor = '#ffffff',
     this.thickness = 0,
     this.attenuationDistance = double.infinity,
     this.attenuationColor = '#ffffff',
@@ -381,6 +385,8 @@ class SceneMaterial3d {
     this.iridescenceThicknessMaximum = 400,
     this.anisotropy = 0,
     this.anisotropyRotation = 0,
+    this.lightmapIntensity = 1,
+    this.lightmapRgbm = false,
     this.spriteBlendMode = SceneSpriteBlendMode.alpha,
     this.softDepthFade = 0,
     this.cameraNearFade = 0,
@@ -407,7 +413,8 @@ class SceneMaterial3d {
     Map<String, SceneTexture3d>? textures,
     Map<String, Object?>? parameters,
     Iterable<SceneShaderInstanceAttribute3d> instanceAttributes = const [],
-  }) : sceneInputs = sceneInputs ?? <String>{},
+  }) : clearcoatNormalScale = clearcoatNormalScale ?? Vector2.all(1),
+       sceneInputs = sceneInputs ?? <String>{},
        uniformBlocks = uniformBlocks ?? <String, List<double>>{},
        textures = textures ?? <String, SceneTexture3d>{},
        parameters = parameters ?? <String, Object?>{},
@@ -449,6 +456,7 @@ class SceneMaterial3d {
   double metallic;
   double roughness;
   double emissive;
+  String emissiveColor;
   double opacity;
   SceneAlphaMode alphaMode;
   double alphaCutoff;
@@ -456,13 +464,16 @@ class SceneMaterial3d {
   double normalScale;
   double occlusionStrength;
   double specular;
+  String specularColor;
   double ior;
   double clearcoat;
   double clearcoatRoughness;
+  Vector2 clearcoatNormalScale;
   String sheenColor;
   double sheenRoughness;
   double transmission;
   double diffuseTransmission;
+  String diffuseTransmissionColor;
   double thickness;
   double attenuationDistance;
   String attenuationColor;
@@ -473,6 +484,8 @@ class SceneMaterial3d {
   double iridescenceThicknessMaximum;
   double anisotropy;
   double anisotropyRotation;
+  double lightmapIntensity;
+  bool lightmapRgbm;
   SceneSpriteBlendMode spriteBlendMode;
   double softDepthFade;
   double cameraNearFade;

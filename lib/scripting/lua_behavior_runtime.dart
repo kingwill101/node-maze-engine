@@ -1826,6 +1826,7 @@ class LuaBehaviorRuntime {
           metallic: _mapNumber(data, 'metallic', 0),
           roughness: _mapNumber(data, 'roughness', 1),
           emissive: _mapNumber(data, 'emissive', 0),
+          emissiveColor: data['emissive_color']?.toString() ?? '#ffffff',
           opacity: _mapNumber(data, 'opacity', 1),
           alphaMode: _sceneAlphaMode(data['alpha_mode']?.toString()),
           alphaCutoff: _mapNumber(data, 'alpha_cutoff', .5),
@@ -1833,13 +1834,20 @@ class LuaBehaviorRuntime {
           normalScale: _mapNumber(data, 'normal_scale', 1),
           occlusionStrength: _mapNumber(data, 'occlusion_strength', 1),
           specular: _mapNumber(data, 'specular', 1),
+          specularColor: data['specular_color']?.toString() ?? '#ffffff',
           ior: _mapNumber(data, 'ior', 1.5),
           clearcoat: _mapNumber(data, 'clearcoat', 0),
           clearcoatRoughness: _mapNumber(data, 'clearcoat_roughness', 0),
+          clearcoatNormalScale: _vector2(
+            data['clearcoat_normal_scale'],
+            Vector2.all(1),
+          ),
           sheenColor: data['sheen_color']?.toString() ?? '#000000',
           sheenRoughness: _mapNumber(data, 'sheen_roughness', 0),
           transmission: _mapNumber(data, 'transmission', 0),
           diffuseTransmission: _mapNumber(data, 'diffuse_transmission', 0),
+          diffuseTransmissionColor:
+              data['diffuse_transmission_color']?.toString() ?? '#ffffff',
           thickness: _mapNumber(data, 'thickness', 0),
           attenuationDistance: _mapNumber(
             data,
@@ -1862,6 +1870,8 @@ class LuaBehaviorRuntime {
           ),
           anisotropy: _mapNumber(data, 'anisotropy', 0),
           anisotropyRotation: _mapNumber(data, 'anisotropy_rotation', 0),
+          lightmapIntensity: _mapNumber(data, 'lightmap_intensity', 1),
+          lightmapRgbm: data['lightmap_rgbm'] == true,
           spriteBlendMode: _sceneSpriteBlendMode(
             data['sprite_blend_mode']?.toString(),
           ),

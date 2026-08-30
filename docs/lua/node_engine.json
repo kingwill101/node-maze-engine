@@ -1831,8 +1831,8 @@
             },
             {
               "key": "color",
-              "type": "integer",
-              "description": "ARGB color value.",
+              "type": "string",
+              "description": "Hex base color such as #44ccff or #ff44ccff.",
               "required": false
             },
             {
@@ -1851,6 +1851,12 @@
               "key": "emissive",
               "type": "number",
               "description": "Emission strength.",
+              "required": false
+            },
+            {
+              "key": "emissive_color",
+              "type": "string",
+              "description": "Linearized emissive color multiplied by strength.",
               "required": false
             },
             {
@@ -1896,6 +1902,12 @@
               "required": false
             },
             {
+              "key": "specular_color",
+              "type": "string",
+              "description": "Dielectric specular tint.",
+              "required": false
+            },
+            {
               "key": "ior",
               "type": "number",
               "description": "Index of refraction.",
@@ -1911,6 +1923,12 @@
               "key": "clearcoat_roughness",
               "type": "number",
               "description": "Clearcoat roughness.",
+              "required": false
+            },
+            {
+              "key": "clearcoat_normal_scale",
+              "type": "Vec2",
+              "description": "Clearcoat tangent-space normal XY strength.",
               "required": false
             },
             {
@@ -1935,6 +1953,12 @@
               "key": "diffuse_transmission",
               "type": "number",
               "description": "Diffuse transmission.",
+              "required": false
+            },
+            {
+              "key": "diffuse_transmission_color",
+              "type": "string",
+              "description": "Diffuse transmission tint.",
               "required": false
             },
             {
@@ -1995,6 +2019,18 @@
               "key": "anisotropy_rotation",
               "type": "number",
               "description": "Anisotropy direction in radians.",
+              "required": false
+            },
+            {
+              "key": "lightmap_intensity",
+              "type": "number",
+              "description": "Baked-light texture multiplier.",
+              "required": false
+            },
+            {
+              "key": "lightmap_rgbm",
+              "type": "boolean",
+              "description": "Decode the lightmap as RGBM-encoded HDR.",
               "required": false
             },
             {

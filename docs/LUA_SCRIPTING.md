@@ -264,6 +264,13 @@ Flutter GPU upload. Sampling options apply to cooked static assets; a live or
 render-target source owns its sampler. Atlas bounds are inset by their gutter
 and compose with `offset`, `scale`, and `rotation`.
 
+Every PBR extension slot—specular, clearcoat, sheen, transmission, thickness,
+iridescence, and anisotropy—uses the same independent `tex_coord`, atlas, and
+UV-transform rules as the core base-color/normal slots. Scalar controls also
+include `emissive_color` plus `emissive` strength, `specular_color`,
+`diffuse_transmission_color`, `clearcoat_normal_scale`, `lightmap_intensity`,
+and RGBM decoding through `lightmap_rgbm`.
+
 ### Runtime model sources
 
 `Scene.model` normally imports an asset-bundle GLB at runtime. A host can also

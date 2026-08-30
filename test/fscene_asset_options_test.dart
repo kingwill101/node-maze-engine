@@ -21,6 +21,91 @@ void main() {
     );
   });
 
+  test('portable PBR transforms cover every Flutter Scene extension slot', () {
+    const slots = [
+      'specular',
+      'specular_color',
+      'clearcoat',
+      'clearcoat_roughness',
+      'clearcoat_normal',
+      'sheen_color',
+      'sheen_roughness',
+      'transmission',
+      'diffuse_transmission',
+      'diffuse_transmission_color',
+      'thickness',
+      'iridescence',
+      'iridescence_thickness',
+      'anisotropy',
+    ];
+    final spec = SceneMaterial3d(
+      kind: SceneMaterialKind.physicallyBased,
+      textures: {
+        for (var index = 0; index < slots.length; index++)
+          slots[index]: SceneTexture3d(
+            asset: 'slot.png',
+            texCoord: index.isEven ? 0 : 1,
+            offset: Vector2(index / 100, index / 50),
+            scale: Vector2(1 + index / 10, 2 + index / 10),
+            rotation: index / 20,
+          ),
+      },
+    );
+    final material = PhysicallyBasedMaterial();
+
+    FlutterSceneAdapter.applyPbrTextureTransforms(material, spec);
+
+    final realized = [
+      (material.specularTextureTransform, material.specularTextureTexCoord),
+      (
+        material.specularColorTextureTransform,
+        material.specularColorTextureTexCoord,
+      ),
+      (material.clearcoatTextureTransform, material.clearcoatTextureTexCoord),
+      (
+        material.clearcoatRoughnessTextureTransform,
+        material.clearcoatRoughnessTextureTexCoord,
+      ),
+      (
+        material.clearcoatNormalTextureTransform,
+        material.clearcoatNormalTextureTexCoord,
+      ),
+      (material.sheenColorTextureTransform, material.sheenColorTextureTexCoord),
+      (
+        material.sheenRoughnessTextureTransform,
+        material.sheenRoughnessTextureTexCoord,
+      ),
+      (
+        material.transmissionTextureTransform,
+        material.transmissionTextureTexCoord,
+      ),
+      (
+        material.diffuseTransmissionTextureTransform,
+        material.diffuseTransmissionTextureTexCoord,
+      ),
+      (
+        material.diffuseTransmissionColorTextureTransform,
+        material.diffuseTransmissionColorTextureTexCoord,
+      ),
+      (material.thicknessTextureTransform, material.thicknessTextureTexCoord),
+      (
+        material.iridescenceTextureTransform,
+        material.iridescenceTextureTexCoord,
+      ),
+      (
+        material.iridescenceThicknessTextureTransform,
+        material.iridescenceThicknessTextureTexCoord,
+      ),
+      (material.anisotropyTextureTransform, material.anisotropyTextureTexCoord),
+    ];
+    for (var index = 0; index < realized.length; index++) {
+      expect(realized[index].$1.offset, Vector2(index / 100, index / 50));
+      expect(realized[index].$1.scale, Vector2(1 + index / 10, 2 + index / 10));
+      expect(realized[index].$1.rotation, index / 20);
+      expect(realized[index].$2, index.isEven ? 0 : 1);
+    }
+  });
+
   test('portable fscene streaming selects named or all lazy placeholders', () {
     final document = SceneDocument();
     for (final name in ['village', 'castle', 'eager']) {
