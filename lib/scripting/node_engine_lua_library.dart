@@ -6261,8 +6261,8 @@ class NodeEngineLuaLibrary extends Library {
     ),
     AliasDoc(
       name: 'SystemSchedule',
-      type: '"startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown"',
-      description: 'Engine stage in which a Lua ECS system executes.',
+      type: '"startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown"|string',
+      description: 'Built-in stage or a custom schedule registered with App.add_schedule.',
     ),
     AliasDoc(
       name: 'SystemHandler',

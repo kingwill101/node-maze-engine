@@ -2726,6 +2726,31 @@ class LuaBehaviorRuntime {
                 ],
               ),
             ),
+            if (namespace == 'App')
+              'add_schedule': (
+                callback: placeholder('App.add_schedule'),
+                doc: doc('Registers an explicitly-run custom schedule.', [
+                  DocParam('name', 'string', 'Unique schedule name.'),
+                ]),
+              ),
+            if (namespace == 'App')
+              'run_schedule': (
+                callback: placeholder('App.run_schedule'),
+                doc: doc('Runs a registered schedule immediately.', [
+                  DocParam('name', 'SystemSchedule', 'Registered schedule.'),
+                  DocParam('entity', 'integer', 'Host entity context.'),
+                  DocParam('delta', 'number', 'Schedule delta in seconds.'),
+                ]),
+              ),
+            if (namespace == 'App')
+              'schedules': (
+                callback: placeholder('App.schedules'),
+                doc: doc(
+                  'Returns every registered Lua schedule in stable order.',
+                  const [],
+                  returnType: 'string[]',
+                ),
+              ),
           },
         ),
       );
@@ -5703,6 +5728,7 @@ local __node_system_sets = {
   startup = {}, pre_update = {}, fixed_update = {}, update = {},
   post_update = {}, shutdown = {}
 }
+local __node_active_schedules = {}
 
 __node_builtin_require = __node_builtin_require or require
 local __node_require_stack = {}
@@ -6283,6 +6309,33 @@ end
 function App.configure_set(name, schedule, options)
   return System.configure_set(name, schedule, options)
 end
+function App.add_schedule(name)
+  if type(name) ~= 'string' or name == '' then
+    error('Schedule name must be a non-empty string')
+  end
+  if __node_systems[name] ~= nil then
+    error('Duplicate schedule: ' .. tostring(name))
+  end
+  __node_systems[name], __node_system_sets[name] = {}, {}
+end
+function App.schedules()
+  local names = {}
+  for name in pairs(__node_systems) do table.insert(names, name) end
+  table.sort(names)
+  return names
+end
+function App.run_schedule(name, entity, delta)
+  if __node_systems[name] == nil then
+    error('Unknown schedule: ' .. tostring(name))
+  end
+  if __node_active_schedules[name] then
+    error('Recursive schedule execution: ' .. tostring(name))
+  end
+  __node_active_schedules[name] = true
+  local results = table.pack(pcall(__node_run_systems, name, entity, delta or 0))
+  __node_active_schedules[name] = nil
+  if not results[1] then error(results[2]) end
+end
 
 function Node.add_component(entity, component, data)
   local bundle, order = __node_expand_bundle({ [component] = data or {} })
@@ -6348,6 +6401,12 @@ function __node_tick(schedule, entity, delta)
   return result
 end
 
+function __node_run_schedule(schedule, entity, delta)
+  local result = App.run_schedule(schedule, entity, delta)
+  __node_apply_states()
+  return result
+end
+
 function __node_exit(entity)
   __node_run_systems("shutdown", entity, 0)
   local result = __node_dispatch("exit", entity, 0)
@@ -6380,6 +6439,10 @@ end
     await _advanceTimers(entity, _ScriptTimerClock.fixed, scaledDelta);
     return _lua.call('__node_tick', ['fixed_update', entity.id, scaledDelta]);
   }
+
+  /// Explicitly runs a built-in or custom schedule registered by this script.
+  Future<Object?> runSchedule(String schedule, Entity entity, double delta) =>
+      _lua.call('__node_run_schedule', [schedule, entity.id, delta]);
 
   /// Runs scripted shutdown systems and the optional `exit(entity)` callback.
   Future<Object?> exit(Entity entity) => _lua.call('__node_exit', [entity.id]);

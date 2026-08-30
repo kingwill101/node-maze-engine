@@ -201,6 +201,9 @@ void main() {
     expect(annotations, contains('---@alias SystemHandler'));
     expect(annotations, contains('function App.add_system('));
     expect(annotations, contains('function App.configure_set('));
+    expect(annotations, contains('function App.add_schedule('));
+    expect(annotations, contains('function App.run_schedule('));
+    expect(annotations, contains('function App.schedules('));
     expect(annotations, contains('---@field in_sets? string|string[]'));
     expect(annotations, contains('function System.add('));
     expect(annotations, contains('---@class SystemOptions'));
@@ -1954,6 +1957,43 @@ void main() {
       'abrr',
       reason: 'the disabled set is skipped while render continues',
     );
+  });
+
+  test('Lua custom schedules are registered and run explicitly', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.add_schedule('combat_resolution')
+      App.add_system('resolve_damage', 'combat_resolution', function(entity, delta)
+        entity_set_property(entity, 'custom_delta', delta)
+      end)
+      function ready(entity)
+        local schedules = App.schedules()
+        assert(schedules[1] ~= nil)
+        App.run_schedule('combat_resolution', entity, 0.25)
+      end
+    ''');
+
+    await lua.ready(root);
+    expect(
+      engine.world.get<ScriptProperties>(root).values['custom_delta'],
+      .25,
+    );
+  });
+
+  test('Lua custom schedules reject recursive execution', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.add_schedule('recursive')
+      App.add_system('again', 'recursive', function(entity, delta)
+        App.run_schedule('recursive', entity, delta)
+      end)
+    ''');
+
+    await expectLater(lua.runSchedule('recursive', root, 0), throwsA(anything));
   });
 
   test('Lua system dependency cycles fail before handlers run', () async {

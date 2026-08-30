@@ -1,7 +1,11 @@
 import 'runtime.dart';
 import 'resources.dart';
 
-enum ScheduleLabel {
+abstract interface class ScheduleKey {
+  String get name;
+}
+
+enum ScheduleLabel implements ScheduleKey {
   startup,
   first,
   preUpdate,
@@ -13,7 +17,41 @@ enum ScheduleLabel {
   update,
   postUpdate,
   last,
-  shutdown,
+  shutdown;
+
+  @override
+  String get name => switch (this) {
+    ScheduleLabel.startup => 'startup',
+    ScheduleLabel.first => 'first',
+    ScheduleLabel.preUpdate => 'preUpdate',
+    ScheduleLabel.fixedFirst => 'fixedFirst',
+    ScheduleLabel.fixedPreUpdate => 'fixedPreUpdate',
+    ScheduleLabel.fixedUpdate => 'fixedUpdate',
+    ScheduleLabel.fixedPostUpdate => 'fixedPostUpdate',
+    ScheduleLabel.fixedLast => 'fixedLast',
+    ScheduleLabel.update => 'update',
+    ScheduleLabel.postUpdate => 'postUpdate',
+    ScheduleLabel.last => 'last',
+    ScheduleLabel.shutdown => 'shutdown',
+  };
+}
+
+/// User-defined schedule identity. Equal names identify the same schedule.
+final class CustomScheduleLabel implements ScheduleKey {
+  const CustomScheduleLabel(this.name) : assert(name != '');
+
+  @override
+  final String name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CustomScheduleLabel && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
+
+  @override
+  String toString() => 'CustomScheduleLabel($name)';
 }
 
 typedef RunCondition = bool Function(EngineContext context);
@@ -227,6 +265,61 @@ class EngineSchedule {
 
     for (final name in outgoing.keys) {
       visit(name);
+    }
+  }
+}
+
+/// Schedule collection stored as an ECS resource.
+///
+/// Systems can use this resource to run a custom schedule inside another
+/// schedule. `GameApp.runSchedule` additionally flushes deferred world commands
+/// after execution when called by a host.
+class Schedules {
+  Schedules({bool installDefaults = true}) {
+    if (installDefaults) {
+      for (final label in ScheduleLabel.values) {
+        insert(label);
+      }
+    }
+  }
+
+  final Map<ScheduleKey, EngineSchedule> _values = {};
+  final Set<ScheduleKey> _active = {};
+
+  Iterable<ScheduleKey> get labels => List.unmodifiable(_values.keys);
+
+  bool contains(ScheduleKey label) => _values.containsKey(label);
+
+  EngineSchedule? operator [](ScheduleKey label) => _values[label];
+
+  EngineSchedule get(ScheduleKey label) =>
+      _values[label] ??
+      (throw StateError('Schedule ${label.name} is not installed'));
+
+  EngineSchedule insert(ScheduleKey label, [EngineSchedule? schedule]) {
+    if (label.name.trim().isEmpty) {
+      throw ArgumentError.value(label.name, 'label', 'must not be empty');
+    }
+    final conflicting = _values.keys.where(
+      (candidate) => candidate.name == label.name && candidate != label,
+    );
+    if (conflicting.isNotEmpty || _values.containsKey(label)) {
+      throw StateError('Schedule ${label.name} is already installed');
+    }
+    final value = schedule ?? EngineSchedule();
+    _values[label] = value;
+    return value;
+  }
+
+  void run(ScheduleKey label, EngineContext context, double deltaSeconds) {
+    final schedule = get(label);
+    if (!_active.add(label)) {
+      throw StateError('Recursive schedule execution: ${label.name}');
+    }
+    try {
+      schedule.run(context, deltaSeconds);
+    } finally {
+      _active.remove(label);
     }
   }
 }

@@ -39,9 +39,11 @@ void main() {
     );
 
     final before = app.context.world.query<OrbitMotion>().first.$2.phase;
+    final pulseBefore = app.context.resources.get<GardenPulse>().ticks;
     app.update(1 / 30);
     final after = app.context.world.query<OrbitMotion>().first.$2.phase;
     expect(after, greaterThan(before));
+    expect(app.context.resources.get<GardenPulse>().ticks, pulseBefore + 1);
   });
 
   test('Lua director composes reflected native components', () async {
@@ -63,7 +65,13 @@ void main() {
       app.context.resources.get<ScriptResources>().contains('lua_director'),
       isTrue,
     );
+    scripts.fixedUpdate(1 / 60);
     await scripts.clear();
+    final ritual = app.context.resources.get<ScriptResources>().get(
+      'lua_ritual',
+    );
+    expect(ritual, isA<Map<Object?, Object?>>());
+    expect((ritual! as Map<Object?, Object?>)['ticks'], 1);
     await app.dispose();
   });
 }

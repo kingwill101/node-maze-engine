@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:node/node_engine.dart';
 import 'package:vector_math/vector_math.dart';
 
+const gardenPulseSchedule = CustomScheduleLabel('garden_pulse');
+
 GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) {
   final telemetry = GameApp()
     ..insertResource(GardenTelemetry())
@@ -98,6 +100,13 @@ class OrbitalGardenPlugin implements GamePlugin {
       )
       ..insertResource(GardenStats())
       ..insertResource(GardenEnvironment())
+      ..insertResource(GardenPulse())
+      ..addSchedule(gardenPulseSchedule)
+      ..addSystem(
+        gardenPulseSchedule,
+        const GardenPulseSystem(),
+        label: 'garden.pulse.advance',
+      )
       ..addSystem(
         ScheduleLabel.startup,
         const SeedGardenSystem(),
@@ -118,6 +127,12 @@ class OrbitalGardenPlugin implements GamePlugin {
         ScheduleLabel.update,
         OrbitEventSystem(),
         label: 'garden.events',
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        const RunGardenPulseScheduleSystem(),
+        label: 'garden.run_pulse_schedule',
+        after: const {'garden.events'},
       );
   }
 }
@@ -133,6 +148,35 @@ class OrbitMotion {
 class GardenStats {
   GardenStats({this.orbitsCompleted = 0});
   int orbitsCompleted;
+}
+
+class GardenPulse {
+  double phase = 0;
+  int ticks = 0;
+}
+
+class GardenPulseSystem implements EngineSystem {
+  const GardenPulseSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    final pulse = context.resources.getMut<GardenPulse>();
+    pulse.phase = (pulse.phase + deltaSeconds * 1.7) % (math.pi * 2);
+    pulse.ticks++;
+  }
+}
+
+class RunGardenPulseScheduleSystem implements EngineSystem {
+  const RunGardenPulseScheduleSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    context.resources.get<Schedules>().run(
+      gardenPulseSchedule,
+      context,
+      deltaSeconds,
+    );
+  }
 }
 
 class GardenTelemetryInput {

@@ -10,7 +10,7 @@
 
 ---@alias ComponentLifecycle "added"|"changed"|"removed" Component transition observed by a Lua observer system.
 
----@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown" Engine stage in which a Lua ECS system executes.
+---@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown"|string Built-in stage or a custom schedule registered with App.add_schedule.
 
 ---@alias SystemHandler fun(context: integer|integer[], delta: number, events: ScriptEvent[]) Unfiltered systems receive the host entity; queried systems receive entity identifiers.
 
@@ -2945,6 +2945,20 @@ function App.add_system(name, schedule, query, handler) end
 ---@param schedule SystemSchedule # Execution schedule.
 ---@param options SystemSetOptions # Set configuration.
 function App.configure_set(name, schedule, options) end
+
+---Registers an explicitly-run custom schedule.
+---@param name string # Unique schedule name.
+function App.add_schedule(name) end
+
+---Runs a registered schedule immediately.
+---@param name SystemSchedule # Registered schedule.
+---@param entity integer # Host entity context.
+---@param delta number # Schedule delta in seconds.
+function App.run_schedule(name, entity, delta) end
+
+---@nodiscard
+---Returns every registered Lua schedule in stable order.
+function App.schedules() end
 
 ---@type table
 Prefab = Prefab or {}

@@ -65,6 +65,14 @@ helpers create stateful schedule run conditions with private cursors. System-set
 conditions are evaluated exactly once per schedule run, so every member sees
 the same stateful-condition result.
 
+Applications can register a `CustomScheduleLabel` with `addSchedule` and run it
+explicitly with `GameApp.runSchedule`. `Schedules` is also an ECS resource, so
+a system can invoke a custom phase without retaining its parent `GameApp`.
+Custom schedules use the same ordering, sets, conditions, and deferred-command
+rules as built-in stages, but are never advanced automatically. A schedule may
+invoke a different schedule; direct or indirect recursion into an active
+schedule fails explicitly.
+
 `World.observe<T>` provides immediate typed add, replace, and remove hooks.
 Replacement hooks retain both values, while removal hooks receive the removed
 component before a despawn completes. `observeEntities` runs spawn hooks after
@@ -180,6 +188,11 @@ App.add_system("movement", "fixed_update", {
 
 App.add_system("animation", "fixed_update", animate_entities)
 ```
+
+Scripts may define explicit phases with `App.add_schedule(name)`, inspect them
+with `App.schedules()`, and invoke them using
+`App.run_schedule(name, entity, delta)`. Recursive execution of the same phase
+is rejected, while nested execution of a different phase is permitted.
 
 `before` and `after` accept a system label, set name, or an array of either.
 Unknown dependencies, duplicate labels/sets, and cycles are errors. Stable

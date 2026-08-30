@@ -41,14 +41,19 @@ class GameApp {
     this.context.resources
       ..insert(FixedInterpolation())
       ..insert(TimeControl());
+    final schedules = this.context.resources.maybeGet<Schedules>();
+    if (schedules == null) {
+      this.context.resources.insert(Schedules());
+    } else {
+      for (final label in ScheduleLabel.values) {
+        if (!schedules.contains(label)) schedules.insert(label);
+      }
+    }
   }
 
   final double fixedDelta;
   final double maxFrameDelta;
   final EngineContext context;
-  final Map<ScheduleLabel, EngineSchedule> schedules = {
-    for (final label in ScheduleLabel.values) label: EngineSchedule(),
-  };
   final Set<String> _plugins = <String>{};
   final List<GamePlugin> _pluginOrder = <GamePlugin>[];
   final Map<String, GameSubApp> _subApps = <String, GameSubApp>{};
@@ -60,6 +65,7 @@ class GameApp {
 
   double get interpolationAlpha => _accumulator / fixedDelta;
   Set<String> get plugins => Set.unmodifiable(_plugins);
+  Schedules get schedules => context.resources.get<Schedules>();
   Map<String, GameSubApp> get subApps => Map.unmodifiable(_subApps);
 
   GameSubApp subApp(String name) =>
@@ -101,7 +107,7 @@ class GameApp {
   }
 
   GameApp addSystem(
-    ScheduleLabel schedule,
+    ScheduleKey schedule,
     EngineSystem system, {
     String? label,
     Set<String> before = const <String>{},
@@ -109,30 +115,56 @@ class GameApp {
     Set<String> inSets = const <String>{},
     RunCondition? runIf,
   }) {
-    schedules[schedule]!.add(
-      SystemConfig(
-        system: system,
-        label: label,
-        before: before,
-        after: after,
-        inSets: inSets,
-        runIf: runIf,
-      ),
-    );
+    schedules
+        .get(schedule)
+        .add(
+          SystemConfig(
+            system: system,
+            label: label,
+            before: before,
+            after: after,
+            inSets: inSets,
+            runIf: runIf,
+          ),
+        );
     return this;
   }
 
   GameApp configureSet(
-    ScheduleLabel schedule,
+    ScheduleKey schedule,
     String name, {
     Set<String> before = const <String>{},
     Set<String> after = const <String>{},
     RunCondition? runIf,
   }) {
-    schedules[schedule]!.configureSet(
-      SystemSetConfig(name: name, before: before, after: after, runIf: runIf),
-    );
+    schedules
+        .get(schedule)
+        .configureSet(
+          SystemSetConfig(
+            name: name,
+            before: before,
+            after: after,
+            runIf: runIf,
+          ),
+        );
     return this;
+  }
+
+  /// Registers a schedule that is run explicitly rather than by [update].
+  GameApp addSchedule(ScheduleKey label, [EngineSchedule? schedule]) {
+    _ensureConfigurable('add schedule ${label.name}');
+    schedules.insert(label, schedule);
+    return this;
+  }
+
+  /// Runs any built-in or custom schedule and flushes deferred commands.
+  void runSchedule(ScheduleKey label, double deltaSeconds) {
+    if (_disposed) {
+      throw StateError('Cannot run a schedule on a disposed GameApp');
+    }
+    _finishPlugins();
+    schedules.run(label, context, deltaSeconds);
+    context.world.flush();
   }
 
   GameApp insertResource<T extends Object>(T resource) {
@@ -263,7 +295,7 @@ class GameApp {
   }
 
   void _run(ScheduleLabel label, double delta) {
-    schedules[label]!.run(context, delta);
+    schedules.run(label, context, delta);
     context.world.flush();
   }
 }

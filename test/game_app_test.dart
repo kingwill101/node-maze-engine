@@ -140,6 +140,57 @@ class _ReflectionPlugin implements GamePlugin {
 
 void main() {
   test(
+    'custom schedules are explicit, ordered, and available as a resource',
+    () {
+      const combat = CustomScheduleLabel('combat_resolution');
+      final log = _Log();
+      final app = GameApp()
+        ..insertResource(log)
+        ..addSchedule(combat)
+        ..addSystem(combat, const _LogSystem('damage'), label: 'damage')
+        ..addSystem(combat, const _LogSystem('cleanup'), after: {'damage'});
+
+      app.update(.01);
+      expect(log.values, isEmpty, reason: 'custom schedules are not automatic');
+
+      app.runSchedule(combat, .25);
+      expect(log.values, ['damage', 'cleanup']);
+      expect(app.context.resources.get<Schedules>().contains(combat), isTrue);
+      expect(
+        () => app.runSchedule(const CustomScheduleLabel('missing'), 0),
+        throwsStateError,
+      );
+    },
+  );
+
+  test('custom schedule names cannot shadow built-in schedules', () {
+    final app = GameApp();
+    expect(
+      () => app.addSchedule(const CustomScheduleLabel('update')),
+      throwsStateError,
+    );
+    app.addSchedule(const CustomScheduleLabel('editor'));
+    expect(
+      () => app.addSchedule(const CustomScheduleLabel('editor')),
+      throwsStateError,
+    );
+  });
+
+  test('custom schedules reject recursive execution', () {
+    const recursive = CustomScheduleLabel('recursive');
+    final app = GameApp()
+      ..addSchedule(recursive)
+      ..addSystem(
+        recursive,
+        _ClosureSystem((context) {
+          context.resources.get<Schedules>().run(recursive, context, 0);
+        }),
+      );
+
+    expect(() => app.runSchedule(recursive, 0), throwsStateError);
+  });
+
+  test(
     'sub-apps extract into isolated worlds and advance after the parent',
     () {
       final order = <String>[];

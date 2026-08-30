@@ -25,8 +25,8 @@
         },
         {
           "name": "SystemSchedule",
-          "type": "\"startup\"|\"pre_update\"|\"fixed_update\"|\"update\"|\"post_update\"|\"shutdown\"",
-          "description": "Engine stage in which a Lua ECS system executes."
+          "type": "\"startup\"|\"pre_update\"|\"fixed_update\"|\"update\"|\"post_update\"|\"shutdown\"|string",
+          "description": "Built-in stage or a custom schedule registered with App.add_schedule."
         },
         {
           "name": "SystemHandler",
@@ -12403,6 +12403,64 @@
               "optional": false
             }
           ]
+        },
+        {
+          "name": "add_schedule",
+          "qualifiedName": "App.add_schedule",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "add_schedule name",
+          "summary": "Registers an explicitly-run custom schedule.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Unique schedule name.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "run_schedule",
+          "qualifiedName": "App.run_schedule",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "run_schedule name entity delta",
+          "summary": "Runs a registered schedule immediately.",
+          "params": [
+            {
+              "name": "name",
+              "type": "SystemSchedule",
+              "description": "Registered schedule.",
+              "optional": false
+            },
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Host entity context.",
+              "optional": false
+            },
+            {
+              "name": "delta",
+              "type": "number",
+              "description": "Schedule delta in seconds.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "schedules",
+          "qualifiedName": "App.schedules",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "schedules",
+          "summary": "Returns every registered Lua schedule in stable order.",
+          "params": [],
+          "returnType": "string[]",
+          "nodiscard": true
         }
       ]
     },
