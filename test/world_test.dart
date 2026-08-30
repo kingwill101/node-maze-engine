@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/app.dart';
+import 'package:node/engine/commands.dart';
 import 'package:node/engine/system.dart';
 import 'package:node/engine/schedule.dart';
 import 'package:node/engine/world.dart';
@@ -25,6 +26,54 @@ class MovementSystem implements EngineSystem {
 }
 
 void main() {
+  test('entity views expose live component introspection and mutation', () {
+    final world = World();
+    final changes = ComponentChangeCursor<Position>();
+    final entity = world.create([Position(1), Velocity(2)]);
+    world.readChanges(changes);
+    final view = world.entity(entity);
+
+    expect(view.id, entity);
+    expect(view.isAlive, isTrue);
+    expect(view.componentTypes, {Position, Velocity});
+    expect(view.components[Position], same(view.get<Position>()));
+    expect(view.maybeGetType(Velocity), isA<Velocity>());
+    expect(() => view.components.clear(), throwsUnsupportedError);
+    expect(() => view.componentTypes.clear(), throwsUnsupportedError);
+
+    final mutable = world.entityMut(entity)
+      ..insert(Position(4))
+      ..insertObject(Velocity(8));
+    expect(mutable.get<Position>().x, 4);
+    mutable.getMut<Position>().x = 5;
+    expect(world.readChanges(changes).changed.single.$2.x, 5);
+    expect(mutable.remove<Velocity>()?.x, 8);
+    mutable.despawn();
+    expect(view.isAlive, isFalse);
+    expect(world.getEntity(entity), isNull);
+    expect(() => view.components, throwsStateError);
+    expect(() => world.entityMut(entity), throwsStateError);
+  });
+
+  test('fluent entity commands preserve deferred operation order', () {
+    final world = World();
+    final commands = Commands(world);
+    final spawned = commands
+        .spawnEntity([Position(1)])
+        .insert(Velocity(2))
+        .insert(Position(3));
+
+    expect(world.isAlive(spawned.id), isFalse);
+    world.flush();
+    expect(world.entity(spawned.id).get<Position>().x, 3);
+    expect(world.entity(spawned.id).get<Velocity>().x, 2);
+
+    commands.entity(spawned.id).remove<Velocity>().despawn();
+    expect(world.isAlive(spawned.id), isTrue);
+    world.flush();
+    expect(world.isAlive(spawned.id), isFalse);
+  });
+
   test('stores and queries typed components', () {
     final world = World();
     final moving = world.create([Position(1), Velocity(2)]);

@@ -14,6 +14,13 @@ class Commands {
     return entity;
   }
 
+  /// Reserves an entity and returns a fluent deferred mutation handle.
+  EntityCommands spawnEntity([Iterable<Object> components = const []]) =>
+      EntityCommands._(this, spawn(components));
+
+  /// Returns a fluent deferred mutation handle for an existing or reserved id.
+  EntityCommands entity(Entity entity) => EntityCommands._(this, entity);
+
   void despawn(Entity entity) => world.defer((world) => world.destroy(entity));
 
   void add<T extends Object>(Entity entity, T component) =>
@@ -24,4 +31,47 @@ class Commands {
 
   void remove<T extends Object>(Entity entity) =>
       world.defer((world) => world.remove<T>(entity));
+
+  void removeType(Entity entity, Type type) =>
+      world.defer((world) => world.removeType(entity, type));
+}
+
+/// Fluent deferred operations for one existing or reserved entity.
+class EntityCommands {
+  EntityCommands._(this._commands, this.id);
+
+  final Commands _commands;
+  final Entity id;
+
+  EntityCommands insert<T extends Object>(T component) {
+    _commands.add(id, component);
+    return this;
+  }
+
+  EntityCommands insertObject(Object component) {
+    _commands.addObject(id, component);
+    return this;
+  }
+
+  EntityCommands insertAll(Iterable<Object> components) {
+    for (final component in components) {
+      insertObject(component);
+    }
+    return this;
+  }
+
+  EntityCommands remove<T extends Object>() {
+    _commands.remove<T>(id);
+    return this;
+  }
+
+  EntityCommands removeType(Type type) {
+    _commands.removeType(id, type);
+    return this;
+  }
+
+  EntityCommands despawn() {
+    _commands.despawn(id);
+    return this;
+  }
 }

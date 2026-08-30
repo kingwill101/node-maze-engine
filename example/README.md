@@ -11,6 +11,7 @@ It demonstrates:
 - an immutable `DefaultPlugins` customization that removes unused input;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
+- fluent deferred `EntityCommands` used to seed the startup world;
 - `QueryState` for a performance-critical native movement system;
 - independent `EventReader` state and explicitly mutable resources;
 - an isolated telemetry sub-app with an explicit parent-world extraction step;

@@ -238,8 +238,8 @@ class SeedGardenSystem implements EngineSystem {
 
   @override
   void update(EngineContext context, double deltaSeconds) {
-    final world = context.world;
-    world.create([
+    final commands = context.commands;
+    commands.spawnEntity([
       LocalTransform(translation: Vector3(0, -.65, 0)),
       SceneMesh3d(
         primitive: ScenePrimitive.cylinder,
@@ -254,7 +254,7 @@ class SeedGardenSystem implements EngineSystem {
         roughness: .28,
       ),
     ]);
-    world.create([
+    commands.spawnEntity([
       LocalTransform(translation: Vector3(0, .15, 0), scale: Vector3.all(1.4)),
       SceneMesh3d(primitive: ScenePrimitive.icosphere),
       SceneMaterial3d(
@@ -265,7 +265,7 @@ class SeedGardenSystem implements EngineSystem {
         roughness: .18,
       ),
     ]);
-    world.create([
+    commands.spawnEntity([
       LocalTransform(translation: Vector3(3, 6, 5)),
       SceneLight3d(
         kind: SceneLightKind.directional,
@@ -279,7 +279,7 @@ class SeedGardenSystem implements EngineSystem {
     const colors = ['#69e6ff', '#b891ff', '#ff6fae', '#78f0b0', '#ffb45f'];
     for (var index = 0; index < 10; index++) {
       final size = .38 + (index % 3) * .09;
-      world.create([
+      commands.spawnEntity([
         LocalTransform(),
         OrbitMotion(
           radius: 2.4 + (index % 4) * .68,
@@ -305,7 +305,7 @@ class SeedGardenSystem implements EngineSystem {
       ]);
     }
 
-    final director = world.create([
+    final director = commands.spawnEntity([
       SceneMesh3d(
         primitive: ScenePrimitive.sphere,
         width: .7,
@@ -320,7 +320,7 @@ class SeedGardenSystem implements EngineSystem {
         roughness: .1,
       ),
     ]);
-    context.resources.insert(GardenScene(director));
+    context.resources.insert(GardenScene(director.id));
   }
 }
 

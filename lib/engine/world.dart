@@ -117,6 +117,22 @@ class World {
 
   bool isAlive(Entity entity) => _entities.contains(entity);
 
+  /// Returns a read-oriented view over one live entity.
+  EntityRef entity(Entity entity) {
+    _requireAlive(entity);
+    return EntityRef._(this, entity);
+  }
+
+  /// Returns a read-oriented view, or `null` when the entity is not alive.
+  EntityRef? getEntity(Entity entity) =>
+      isAlive(entity) ? EntityRef._(this, entity) : null;
+
+  /// Returns a structural mutation view over one live entity.
+  EntityMut entityMut(Entity entity) {
+    _requireAlive(entity);
+    return EntityMut._(this, entity);
+  }
+
   void destroy(Entity entity) {
     _requireStructuralMutationAllowed();
     if (!isAlive(entity)) return;
@@ -191,6 +207,25 @@ class World {
       _stores[type]?.containsKey(entity) ?? false;
 
   Object? maybeGetType(Entity entity, Type type) => _stores[type]?[entity];
+
+  /// Runtime component types currently attached to [entity].
+  Set<Type> componentTypes(Entity entity) {
+    _requireAlive(entity);
+    return Set<Type>.unmodifiable({
+      for (final entry in _stores.entries)
+        if (entry.value.containsKey(entity)) entry.key,
+    });
+  }
+
+  /// Immutable type-to-value snapshot of the entity's current components.
+  Map<Type, Object> components(Entity entity) {
+    _requireAlive(entity);
+    return Map<Type, Object>.unmodifiable({
+      for (final entry in _stores.entries)
+        if (entry.value[entity] case final Object component)
+          entry.key: component,
+    });
+  }
 
   T? remove<T extends Object>(Entity entity) {
     _requireStructuralMutationAllowed();
@@ -466,4 +501,54 @@ class World {
       );
     }
   }
+}
+
+/// Stable read-oriented access to one entity in a [World].
+class EntityRef {
+  EntityRef._(this.world, this.id);
+
+  final World world;
+  final Entity id;
+
+  bool get isAlive => world.isAlive(id);
+  Set<Type> get componentTypes => world.componentTypes(id);
+  Map<Type, Object> get components => world.components(id);
+
+  bool has<T extends Object>() => world.has<T>(id);
+  bool hasType(Type type) => world.hasType(id, type);
+  T? maybeGet<T extends Object>() => world.maybeGet<T>(id);
+  T get<T extends Object>() => world.get<T>(id);
+  Object? maybeGetType(Type type) => world.maybeGetType(id, type);
+}
+
+/// Immediate structural access to one entity outside active queries.
+class EntityMut extends EntityRef {
+  EntityMut._(super.world, super.id) : super._();
+
+  T getMut<T extends Object>() => world.getMut<T>(id);
+
+  void markChanged<T extends Object>() => world.markChanged<T>(id);
+
+  EntityMut insert<T extends Object>(T component) {
+    world.add(id, component);
+    return this;
+  }
+
+  EntityMut insertObject(Object component) {
+    world.addObject(id, component);
+    return this;
+  }
+
+  EntityMut insertAll(Iterable<Object> components) {
+    for (final component in components) {
+      insertObject(component);
+    }
+    return this;
+  }
+
+  T? remove<T extends Object>() => world.remove<T>(id);
+
+  Object? removeType(Type type) => world.removeType(id, type);
+
+  void despawn() => world.destroy(id);
 }

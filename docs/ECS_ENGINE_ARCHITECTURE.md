@@ -44,8 +44,11 @@ Mutable parent components must never be retained across this boundary.
 ## ECS concepts
 
 - `World`: flat entities and typed Dart components.
+- `EntityRef` / `EntityMut`: live entity views with runtime component
+  introspection and immediate structural mutation outside active queries.
 - `Resources`: type-indexed singleton data.
-- `Commands`: structural changes deferred to schedule boundaries.
+- `Commands`: structural changes deferred to schedule boundaries, including
+  fluent `EntityCommands` handles for reserved or existing entities.
 - `EventBus`: typed immediate listeners plus bounded retained streams.
   `EventReader<T>` cursors are independent, so one system never consumes
   another system's events; slow readers receive an explicit missed-event
