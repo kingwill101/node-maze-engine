@@ -3143,6 +3143,9 @@ Commands = Commands or {}
 ---@param handler? "continue"|nil # Continue policy, or nil to restore fail-fast behavior.
 function Commands.set_error_handler(handler) end
 
+---Immediately applies all queued structural commands.
+function Commands.apply_deferred() end
+
 ---@nodiscard
 ---Reserves an entity and queues materialization of its component bundle.
 ---@param components? table|nil # Component names mapped to field values.
@@ -3201,6 +3204,12 @@ function App.add_system(name, schedule, query, handler) end
 ---@param schedule SystemSchedule # Execution schedule.
 ---@param options SystemSetOptions # Set configuration.
 function App.configure_set(name, schedule, options) end
+
+---Registers an exclusive deferred-command synchronization point.
+---@param name string # Unique synchronization name.
+---@param schedule SystemSchedule # Execution schedule.
+---@param options? SystemOptions|nil # Ordering, sets, and conditions.
+function App.add_apply_deferred(name, schedule, options) end
 
 ---Sets or clears the fallback handler for Lua systems without an on_error override.
 ---@param handler? "continue"|SystemErrorHandler|nil # Fallback handler, or nil to restore fail-fast behavior.

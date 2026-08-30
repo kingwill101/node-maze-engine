@@ -52,6 +52,26 @@ Its payload contains the stable command name and error text, so gameplay,
 editor tooling, or telemetry can consume failures through ordinary independent
 event cursors. Passing `nil` restores fail-fast command flushing.
 
+Commands normally become visible at the end of a schedule. Multi-phase
+pipelines can insert an explicit Bevy-style synchronization point:
+
+```lua
+App.add_system('spawn_wave', 'update', {
+  before = 'apply_wave_commands',
+}, function(entity)
+  Commands.spawn({ enemy = { health = 25 } })
+end)
+
+App.add_apply_deferred('apply_wave_commands', 'update', {
+  before = 'target_new_enemies',
+})
+```
+
+The synchronization system has exclusive world access, participates in normal
+ordering, sets, conditions, ambiguity checks, and profiling, and makes all
+previously queued commands visible to later systems. `Commands.apply_deferred`
+is also available for deliberate immediate synchronization inside Lua code.
+
 Named `Resource` values live in `EngineContext.resources`, not in an individual
 Lua VM. Enemy behaviors, autoloads, and independently scheduled scripts on the
 same world therefore see one Bevy-style resource value:

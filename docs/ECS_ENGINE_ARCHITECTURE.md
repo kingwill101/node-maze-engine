@@ -114,7 +114,9 @@ Mutable parent components must never be retained across this boundary.
   entries carry stable operation names and optional error handlers;
   `GameApp.setCommandErrorHandler` configures the world fallback while
   `Commands.queue` can override it for one command. Failures propagate by
-  default with their original stack trace.
+  default with their original stack trace. `GameApp.addApplyDeferred` inserts
+  an exclusive synchronization point so later systems in the same schedule
+  can deterministically observe commands emitted by earlier systems.
 - `EventBus`: typed immediate listeners plus bounded retained streams.
   `EventReader<T>` cursors are independent, so one system never consumes
   another system's events; slow readers receive an explicit missed-event

@@ -980,6 +980,39 @@ void main() {
     expect(app.context.world.entities.single.id, reserved);
   });
 
+  test('apply deferred exposes earlier commands to later systems', () {
+    const synchronize = 'apply_spawn_commands';
+    var observed = 0;
+    final app = GameApp()
+      ..addSystem(
+        ScheduleLabel.update,
+        _ClosureSystem((context) => context.commands.spawn([_Log()])),
+        label: 'spawn',
+        before: {synchronize},
+      )
+      ..addApplyDeferred(
+        ScheduleLabel.update,
+        label: synchronize,
+        before: {'observe'},
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        _ClosureSystem((context) {
+          observed = context.world.query<_Log>().length;
+        }),
+        label: 'observe',
+        access: const SystemAccess(reads: {'_Log'}),
+      );
+
+    app.update(.01);
+
+    expect(observed, 1);
+    expect(
+      app.scheduleDiagnostics(ScheduleLabel.update).systems[1].name,
+      synchronize,
+    );
+  });
+
   test('typed state transitions are deferred and emitted as events', () {
     final app = GameApp()..initState(_Mode.menu);
     StateTransition<_Mode>? observed;

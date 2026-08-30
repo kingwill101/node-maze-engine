@@ -2901,6 +2901,13 @@ class LuaBehaviorRuntime {
               ],
             ),
           ),
+          'apply_deferred': (
+            callback: placeholder('Commands.apply_deferred'),
+            doc: doc(
+              'Immediately applies all queued structural commands.',
+              const [],
+            ),
+          ),
           'spawn': (
             callback: placeholder('Commands.spawn'),
             doc: doc(
@@ -2994,6 +3001,27 @@ class LuaBehaviorRuntime {
                 ],
               ),
             ),
+            if (namespace == 'App')
+              'add_apply_deferred': (
+                callback: placeholder('App.add_apply_deferred'),
+                doc: doc(
+                  'Registers an exclusive deferred-command synchronization point.',
+                  [
+                    DocParam('name', 'string', 'Unique synchronization name.'),
+                    DocParam(
+                      'schedule',
+                      'SystemSchedule',
+                      'Execution schedule.',
+                    ),
+                    DocParam(
+                      'options',
+                      'SystemOptions|nil',
+                      'Ordering, sets, and conditions.',
+                      optional: true,
+                    ),
+                  ],
+                ),
+              ),
             if (namespace == 'App')
               'set_error_handler': (
                 callback: placeholder('App.set_error_handler'),
@@ -3559,6 +3587,10 @@ class LuaBehaviorRuntime {
         };
         engine.commands.setErrorHandler(handler);
       }
+      return null;
+    });
+    _expose('command_flush', (_) {
+      engine.world.flush();
       return null;
     });
     _expose('has_component', (args) {
@@ -6764,6 +6796,7 @@ Commands = {}
 function Commands.set_error_handler(handler)
   return command_set_error_handler(handler)
 end
+function Commands.apply_deferred() return command_flush() end
 function Commands.spawn(components)
   local bundle = __node_expand_bundle(components)
   return command_spawn(bundle)
@@ -7196,6 +7229,13 @@ function App.set_error_handler(handler)
 end
 function App.add_system(name, schedule, query, handler)
   return System.add(name, schedule, query, handler)
+end
+function App.add_apply_deferred(name, schedule, options)
+  local config = __node_copy(options or {})
+  config.exclusive = true
+  return System.add(name, schedule, config, function()
+    Commands.apply_deferred()
+  end)
 end
 function App.configure_set(name, schedule, options)
   return System.configure_set(name, schedule, options)

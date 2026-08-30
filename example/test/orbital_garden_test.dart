@@ -113,11 +113,16 @@ void main() {
     );
     expect(luaPlan, isA<Map<Object?, Object?>>());
     final luaBatches = luaPlan! as Map<Object?, Object?>;
-    expect(luaBatches, hasLength(1));
-    expect(
-      (luaBatches[1]! as Map<Object?, Object?>).values,
-      containsAll(['advance_ritual', 'observe_signal']),
-    );
+    expect(luaBatches, hasLength(3));
+    expect((luaBatches[1]! as Map<Object?, Object?>).values, [
+      'advance_ritual',
+    ]);
+    expect((luaBatches[2]! as Map<Object?, Object?>).values, [
+      'apply_ritual_commands',
+    ]);
+    expect((luaBatches[3]! as Map<Object?, Object?>).values, [
+      'observe_signal',
+    ]);
     scripts.fixedUpdate(1 / 60);
     await scripts.clear();
     final luaDiagnostic = app.context.resources.get<ScriptResources>().get(
@@ -127,7 +132,11 @@ void main() {
     final diagnostic = luaDiagnostic! as Map<Object?, Object?>;
     expect(diagnostic['name'], 'garden_ritual');
     expect(diagnostic['runs'], 1);
-    expect((diagnostic['systems']! as Map<Object?, Object?>), hasLength(2));
+    expect((diagnostic['systems']! as Map<Object?, Object?>), hasLength(3));
+    expect(
+      app.context.resources.get<ScriptResources>().get('lua_ritual_visible'),
+      isTrue,
+    );
     final scriptedLocation = app.context.resources.get<ScriptResources>().get(
       'lua_director_location',
     );

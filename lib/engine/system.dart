@@ -9,6 +9,20 @@ abstract interface class EngineSystem {
   void update(EngineContext context, double deltaSeconds);
 }
 
+/// Explicit schedule synchronization point for queued structural mutations.
+///
+/// Systems ordered after this marker observe commands emitted by systems
+/// ordered before it. Register through `GameApp.addApplyDeferred` so schedule
+/// access diagnostics treat the synchronization point as exclusive.
+final class ApplyDeferredSystem implements EngineSystem {
+  const ApplyDeferredSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    context.world.flush();
+  }
+}
+
 enum SystemErrorDirective { propagate, continueSchedule }
 
 /// Failure details supplied to a system-specific recovery boundary.

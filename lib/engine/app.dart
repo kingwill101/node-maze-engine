@@ -178,6 +178,25 @@ class GameApp {
     onError: onError,
   );
 
+  /// Adds an explicit synchronization point for deferred world commands.
+  GameApp addApplyDeferred(
+    ScheduleKey schedule, {
+    required String label,
+    Set<String> before = const <String>{},
+    Set<String> after = const <String>{},
+    Set<String> inSets = const <String>{},
+    RunCondition? runIf,
+  }) => addSystem(
+    schedule,
+    const ApplyDeferredSystem(),
+    label: label,
+    before: before,
+    after: after,
+    inSets: inSets,
+    runIf: runIf,
+    access: const SystemAccess(exclusive: true),
+  );
+
   GameApp configureSet(
     ScheduleKey schedule,
     String name, {

@@ -1,15 +1,21 @@
 -- Lua supplies behavior while Dart owns the hot orbit simulation.
 -- `orbit_motion` requires `local_transform`; adding it here installs both.
 Component.define('garden_director', { signal = 'verdant', samples = 0 })
+Component.define('ritual_stamp', { tick = 0 })
 App.add_schedule('garden_ritual')
 App.add_system('advance_ritual', 'garden_ritual', {
+  before = 'apply_ritual_commands',
   resource_writes = 'lua_ritual',
 }, function(entity, delta)
   local ritual = Resource.init('lua_ritual', { elapsed = 0, ticks = 0 })
   ritual.elapsed = ritual.elapsed + delta
   ritual.ticks = ritual.ticks + 1
   Resource.insert('lua_ritual', ritual)
+  Commands.add(entity, 'ritual_stamp', { tick = ritual.ticks })
 end)
+App.add_apply_deferred('apply_ritual_commands', 'garden_ritual', {
+  before = 'observe_signal',
+})
 App.add_system('observe_signal', 'garden_ritual', {
   resource_writes = 'lua_director',
 }, function(entity, delta)
@@ -18,6 +24,7 @@ App.add_system('observe_signal', 'garden_ritual', {
     director.observed = true
     Resource.insert('lua_director', director)
   end
+  Resource.insert('lua_ritual_visible', World.has(entity, 'ritual_stamp'))
 end)
 App.add_system('inspect_orbits', 'fixed_update', {
   query = {
@@ -69,7 +76,6 @@ function ready(entity)
 end
 
 function fixed_update(entity, delta)
-  Resource.insert('lua_director_location', World.location(entity))
   Resource.insert('lua_archetypes', World.archetypes())
   Resource.insert('lua_world_diagnostics', World.diagnostics())
   Resource.insert('lua_query_cache', World.query_cache())
@@ -84,6 +90,7 @@ function fixed_update(entity, delta)
     'lua_schedule_diagnostic',
     App.schedule_diagnostics('garden_ritual')
   )
+  Resource.insert('lua_director_location', World.location(entity))
   if not World.has(entity, 'orbit_motion') then return end
   local orbit = World.get(entity, 'orbit_motion')
   if math.sin(orbit.phase * 2) > 0.995 then

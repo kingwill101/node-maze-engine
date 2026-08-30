@@ -243,6 +243,7 @@ void main() {
     expect(annotations, contains('---@alias SystemSchedule'));
     expect(annotations, contains('---@alias SystemHandler'));
     expect(annotations, contains('function App.add_system('));
+    expect(annotations, contains('function App.add_apply_deferred('));
     expect(annotations, contains('function App.configure_set('));
     expect(annotations, contains('function App.add_schedule('));
     expect(annotations, contains('function App.run_schedule('));
@@ -260,6 +261,7 @@ void main() {
     );
     expect(annotations, contains('---@alias SystemErrorHandler'));
     expect(annotations, contains('function App.set_error_handler('));
+    expect(annotations, contains('function Commands.apply_deferred()'));
     expect(annotations, contains('---@field reads? string|string[]'));
     expect(annotations, contains('---@field writes? string|string[]'));
     expect(annotations, contains('---@field resource_reads? string|string[]'));
@@ -2500,6 +2502,41 @@ void main() {
       expect(systems[2]['runs'], 1);
       expect(systems[2]['failures'], 1);
       expect((resources.get('cleared_diagnostic')! as Map)['runs'], 0);
+    },
+  );
+
+  test(
+    'Lua apply deferred exposes spawned entities to later systems',
+    () async {
+      final engine = EngineContext();
+      final root = engine.world.create([ScriptProperties()]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      Component.define('spawned_marker', {})
+      App.add_system('spawn', 'update', {
+        before = 'apply_spawn_commands',
+      }, function(entity, delta)
+        Commands.spawn({ spawned_marker = {} })
+      end)
+      App.add_apply_deferred('apply_spawn_commands', 'update', {
+        before = 'observe_spawn',
+      })
+      App.add_system('observe_spawn', 'update', {
+        query = { with = { 'spawned_marker' } },
+      }, function(entities, delta)
+        Resource.insert('spawned_seen', #entities)
+      end)
+    ''');
+
+      await lua.update(root, .1);
+
+      expect(engine.resources.get<ScriptResources>().get('spawned_seen'), 1);
+      expect(
+        engine.world.queryComponentKeys(
+          withKeys: const [RuntimeComponentKey('node.lua', 'spawned_marker')],
+        ),
+        hasLength(1),
+      );
     },
   );
 

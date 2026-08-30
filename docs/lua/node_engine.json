@@ -13131,6 +13131,16 @@
           ]
         },
         {
+          "name": "apply_deferred",
+          "qualifiedName": "Commands.apply_deferred",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "apply_deferred",
+          "summary": "Immediately applies all queued structural commands.",
+          "params": []
+        },
+        {
           "name": "spawn",
           "qualifiedName": "Commands.spawn",
           "kind": "function",
@@ -13376,6 +13386,35 @@
               "type": "SystemSetOptions",
               "description": "Set configuration.",
               "optional": false
+            }
+          ]
+        },
+        {
+          "name": "add_apply_deferred",
+          "qualifiedName": "App.add_apply_deferred",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "add_apply_deferred name schedule [options]",
+          "summary": "Registers an exclusive deferred-command synchronization point.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Unique synchronization name.",
+              "optional": false
+            },
+            {
+              "name": "schedule",
+              "type": "SystemSchedule",
+              "description": "Execution schedule.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SystemOptions|nil",
+              "description": "Ordering, sets, and conditions.",
+              "optional": true
             }
           ]
         },

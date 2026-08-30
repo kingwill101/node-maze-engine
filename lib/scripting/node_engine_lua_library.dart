@@ -103,6 +103,12 @@ class NodeEngineLuaLibrary extends Library {
       ],
       category: 'ecs',
     ),
+    'command_flush': FunctionDoc(
+      summary: 'Applies all queued structural ECS commands immediately.',
+      params: [],
+      category: 'ecs',
+      scope: AccessScope.private,
+    ),
     'get_component_value': FunctionDoc(
       summary: 'Reads a script-defined component field.',
       params: [
