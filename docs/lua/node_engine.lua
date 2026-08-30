@@ -6,7 +6,7 @@
 
 ---@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update" Engine stage in which a Lua ECS system executes.
 
----@alias SystemHandler fun(context: integer|integer[], delta: number) Unfiltered systems receive the host entity; queried systems receive entity identifiers.
+---@alias SystemHandler fun(context: integer|integer[], delta: number, events: ScriptEvent[]) Unfiltered systems receive the host entity; queried systems receive entity identifiers.
 
 ---@alias RunCondition fun(entity: integer, delta: number): boolean Predicate controlling whether a Lua system or set runs.
 
@@ -40,6 +40,7 @@
 ---@field after? string|string[] # Systems or sets that must execute earlier.
 ---@field in_set? string # Named set this system belongs to.
 ---@field run_if? RunCondition # Condition evaluated before each scheduled run.
+---@field events? string|string[] # Named buffered events passed as the handler third argument.
 
 ---@class SystemSetOptions
 ---Shared ordering and condition applied to a named system set.
@@ -47,6 +48,28 @@
 ---@field before? string|string[] # Systems or sets that must execute later.
 ---@field after? string|string[] # Systems or sets that must execute earlier.
 ---@field run_if? RunCondition # Condition shared by every member of the set.
+
+---@class ScriptEvent
+---One named Lua event retained by the shared engine event bus.
+---
+---@field name? string # Event name.
+---@field source? integer|nil # Optional source entity identifier.
+---@field payload? any # Event payload.
+---@field sequence? integer # Monotonic event-bus sequence.
+
+---@class EventReadResult
+---One named event stream and its advanced cursor.
+---
+---@field events? ScriptEvent[] # Unseen matching events.
+---@field cursor? integer # Cursor for the next read.
+---@field missed? integer # Events lost because the reader exceeded retention.
+
+---@class EventReadAllResult
+---Merged named event streams and their independent cursors.
+---
+---@field events? ScriptEvent[] # Unseen events sorted by send sequence.
+---@field cursors? {[string]:integer} # Per-name cursors for the next read.
+---@field missed? {[string]:integer} # Per-name retention-overflow counts.
 
 ---@class QueryFilter
 ---Declarative ECS filters used by World queries and systems.
@@ -2280,6 +2303,27 @@ function Audio.bus_volume(name, volume) end
 ---Removes audio components from an entity.
 ---@param entity integer # Entity identifier.
 function Audio.remove(entity) end
+
+---@type table
+Event = Event or {}
+
+---Sends a named event through the shared engine bus.
+---@param name string # Event name.
+---@param payload? any # Event payload.
+---@param source? integer|nil # Source entity.
+function Event.send(name, payload, source) end
+
+---@nodiscard
+---Reads unseen events of one name after a cursor.
+---@param name string # Event name.
+---@param cursor? integer|nil # Previous sequence.
+function Event.read(name, cursor) end
+
+---@nodiscard
+---Reads multiple named event streams in send order.
+---@param names string|string[] # Event names.
+---@param cursors? {[string]:integer}|nil # Per-name cursors.
+function Event.read_all(names, cursors) end
 
 ---@type table
 Component = Component or {}

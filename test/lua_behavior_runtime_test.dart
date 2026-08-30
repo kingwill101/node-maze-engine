@@ -21,6 +21,7 @@ import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/picking.dart';
 import 'package:node/scene/path_registry.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
+import 'package:node/scripting/lua_events.dart';
 import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
 
@@ -201,6 +202,10 @@ void main() {
     expect(annotations, contains('function Resource.insert('));
     expect(annotations, contains('function Commands.add('));
     expect(annotations, contains('function Prefab.instantiate('));
+    expect(annotations, contains('---@class ScriptEvent'));
+    expect(annotations, contains('---@class EventReadResult'));
+    expect(annotations, contains('function Event.send('));
+    expect(annotations, contains('function Event.read_all('));
   });
 
   test('Lua authors advanced Flutter Scene lights', () async {
@@ -1679,6 +1684,51 @@ void main() {
         predicate((error) => error.toString().contains('dependency cycle')),
       ),
     );
+  });
+
+  test('Lua scheduled systems read buffered events independently', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      Transform3(0, 0, 0),
+      ScriptProperties({'first': 0, 'second': 0}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Event.send('damage', { amount = 4 }, $root)
+      App.add_system('first_reader', 'update', {
+        events = 'damage',
+      }, function(entity, delta, events)
+        entity_set_property(entity, 'first', entity_get_property(entity, 'first') + #events)
+        if #events > 0 then
+          entity_set_property(entity, 'amount', events[1].payload.amount)
+        end
+      end)
+      App.add_system('second_reader', 'update', {
+        events = { 'damage' },
+      }, function(entity, delta, events)
+        entity_set_property(entity, 'second', entity_get_property(entity, 'second') + #events)
+      end)
+    ''');
+
+    await lua.update(root, .1);
+    var properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['first'], 1);
+    expect(properties['second'], 1);
+    expect(properties['amount'], 4);
+
+    await lua.update(root, .1);
+    properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['first'], 1);
+    expect(properties['second'], 1);
+
+    engine.events.emit(
+      LuaScriptEvent(name: 'damage', source: root.id, payload: {'amount': 7}),
+    );
+    await lua.update(root, .1);
+    properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['first'], 2);
+    expect(properties['second'], 2);
+    expect(properties['amount'], 7);
   });
 
   test('Lua authors backend-neutral scene meshes and materials', () async {

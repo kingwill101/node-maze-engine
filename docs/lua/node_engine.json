@@ -15,7 +15,7 @@
         },
         {
           "name": "SystemHandler",
-          "type": "fun(context: integer|integer[], delta: number)",
+          "type": "fun(context: integer|integer[], delta: number, events: ScriptEvent[])",
           "description": "Unfiltered systems receive the host entity; queried systems receive entity identifiers."
         },
         {
@@ -113,6 +113,12 @@
               "type": "RunCondition",
               "description": "Condition evaluated before each scheduled run.",
               "required": false
+            },
+            {
+              "key": "events",
+              "type": "string|string[]",
+              "description": "Named buffered events passed as the handler third argument.",
+              "required": false
             }
           ]
         },
@@ -136,6 +142,84 @@
               "key": "run_if",
               "type": "RunCondition",
               "description": "Condition shared by every member of the set.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScriptEvent",
+          "description": "One named Lua event retained by the shared engine event bus.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Event name.",
+              "required": false
+            },
+            {
+              "key": "source",
+              "type": "integer|nil",
+              "description": "Optional source entity identifier.",
+              "required": false
+            },
+            {
+              "key": "payload",
+              "type": "any",
+              "description": "Event payload.",
+              "required": false
+            },
+            {
+              "key": "sequence",
+              "type": "integer",
+              "description": "Monotonic event-bus sequence.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "EventReadResult",
+          "description": "One named event stream and its advanced cursor.",
+          "fields": [
+            {
+              "key": "events",
+              "type": "ScriptEvent[]",
+              "description": "Unseen matching events.",
+              "required": false
+            },
+            {
+              "key": "cursor",
+              "type": "integer",
+              "description": "Cursor for the next read.",
+              "required": false
+            },
+            {
+              "key": "missed",
+              "type": "integer",
+              "description": "Events lost because the reader exceeded retention.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "EventReadAllResult",
+          "description": "Merged named event streams and their independent cursors.",
+          "fields": [
+            {
+              "key": "events",
+              "type": "ScriptEvent[]",
+              "description": "Unseen events sorted by send sequence.",
+              "required": false
+            },
+            {
+              "key": "cursors",
+              "type": "{[string]:integer}",
+              "description": "Per-name cursors for the next read.",
+              "required": false
+            },
+            {
+              "key": "missed",
+              "type": "{[string]:integer}",
+              "description": "Per-name retention-overflow counts.",
               "required": false
             }
           ]
@@ -9919,6 +10003,91 @@
               "optional": false
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Event",
+      "description": "Buffered game events with independent serializable cursors.",
+      "functions": [
+        {
+          "name": "send",
+          "qualifiedName": "Event.send",
+          "kind": "function",
+          "library": "Event",
+          "category": "scripting",
+          "signature": "send name [payload] [source]",
+          "summary": "Sends a named event through the shared engine bus.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Event name.",
+              "optional": false
+            },
+            {
+              "name": "payload",
+              "type": "any",
+              "description": "Event payload.",
+              "optional": true
+            },
+            {
+              "name": "source",
+              "type": "integer|nil",
+              "description": "Source entity.",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "name": "read",
+          "qualifiedName": "Event.read",
+          "kind": "function",
+          "library": "Event",
+          "category": "scripting",
+          "signature": "read name [cursor]",
+          "summary": "Reads unseen events of one name after a cursor.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Event name.",
+              "optional": false
+            },
+            {
+              "name": "cursor",
+              "type": "integer|nil",
+              "description": "Previous sequence.",
+              "optional": true
+            }
+          ],
+          "returnType": "EventReadResult",
+          "nodiscard": true
+        },
+        {
+          "name": "read_all",
+          "qualifiedName": "Event.read_all",
+          "kind": "function",
+          "library": "Event",
+          "category": "scripting",
+          "signature": "read_all names [cursors]",
+          "summary": "Reads multiple named event streams in send order.",
+          "params": [
+            {
+              "name": "names",
+              "type": "string|string[]",
+              "description": "Event names.",
+              "optional": false
+            },
+            {
+              "name": "cursors",
+              "type": "{[string]:integer}|nil",
+              "description": "Per-name cursors.",
+              "optional": true
+            }
+          ],
+          "returnType": "EventReadAllResult",
+          "nodiscard": true
         }
       ]
     },

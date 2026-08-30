@@ -33,8 +33,10 @@ new plugins and old systems execute against the same world and resources.
 - `World`: flat entities and typed Dart components.
 - `Resources`: type-indexed singleton data.
 - `Commands`: structural changes deferred to schedule boundaries.
-- `EventBus`: typed immediate application events. Buffered event readers are a
-  future extension.
+- `EventBus`: typed immediate listeners plus bounded retained streams.
+  `EventReader<T>` cursors are independent, so one system never consumes
+  another system's events; slow readers receive an explicit missed-event
+  count when they exceed retention.
 - `GamePlugin`: idempotent installation of systems, resources and other
   plugins.
 - `StateMachine<T>`: deferred typed state changes with transition events.
@@ -94,6 +96,12 @@ Unknown dependencies, duplicate labels/sets, and cycles are errors. Stable
 insertion order resolves systems that have no explicit relationship. A skipped
 change-filtered system retains its cursor and observes accumulated changes when
 its `run_if` condition becomes true again.
+
+Lua can send and manually read retained events through `Event.send`,
+`Event.read`, and `Event.read_all`. Systems may instead declare
+`events = "damage"` (or an array of names) in `SystemOptions`; their handler
+receives a sequence-ordered `ScriptEvent[]` as its third argument. Every
+system owns independent event cursors, including systems in separate Lua VMs.
 
 The Lua surface includes `App`, `System`, `World`, `Commands`, `Component`,
 `Resource`, `Node`, `SceneTree` and `Prefab`. Existing `ready`, `update` and

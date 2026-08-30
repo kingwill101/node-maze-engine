@@ -900,6 +900,12 @@ class NodeEngineLuaLibrary extends Library {
           type: 'RunCondition',
           description: 'Condition evaluated before each scheduled run.',
         ),
+        FieldDoc(
+          key: 'events',
+          type: 'string|string[]',
+          description:
+              'Named buffered events passed as the handler third argument.',
+        ),
       ],
     ),
     TableDoc(
@@ -921,6 +927,67 @@ class NodeEngineLuaLibrary extends Library {
           key: 'run_if',
           type: 'RunCondition',
           description: 'Condition shared by every member of the set.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScriptEvent',
+      description:
+          'One named Lua event retained by the shared engine event bus.',
+      fields: [
+        FieldDoc(key: 'name', type: 'string', description: 'Event name.'),
+        FieldDoc(
+          key: 'source',
+          type: 'integer|nil',
+          description: 'Optional source entity identifier.',
+        ),
+        FieldDoc(key: 'payload', type: 'any', description: 'Event payload.'),
+        FieldDoc(
+          key: 'sequence',
+          type: 'integer',
+          description: 'Monotonic event-bus sequence.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'EventReadResult',
+      description: 'One named event stream and its advanced cursor.',
+      fields: [
+        FieldDoc(
+          key: 'events',
+          type: 'ScriptEvent[]',
+          description: 'Unseen matching events.',
+        ),
+        FieldDoc(
+          key: 'cursor',
+          type: 'integer',
+          description: 'Cursor for the next read.',
+        ),
+        FieldDoc(
+          key: 'missed',
+          type: 'integer',
+          description: 'Events lost because the reader exceeded retention.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'EventReadAllResult',
+      description: 'Merged named event streams and their independent cursors.',
+      fields: [
+        FieldDoc(
+          key: 'events',
+          type: 'ScriptEvent[]',
+          description: 'Unseen events sorted by send sequence.',
+        ),
+        FieldDoc(
+          key: 'cursors',
+          type: '{[string]:integer}',
+          description: 'Per-name cursors for the next read.',
+        ),
+        FieldDoc(
+          key: 'missed',
+          type: '{[string]:integer}',
+          description: 'Per-name retention-overflow counts.',
         ),
       ],
     ),
@@ -5610,7 +5677,7 @@ class NodeEngineLuaLibrary extends Library {
     ),
     AliasDoc(
       name: 'SystemHandler',
-      type: 'fun(context: integer|integer[], delta: number)',
+      type: 'fun(context: integer|integer[], delta: number, events: ScriptEvent[])',
       description: 'Unfiltered systems receive the host entity; queried systems receive entity identifiers.',
     ),
     AliasDoc(

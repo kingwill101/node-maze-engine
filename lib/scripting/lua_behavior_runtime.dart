@@ -14,6 +14,7 @@ import '../assets/assets.dart';
 import '../audio/audio_components.dart';
 import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
+import '../engine/events.dart';
 import '../engine/runtime.dart';
 import '../engine/scene_tree.dart';
 import '../game/components.dart';
@@ -30,6 +31,7 @@ import '../scene/render_diagnostics.dart';
 import '../scene/resource_diagnostics.dart';
 import 'node_engine_lua_library.dart';
 import 'script_component_changes.dart';
+import 'lua_events.dart';
 
 /// LuaLike bridge for Godot-style behavior callbacks.
 ///
@@ -1618,6 +1620,51 @@ class LuaBehaviorRuntime {
         },
       ),
     );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Event',
+        summary: 'Buffered game events with independent serializable cursors.',
+        functions: {
+          'send': (
+            callback: native('script_event_send'),
+            doc: doc('Sends a named event through the shared engine bus.', [
+              DocParam('name', 'string', 'Event name.'),
+              DocParam('payload', 'any', 'Event payload.', optional: true),
+              DocParam(
+                'source',
+                'integer|nil',
+                'Source entity.',
+                optional: true,
+              ),
+            ]),
+          ),
+          'read': (
+            callback: native('script_event_read'),
+            doc: doc('Reads unseen events of one name after a cursor.', [
+              DocParam('name', 'string', 'Event name.'),
+              DocParam(
+                'cursor',
+                'integer|nil',
+                'Previous sequence.',
+                optional: true,
+              ),
+            ], returnType: 'EventReadResult'),
+          ),
+          'read_all': (
+            callback: native('script_event_read_all'),
+            doc: doc('Reads multiple named event streams in send order.', [
+              DocParam('names', 'string|string[]', 'Event names.'),
+              DocParam(
+                'cursors',
+                '{[string]:integer}|nil',
+                'Per-name cursors.',
+                optional: true,
+              ),
+            ], returnType: 'EventReadAllResult'),
+          ),
+        },
+      ),
+    );
     final bootstrapOnly = <String, NodeLuaCallback>{};
     NodeLuaCallback placeholder(String name) => bootstrapOnly.putIfAbsent(
       name,
@@ -1950,6 +1997,54 @@ class LuaBehaviorRuntime {
           ? _stringObjectMap(_argument(args, 1))
           : const <String, Object?>{};
       return _queryComponentChanges(filter, cursor);
+    });
+    _expose('script_event_send', (args) {
+      final source = _argument(args, 2);
+      engine.events.emit(
+        LuaScriptEvent(
+          name: _string(args, 0),
+          payload: args.length > 1 ? _deepUnwrap(_argument(args, 1)) : null,
+          source: source is num ? source.toInt() : null,
+        ),
+      );
+      return null;
+    });
+    _expose('script_event_read', (args) {
+      final name = _string(args, 0);
+      final cursor = (_argument(args, 1) as num?)?.toInt() ?? 0;
+      final batch = engine.events.readSince<LuaScriptEvent>(cursor);
+      return {
+        'events': [
+          for (final record in batch.records)
+            if (record.event.name == name) _scriptEventMap(record),
+        ],
+        'cursor': batch.throughSequence,
+        'missed': batch.missedEvents,
+      };
+    });
+    _expose('script_event_read_all', (args) {
+      final names = _stringList(_argument(args, 0));
+      final cursors = args.length > 1
+          ? _stringObjectMap(_argument(args, 1))
+          : const <String, Object?>{};
+      final records = <EventRecord<LuaScriptEvent>>[];
+      final next = <String, Object?>{};
+      final missed = <String, Object?>{};
+      for (final name in names) {
+        final cursor = (cursors[name] as num?)?.toInt() ?? 0;
+        final batch = engine.events.readSince<LuaScriptEvent>(cursor);
+        records.addAll(
+          batch.records.where((record) => record.event.name == name),
+        );
+        next[name] = batch.throughSequence;
+        missed[name] = batch.missedEvents;
+      }
+      records.sort((a, b) => a.sequence.compareTo(b.sequence));
+      return {
+        'events': records.map(_scriptEventMap).toList(growable: false),
+        'cursors': next,
+        'missed': missed,
+      };
     });
     _expose('scene_set_mesh', (args) {
       final entity = _entity(args);
@@ -4267,7 +4362,8 @@ function System.add(name, schedule, query, handler)
   end
   local options = query or {}
   local has_system_options = options.query ~= nil or options.before ~= nil or
-    options.after ~= nil or options.in_set ~= nil or options.run_if ~= nil
+    options.after ~= nil or options.in_set ~= nil or options.run_if ~= nil or
+    options.events ~= nil
   local system_query = query
   if has_system_options then system_query = options.query end
   table.insert(systems, {
@@ -4277,6 +4373,8 @@ function System.add(name, schedule, query, handler)
     after = options.after or {},
     in_set = options.in_set,
     run_if = options.run_if,
+    events = options.events,
+    event_cursors = {},
     handler = handler,
     cursor = { world_tick = 0, script_tick = 0 }
   })
@@ -4368,12 +4466,18 @@ local function __node_run_systems(schedule, entity, delta)
       should_run = set.run_if(entity, delta)
     end
     if should_run then
+      local event_batch = {}
+      if system.events ~= nil then
+        local event_result = Event.read_all(system.events, system.event_cursors)
+        system.event_cursors = event_result.cursors
+        event_batch = event_result.events
+      end
       if system.query == nil then
-        system.handler(entity, delta)
+        system.handler(entity, delta, event_batch)
       else
         local result = World.query_changes(system.query, system.cursor)
         system.cursor = result.cursor
-        system.handler(result.entities, delta)
+        system.handler(result.entities, delta, event_batch)
       end
     end
   end
@@ -4850,6 +4954,13 @@ end
     return withComponents.every((name) => _hasNamedComponent(entity, name)) &&
         !withoutComponents.any((name) => _hasNamedComponent(entity, name));
   }
+
+  Map<String, Object?> _scriptEventMap(EventRecord<LuaScriptEvent> record) => {
+    'name': record.event.name,
+    'source': record.event.source,
+    'payload': record.event.payload,
+    'sequence': record.sequence,
+  };
 
   Map<String, Object?> _queryComponentChanges(
     Map<String, Object?> filter,
