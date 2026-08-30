@@ -356,6 +356,76 @@ void main() {
     );
   });
 
+  test('execution plans batch only dependency-independent safe systems', () {
+    final app = GameApp()
+      ..addSystem(
+        ScheduleLabel.update,
+        const _LogSystem('move'),
+        label: 'move',
+        access: const SystemAccess(writes: {'transform'}),
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        const _LogSystem('audio'),
+        label: 'audio',
+        access: const SystemAccess(reads: {'audio_source'}),
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        const _LogSystem('camera'),
+        label: 'camera',
+        access: const SystemAccess(reads: {'transform'}),
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        const _LogSystem('present'),
+        label: 'present',
+        after: {'move', 'camera'},
+      );
+
+    final plan = app.executionPlan(ScheduleLabel.update);
+    expect(plan.map((batch) => batch.map((system) => system.label).toList()), [
+      ['move', 'audio'],
+      ['camera'],
+      ['present'],
+    ]);
+  });
+
+  test('exclusive systems receive their own execution batch', () {
+    final schedule = EngineSchedule()
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('read'),
+          label: 'read',
+          access: SystemAccess(reads: {'position'}),
+        ),
+      )
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('exclusive'),
+          label: 'exclusive',
+          access: SystemAccess(exclusive: true),
+        ),
+      )
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('sound'),
+          label: 'sound',
+          access: SystemAccess(reads: {'sound'}),
+        ),
+      );
+
+    expect(
+      schedule.executionBatches().map(
+        (batch) => batch.map((system) => system.label).toList(),
+      ),
+      [
+        ['read', 'sound'],
+        ['exclusive'],
+      ],
+    );
+  });
+
   test('custom schedules reject recursive execution', () {
     const recursive = CustomScheduleLabel('recursive');
     final app = GameApp()

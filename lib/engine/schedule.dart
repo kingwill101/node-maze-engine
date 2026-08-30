@@ -260,6 +260,44 @@ class EngineSchedule {
     return result;
   }
 
+  /// Builds deterministic dependency layers whose members can run in parallel.
+  ///
+  /// A batch never contains an explicit ordering edge, an exclusive system, or
+  /// a declared component/resource access conflict. The synchronous executor
+  /// currently consumes the equivalent flattened order; alternate executors
+  /// and tooling can use these batches without rebuilding the schedule graph.
+  List<List<SystemConfig>> executionBatches() {
+    final graph = _buildGraph();
+    final indegree = Map<SystemConfig, int>.of(graph.indegree);
+    final remaining = _systems.toSet();
+    final batches = <List<SystemConfig>>[];
+    while (remaining.isNotEmpty) {
+      final ready = <SystemConfig>[
+        for (final system in _systems)
+          if (remaining.contains(system) && indegree[system] == 0) system,
+      ];
+      if (ready.isEmpty) {
+        throw StateError('System ordering contains a dependency cycle');
+      }
+      final batch = <SystemConfig>[];
+      for (final candidate in ready) {
+        if (batch.every(
+          (member) => member.access.conflictWith(candidate.access) == null,
+        )) {
+          batch.add(candidate);
+        }
+      }
+      batches.add(List.unmodifiable(batch));
+      for (final system in batch) {
+        remaining.remove(system);
+        for (final target in graph.outgoing[system]!) {
+          indegree[target] = indegree[target]! - 1;
+        }
+      }
+    }
+    return List.unmodifiable(batches);
+  }
+
   String _systemName(SystemConfig config) =>
       config.label ?? config.system.runtimeType.toString();
 

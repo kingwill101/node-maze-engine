@@ -208,6 +208,7 @@ void main() {
     expect(annotations, contains('function App.add_schedule('));
     expect(annotations, contains('function App.run_schedule('));
     expect(annotations, contains('function App.schedules('));
+    expect(annotations, contains('function App.schedule_plan(name)'));
     expect(annotations, contains('---@field in_sets? string|string[]'));
     expect(annotations, contains('---@field reads? string|string[]'));
     expect(annotations, contains('---@field writes? string|string[]'));
@@ -2041,6 +2042,11 @@ void main() {
       App.add_system('debug_b', 'update', {
         writes = 'debug_state',
       }, function(entity, delta) end)
+      local plan = App.schedule_plan('update')
+      assert(#plan == 3)
+      assert(plan[1][1] == 'write_time' and plan[1][2] == 'debug_b')
+      assert(plan[2][1] == 'read_time')
+      assert(plan[3][1] == 'debug_a')
     ''');
 
     await lua.update(root, .1);

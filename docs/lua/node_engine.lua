@@ -2984,6 +2984,12 @@ function App.run_schedule(name, entity, delta) end
 ---Returns every registered Lua schedule in stable order.
 function App.schedules() end
 
+---@nodiscard
+---Returns deterministic conflict-free system batches.
+---@param name SystemSchedule # Registered schedule.
+---@return string[][] # Parallel-ready batches of system names.
+function App.schedule_plan(name) end
+
 ---@type table
 Prefab = Prefab or {}
 

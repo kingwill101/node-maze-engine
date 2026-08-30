@@ -12557,6 +12557,26 @@
           "params": [],
           "returnType": "string[]",
           "nodiscard": true
+        },
+        {
+          "name": "schedule_plan",
+          "qualifiedName": "App.schedule_plan",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "schedule_plan name",
+          "summary": "Returns deterministic conflict-free system batches.",
+          "params": [
+            {
+              "name": "name",
+              "type": "SystemSchedule",
+              "description": "Registered schedule.",
+              "optional": false
+            }
+          ],
+          "returns": "Parallel-ready batches of system names.",
+          "returnType": "string[][]",
+          "nodiscard": true
         }
       ]
     },

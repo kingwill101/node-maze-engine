@@ -162,6 +162,10 @@ class GameApp {
     return this;
   }
 
+  /// Returns the conflict-free execution batches for a registered schedule.
+  List<List<SystemConfig>> executionPlan(ScheduleKey schedule) =>
+      schedules.get(schedule).executionBatches();
+
   /// Registers a schedule that is run explicitly rather than by [update].
   GameApp addSchedule(ScheduleKey label, [EngineSchedule? schedule]) {
     _ensureConfigurable('add schedule ${label.name}');

@@ -257,6 +257,8 @@ exclusive-world conflicts unless an ordering path makes them deterministic.
 `allow_ambiguous_with` documents deliberate exceptions. Systems that require
 unrestricted direct world access can set `exclusive = true`; command-buffered
 structural changes do not need to claim exclusive access.
+`App.schedule_plan(schedule)` returns the resulting conflict-free batches of
+system names for editor diagnostics and executor visualization.
 The built-in reflected names `transform` (`TransformComponent`) and
 `local_transform` (`LocalTransformComponent`) create real native components;
 they do not create shadow entries inside `ScriptComponents`.

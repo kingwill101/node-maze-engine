@@ -40,6 +40,9 @@ schedules use `ScheduleAmbiguityDetection.error` to reject these graphs before
 any system executes; deliberate overlaps can name `allowAmbiguousWith`
 exceptions. This metadata establishes the safety contract needed for future
 parallel executors without coupling systems to a particular scheduler.
+`EngineSchedule.executionBatches` and `GameApp.executionPlan` expose the
+deterministic conflict-free layers. Lua provides the same diagnostic through
+`App.schedule_plan`, returning arrays of system names for editor tooling.
 
 `GameApp.addSubApp` attaches independently scheduled ECS applications for
 rendering, editor tooling, telemetry, networking, or other isolated workloads.

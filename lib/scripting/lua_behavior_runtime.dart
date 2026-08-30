@@ -2778,6 +2778,16 @@ class LuaBehaviorRuntime {
                   returnType: 'string[]',
                 ),
               ),
+            if (namespace == 'App')
+              'schedule_plan': (
+                callback: placeholder('App.schedule_plan'),
+                doc: doc(
+                  'Returns deterministic conflict-free system batches.',
+                  [DocParam('name', 'SystemSchedule', 'Registered schedule.')],
+                  returns: 'Parallel-ready batches of system names.',
+                  returnType: 'string[][]',
+                ),
+              ),
           },
         ),
       );
@@ -6329,6 +6339,40 @@ local function __node_order_systems(schedule)
       end
     end
   end
+  local plan_indegree, remaining = {}, {}
+  for index = 1, #systems do
+    plan_indegree[index], remaining[index] = indegree[index], true
+  end
+  local plan, planned = {}, 0
+  while planned < #systems do
+    local ready = {}
+    for index = 1, #systems do
+      if remaining[index] and plan_indegree[index] == 0 then
+        table.insert(ready, index)
+      end
+    end
+    if #ready == 0 then error("Lua system ordering contains a dependency cycle") end
+    local batch_indices, batch_names = {}, {}
+    for _, candidate in ipairs(ready) do
+      local compatible = true
+      for _, member in ipairs(batch_indices) do
+        if access_conflict(systems[member], systems[candidate]) ~= nil then
+          compatible = false
+        end
+      end
+      if compatible then
+        table.insert(batch_indices, candidate)
+        table.insert(batch_names, systems[candidate].name)
+      end
+    end
+    table.insert(plan, batch_names)
+    for _, selected in ipairs(batch_indices) do
+      remaining[selected], planned = nil, planned + 1
+      for target, _ in pairs(outgoing[selected]) do
+        plan_indegree[target] = plan_indegree[target] - 1
+      end
+    end
+  end
   local result, used = {}, {}
   while #result < #systems do
     local selected = nil
@@ -6345,7 +6389,7 @@ local function __node_order_systems(schedule)
       indegree[target] = indegree[target] - 1
     end
   end
-  return result
+  return result, plan
 end
 
 local function __node_run_systems(schedule, entity, delta)
@@ -6428,6 +6472,13 @@ function App.schedules()
   for name in pairs(__node_systems) do table.insert(names, name) end
   table.sort(names)
   return names
+end
+function App.schedule_plan(name)
+  if __node_systems[name] == nil then
+    error('Unknown schedule: ' .. tostring(name))
+  end
+  local _, plan = __node_order_systems(name)
+  return plan
 end
 function App.run_schedule(name, entity, delta)
   if __node_systems[name] == nil then
