@@ -22,6 +22,26 @@ target other sets or individual systems. `in_set` remains a compatibility
 alias. Empty-set cycles are still diagnosed, which keeps plugin ordering errors
 visible before content happens to populate those sets.
 
+Named `Resource` values live in `EngineContext.resources`, not in an individual
+Lua VM. Enemy behaviors, autoloads, and independently scheduled scripts on the
+same world therefore see one Bevy-style resource value:
+
+```lua
+local campaign = Resource.init('campaign', {
+  chapter = 1,
+  difficulty = 'normal',
+})
+
+Resource.insert('weather', { kind = 'storm', intensity = 0.8 })
+local weather = Resource.get('weather')
+local names = Resource.names()
+Resource.remove('weather')
+```
+
+Resource tables are copied into VM-neutral Dart data when inserted. This keeps
+isolated LuaLike runtimes from sharing interpreter-owned values; call
+`Resource.insert` after changing a retrieved table to publish the replacement.
+
 ## Scene tree and autoload
 
 `assets/lua/autoload.lua` is attached to `/root` before enemy scripts for every

@@ -2595,7 +2595,7 @@ function Resource.insert(name, value) end
 function Resource.has(name) end
 
 ---@nodiscard
----Returns a named resource.
+---Returns a world-shared named resource.
 ---@param name string # Resource name.
 function Resource.get(name) end
 
@@ -2603,6 +2603,16 @@ function Resource.get(name) end
 ---Removes and returns a named resource.
 ---@param name string # Resource name.
 function Resource.remove(name) end
+
+---@nodiscard
+---Initializes an absent resource and returns its current value.
+---@param name string # Resource name.
+---@param default any # Value used only when absent.
+function Resource.init(name, default) end
+
+---@nodiscard
+---Returns world-shared resource names in stable order.
+function Resource.names() end
 
 ---@type table
 Commands = Commands or {}

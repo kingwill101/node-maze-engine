@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -32,6 +33,7 @@ import '../scene/render_diagnostics.dart';
 import '../scene/resource_diagnostics.dart';
 import 'node_engine_lua_library.dart';
 import 'script_component_changes.dart';
+import 'script_resources.dart';
 import 'lua_events.dart';
 
 /// LuaLike bridge for Godot-style behavior callbacks.
@@ -87,6 +89,9 @@ class LuaBehaviorRuntime {
     }
     if (!engine.resources.contains<ActionInput>()) {
       engine.resources.insert(ActionInput(buttons));
+    }
+    if (!engine.resources.contains<ScriptResources>()) {
+      engine.resources.insert(ScriptResources());
     }
   }
 
@@ -2058,32 +2063,51 @@ class LuaBehaviorRuntime {
     _lua.register(
       NodeEngineFacadeLibrary(
         namespace: 'Resource',
-        summary: 'Script-local singleton state shared by Lua systems.',
+        summary: 'Named resources shared by every Lua VM in an ECS world.',
         functions: {
           'insert': (
-            callback: placeholder('Resource.insert'),
+            callback: native('resource_insert'),
             doc: doc('Inserts or replaces a named resource.', [
               DocParam('name', 'string', 'Resource name.'),
               DocParam('value', 'any', 'Resource value.'),
             ]),
           ),
           'has': (
-            callback: placeholder('Resource.has'),
+            callback: native('resource_has'),
             doc: doc('Tests whether a named resource exists.', [
               DocParam('name', 'string', 'Resource name.'),
             ], returnType: 'boolean'),
           ),
           'get': (
-            callback: placeholder('Resource.get'),
-            doc: doc('Returns a named resource.', [
+            callback: native('resource_get'),
+            doc: doc('Returns a world-shared named resource.', [
               DocParam('name', 'string', 'Resource name.'),
             ], returnType: 'any'),
           ),
           'remove': (
-            callback: placeholder('Resource.remove'),
+            callback: native('resource_remove'),
             doc: doc('Removes and returns a named resource.', [
               DocParam('name', 'string', 'Resource name.'),
             ], returnType: 'any'),
+          ),
+          'init': (
+            callback: native('resource_init'),
+            doc: doc(
+              'Initializes an absent resource and returns its current value.',
+              [
+                DocParam('name', 'string', 'Resource name.'),
+                DocParam('default', 'any', 'Value used only when absent.'),
+              ],
+              returnType: 'any',
+            ),
+          ),
+          'names': (
+            callback: native('resource_names'),
+            doc: doc(
+              'Returns world-shared resource names in stable order.',
+              const [],
+              returnType: 'string[]',
+            ),
           ),
         },
       ),
@@ -2212,6 +2236,30 @@ class LuaBehaviorRuntime {
       (args) => sceneTree?.hasNode(_string(args, 0)) ?? false,
     );
     _expose('get_node_path', (args) => sceneTree?.pathOf(_entity(args)) ?? '');
+    _expose('resource_insert', (args) {
+      _scriptResources.insert(
+        _string(args, 0),
+        _portableScriptValue(args.length > 1 ? args[1] : null),
+      );
+      return null;
+    });
+    _expose(
+      'resource_has',
+      (args) => _scriptResources.contains(_string(args, 0)),
+    );
+    _expose('resource_get', (args) => _scriptResources.get(_string(args, 0)));
+    _expose(
+      'resource_remove',
+      (args) => _scriptResources.remove(_string(args, 0)),
+    );
+    _expose(
+      'resource_init',
+      (args) => _scriptResources.init(
+        _string(args, 0),
+        _portableScriptValue(args.length > 1 ? args[1] : null),
+      ),
+    );
+    _expose('resource_names', (_) => _scriptResources.names);
     _expose('entity_get_parent', (args) {
       final parent = engine.world.maybeGet<Parent>(_entity(args))?.entity;
       return parent?.id;
@@ -4810,7 +4858,6 @@ class LuaBehaviorRuntime {
     await _lua.execute('''
 local __node_prefabs = {}
 local __node_component_schemas = {}
-local __node_resources = {}
 local __node_states = {}
 local __node_systems = {
   startup = {}, pre_update = {}, fixed_update = {}, update = {},
@@ -4844,14 +4891,12 @@ function Component.new(name, values)
 end
 
 Resource = {}
-function Resource.insert(name, value) __node_resources[name] = value end
-function Resource.has(name) return __node_resources[name] ~= nil end
-function Resource.get(name) return __node_resources[name] end
-function Resource.remove(name)
-  local value = __node_resources[name]
-  __node_resources[name] = nil
-  return value
-end
+function Resource.insert(name, value) return resource_insert(name, value) end
+function Resource.has(name) return resource_has(name) end
+function Resource.get(name) return resource_get(name) end
+function Resource.remove(name) return resource_remove(name) end
+function Resource.init(name, default) return resource_init(name, default) end
+function Resource.names() return resource_names() end
 
 State = {}
 local function __node_state_value(value)
@@ -5260,6 +5305,48 @@ end
     if (raw is List) return raw.map(_deepUnwrap).toList();
     return raw;
   }
+
+  Object? _portableScriptValue(Object? value, [Set<Object>? ancestors]) {
+    final wrappedRaw = value is Value ? value.rawObject : value;
+    if (wrappedRaw is List || wrappedRaw is Map) {
+      final active = ancestors ?? HashSet<Object>.identity();
+      if (!active.add(wrappedRaw as Object)) {
+        throw ArgumentError('Lua resources cannot contain cyclic tables');
+      }
+      try {
+        if (wrappedRaw is List) {
+          return wrappedRaw
+              .map((entry) => _portableScriptValue(entry, active))
+              .toList(growable: false);
+        }
+        return <Object, Object?>{
+          for (final entry in (wrappedRaw as Map).entries)
+            _portableScriptKey(entry.key): _portableScriptValue(
+              entry.value,
+              active,
+            ),
+        };
+      } finally {
+        active.remove(wrappedRaw);
+      }
+    }
+    final raw = value is Value ? value.unwrap() : value;
+    if (raw == null || raw is num || raw is String || raw is bool) return raw;
+    throw ArgumentError.value(
+      value,
+      'value',
+      'Lua resources support scalars, lists, and tables',
+    );
+  }
+
+  Object _portableScriptKey(Object? value) {
+    final raw = value is Value ? value.unwrap() : value;
+    if (raw is String || raw is num || raw is bool) return raw;
+    throw ArgumentError.value(value, 'key', 'Lua resource table key');
+  }
+
+  ScriptResources get _scriptResources =>
+      engine.resources.get<ScriptResources>();
 
   Map<String, Object?> _stringObjectMap(Object? value) {
     final raw = _deepUnwrap(value);

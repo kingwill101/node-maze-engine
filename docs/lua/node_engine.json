@@ -11045,7 +11045,7 @@
     },
     {
       "name": "Resource",
-      "description": "Script-local singleton state shared by Lua systems.",
+      "description": "Named resources shared by every Lua VM in an ECS world.",
       "functions": [
         {
           "name": "insert",
@@ -11096,7 +11096,7 @@
           "library": "Resource",
           "category": "scripting",
           "signature": "get name",
-          "summary": "Returns a named resource.",
+          "summary": "Returns a world-shared named resource.",
           "params": [
             {
               "name": "name",
@@ -11125,6 +11125,43 @@
             }
           ],
           "returnType": "any",
+          "nodiscard": true
+        },
+        {
+          "name": "init",
+          "qualifiedName": "Resource.init",
+          "kind": "function",
+          "library": "Resource",
+          "category": "scripting",
+          "signature": "init name default",
+          "summary": "Initializes an absent resource and returns its current value.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Resource name.",
+              "optional": false
+            },
+            {
+              "name": "default",
+              "type": "any",
+              "description": "Value used only when absent.",
+              "optional": false
+            }
+          ],
+          "returnType": "any",
+          "nodiscard": true
+        },
+        {
+          "name": "names",
+          "qualifiedName": "Resource.names",
+          "kind": "function",
+          "library": "Resource",
+          "category": "scripting",
+          "signature": "names",
+          "summary": "Returns world-shared resource names in stable order.",
+          "params": [],
+          "returnType": "string[]",
           "nodiscard": true
         }
       ]

@@ -202,6 +202,8 @@ void main() {
     expect(annotations, contains('---@alias RunCondition'));
     expect(annotations, contains('function Component.define('));
     expect(annotations, contains('function Resource.insert('));
+    expect(annotations, contains('function Resource.init('));
+    expect(annotations, contains('function Resource.names('));
     expect(annotations, contains('function Commands.add('));
     expect(annotations, contains('function Prefab.instantiate('));
     expect(annotations, contains('---@class ScriptEvent'));
@@ -1676,6 +1678,63 @@ void main() {
       );
     },
   );
+
+  test(
+    'Lua resources are shared safely across isolated behavior VMs',
+    () async {
+      final engine = EngineContext();
+      final entity = engine.world.create([ScriptProperties()]);
+      final writer = LuaBehaviorRuntime(engine);
+      await writer.load('''
+      Resource.insert('campaign', {
+        difficulty = 3,
+        chapters = { 'harbor', 'moon' },
+      })
+
+      function update(entity)
+        entity_set_property(entity, 'resource_removed', not Resource.has('campaign'))
+      end
+    ''');
+      final reader = LuaBehaviorRuntime(engine);
+      await reader.load('''
+      local campaign = Resource.init('campaign', { difficulty = 99 })
+
+      function ready(entity)
+        local names = Resource.names()
+        entity_set_property(entity, 'shared_difficulty', campaign.difficulty)
+        entity_set_property(entity, 'shared_chapter', campaign.chapters[2])
+        entity_set_property(entity, 'resource_name', names[1])
+      end
+
+      function update(entity)
+        Resource.remove('campaign')
+      end
+    ''');
+
+      await reader.ready(entity);
+      final properties = engine.world.get<ScriptProperties>(entity).values;
+      expect(properties['shared_difficulty'], 3);
+      expect(properties['shared_chapter'], 'moon');
+      expect(properties['resource_name'], 'campaign');
+
+      await reader.update(entity, 1 / 60);
+      await writer.update(entity, 1 / 60);
+      expect(properties['resource_removed'], isTrue);
+    },
+  );
+
+  test('Lua resources reject cyclic VM-owned tables', () async {
+    final lua = LuaBehaviorRuntime(EngineContext());
+
+    await expectLater(
+      lua.load('''
+        local cycle = {}
+        cycle.self = cycle
+        Resource.insert('cycle', cycle)
+      '''),
+      throwsA(anything),
+    );
+  });
 
   test('Lua systems honor dependencies, sets, and run conditions', () async {
     final engine = EngineContext();
