@@ -72,6 +72,11 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
   Widget build(BuildContext context) {
     final extracted = game.context.resources.get<ExtractedScene>();
     final stats = game.context.resources.get<GardenStats>();
+    final telemetry = game
+        .subApp('telemetry')
+        .context
+        .resources
+        .get<GardenTelemetry>();
     adapter.configureEnvironment(
       scene,
       game.context.resources.get<GardenEnvironment>().value,
@@ -107,7 +112,11 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const _TitleCard(),
-                  _StatsCard(stats: stats, luaReady: luaReady),
+                  _StatsCard(
+                    stats: stats,
+                    telemetry: telemetry,
+                    luaReady: luaReady,
+                  ),
                 ],
               ),
             ),
@@ -157,9 +166,14 @@ class _TitleCard extends StatelessWidget {
 }
 
 class _StatsCard extends StatelessWidget {
-  const _StatsCard({required this.stats, required this.luaReady});
+  const _StatsCard({
+    required this.stats,
+    required this.telemetry,
+    required this.luaReady,
+  });
 
   final GardenStats stats;
+  final GardenTelemetry telemetry;
   final bool luaReady;
 
   @override
@@ -189,6 +203,15 @@ class _StatsCard extends StatelessWidget {
             color: Color(0xffffc96b),
             fontSize: 10,
             letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          'SUB-APP  ${telemetry.entityCount} ENTITIES  ·  ${telemetry.framesObserved} FRAMES',
+          style: const TextStyle(
+            color: Color(0xff91a5cf),
+            fontSize: 9,
+            letterSpacing: 1.1,
           ),
         ),
       ],

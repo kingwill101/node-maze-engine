@@ -33,6 +33,14 @@ system or a whole set, and label/set namespace collisions fail explicitly.
 `fixedSystems` and `frameSystems` lists are adapters installed in `GameApp`, so
 new plugins and old systems execute against the same world and resources.
 
+`GameApp.addSubApp` attaches independently scheduled ECS applications for
+rendering, editor tooling, telemetry, networking, or other isolated workloads.
+After the parent `last` schedule, an optional extractor copies a deliberately
+small snapshot from the parent `EngineContext`; the sub-app then advances with
+its own world, resources, plugins, clocks, fixed timestep, and nested sub-apps.
+Sub-apps shut down in reverse attachment order before parent plugin cleanup.
+Mutable parent components must never be retained across this boundary.
+
 ## ECS concepts
 
 - `World`: flat entities and typed Dart components.

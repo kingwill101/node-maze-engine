@@ -78,6 +78,15 @@ class _Enabled {
   bool value = false;
 }
 
+class _MainCounter {
+  int value = 0;
+}
+
+class _ExtractedCounter {
+  _ExtractedCounter(this.value);
+  final int value;
+}
+
 enum _Mode { menu, playing }
 
 class _ReflectedMarker {
@@ -130,6 +139,94 @@ class _ReflectionPlugin implements GamePlugin {
 }
 
 void main() {
+  test(
+    'sub-apps extract into isolated worlds and advance after the parent',
+    () {
+      final order = <String>[];
+      final child = GameApp()
+        ..insertResource(order)
+        ..addSystem(
+          ScheduleLabel.update,
+          _ClosureSystem((context) {
+            order.add(
+              'sub:${context.resources.get<_ExtractedCounter>().value}',
+            );
+          }),
+        );
+      final parent = GameApp()
+        ..insertResource(_MainCounter())
+        ..addSystem(
+          ScheduleLabel.update,
+          _ClosureSystem((context) {
+            context.resources.getMut<_MainCounter>().value++;
+            order.add('main');
+          }),
+        )
+        ..addSubApp(
+          'render',
+          child,
+          extract: (main, render) {
+            final value = main.resources.get<_MainCounter>().value;
+            render.resources.insert(_ExtractedCounter(value));
+            order.add('extract:$value');
+          },
+        );
+
+      parent.update(.01);
+      parent.update(.01);
+
+      expect(order, [
+        'main',
+        'extract:1',
+        'sub:1',
+        'main',
+        'extract:2',
+        'sub:2',
+      ]);
+      expect(parent.context.resources.contains<_ExtractedCounter>(), isFalse);
+      expect(parent.subApp('render').context, same(child.context));
+      expect(parent.subApps.keys, ['render']);
+    },
+  );
+
+  test('sub-app topology rejects duplicates, started apps, and cycles', () {
+    final parent = GameApp();
+    final child = GameApp();
+    parent.addSubApp('child', child);
+
+    expect(() => parent.addSubApp('child', GameApp()), throwsStateError);
+    expect(() => child.addSubApp('parent', parent), throwsStateError);
+    expect(() => GameApp().addSubApp('shared', child), throwsStateError);
+    expect(() => GameApp().addSubApp('', GameApp()), throwsArgumentError);
+
+    final started = GameApp()..update(0);
+    expect(() => GameApp().addSubApp('started', started), throwsStateError);
+  });
+
+  test('sub-apps shut down in reverse order before parent cleanup', () async {
+    final log = <String>[];
+    final parent = GameApp()
+      ..addPlugin(_LifecyclePlugin('parent', log))
+      ..addSubApp('first', GameApp()..addPlugin(_LifecyclePlugin('first', log)))
+      ..addSubApp(
+        'second',
+        GameApp()..addPlugin(_LifecyclePlugin('second', log)),
+      );
+
+    parent.update(0);
+    log.clear();
+    await parent.dispose();
+
+    expect(log, [
+      'shutdown:parent',
+      'shutdown:second',
+      'cleanup:second',
+      'shutdown:first',
+      'cleanup:first',
+      'cleanup:parent',
+    ]);
+  });
+
   test('plugins are idempotent and install systems and resources', () {
     final app = GameApp()..addPlugin(const _TestPlugin());
     app.addPlugin(const _TestPlugin()).update(.01);

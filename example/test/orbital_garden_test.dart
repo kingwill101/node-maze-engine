@@ -22,6 +22,21 @@ void main() {
     );
     expect(app.context.world.query<OrbitMotion>().length, 10);
     expect(app.context.resources.get<ExtractedScene>().entities, isNotEmpty);
+    expect(app.subApps.keys, contains('telemetry'));
+    expect(
+      app
+          .subApp('telemetry')
+          .context
+          .resources
+          .get<GardenTelemetry>()
+          .entityCount,
+      app.context.world.entityCount,
+    );
+    expect(
+      app.subApp('telemetry').context.resources.contains<GardenStats>(),
+      isFalse,
+      reason: 'the sub-app receives an extracted copy, not gameplay resources',
+    );
 
     final before = app.context.world.query<OrbitMotion>().first.$2.phase;
     app.update(1 / 30);

@@ -11,6 +11,26 @@ import 'schedule.dart';
 import 'state.dart';
 import 'time.dart';
 
+/// Copies selected state from a main application into an isolated sub-app.
+///
+/// Extraction runs after the main app's `last` schedule and before the sub-app
+/// advances. Implementations should copy data rather than retain mutable
+/// references to main-world components.
+typedef SubAppExtractor = void Function(
+  EngineContext mainContext,
+  EngineContext subContext,
+);
+
+/// One independently scheduled ECS application attached to a parent app.
+class GameSubApp {
+  const GameSubApp(this.app, {this.extract});
+
+  final GameApp app;
+  final SubAppExtractor? extract;
+
+  EngineContext get context => app.context;
+}
+
 /// Bevy-inspired application host over the Dart ECS world.
 class GameApp {
   GameApp({
@@ -31,6 +51,8 @@ class GameApp {
   };
   final Set<String> _plugins = <String>{};
   final List<GamePlugin> _pluginOrder = <GamePlugin>[];
+  final Map<String, GameSubApp> _subApps = <String, GameSubApp>{};
+  GameApp? _parentApp;
   bool _started = false;
   bool _pluginsFinished = false;
   bool _disposed = false;
@@ -38,6 +60,37 @@ class GameApp {
 
   double get interpolationAlpha => _accumulator / fixedDelta;
   Set<String> get plugins => Set.unmodifiable(_plugins);
+  Map<String, GameSubApp> get subApps => Map.unmodifiable(_subApps);
+
+  GameSubApp subApp(String name) =>
+      _subApps[name] ?? (throw StateError('Sub-app $name is not installed'));
+
+  /// Attaches an isolated ECS world that advances after this app every frame.
+  ///
+  /// Sub-apps own plugins, schedules, time, resources, and nested sub-apps.
+  /// [extract] is the only standard data path from the parent world, matching
+  /// Bevy's extraction boundary between gameplay and rendering worlds.
+  GameApp addSubApp(String name, GameApp subApp, {SubAppExtractor? extract}) {
+    _ensureConfigurable('add sub-app $name');
+    if (name.trim().isEmpty) {
+      throw ArgumentError.value(name, 'name', 'must not be empty');
+    }
+    if (_subApps.containsKey(name)) {
+      throw StateError('Sub-app $name is already installed');
+    }
+    if (identical(this, subApp) || subApp._containsApp(this)) {
+      throw StateError('Sub-app $name would create an application cycle');
+    }
+    if (subApp._parentApp != null) {
+      throw StateError('Sub-app $name is already attached to another app');
+    }
+    if (subApp._started || subApp._pluginsFinished || subApp._disposed) {
+      throw StateError('Sub-app $name must be attached before it starts');
+    }
+    subApp._parentApp = this;
+    _subApps[name] = GameSubApp(subApp, extract: extract);
+    return this;
+  }
 
   GameApp addPlugin(GamePlugin plugin) {
     _ensureConfigurable('add plugin ${plugin.name}');
@@ -141,6 +194,10 @@ class GameApp {
     _run(ScheduleLabel.update, delta);
     _run(ScheduleLabel.postUpdate, delta);
     _run(ScheduleLabel.last, delta);
+    for (final subApp in _subApps.values) {
+      subApp.extract?.call(context, subApp.context);
+      subApp.app.update(realDelta);
+    }
   }
 
   void applyState<T extends Object>() {
@@ -167,6 +224,9 @@ class GameApp {
     }
 
     await attempt(() => _run(ScheduleLabel.shutdown, 0));
+    for (final subApp in _subApps.values.toList(growable: false).reversed) {
+      await attempt(subApp.app.dispose);
+    }
     for (final plugin in _pluginOrder.reversed) {
       if (plugin is CleanableGamePlugin) {
         await attempt(() => plugin.cleanup(this));
@@ -195,6 +255,11 @@ class GameApp {
     if (_pluginsFinished || _disposed) {
       throw StateError('Cannot $operation after application startup');
     }
+  }
+
+  bool _containsApp(GameApp candidate) {
+    if (identical(this, candidate)) return true;
+    return _subApps.values.any((entry) => entry.app._containsApp(candidate));
   }
 
   void _run(ScheduleLabel label, double delta) {

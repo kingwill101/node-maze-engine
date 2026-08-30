@@ -3,11 +3,28 @@ import 'dart:math' as math;
 import 'package:node/node_engine.dart';
 import 'package:vector_math/vector_math.dart';
 
-GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) => GameApp()
-  ..addPlugin(const DefaultPlugins())
-  ..insertResource(scripts)
-  ..addPlugin(const SceneRenderPlugin())
-  ..addPlugin(const OrbitalGardenPlugin());
+GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) {
+  final telemetry = GameApp()
+    ..insertResource(GardenTelemetry())
+    ..addSystem(ScheduleLabel.update, const GardenTelemetrySystem());
+  return GameApp()
+    ..addPlugin(const DefaultPlugins())
+    ..insertResource(scripts)
+    ..addPlugin(const SceneRenderPlugin())
+    ..addPlugin(const OrbitalGardenPlugin())
+    ..addSubApp(
+      'telemetry',
+      telemetry,
+      extract: (main, sub) {
+        sub.resources.insert(
+          GardenTelemetryInput(
+            entityCount: main.world.entityCount,
+            orbitsCompleted: main.resources.get<GardenStats>().orbitsCompleted,
+          ),
+        );
+      },
+    );
+}
 
 class OrbitalGardenPlugin implements GamePlugin {
   const OrbitalGardenPlugin();
@@ -116,6 +133,35 @@ class OrbitMotion {
 class GardenStats {
   GardenStats({this.orbitsCompleted = 0});
   int orbitsCompleted;
+}
+
+class GardenTelemetryInput {
+  const GardenTelemetryInput({
+    required this.entityCount,
+    required this.orbitsCompleted,
+  });
+
+  final int entityCount;
+  final int orbitsCompleted;
+}
+
+class GardenTelemetry {
+  int framesObserved = 0;
+  int entityCount = 0;
+  int orbitsCompleted = 0;
+}
+
+class GardenTelemetrySystem implements EngineSystem {
+  const GardenTelemetrySystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    final input = context.resources.get<GardenTelemetryInput>();
+    final telemetry = context.resources.getMut<GardenTelemetry>();
+    telemetry.framesObserved++;
+    telemetry.entityCount = input.entityCount;
+    telemetry.orbitsCompleted = input.orbitsCompleted;
+  }
 }
 
 class OrbitCompleted {

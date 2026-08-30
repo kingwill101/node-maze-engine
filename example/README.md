@@ -12,6 +12,7 @@ It demonstrates:
   schedules;
 - `QueryState` for a performance-critical native movement system;
 - independent `EventReader` state and explicitly mutable resources;
+- an isolated telemetry sub-app with an explicit parent-world extraction step;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
   `SceneEnvironment3d` data realized by `FlutterSceneAdapter`;
 - a Lua behavior attached to an ECS entity;
