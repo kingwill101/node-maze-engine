@@ -1075,16 +1075,20 @@ class LuaBehaviorRuntime {
           ),
           'add_component': (
             callback: native('add_component'),
-            doc: doc('Adds or replaces a reflected ECS component.', [
-              DocParam('entity', 'integer', 'Entity identifier.'),
-              DocParam('component', 'string', 'Component name.'),
-              DocParam(
-                'data',
-                'table|nil',
-                'Component fields.',
-                optional: true,
-              ),
-            ], returnType: 'integer'),
+            doc: doc(
+              'Immediately adds or replaces a reflected ECS component.',
+              [
+                DocParam('entity', 'integer', 'Entity identifier.'),
+                DocParam('component', 'string', 'Component name.'),
+                DocParam(
+                  'data',
+                  'table|nil',
+                  'Component fields.',
+                  optional: true,
+                ),
+              ],
+              returnType: 'integer',
+            ),
           ),
           'get_value': (
             callback: native('get_component_value'),
@@ -2346,7 +2350,7 @@ class LuaBehaviorRuntime {
           ),
           'add': (
             callback: placeholder('Commands.add'),
-            doc: doc('Adds or replaces a reflected ECS component.', [
+            doc: doc('Queues a reflected ECS component add or replacement.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam('component', 'string', 'Component name.'),
               DocParam(
@@ -2359,7 +2363,7 @@ class LuaBehaviorRuntime {
           ),
           'remove': (
             callback: placeholder('Commands.remove'),
-            doc: doc('Removes a reflected ECS component.', [
+            doc: doc('Queues removal of a reflected ECS component.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam('component', 'string', 'Component name.'),
             ]),
@@ -2619,36 +2623,27 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       final type = _string(args, 1);
       final rawData = args.length > 2 ? _deepUnwrap(_argument(args, 2)) : null;
-      final native = _nativeBindings.byName(type);
-      if (native != null) {
-        engine.world.addObject(entity, native.decode(rawData));
-        return entity.id;
-      }
-      final data = rawData == null
-          ? <String, Object?>{}
-          : _stringObjectMap(rawData);
-      final components = _scriptComponents(entity);
-      final existed = components.values.containsKey(type);
-      components.values[type] = data;
-      engine.world.markChanged<ScriptComponents>(entity);
-      existed
-          ? _scriptChanges.changed(entity, type)
-          : _scriptChanges.added(entity, type);
+      return _addNamedComponent(entity, type, rawData);
+    });
+    _expose('command_add_component', (args) {
+      final entity = _entity(args);
+      final type = _string(args, 1);
+      final data = _portableScriptValue(
+        args.length > 2 ? _argument(args, 2) : null,
+      );
+      engine.world.defer((_) => _addNamedComponent(entity, type, data));
       return entity.id;
     });
     _expose('remove_component', (args) {
       final entity = _entity(args);
       final type = _string(args, 1);
-      final native = _nativeBindings.byName(type);
-      if (native != null) {
-        engine.world.removeType(entity, native.componentType);
-        return null;
-      }
-      final components = engine.world.maybeGet<ScriptComponents>(entity);
-      if (components?.values.remove(type) != null) {
-        engine.world.markChanged<ScriptComponents>(entity);
-        _scriptChanges.removed(entity, type);
-      }
+      _removeNamedComponent(entity, type);
+      return null;
+    });
+    _expose('command_remove_component', (args) {
+      final entity = _entity(args);
+      final type = _string(args, 1);
+      engine.world.defer((_) => _removeNamedComponent(entity, type));
       return null;
     });
     _expose('has_component', (args) {
@@ -5458,9 +5453,11 @@ Commands = {}
 function Commands.despawn(entity) return entity_destroy(entity) end
 function Commands.despawn_recursive(entity) return entity_destroy_recursive(entity) end
 function Commands.add(entity, component, values)
-  return add_component(entity, component, Component.new(component, values))
+  return command_add_component(entity, component, Component.new(component, values))
 end
-function Commands.remove(entity, component) return remove_component(entity, component) end
+function Commands.remove(entity, component)
+  return command_remove_component(entity, component)
+end
 
 local function __node_names(value)
   if value == nil then return {} end
@@ -6313,6 +6310,38 @@ end
 
   List<String> _filterNames(Map<String, Object?> filter, String key) =>
       _stringList(filter[key]);
+
+  int _addNamedComponent(Entity entity, String name, Object? rawData) {
+    final native = _nativeBindings.byName(name);
+    if (native != null) {
+      engine.world.addObject(entity, native.decode(rawData));
+      return entity.id;
+    }
+    final data = rawData == null
+        ? <String, Object?>{}
+        : _stringObjectMap(rawData);
+    final components = _scriptComponents(entity);
+    final existed = components.values.containsKey(name);
+    components.values[name] = data;
+    engine.world.markChanged<ScriptComponents>(entity);
+    existed
+        ? _scriptChanges.changed(entity, name)
+        : _scriptChanges.added(entity, name);
+    return entity.id;
+  }
+
+  void _removeNamedComponent(Entity entity, String name) {
+    final native = _nativeBindings.byName(name);
+    if (native != null) {
+      engine.world.removeType(entity, native.componentType);
+      return;
+    }
+    final components = engine.world.maybeGet<ScriptComponents>(entity);
+    if (components?.values.remove(name) != null) {
+      engine.world.markChanged<ScriptComponents>(entity);
+      _scriptChanges.removed(entity, name);
+    }
+  }
 
   bool _hasNamedComponent(Entity entity, String name) {
     if (engine.world

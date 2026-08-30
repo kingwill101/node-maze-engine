@@ -2061,7 +2061,7 @@ function Node.has_component(entity, component) end
 function Node.get_component(entity, component) end
 
 ---@nodiscard
----Adds or replaces a reflected ECS component.
+---Immediately adds or replaces a reflected ECS component.
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.
 ---@param data? table|nil # Component fields.
@@ -2791,13 +2791,13 @@ function Commands.despawn(entity) end
 function Commands.despawn_recursive(entity) end
 
 ---@nodiscard
----Adds or replaces a reflected ECS component.
+---Queues a reflected ECS component add or replacement.
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.
 ---@param values? table|nil # Field overrides.
 function Commands.add(entity, component, values) end
 
----Removes a reflected ECS component.
+---Queues removal of a reflected ECS component.
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.
 function Commands.remove(entity, component) end

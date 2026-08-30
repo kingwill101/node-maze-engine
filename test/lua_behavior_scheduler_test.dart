@@ -88,4 +88,43 @@ void main() {
     expect(scheduler.length, 0);
     expect(engine.world.get<ScriptProperties>(entity).values['exited'], isTrue);
   });
+
+  test(
+    'behavior batches flush deferred Lua commands at their boundary',
+    () async {
+      final engine = EngineContext();
+      final scheduler = LuaBehaviorScheduler();
+      final entity = engine.world.create();
+
+      await scheduler.attach(
+        entity: entity,
+        runtime: LuaBehaviorRuntime(engine),
+        source: '''
+        Component.define('temporary', { value = 1 })
+        function ready(entity)
+          Commands.add(entity, 'temporary', { value = 2 })
+          assert(not World.has(entity, 'temporary'))
+        end
+        function fixed_update(entity, delta)
+          assert(World.has(entity, 'temporary'))
+          Commands.remove(entity, 'temporary')
+          assert(World.has(entity, 'temporary'))
+        end
+      ''',
+      );
+      expect(
+        engine.world.get<ScriptComponents>(entity).values['temporary'],
+        containsPair('value', 2),
+      );
+
+      scheduler.fixedUpdate(1 / 60);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        engine.world.get<ScriptComponents>(entity).values,
+        isNot(contains('temporary')),
+      );
+    },
+  );
 }

@@ -1703,6 +1703,7 @@ void main() {
         0,
       );
       await lua.update(root, .1);
+      engine.world.flush();
       await lua.fixedUpdate(root, .5);
       expect(engine.world.get<Transform3>(root).x, 1);
       await lua.fixedUpdate(root, .5);
@@ -3066,6 +3067,9 @@ void main() {
         assert(Component.has('native_health'))
         assert(Component.schema('native_health').allow_extra == false)
         Commands.add(entity, 'native_health', { current = 7, maximum = 12 })
+        assert(not World.has(entity, 'native_health'))
+      end
+      function update(entity)
         assert(World.has(entity, 'native_health'))
         assert(World.get(entity, 'native_health').current == 7)
         local matches = World.query('native_health')
@@ -3076,17 +3080,20 @@ void main() {
         })
         assert(#additions.entities == 1 and additions.entities[1] == entity)
         Node.set_value(entity, 'native_health', 'current', 5)
-      end
-      function update(entity)
         Commands.remove(entity, 'native_health')
+        assert(World.has(entity, 'native_health'))
       end
     ''');
 
       await lua.ready(entity);
-      expect(engine.world.get<_NativeHealth>(entity).current, 5);
+      expect(engine.world.has<_NativeHealth>(entity), isFalse);
+      engine.world.flush();
+      expect(engine.world.get<_NativeHealth>(entity).current, 7);
       expect(await lua.reflectedComponentSchemas(), contains('native_health'));
 
       await lua.update(entity, 1 / 60);
+      expect(engine.world.get<_NativeHealth>(entity).current, 5);
+      engine.world.flush();
       expect(engine.world.has<_NativeHealth>(entity), isFalse);
     },
   );

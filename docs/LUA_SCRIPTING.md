@@ -157,6 +157,12 @@ component API. Their schemas appear in `Component.names`, `Component.schema`,
 and the runtime reflection snapshot, while `World`, `Commands`, queries, and
 lifecycle filters work identically. This lets a game retain its Lua API when a
 component moves to a performance-critical Dart representation.
+
+`Commands.add`, `Commands.remove`, and both despawn operations are structural
+commands: they become visible together at the host schedule boundary. This
+keeps a query's entity/component shape stable while its system is running.
+`Node.add_component` and `Node.set_value` are immediate operations intended for
+prefab construction, startup scripts, and deliberate in-place updates.
 They let games introduce dialogue, quests, health, loot, or AI state without
 declaring matching Dart types. Native names such as `transform`, `mover`, and
 `ghost` remain introspectable through `Node.has_component`.

@@ -31,6 +31,7 @@ class LuaBehaviorScheduler {
       await previous.exit(entity);
     }
     await runtime.ready(entity);
+    runtime.engine.world.flush();
     _behaviors[entity] = runtime;
   }
 
@@ -40,6 +41,7 @@ class LuaBehaviorScheduler {
     if (runtime == null) return false;
     await _fixedTask;
     await runtime.exit(entity);
+    runtime.engine.world.flush();
     return true;
   }
 
@@ -52,6 +54,11 @@ class LuaBehaviorScheduler {
     await _fixedTask;
     for (final entry in behaviors) {
       await entry.value.exit(entry.key);
+    }
+    for (final world in {
+      for (final entry in behaviors) entry.value.engine.world,
+    }) {
+      world.flush();
     }
   }
 
@@ -76,17 +83,24 @@ class LuaBehaviorScheduler {
     final delta = _fixedAccumulator;
     _fixedAccumulator = 0;
     final snapshot = _behaviors.entries.toList();
+    final worlds = {for (final entry in snapshot) entry.value.engine.world};
     final signals = List<LuaSignal>.of(_pendingSignals);
     _pendingSignals.clear();
     _fixedBusy = true;
     _fixedTask =
         Future.wait([
-          for (final entry in snapshot)
-            _runBehavior(entry.key, entry.value, signals, delta),
-        ]).whenComplete(() {
-          _fixedBusy = false;
-          _fixedTask = null;
-        });
+              for (final entry in snapshot)
+                _runBehavior(entry.key, entry.value, signals, delta),
+            ])
+            .then((_) {
+              for (final world in worlds) {
+                world.flush();
+              }
+            })
+            .whenComplete(() {
+              _fixedBusy = false;
+              _fixedTask = null;
+            });
     unawaited(_fixedTask);
   }
 

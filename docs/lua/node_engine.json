@@ -9080,7 +9080,7 @@
           "library": "Node",
           "category": "scripting",
           "signature": "add_component entity component [data]",
-          "summary": "Adds or replaces a reflected ECS component.",
+          "summary": "Immediately adds or replaces a reflected ECS component.",
           "params": [
             {
               "name": "entity",
@@ -11836,7 +11836,7 @@
           "library": "Commands",
           "category": "scripting",
           "signature": "add entity component [values]",
-          "summary": "Adds or replaces a reflected ECS component.",
+          "summary": "Queues a reflected ECS component add or replacement.",
           "params": [
             {
               "name": "entity",
@@ -11867,7 +11867,7 @@
           "library": "Commands",
           "category": "scripting",
           "signature": "remove entity component",
-          "summary": "Removes a reflected ECS component.",
+          "summary": "Queues removal of a reflected ECS component.",
           "params": [
             {
               "name": "entity",
