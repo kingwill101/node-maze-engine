@@ -3,6 +3,7 @@
   "version": "0.23.0",
   "generatedBy": "tool/audit_flutter_scene_api.dart",
   "reviewPolicy": "explicit-export-allowlist",
+  "evidencePolicy": "every-portable-export-has-implementation-schema-test",
   "reviewedExportCount": 139,
   "symbolCount": 353,
   "coverageLegend": {
@@ -18,6 +19,20 @@
           "source": "src/ambient_occlusion.dart",
           "area": "ambient-occlusion",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "AmbientOcclusionMethod",
             "AmbientOcclusionSettings",
@@ -28,6 +43,20 @@
           "source": "src/animation.dart",
           "area": "animation",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneAnimation3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneAnimationOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua controls imported animation clips as retained ECS state"
+            }
+          ],
           "symbols": [
             "Animation",
             "AnimationClip",
@@ -49,6 +78,20 @@
           "source": "src/auto_exposure.dart",
           "area": "auto-exposure",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "AutoExposureSettings"
           ]
@@ -57,6 +100,20 @@
           "source": "src/camera.dart",
           "area": "camera",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneCamera3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneCameraOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and drives a portable fly camera"
+            }
+          ],
           "symbols": [
             "Camera",
             "CameraProjection",
@@ -68,6 +125,20 @@
           "source": "src/camera_controllers/camera_controller.dart",
           "area": "camera_controllers",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneCamera3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneCameraOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and drives a portable fly camera"
+            }
+          ],
           "symbols": [
             "CameraController"
           ]
@@ -76,6 +147,20 @@
           "source": "src/camera_controllers/fly_camera_controller.dart",
           "area": "camera_controllers",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneCamera3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneCameraOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and drives a portable fly camera"
+            }
+          ],
           "symbols": [
             "FlyCameraController"
           ]
@@ -84,6 +169,20 @@
           "source": "src/camera_controllers/follow_camera_controller.dart",
           "area": "camera_controllers",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneCamera3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneCameraOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and drives a portable fly camera"
+            }
+          ],
           "symbols": [
             "FollowCameraController"
           ]
@@ -92,6 +191,20 @@
           "source": "src/camera_controllers/orbit_camera_controller.dart",
           "area": "camera_controllers",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneCamera3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneCameraOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and drives a portable fly camera"
+            }
+          ],
           "symbols": [
             "OrbitCameraController"
           ]
@@ -100,6 +213,20 @@
           "source": "src/components/camera_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "CameraComponent",
             "NodeCamera"
@@ -109,6 +236,20 @@
           "source": "src/components/component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "Component"
           ]
@@ -117,6 +258,20 @@
           "source": "src/components/directional_light_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "DirectionalLightComponent"
           ]
@@ -125,6 +280,20 @@
           "source": "src/components/environment_volume_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "EnvironmentVolumeComponent",
             "EnvironmentVolumeShape"
@@ -134,6 +303,20 @@
           "source": "src/components/image_based_light_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "ImageBasedLightComponent"
           ]
@@ -142,6 +325,20 @@
           "source": "src/components/instanced_mesh_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "InstancedMeshComponent"
           ]
@@ -150,6 +347,20 @@
           "source": "src/components/irradiance_volume_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "IrradianceVolumeComponent"
           ]
@@ -158,6 +369,20 @@
           "source": "src/components/lod_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "LodComponent"
           ]
@@ -188,6 +413,20 @@
           "source": "src/components/mesh_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "MeshComponent"
           ]
@@ -196,6 +435,20 @@
           "source": "src/components/mesh_particle_emitter_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "MeshParticleEmitterComponent",
             "MeshParticleFacing"
@@ -205,6 +458,20 @@
           "source": "src/components/particle_emitter_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "ParticleEmitterComponent"
           ]
@@ -213,6 +480,20 @@
           "source": "src/components/planar_reflector_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "PlanarReflectorComponent"
           ]
@@ -221,6 +502,20 @@
           "source": "src/components/point_light_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "PointLightComponent"
           ]
@@ -229,6 +524,20 @@
           "source": "src/components/rect_area_light_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "RectAreaLightComponent"
           ]
@@ -237,6 +546,20 @@
           "source": "src/components/reflection_probe_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "ReflectionProbeComponent"
           ]
@@ -245,6 +568,20 @@
           "source": "src/components/semantics_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "SemanticsComponent"
           ]
@@ -253,6 +590,20 @@
           "source": "src/components/splat_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "SplatComponent"
           ]
@@ -261,6 +612,20 @@
           "source": "src/components/spot_light_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "SpotLightComponent"
           ]
@@ -269,6 +634,20 @@
           "source": "src/components/trail_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "TrailComponent"
           ]
@@ -277,6 +656,20 @@
           "source": "src/components/widget_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "WidgetComponent",
             "WidgetInput"
@@ -286,6 +679,20 @@
           "source": "src/depth_of_field.dart",
           "area": "depth-of-field",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "DepthOfField",
             "DepthOfFieldQuality"
@@ -295,6 +702,20 @@
           "source": "src/environment_settings.dart",
           "area": "environment-settings",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "EnvironmentSettings"
           ]
@@ -303,6 +724,20 @@
           "source": "src/environment_volume.dart",
           "area": "environment-volume",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "BoxVolumeBounds",
             "EnvironmentVolume",
@@ -326,6 +761,20 @@
           "source": "src/fog.dart",
           "area": "fog",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "Fog",
             "FogMode"
@@ -335,6 +784,20 @@
           "source": "src/geometry/billboard_geometry.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "BillboardFacing",
             "BillboardGeometry"
@@ -344,6 +807,20 @@
           "source": "src/geometry/geometry.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "Geometry",
             "GeometryBufferArena",
@@ -355,6 +832,20 @@
           "source": "src/geometry/line_segments_geometry.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "LineSegmentsGeometry"
           ]
@@ -363,6 +854,20 @@
           "source": "src/geometry/mesh_data.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "LineSegmentData",
             "MeshAttributeData",
@@ -375,6 +880,20 @@
           "source": "src/geometry/mesh_geometry.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "GeometryBuilder",
             "GeometryStorage",
@@ -385,6 +904,20 @@
           "source": "src/geometry/morph_targets.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "MorphTargetData",
             "kMaxGpuMorphTargets"
@@ -394,6 +927,20 @@
           "source": "src/geometry/morphed_geometry.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "MorphedSkinnedGeometry",
             "MorphedUnskinnedGeometry"
@@ -403,6 +950,20 @@
           "source": "src/geometry/polyline_geometry.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "DashPattern",
             "PolylineCap",
@@ -414,6 +975,20 @@
           "source": "src/geometry/primitives.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "CapsuleGeometry",
             "CuboidGeometry",
@@ -431,6 +1006,20 @@
           "source": "src/geometry/splat_geometry.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "SplatCropMode"
           ]
@@ -439,6 +1028,20 @@
           "source": "src/geometry/swept_geometry.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "ExtrudeGeometry",
             "RibbonAlignment",
@@ -450,6 +1053,20 @@
           "source": "src/geometry/vertex_layout.dart",
           "area": "geometry",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "VertexAttributeDescriptor",
             "VertexBufferDescriptor",
@@ -460,6 +1077,20 @@
           "source": "src/global_illumination.dart",
           "area": "global-illumination",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "GlobalIlluminationSettings",
             "IrradianceInjectionResolution",
@@ -470,6 +1101,20 @@
           "source": "src/god_rays.dart",
           "area": "god-rays",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "GodRaysSettings"
           ]
@@ -478,6 +1123,20 @@
           "source": "src/importer/gltf.dart",
           "area": "importer",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneAnimation3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneAnimationOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua controls imported animation clips as retained ECS state"
+            }
+          ],
           "symbols": [
             "GltfImportWarning",
             "GltfWarningCallback",
@@ -488,6 +1147,20 @@
           "source": "src/importer/scene_registry.dart",
           "area": "importer",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneAnimation3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneAnimationOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua controls imported animation clips as retained ECS state"
+            }
+          ],
           "symbols": [
             "SceneRegistry",
             "SceneReloadCallback",
@@ -501,6 +1174,20 @@
           "source": "src/instanced_mesh.dart",
           "area": "instanced-mesh",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "InstancedMesh"
           ]
@@ -509,6 +1196,20 @@
           "source": "src/light.dart",
           "area": "light",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneLight3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneLightOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors advanced Flutter Scene lights"
+            }
+          ],
           "symbols": [
             "DirectionalLight",
             "DirectionalShadowFilter",
@@ -540,6 +1241,20 @@
           "source": "src/material/environment.dart",
           "area": "material",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "EnvironmentMap",
             "environmentAssetPathOf"
@@ -578,6 +1293,20 @@
           "source": "src/material/material.dart",
           "area": "material",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "Material"
           ]
@@ -608,6 +1337,20 @@
           "source": "src/material/physically_based_material.dart",
           "area": "material",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "AlphaMode",
             "PhysicallyBasedMaterial",
@@ -634,6 +1377,20 @@
           "source": "src/material/shader_material.dart",
           "area": "material",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "ShaderInstanceAttribute",
             "ShaderInstanceAttributeType",
@@ -644,6 +1401,20 @@
           "source": "src/material/shader_stage.dart",
           "area": "material",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "MeshVariant",
             "ShaderStage"
@@ -653,6 +1424,20 @@
           "source": "src/material/shadow_catcher_material.dart",
           "area": "material",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "ShadowCatcherMaterial",
             "ShadowCatcherMode"
@@ -662,6 +1447,20 @@
           "source": "src/material/sprite_material.dart",
           "area": "material",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "SpriteBlendMode",
             "SpriteMaterial"
@@ -671,6 +1470,20 @@
           "source": "src/material/unlit_material.dart",
           "area": "material",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "UnlitMaterial"
           ]
@@ -679,6 +1492,20 @@
           "source": "src/math_extensions.dart",
           "area": "math-extensions",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "QuaternionSlerp",
             "Vector3Lerp"
@@ -688,6 +1515,20 @@
           "source": "src/memory_report.dart",
           "area": "memory-report",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "MemoryCategory",
             "MemoryReport",
@@ -698,6 +1539,20 @@
           "source": "src/mesh.dart",
           "area": "mesh",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "Mesh",
             "MeshPrimitive"
@@ -707,6 +1562,20 @@
           "source": "src/node.dart",
           "area": "node",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneAnimation3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneAnimationOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua controls imported animation clips as retained ECS state"
+            }
+          ],
           "symbols": [
             "Node"
           ]
@@ -715,6 +1584,20 @@
           "source": "src/particles/distribution.dart",
           "area": "particles",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneParticle3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneParticleOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors instanced 3D mesh particles and transport state"
+            }
+          ],
           "symbols": [
             "ColorDistribution",
             "ColorGradient",
@@ -735,6 +1618,20 @@
           "source": "src/particles/emitter_shape.dart",
           "area": "particles",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneParticle3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneParticleOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors instanced 3D mesh particles and transport state"
+            }
+          ],
           "symbols": [
             "BoxEmitterShape",
             "ConeEmitterShape",
@@ -747,6 +1644,20 @@
           "source": "src/particles/particle_module.dart",
           "area": "particles",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneParticle3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneParticleOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors instanced 3D mesh particles and transport state"
+            }
+          ],
           "symbols": [
             "AccelerationModule",
             "ColorOverLifeModule",
@@ -762,6 +1673,20 @@
           "source": "src/particles/particle_storage.dart",
           "area": "particles",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneParticle3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneParticleOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors instanced 3D mesh particles and transport state"
+            }
+          ],
           "symbols": [
             "ParticleStorage"
           ]
@@ -770,6 +1695,20 @@
           "source": "src/particles/particle_system.dart",
           "area": "particles",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneParticle3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneParticleOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors instanced 3D mesh particles and transport state"
+            }
+          ],
           "symbols": [
             "ParticleSystem"
           ]
@@ -778,6 +1717,20 @@
           "source": "src/particles/spawner.dart",
           "area": "particles",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneParticle3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneParticleOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors instanced 3D mesh particles and transport state"
+            }
+          ],
           "symbols": [
             "ParticleBurst",
             "Spawner"
@@ -787,6 +1740,20 @@
           "source": "src/post_process/color_lut.dart",
           "area": "post_process",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "ColorLut"
           ]
@@ -795,6 +1762,20 @@
           "source": "src/post_process/post_effect.dart",
           "area": "post_process",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "PostEffect",
             "PostInsertion"
@@ -804,6 +1785,20 @@
           "source": "src/post_process/post_process.dart",
           "area": "post_process",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "BloomSettings",
             "ChromaticAberrationSettings",
@@ -818,6 +1813,20 @@
           "source": "src/raycast.dart",
           "area": "raycast",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/picking.dart",
+              "anchor": "class ScenePointerEvent3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'ScenePointerEvent'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua resolves render-geometry picks to ECS entities"
+            }
+          ],
           "symbols": [
             "SceneRaycastHit",
             "raycastNode",
@@ -839,6 +1848,20 @@
           "source": "src/render/env_prefilter.dart",
           "area": "render",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "kPrefilterBandCount",
             "prefilterEquirectRadiance",
@@ -857,6 +1880,20 @@
           "source": "src/render/irradiance_bake.dart",
           "area": "render",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "IrradianceFieldBake",
             "IrradianceFieldBakeStepper"
@@ -866,6 +1903,20 @@
           "source": "src/render/lod.dart",
           "area": "render",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "LodLevel"
           ]
@@ -874,6 +1925,20 @@
           "source": "src/render/object_filter.dart",
           "area": "render",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "NodeFilter"
           ]
@@ -882,6 +1947,20 @@
           "source": "src/render/render_graph_capture.dart",
           "area": "render",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "CapturedPass",
             "CapturedResource",
@@ -893,6 +1972,20 @@
           "source": "src/render/render_layers.dart",
           "area": "render",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "kRenderLayerAll",
             "kRenderLayerDefault"
@@ -902,6 +1995,20 @@
           "source": "src/render/selection_outline_pass.dart",
           "area": "render",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "HighlightStyle"
           ]
@@ -910,6 +2017,20 @@
           "source": "src/render/temporal_anti_aliasing.dart",
           "area": "render",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "TemporalAntiAliasingSettings"
           ]
@@ -918,6 +2039,20 @@
           "source": "src/render_texture.dart",
           "area": "render-texture",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "RenderTexture",
             "RenderTextureSampling",
@@ -928,6 +2063,20 @@
           "source": "src/render_view.dart",
           "area": "render-view",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "RenderView"
           ]
@@ -936,6 +2085,20 @@
           "source": "src/resource_group.dart",
           "area": "resource-group",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneRenderer3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneRendererOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "ResourceGroup"
           ]
@@ -944,6 +2107,20 @@
           "source": "src/runtime_importer/gltf_resources.dart",
           "area": "runtime_importer",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneAnimation3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneAnimationOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua controls imported animation clips as retained ECS state"
+            }
+          ],
           "symbols": [
             "GltfResourceResolver"
           ]
@@ -952,6 +2129,20 @@
           "source": "src/scene.dart",
           "area": "scene",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneAnimation3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneAnimationOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua controls imported animation clips as retained ECS state"
+            }
+          ],
           "symbols": [
             "AntiAliasingMode",
             "Scene",
@@ -962,6 +2153,20 @@
           "source": "src/scene_path.dart",
           "area": "scene-path",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/path_registry.dart",
+              "anchor": "class ScenePathRegistry3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'ScenePathOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua defines and evaluates reusable Flutter Scene paths"
+            }
+          ],
           "symbols": [
             "BezierPath",
             "CatmullRomPath",
@@ -974,6 +2179,20 @@
           "source": "src/scene_pointer.dart",
           "area": "scene-pointer",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/picking.dart",
+              "anchor": "class ScenePointerEvent3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'ScenePointerEvent'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua resolves render-geometry picks to ECS entities"
+            }
+          ],
           "symbols": [
             "ScenePointer"
           ]
@@ -982,6 +2201,20 @@
           "source": "src/screen_space_reflections.dart",
           "area": "screen-space-reflections",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "ScreenSpaceReflectionsSettings",
             "SsrDebugView"
@@ -1000,6 +2233,20 @@
           "source": "src/skin.dart",
           "area": "skin",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneAnimation3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneAnimationOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua controls imported animation clips as retained ECS state"
+            }
+          ],
           "symbols": [
             "Skin"
           ]
@@ -1008,6 +2255,20 @@
           "source": "src/sky_environment.dart",
           "area": "sky-environment",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "SkyEnvironment",
             "SkyEnvironmentRefresh"
@@ -1017,6 +2278,20 @@
           "source": "src/sky_sources.dart",
           "area": "sky-sources",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "GradientSkySource",
             "PhysicalSkySource"
@@ -1026,6 +2301,20 @@
           "source": "src/skybox.dart",
           "area": "skybox",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "EnvironmentSkySource",
             "ShaderSkySource",
@@ -1038,6 +2327,20 @@
           "source": "src/splats/gaussian_splats.dart",
           "area": "splats",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneSplat3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneSplatOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors widget surfaces, splats, and model variants"
+            }
+          ],
           "symbols": [
             "GaussianSplats"
           ]
@@ -1046,6 +2349,20 @@
           "source": "src/splats/splat_codec.dart",
           "area": "splats",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneSplat3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneSplatOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors widget surfaces, splats, and model variants"
+            }
+          ],
           "symbols": [
             "SplatFormat"
           ]
@@ -1054,6 +2371,20 @@
           "source": "src/splats/splat_data.dart",
           "area": "splats",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneSplat3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneSplatOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors widget surfaces, splats, and model variants"
+            }
+          ],
           "symbols": [
             "SplatColorSpace",
             "SplatData"
@@ -1063,6 +2394,20 @@
           "source": "src/sprite.dart",
           "area": "sprite",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "Sprite"
           ]
@@ -1071,6 +2416,20 @@
           "source": "src/sun_light.dart",
           "area": "sun-light",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneLight3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneLightOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors advanced Flutter Scene lights"
+            }
+          ],
           "symbols": [
             "SunLight"
           ]
@@ -1097,6 +2456,20 @@
           "source": "src/texture/ktx2/ktx2.dart",
           "area": "texture",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "Ktx2FormatException"
           ]
@@ -1124,6 +2497,20 @@
           "source": "src/texture/texture_registry.dart",
           "area": "texture",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneMaterial3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneMaterialOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors backend-neutral scene meshes and materials"
+            }
+          ],
           "symbols": [
             "clearTextureCache",
             "loadTexture",
@@ -1134,6 +2521,20 @@
           "source": "src/texture_atlas.dart",
           "area": "texture-atlas",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneProceduralMesh3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneProceduralMeshOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors arbitrary dynamic mesh buffers and attributes"
+            }
+          ],
           "symbols": [
             "TextureAtlas",
             "generateSolidColorAtlasPixels"
@@ -1143,6 +2544,20 @@
           "source": "src/tone_mapping.dart",
           "area": "tone-mapping",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/render_components.dart",
+              "anchor": "class SceneEnvironment3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'SceneEnvironmentOptions'"
+            },
+            {
+              "path": "test/render_plugin_test.dart",
+              "anchor": "scene plugin extracts an immutable backend-neutral render snapshot"
+            }
+          ],
           "symbols": [
             "ToneMappingMode"
           ]
@@ -1212,6 +2627,20 @@
           "source": "package:scene/physics.dart",
           "area": "physics",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/physics/physics_plugin.dart",
+              "anchor": "class PhysicsBody3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'PhysicsBodyOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and queries an ECS physics scene"
+            }
+          ],
           "symbols": [
             "BasicSimulation",
             "BodyType",
@@ -1242,6 +2671,20 @@
           "source": "src/physics/character_controller.dart",
           "area": "physics",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/physics/physics_plugin.dart",
+              "anchor": "class PhysicsBody3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'PhysicsBodyOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and queries an ECS physics scene"
+            }
+          ],
           "symbols": [
             "KinematicCharacterController"
           ]
@@ -1250,6 +2693,20 @@
           "source": "src/physics/collider.dart",
           "area": "physics",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/physics/physics_plugin.dart",
+              "anchor": "class PhysicsBody3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'PhysicsBodyOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and queries an ECS physics scene"
+            }
+          ],
           "symbols": [
             "Collider"
           ]
@@ -1258,6 +2715,20 @@
           "source": "src/physics/events.dart",
           "area": "physics",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/physics/physics_plugin.dart",
+              "anchor": "class PhysicsBody3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'PhysicsBodyOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and queries an ECS physics scene"
+            }
+          ],
           "symbols": [
             "CollisionBegan",
             "CollisionEnded",
@@ -1271,6 +2742,20 @@
           "source": "src/physics/joint.dart",
           "area": "physics",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/physics/physics_plugin.dart",
+              "anchor": "class PhysicsBody3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'PhysicsBodyOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and queries an ECS physics scene"
+            }
+          ],
           "symbols": [
             "FixedJoint",
             "GenericJoint",
@@ -1284,6 +2769,20 @@
           "source": "src/physics/physics_world.dart",
           "area": "physics",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/physics/physics_plugin.dart",
+              "anchor": "class PhysicsBody3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'PhysicsBodyOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and queries an ECS physics scene"
+            }
+          ],
           "symbols": [
             "NodePoseTarget",
             "PhysicsWorld",
@@ -1294,6 +2793,20 @@
           "source": "src/physics/queries.dart",
           "area": "physics",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/physics/physics_plugin.dart",
+              "anchor": "class PhysicsBody3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'PhysicsBodyOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and queries an ECS physics scene"
+            }
+          ],
           "symbols": [
             "OverlapHit",
             "RaycastHit",
@@ -1304,6 +2817,20 @@
           "source": "src/physics/rigid_body.dart",
           "area": "physics",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/physics/physics_plugin.dart",
+              "anchor": "class PhysicsBody3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'PhysicsBodyOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors and queries an ECS physics scene"
+            }
+          ],
           "symbols": [
             "RigidBody"
           ]
@@ -1317,6 +2844,20 @@
           "source": "src/audio/audio_attenuation.dart",
           "area": "audio",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/audio/audio_components.dart",
+              "anchor": "class AudioSource3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'AudioSourceOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors spatial audio sources, listeners, and buses"
+            }
+          ],
           "symbols": [
             "AudioAttenuation",
             "AudioRolloff"
@@ -1326,6 +2867,20 @@
           "source": "src/audio/audio_bus.dart",
           "area": "audio",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/audio/audio_components.dart",
+              "anchor": "class AudioSource3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'AudioSourceOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors spatial audio sources, listeners, and buses"
+            }
+          ],
           "symbols": [
             "AudioBus"
           ]
@@ -1334,6 +2889,20 @@
           "source": "src/audio/audio_clip.dart",
           "area": "audio",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/audio/audio_components.dart",
+              "anchor": "class AudioSource3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'AudioSourceOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors spatial audio sources, listeners, and buses"
+            }
+          ],
           "symbols": [
             "AudioClip"
           ]
@@ -1342,6 +2911,20 @@
           "source": "src/audio/audio_engine.dart",
           "area": "audio",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/audio/audio_components.dart",
+              "anchor": "class AudioSource3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'AudioSourceOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors spatial audio sources, listeners, and buses"
+            }
+          ],
           "symbols": [
             "AudioEngine"
           ]
@@ -1350,6 +2933,20 @@
           "source": "src/audio/audio_listener.dart",
           "area": "audio",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/audio/audio_components.dart",
+              "anchor": "class AudioSource3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'AudioSourceOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors spatial audio sources, listeners, and buses"
+            }
+          ],
           "symbols": [
             "AudioListener"
           ]
@@ -1358,6 +2955,20 @@
           "source": "src/audio/audio_source.dart",
           "area": "audio",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/audio/audio_components.dart",
+              "anchor": "class AudioSource3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'AudioSourceOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors spatial audio sources, listeners, and buses"
+            }
+          ],
           "symbols": [
             "AudioSource"
           ]
@@ -1366,6 +2977,20 @@
           "source": "src/audio/audio_voice.dart",
           "area": "audio",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/audio/audio_components.dart",
+              "anchor": "class AudioSource3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'AudioSourceOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors spatial audio sources, listeners, and buses"
+            }
+          ],
           "symbols": [
             "AudioVoice"
           ]
@@ -1374,6 +2999,20 @@
           "source": "src/audio/clip_audio_source.dart",
           "area": "audio",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/audio/audio_components.dart",
+              "anchor": "class AudioSource3d"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "name: 'AudioSourceOptions'"
+            },
+            {
+              "path": "test/lua_behavior_runtime_test.dart",
+              "anchor": "Lua authors spatial audio sources, listeners, and buses"
+            }
+          ],
           "symbols": [
             "ClipAudioSource"
           ]

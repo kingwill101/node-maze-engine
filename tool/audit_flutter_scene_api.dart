@@ -94,6 +94,24 @@ Map<String, Object> _buildManifest(Directory packageRoot) {
       '${(staleReviews.toList()..sort()).join(', ')}',
     );
   }
+  final portableAreas = <String>{
+    for (final barrel in barrels)
+      for (final export in barrel['exports'] as List<Map<String, Object>>)
+        if (export['coverage'] == 'portable') export['area']! as String,
+  };
+  final missingEvidence = portableAreas.difference(
+    _portableAreaEvidence.keys.toSet(),
+  );
+  final staleEvidence = _portableAreaEvidence.keys.toSet().difference(
+    portableAreas,
+  );
+  if (missingEvidence.isNotEmpty || staleEvidence.isNotEmpty) {
+    throw StateError(
+      'Flutter Scene portable evidence areas are out of sync. Missing: '
+      '${missingEvidence.toList()..sort()}; stale: '
+      '${staleEvidence.toList()..sort()}',
+    );
+  }
 
   final versionMatch = RegExp(r'flutter_scene-([0-9][^/]+)$')
       .firstMatch(packageRoot.path);
@@ -102,6 +120,7 @@ Map<String, Object> _buildManifest(Directory packageRoot) {
     'version': versionMatch?.group(1) ?? 'unknown',
     'generatedBy': 'tool/audit_flutter_scene_api.dart',
     'reviewPolicy': 'explicit-export-allowlist',
+    'evidencePolicy': 'every-portable-export-has-implementation-schema-test',
     'reviewedExportCount': observedExports.length,
     'symbolCount': symbolCount,
     'coverageLegend': {
@@ -140,12 +159,22 @@ List<Map<String, Object>> _exports(String source, String barrel) {
             .toList()
           ..sort();
     final classification = _classify(barrel, uri);
+    final evidence =
+        _coverageEvidence[uri] ??
+        (classification.coverage == 'portable'
+            ? _portableAreaEvidence[classification.area]
+            : null);
+    if (classification.coverage == 'portable' && evidence == null) {
+      throw StateError(
+        'Portable Flutter Scene export `$reviewKey` has no engine evidence.',
+      );
+    }
     exports.add({
       'source': uri,
       'area': classification.area,
       'coverage': classification.coverage,
-      if (_coverageEvidence[uri] case final evidence?)
-        'engineEvidence': [for (final item in evidence) _verifyEvidence(item)],
+      if (evidence != null)
+        'engineEvidence': _verifyEvidenceSet(reviewKey, evidence),
       'symbols': symbols,
     });
   }
@@ -331,6 +360,206 @@ const _coverageEvidence = <String, List<({String path, String anchor})>>{
   ],
 };
 
+const _environmentEvidence = [
+  (
+    path: 'lib/scene/render_components.dart',
+    anchor: 'class SceneEnvironment3d',
+  ),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'SceneEnvironmentOptions'",
+  ),
+  (
+    path: 'test/render_plugin_test.dart',
+    anchor:
+        'scene plugin extracts an immutable backend-neutral render snapshot',
+  ),
+];
+const _animationEvidence = [
+  (path: 'lib/scene/render_components.dart', anchor: 'class SceneAnimation3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'SceneAnimationOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua controls imported animation clips as retained ECS state',
+  ),
+];
+const _cameraEvidence = [
+  (path: 'lib/scene/render_components.dart', anchor: 'class SceneCamera3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'SceneCameraOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua authors and drives a portable fly camera',
+  ),
+];
+const _geometryEvidence = [
+  (
+    path: 'lib/scene/render_components.dart',
+    anchor: 'class SceneProceduralMesh3d',
+  ),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'SceneProceduralMeshOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua authors arbitrary dynamic mesh buffers and attributes',
+  ),
+];
+const _materialEvidence = [
+  (path: 'lib/scene/render_components.dart', anchor: 'class SceneMaterial3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'SceneMaterialOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua authors backend-neutral scene meshes and materials',
+  ),
+];
+const _lightEvidence = [
+  (path: 'lib/scene/render_components.dart', anchor: 'class SceneLight3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'SceneLightOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua authors advanced Flutter Scene lights',
+  ),
+];
+const _particleEvidence = [
+  (path: 'lib/scene/render_components.dart', anchor: 'class SceneParticle3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'SceneParticleOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua authors instanced 3D mesh particles and transport state',
+  ),
+];
+const _renderEvidence = [
+  (path: 'lib/scene/render_components.dart', anchor: 'class SceneRenderer3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'SceneRendererOptions'",
+  ),
+  (
+    path: 'test/render_plugin_test.dart',
+    anchor:
+        'scene plugin extracts an immutable backend-neutral render snapshot',
+  ),
+];
+const _splatEvidence = [
+  (path: 'lib/scene/render_components.dart', anchor: 'class SceneSplat3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'SceneSplatOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua authors widget surfaces, splats, and model variants',
+  ),
+];
+const _pathEvidence = [
+  (path: 'lib/scene/path_registry.dart', anchor: 'class ScenePathRegistry3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'ScenePathOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua defines and evaluates reusable Flutter Scene paths',
+  ),
+];
+const _pointerEvidence = [
+  (path: 'lib/scene/picking.dart', anchor: 'class ScenePointerEvent3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'ScenePointerEvent'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua resolves render-geometry picks to ECS entities',
+  ),
+];
+const _physicsEvidence = [
+  (path: 'lib/physics/physics_plugin.dart', anchor: 'class PhysicsBody3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'PhysicsBodyOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua authors and queries an ECS physics scene',
+  ),
+];
+const _audioEvidence = [
+  (path: 'lib/audio/audio_components.dart', anchor: 'class AudioSource3d'),
+  (
+    path: 'lib/scripting/node_engine_lua_library.dart',
+    anchor: "name: 'AudioSourceOptions'",
+  ),
+  (
+    path: 'test/lua_behavior_runtime_test.dart',
+    anchor: 'Lua authors spatial audio sources, listeners, and buses',
+  ),
+];
+
+const _portableAreaEvidence = <String, List<({String path, String anchor})>>{
+  'ambient-occlusion': _environmentEvidence,
+  'animation': _animationEvidence,
+  'audio': _audioEvidence,
+  'auto-exposure': _environmentEvidence,
+  'camera': _cameraEvidence,
+  'camera_controllers': _cameraEvidence,
+  'components': _renderEvidence,
+  'depth-of-field': _environmentEvidence,
+  'environment-settings': _environmentEvidence,
+  'environment-volume': _environmentEvidence,
+  'fog': _environmentEvidence,
+  'geometry': _geometryEvidence,
+  'global-illumination': _environmentEvidence,
+  'god-rays': _environmentEvidence,
+  'importer': _animationEvidence,
+  'instanced-mesh': _geometryEvidence,
+  'light': _lightEvidence,
+  'material': _materialEvidence,
+  'math-extensions': _geometryEvidence,
+  'memory-report': _renderEvidence,
+  'mesh': _geometryEvidence,
+  'node': _animationEvidence,
+  'particles': _particleEvidence,
+  'physics': _physicsEvidence,
+  'post_process': _environmentEvidence,
+  'raycast': _pointerEvidence,
+  'render': _renderEvidence,
+  'render-texture': _renderEvidence,
+  'render-view': _renderEvidence,
+  'resource-group': _renderEvidence,
+  'runtime_importer': _animationEvidence,
+  'scene': _animationEvidence,
+  'scene-path': _pathEvidence,
+  'scene-pointer': _pointerEvidence,
+  'screen-space-reflections': _environmentEvidence,
+  'skin': _animationEvidence,
+  'sky-environment': _environmentEvidence,
+  'sky-sources': _environmentEvidence,
+  'skybox': _environmentEvidence,
+  'splats': _splatEvidence,
+  'sprite': _geometryEvidence,
+  'sun-light': _lightEvidence,
+  'texture': _materialEvidence,
+  'texture-atlas': _geometryEvidence,
+  'tone-mapping': _environmentEvidence,
+};
+
 Map<String, String> _verifyEvidence(({String path, String anchor}) evidence) {
   final file = File(evidence.path);
   if (!file.existsSync() ||
@@ -341,6 +570,28 @@ Map<String, String> _verifyEvidence(({String path, String anchor}) evidence) {
     );
   }
   return {'path': evidence.path, 'anchor': evidence.anchor};
+}
+
+List<Map<String, String>> _verifyEvidenceSet(
+  String reviewKey,
+  List<({String path, String anchor})> evidence,
+) {
+  final paths = evidence.map((item) => item.path).toSet();
+  final hasImplementation = paths.any(
+    (path) => path.startsWith('lib/') && !path.startsWith('lib/scripting/'),
+  );
+  final hasSchema = paths.any((path) => path.startsWith('lib/scripting/'));
+  final hasTest = paths.any((path) => path.startsWith('test/'));
+  if (paths.length != evidence.length ||
+      !hasImplementation ||
+      !hasSchema ||
+      !hasTest) {
+    throw StateError(
+      'Flutter Scene evidence for `$reviewKey` must use distinct engine '
+      'implementation, Lua/editor schema, and regression-test files.',
+    );
+  }
+  return [for (final item in evidence) _verifyEvidence(item)];
 }
 
 ({String area, String coverage}) _classify(String barrel, String uri) {

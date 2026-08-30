@@ -17,11 +17,12 @@ The current `0.23.0` inventory contains 353 symbols. “Portable” includes
 capabilities realized through imported models or assets; it does not imply that
 raw Flutter Scene objects cross into gameplay code.
 
-High-risk mappings can additionally carry machine-checked `engineEvidence`
-anchors in the JSON inventory. The audit verifies those implementation,
-LibraryBuilder schema, and regression-test anchors still exist; material
-parameters and material variants are the first symbol groups covered by this
-stronger evidence layer, which will expand as each area is revisited.
+Every portable export carries machine-checked `engineEvidence` anchors in the
+JSON inventory. The audit requires three distinct layers for each capability
+area: an engine implementation file, a LuaLike LibraryBuilder schema file, and
+a regression-test file. Missing areas, stale areas, duplicate evidence paths,
+or deleted anchors fail generation. Host-extension and low-level exports remain
+explicitly classified but do not pretend to be portable gameplay APIs.
 
 | Flutter Scene area | Engine status | Portable surface |
 |---|---|---|
