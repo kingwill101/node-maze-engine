@@ -43,6 +43,9 @@ parallel executors without coupling systems to a particular scheduler.
 `EngineSchedule.executionBatches` and `GameApp.executionPlan` expose the
 deterministic conflict-free layers. Lua provides the same diagnostic through
 `App.schedule_plan`, returning arrays of system names for editor tooling.
+Native ordering, batches, and ambiguity results are produced together as an
+immutable `CompiledSchedulePlan`. The schedule reuses that plan for execution
+and per-frame diagnostics, invalidating it only when a system or set is added.
 
 `GameApp.addSubApp` attaches independently scheduled ECS applications for
 rendering, editor tooling, telemetry, networking, or other isolated workloads.

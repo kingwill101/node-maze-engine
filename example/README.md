@@ -13,6 +13,8 @@ It demonstrates:
   schedules;
 - declared component/resource access, ambiguity validation, and visible
   conflict-free execution plans for native and Lua systems;
+- cached compiled schedule plans, allowing the HUD to inspect batches every
+  frame without rebuilding the dependency graph;
 - fluent deferred `EntityCommands` used to seed the startup world;
 - `QueryState` for a performance-critical native movement system;
 - independent `EventReader` state and explicitly mutable resources;

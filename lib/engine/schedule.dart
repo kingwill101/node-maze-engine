@@ -104,6 +104,24 @@ class SystemAmbiguity {
   final String reason;
 }
 
+/// Immutable graph product shared by schedule execution and diagnostics.
+class CompiledSchedulePlan {
+  const CompiledSchedulePlan({
+    required this.ordered,
+    required this.batches,
+    required this.ambiguities,
+  });
+
+  final List<SystemConfig> ordered;
+  final List<List<SystemConfig>> batches;
+  final List<SystemAmbiguity> ambiguities;
+}
+
+typedef _ScheduleGraph = ({
+  Map<SystemConfig, Set<SystemConfig>> outgoing,
+  Map<SystemConfig, int> indegree,
+});
+
 RunCondition resourceExists<T extends Object>() =>
     (context) => context.resources.contains<T>();
 
@@ -166,7 +184,7 @@ class EngineSchedule {
   final List<SystemConfig> _systems = <SystemConfig>[];
   final Map<String, SystemSetConfig> _sets = <String, SystemSetConfig>{};
   final Set<String> _configuredSets = <String>{};
-  List<SystemConfig>? _ordered;
+  CompiledSchedulePlan? _compiled;
 
   Iterable<SystemConfig> get systems => List.unmodifiable(_systems);
   Iterable<SystemSetConfig> get sets => List.unmodifiable(_sets.values);
@@ -180,7 +198,7 @@ class EngineSchedule {
     for (final set in config.inSets) {
       _sets.putIfAbsent(set, () => SystemSetConfig(name: set));
     }
-    _ordered = null;
+    _compiled = null;
   }
 
   void configureSet(SystemSetConfig config) {
@@ -189,13 +207,13 @@ class EngineSchedule {
       throw StateError('System set ${config.name} is already configured');
     }
     _sets[config.name] = config;
-    _ordered = null;
+    _compiled = null;
   }
 
   void run(EngineContext context, double deltaSeconds) {
-    final ordered = _ordered ??= _sort();
+    final plan = compile();
     if (ambiguityDetection == ScheduleAmbiguityDetection.error) {
-      final conflicts = ambiguities();
+      final conflicts = plan.ambiguities;
       if (conflicts.isNotEmpty) {
         final conflict = conflicts.first;
         throw StateError(
@@ -209,7 +227,7 @@ class EngineSchedule {
       for (final entry in _sets.entries)
         entry.key: entry.value.runIf?.call(context) ?? true,
     };
-    for (final config in ordered) {
+    for (final config in plan.ordered) {
       final setsRun = config.inSets.every((set) => setConditions[set] ?? true);
       if (setsRun && (config.runIf?.call(context) ?? true)) {
         config.system.update(context, deltaSeconds);
@@ -217,9 +235,13 @@ class EngineSchedule {
     }
   }
 
+  /// Compiles and caches ordering, execution batches, and ambiguity results.
+  CompiledSchedulePlan compile() => _compiled ??= _compile();
+
   /// Returns declared data conflicts that have no ordering path between them.
-  List<SystemAmbiguity> ambiguities() {
-    final graph = _buildGraph();
+  List<SystemAmbiguity> ambiguities() => compile().ambiguities;
+
+  List<SystemAmbiguity> _findAmbiguities(_ScheduleGraph graph) {
     bool reaches(SystemConfig from, SystemConfig target) {
       final pending = <SystemConfig>[from];
       final visited = <SystemConfig>{};
@@ -257,7 +279,7 @@ class EngineSchedule {
         }
       }
     }
-    return result;
+    return List.unmodifiable(result);
   }
 
   /// Builds deterministic dependency layers whose members can run in parallel.
@@ -266,8 +288,9 @@ class EngineSchedule {
   /// a declared component/resource access conflict. The synchronous executor
   /// currently consumes the equivalent flattened order; alternate executors
   /// and tooling can use these batches without rebuilding the schedule graph.
-  List<List<SystemConfig>> executionBatches() {
-    final graph = _buildGraph();
+  List<List<SystemConfig>> executionBatches() => compile().batches;
+
+  List<List<SystemConfig>> _buildBatches(_ScheduleGraph graph) {
     final indegree = Map<SystemConfig, int>.of(graph.indegree);
     final remaining = _systems.toSet();
     final batches = <List<SystemConfig>>[];
@@ -301,8 +324,16 @@ class EngineSchedule {
   String _systemName(SystemConfig config) =>
       config.label ?? config.system.runtimeType.toString();
 
-  List<SystemConfig> _sort() {
+  CompiledSchedulePlan _compile() {
     final graph = _buildGraph();
+    return CompiledSchedulePlan(
+      ordered: _sort(graph),
+      batches: _buildBatches(graph),
+      ambiguities: _findAmbiguities(graph),
+    );
+  }
+
+  List<SystemConfig> _sort(_ScheduleGraph graph) {
     final outgoing = graph.outgoing;
     final indegree = Map<SystemConfig, int>.of(graph.indegree);
     final ready = <SystemConfig>[
@@ -321,14 +352,10 @@ class EngineSchedule {
     if (result.length != _systems.length) {
       throw StateError('System ordering contains a dependency cycle');
     }
-    return result;
+    return List.unmodifiable(result);
   }
 
-  ({
-    Map<SystemConfig, Set<SystemConfig>> outgoing,
-    Map<SystemConfig, int> indegree,
-  })
-  _buildGraph() {
+  _ScheduleGraph _buildGraph() {
     _validateSetCycles();
     final labels = <String, SystemConfig>{};
     for (final system in _systems) {

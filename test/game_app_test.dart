@@ -426,6 +426,28 @@ void main() {
     );
   });
 
+  test('compiled schedule plans are cached and structurally invalidated', () {
+    final schedule = EngineSchedule()
+      ..add(const SystemConfig(system: _LogSystem('first'), label: 'first'));
+
+    final initial = schedule.compile();
+    expect(schedule.compile(), same(initial));
+    expect(schedule.executionBatches(), same(initial.batches));
+    expect(schedule.ambiguities(), same(initial.ambiguities));
+
+    schedule.add(
+      const SystemConfig(system: _LogSystem('second'), label: 'second'),
+    );
+    final afterSystem = schedule.compile();
+    expect(afterSystem, isNot(same(initial)));
+    expect(afterSystem.ordered, hasLength(2));
+
+    schedule.configureSet(const SystemSetConfig(name: 'gameplay'));
+    final afterSet = schedule.compile();
+    expect(afterSet, isNot(same(afterSystem)));
+    expect(schedule.compile(), same(afterSet));
+  });
+
   test('custom schedules reject recursive execution', () {
     const recursive = CustomScheduleLabel('recursive');
     final app = GameApp()
