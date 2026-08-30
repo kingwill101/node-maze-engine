@@ -598,6 +598,10 @@ then decode and retain the actual Dart event type, while `Event.schema` and
 cursor sequence and a global send order, so a system can merge native and
 script event streams deterministically without making readers consume one
 another's events.
+Reflection-driven plugins use `TypeErasedEventReader` and `readType` with the
+same bounded retention and cumulative missed-event accounting. `onType`
+returns an idempotent `EventSubscription`, allowing plugin cleanup to remove
+immediate listeners without clearing unrelated streams or listeners.
 
 Lua tooling can discover all three native registries through one namespace:
 `Reflect.catalog()` returns records containing `kind`, `name`, `dart_type`, and

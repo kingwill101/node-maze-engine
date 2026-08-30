@@ -9,6 +9,31 @@ class EventReader<T extends Object> {
   int get missedEvents => _missed;
 }
 
+/// Independent cursor for an event type discovered through reflection.
+class TypeErasedEventReader {
+  int _sequence = 0;
+  int _missed = 0;
+
+  int get sequence => _sequence;
+  int get missedEvents => _missed;
+}
+
+/// Cancel handle for an immediate event listener.
+final class EventSubscription {
+  EventSubscription._(this._cancel);
+
+  void Function()? _cancel;
+
+  bool get isActive => _cancel != null;
+
+  void cancel() {
+    final cancel = _cancel;
+    if (cancel == null) return;
+    _cancel = null;
+    cancel();
+  }
+}
+
 class EventRecord<T extends Object> {
   const EventRecord(this.sequence, this.event, {int? order})
     : order = order ?? sequence;
@@ -59,8 +84,17 @@ class EventBus {
   final Map<Type, int> _sequences = {};
   int _globalSequence = 0;
 
-  void on<T extends Object>(EventListener<T> listener) {
-    (_listeners[T] ??= []).add((event) => listener(event as T));
+  EventSubscription on<T extends Object>(EventListener<T> listener) =>
+      onType(T, (event) => listener(event as T));
+
+  /// Registers an immediate listener for a reflected event type.
+  EventSubscription onType(Type type, void Function(Object event) listener) {
+    final listeners = _listeners[type] ??= <void Function(Object)>[];
+    listeners.add(listener);
+    return EventSubscription._(() {
+      listeners.remove(listener);
+      if (listeners.isEmpty) _listeners.remove(type);
+    });
   }
 
   void emit<T extends Object>(T event) => emitType(T, event);
@@ -81,6 +115,15 @@ class EventBus {
   /// Reads each retained event once for this reader without affecting others.
   List<T> read<T extends Object>(EventReader<T> reader) {
     final batch = readSince<T>(reader._sequence);
+    reader
+      .._sequence = batch.throughSequence
+      .._missed += batch.missedEvents;
+    return batch.events.toList(growable: false);
+  }
+
+  /// Reads a reflected stream once for this reader without affecting others.
+  List<Object> readType(Type type, TypeErasedEventReader reader) {
+    final batch = readSinceType(type, reader._sequence);
     reader
       .._sequence = batch.throughSequence
       .._missed += batch.missedEvents;
@@ -130,6 +173,8 @@ class EventBus {
   }
 
   int retainedCount<T extends Object>() => _retained[T]?.length ?? 0;
+
+  int retainedCountType(Type type) => _retained[type]?.length ?? 0;
 
   void clear() {
     _listeners.clear();

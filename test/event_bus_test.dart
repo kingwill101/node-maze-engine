@@ -56,6 +56,42 @@ void main() {
     expect(events.read(reader).single.amount, 3);
   });
 
+  test('reflected listeners cancel and readers retain independent cursors', () {
+    final events = EventBus(maxRetainedPerType: 2);
+    final observed = <int>[];
+    final subscription = events.onType(
+      _Damage,
+      (event) => observed.add((event as _Damage).amount),
+    );
+    final first = TypeErasedEventReader();
+    final second = TypeErasedEventReader();
+
+    for (var amount = 1; amount <= 3; amount++) {
+      events.emitType(_Damage, _Damage(amount));
+    }
+    expect(observed, [1, 2, 3]);
+    expect(events.retainedCountType(_Damage), 2);
+    expect(
+      events.readType(_Damage, first).map((event) => (event as _Damage).amount),
+      [2, 3],
+    );
+    expect(first.missedEvents, 1);
+    expect(
+      events
+          .readType(_Damage, second)
+          .map((event) => (event as _Damage).amount),
+      [2, 3],
+    );
+
+    subscription.cancel();
+    subscription.cancel();
+    expect(subscription.isActive, isFalse);
+    events.emit(const _Damage(4));
+    expect(observed, [1, 2, 3]);
+    expect(events.readType(_Damage, first).single, isA<_Damage>());
+    expect(events.readType(_Damage, second).single, isA<_Damage>());
+  });
+
   test('type-erased streams retain global cross-type send order', () {
     final events = EventBus();
     events.emit(const _Damage(1));
