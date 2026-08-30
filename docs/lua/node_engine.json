@@ -96,6 +96,66 @@
       ],
       "tables": [
         {
+          "name": "TransformComponent",
+          "description": "Reflected `transform` value used by legacy grid/world gameplay.",
+          "fields": [
+            {
+              "key": "x",
+              "type": "number",
+              "description": "World X position.",
+              "required": false
+            },
+            {
+              "key": "y",
+              "type": "number",
+              "description": "World Y position.",
+              "required": false
+            },
+            {
+              "key": "z",
+              "type": "number",
+              "description": "World Z position.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "LocalTransformComponent",
+          "description": "Reflected `local_transform` value consumed by renderer hierarchy propagation.",
+          "fields": [
+            {
+              "key": "translation",
+              "type": "Vec3",
+              "description": "Translation relative to the parent.",
+              "required": false
+            },
+            {
+              "key": "rotation",
+              "type": "Vec4",
+              "description": "Quaternion rotation as x, y, z, w.",
+              "required": false
+            },
+            {
+              "key": "scale",
+              "type": "Vec3",
+              "description": "Scale relative to the parent.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "GroupsComponent",
+          "description": "Reflected `groups` value used by scene/group queries.",
+          "fields": [
+            {
+              "key": "values",
+              "type": "string[]",
+              "description": "Unique group names.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneArchiveRestoreOptions",
           "description": "Controls path remapping while restoring portable scenes.",
           "fields": [

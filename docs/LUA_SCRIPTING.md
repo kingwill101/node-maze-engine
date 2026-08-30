@@ -164,6 +164,11 @@ keeps a query's entity/component shape stable while its system is running.
 `Commands.spawn` immediately returns a reserved entity id, queues a mixed
 script/native component bundle, and supports further FIFO `Commands.add` calls
 against that id before it becomes visible to queries.
+The built-in reflected names `transform` (`TransformComponent`) and
+`local_transform` (`LocalTransformComponent`) create real native components;
+they do not create shadow entries inside `ScriptComponents`.
+`properties` accepts arbitrary portable fields, while `groups` accepts a
+`GroupsComponent` table containing a `values` string array.
 `Node.add_component` and `Node.set_value` are immediate operations intended for
 prefab construction, startup scripts, and deliberate in-place updates.
 They let games introduce dialogue, quests, health, loot, or AI state without

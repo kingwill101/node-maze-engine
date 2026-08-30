@@ -38,6 +38,25 @@
 
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
 
+---@class TransformComponent
+---Reflected `transform` value used by legacy grid/world gameplay.
+---
+---@field x? number # World X position.
+---@field y? number # World Y position.
+---@field z? number # World Z position.
+
+---@class LocalTransformComponent
+---Reflected `local_transform` value consumed by renderer hierarchy propagation.
+---
+---@field translation? Vec3 # Translation relative to the parent.
+---@field rotation? Vec4 # Quaternion rotation as x, y, z, w.
+---@field scale? Vec3 # Scale relative to the parent.
+
+---@class GroupsComponent
+---Reflected `groups` value used by scene/group queries.
+---
+---@field values? string[] # Unique group names.
+
 ---@class SceneArchiveRestoreOptions
 ---Controls path remapping while restoring portable scenes.
 ---

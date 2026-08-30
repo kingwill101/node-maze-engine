@@ -55,6 +55,7 @@ class LuaBehaviorRuntime {
     this.sceneTree,
   }) {
     _installInputResources();
+    _installNativeComponentBindings();
     _registerApi();
     _lua.register(NodeEngineLuaLibrary(_bindings));
     _lua.register(NodeEngineLuaSchemaLibrary());
@@ -175,6 +176,120 @@ class LuaBehaviorRuntime {
     if (!engine.resources.contains<ScriptResources>()) {
       engine.resources.insert(ScriptResources());
     }
+  }
+
+  void _installNativeComponentBindings() {
+    void install<T extends Object>(ReflectedNativeComponent<T> binding) {
+      final named = _nativeBindings.byName(binding.name);
+      final typed = _nativeBindings.byType(binding.componentType);
+      if (named != null || typed != null) {
+        if (named?.componentType != binding.componentType ||
+            typed?.name != binding.name) {
+          throw StateError(
+            'Core Lua component `${binding.name}` conflicts with a plugin binding',
+          );
+        }
+        return;
+      }
+      // Core scene components already have dedicated archive fields for
+      // backwards compatibility, so reflection must not encode them twice.
+      _nativeBindings.register(binding, archive: false);
+    }
+
+    install(
+      ReflectedNativeComponent<Transform3>(
+        name: 'transform',
+        schema: const {
+          'defaults': {'x': 0, 'y': 0, 'z': 0},
+          'fields': {
+            'x': {'type': 'number'},
+            'y': {'type': 'number'},
+            'z': {'type': 'number'},
+          },
+          'allow_extra': false,
+        },
+        encoder: (value) => {'x': value.x, 'y': value.y, 'z': value.z},
+        decoder: (value) {
+          final data = _stringObjectMap(value);
+          return Transform3(
+            (data['x'] as num).toDouble(),
+            (data['y'] as num).toDouble(),
+            (data['z'] as num).toDouble(),
+          );
+        },
+      ),
+    );
+    install(
+      ReflectedNativeComponent<LocalTransform>(
+        name: 'local_transform',
+        schema: const {
+          'defaults': {
+            'translation': {'x': 0, 'y': 0, 'z': 0},
+            'rotation': {'x': 0, 'y': 0, 'z': 0, 'w': 1},
+            'scale': {'x': 1, 'y': 1, 'z': 1},
+          },
+          'fields': {
+            'translation': {'type': 'table'},
+            'rotation': {'type': 'table'},
+            'scale': {'type': 'table'},
+          },
+          'allow_extra': false,
+        },
+        encoder: (value) => {
+          'translation': _vec3Map(value.translation),
+          'rotation': {
+            'x': value.rotation.x,
+            'y': value.rotation.y,
+            'z': value.rotation.z,
+            'w': value.rotation.w,
+          },
+          'scale': _vec3Map(value.scale),
+        },
+        decoder: (value) {
+          final data = _stringObjectMap(value);
+          final rotation = _vector4(data['rotation'], Vector4(0, 0, 0, 1));
+          return LocalTransform(
+            translation: _vector3(data['translation']),
+            rotation: Quaternion(
+              rotation.x,
+              rotation.y,
+              rotation.z,
+              rotation.w,
+            ),
+            scale: _vector3(data['scale'], Vector3.all(1)),
+          );
+        },
+      ),
+    );
+    install(
+      ReflectedNativeComponent<ScriptProperties>(
+        name: 'properties',
+        schema: const {
+          'defaults': <String, Object?>{},
+          'fields': <String, Object?>{},
+          'allow_extra': true,
+        },
+        encoder: (value) => value.values,
+        decoder: (value) => ScriptProperties(_stringObjectMap(value)),
+      ),
+    );
+    install(
+      ReflectedNativeComponent<ScriptGroups>(
+        name: 'groups',
+        schema: const {
+          'defaults': {'values': <Object?>[]},
+          'fields': {
+            'values': {'type': 'table'},
+          },
+          'allow_extra': false,
+        },
+        encoder: (value) => {'values': value.values.toList()..sort()},
+        decoder: (value) {
+          final data = _stringObjectMap(value);
+          return ScriptGroups(_stringList(data['values']));
+        },
+      ),
+    );
   }
 
   bool isEntityAlive(Entity entity) => engine.world.isAlive(entity);
@@ -6237,6 +6352,12 @@ end
     return fallback?.clone() ?? Vector2.zero();
   }
 
+  Map<String, double> _vec3Map(Vector3 value) => {
+    'x': value.x,
+    'y': value.y,
+    'z': value.z,
+  };
+
   Vector4 _vector4(Object? value, [Vector4? fallback]) {
     final raw = _deepUnwrap(value);
     if (raw is List && raw.length >= 4) {
@@ -6458,12 +6579,9 @@ end
     final binding = _nativeBindings.byName(name);
     if (binding != null) return binding.componentType;
     return switch (name) {
-      'transform' => Transform3,
       'mover' => GridMover,
       'player' => PlayerTag,
       'ghost' => GhostTag,
-      'properties' => ScriptProperties,
-      'groups' => ScriptGroups,
       'drawings' => ScriptDrawings,
       'particles' => ScriptParticleEmitters,
       'hud' => ScriptHud,

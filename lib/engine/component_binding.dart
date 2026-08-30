@@ -55,7 +55,7 @@ class NativeComponentBindingRegistry {
     return result;
   }
 
-  void register(NativeComponentBinding binding) {
+  void register(NativeComponentBinding binding, {bool archive = true}) {
     if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_.-]*$').hasMatch(binding.name)) {
       throw ArgumentError.value(binding.name, 'binding.name', 'Invalid name');
     }
@@ -71,7 +71,7 @@ class NativeComponentBindingRegistry {
     }
     _byName[binding.name] = binding;
     _byType[binding.componentType] = binding;
-    if (binding is SceneArchiveComponentCodec) {
+    if (archive && binding is SceneArchiveComponentCodec) {
       _archives?.register(binding as SceneArchiveComponentCodec);
     }
   }

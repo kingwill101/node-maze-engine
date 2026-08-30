@@ -1624,7 +1624,7 @@ void main() {
       local valid, validation_error = Component.validate('velocity', { x = 20 })
       local missing_required, required_error = Component.validate('quest', {})
       entity_set_property($root, 'schema_type', velocity_schema.fields.x.type)
-      entity_set_property($root, 'schema_name', Component.names()[2])
+      entity_set_property($root, 'schema_name', Component.has('velocity') and 'velocity' or '')
       entity_set_property($root, 'invalid_velocity', not valid)
       entity_set_property($root, 'validation_error', validation_error)
       entity_set_property($root, 'missing_required', not missing_required)
@@ -3125,6 +3125,71 @@ void main() {
       expect(engine.world.has<_NativeHealth>(entity), isFalse);
     },
   );
+
+  test('Lua spawns both legacy and renderer-native transforms', () async {
+    final engine = EngineContext();
+    final tree = SceneTree();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      function ready(root)
+        assert(Component.has('transform'))
+        assert(Component.has('local_transform'))
+        local entity = Commands.spawn({
+          transform = { x = 1, y = 2, z = 3 },
+          local_transform = {
+            translation = { x = 4, y = 5, z = 6 },
+            rotation = { x = 0, y = 0, z = 0, w = 1 },
+            scale = { x = 2, y = 3, z = 4 },
+          },
+          properties = { label = 'renderer_spawn' },
+          groups = { values = { 'renderable', 'saveable' } },
+        })
+        entity_set_property(root, 'spawned_transform', entity)
+      end
+      function update(root)
+        local entity = entity_get_property(root, 'spawned_transform')
+        Node.set_value(entity, 'transform', 'x', 9)
+      end
+    ''');
+
+    await lua.ready(root);
+    engine.world.flush();
+    final spawned = Entity(
+      (engine.world.get<ScriptProperties>(root).values['spawned_transform']!
+              as num)
+          .toInt(),
+    );
+    expect(engine.world.get<Transform3>(spawned).x, 1);
+    final local = engine.world.get<LocalTransform>(spawned);
+    expect(local.translation, Vector3(4, 5, 6));
+    expect(local.scale, Vector3(2, 3, 4));
+    expect(
+      engine.world.get<ScriptProperties>(spawned).values['label'],
+      'renderer_spawn',
+    );
+    expect(
+      engine.world.get<ScriptGroups>(spawned).values,
+      containsAll(['renderable', 'saveable']),
+    );
+    expect(
+      engine.world.maybeGet<ScriptComponents>(spawned)?.values,
+      isNot(contains('transform')),
+    );
+
+    await lua.update(root, 1 / 60);
+    expect(engine.world.get<Transform3>(spawned).x, 9);
+    final archive = SceneArchive(
+      engine.resources.get<SceneArchiveCodecRegistry>(),
+    ).capture(engine.world, tree, entities: [spawned]);
+    final record =
+        (archive['entities']! as List<Object?>).single as Map<String, Object?>;
+    expect(record, contains('transform'));
+    expect(record, contains('local_transform'));
+    expect(record, contains('properties'));
+    expect(record, contains('groups'));
+    expect(record, isNot(contains('native_components')));
+  });
 }
 
 class _NativeHealth {

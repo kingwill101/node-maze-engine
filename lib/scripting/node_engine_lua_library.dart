@@ -871,6 +871,48 @@ class NodeEngineLuaLibrary extends Library {
 
   static const tables = <TableDoc>[
     TableDoc(
+      name: 'TransformComponent',
+      description:
+          'Reflected `transform` value used by legacy grid/world gameplay.',
+      fields: [
+        FieldDoc(key: 'x', type: 'number', description: 'World X position.'),
+        FieldDoc(key: 'y', type: 'number', description: 'World Y position.'),
+        FieldDoc(key: 'z', type: 'number', description: 'World Z position.'),
+      ],
+    ),
+    TableDoc(
+      name: 'LocalTransformComponent',
+      description: 'Reflected `local_transform` value consumed by renderer hierarchy propagation.',
+      fields: [
+        FieldDoc(
+          key: 'translation',
+          type: 'Vec3',
+          description: 'Translation relative to the parent.',
+        ),
+        FieldDoc(
+          key: 'rotation',
+          type: 'Vec4',
+          description: 'Quaternion rotation as x, y, z, w.',
+        ),
+        FieldDoc(
+          key: 'scale',
+          type: 'Vec3',
+          description: 'Scale relative to the parent.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'GroupsComponent',
+      description: 'Reflected `groups` value used by scene/group queries.',
+      fields: [
+        FieldDoc(
+          key: 'values',
+          type: 'string[]',
+          description: 'Unique group names.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneArchiveRestoreOptions',
       description: 'Controls path remapping while restoring portable scenes.',
       fields: [
@@ -959,8 +1001,7 @@ class NodeEngineLuaLibrary extends Library {
     ),
     TableDoc(
       name: 'ComponentFieldSchema',
-      description:
-          'Reflected validation and editor metadata for a script or native component field.',
+      description: 'Reflected validation and editor metadata for a script or native component field.',
       fields: [
         FieldDoc(
           key: 'type',
