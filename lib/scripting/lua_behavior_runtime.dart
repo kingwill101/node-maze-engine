@@ -6431,6 +6431,7 @@ function System.add(name, schedule, query, handler)
   local reads = __node_names(options.reads)
   if system_query ~= nil then
     __node_append_unique(reads, system_query.fetch)
+    __node_append_unique(reads, system_query.fetch_optional)
   end
   local writes = __node_names(options.writes)
   if system_query ~= nil then
@@ -6710,7 +6711,8 @@ local function __node_run_systems(schedule, entity, delta)
         local result = World.query_changes(system.query, system.cursor)
         system.cursor = result.cursor
         local context = result.entities
-        if system.query.fetch ~= nil or system.query.write ~= nil then
+        if system.query.fetch ~= nil or system.query.fetch_optional ~= nil or
+            system.query.write ~= nil then
           context = result.rows
         end
         system.handler(context, delta, event_batch)
@@ -7543,8 +7545,13 @@ end
     final anyComponents = _filterNames(filter, 'any');
     final groups = _filterNames(filter, 'groups');
     final fetch = _filterNames(filter, 'fetch');
+    final optionalFetch = _filterNames(filter, 'fetch_optional');
     final write = _filterNames(filter, 'write');
     final rowComponents = <String>{...fetch, ...write}.toList(growable: false);
+    final allRowComponents = <String>{
+      ...rowComponents,
+      ...optionalFetch,
+    }.toList(growable: false);
     final added = _filterNames(filter, 'added');
     final changed = _filterNames(filter, 'changed');
     final removed = _filterNames(filter, 'removed');
@@ -7604,12 +7611,15 @@ end
         continue;
       }
       entities.add(entity.id);
-      if (rowComponents.isNotEmpty && alive) {
+      if (allRowComponents.isNotEmpty && alive) {
         rows.add({
           'entity': entity.id,
           'components': <String, Object?>{
             for (final name in rowComponents)
               name: _portableScriptValue(_getNamedComponent(entity, name)),
+            for (final name in optionalFetch)
+              if (_hasNamedComponent(entity, name))
+                name: _portableScriptValue(_getNamedComponent(entity, name)),
           },
         });
       }

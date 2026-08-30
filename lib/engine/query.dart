@@ -141,12 +141,16 @@ class QueryRowState {
   QueryRowState(
     this.filter, {
     Iterable<Object> read = const <Object>[],
+    Iterable<Object> optionalRead = const <Object>[],
     Iterable<Object> write = const <Object>[],
     this.unordered = false,
   }) : read = UnmodifiableSetView(<Object>{...read}),
        write = UnmodifiableSetView(<Object>{...write}),
-       _selected = UnmodifiableSetView(<Object>{...read, ...write}) {
-    if (_selected.isEmpty) {
+       _selected = UnmodifiableSetView(<Object>{...read, ...write}),
+       optionalRead = UnmodifiableSetView(
+         <Object>{...optionalRead}..removeAll(<Object>{...read, ...write}),
+       ) {
+    if (_selected.isEmpty && this.optionalRead.isEmpty) {
       throw ArgumentError('A row query must read or write a component');
     }
     final impossible = _selected.intersection(filter.none);
@@ -159,6 +163,7 @@ class QueryRowState {
 
   final QueryFilter filter;
   final Set<Object> read;
+  final Set<Object> optionalRead;
   final Set<Object> write;
   final Set<Object> _selected;
   final bool unordered;
@@ -179,12 +184,14 @@ class QueryRowState {
     final candidates = unordered
         ? world.queryRowsUnordered(
             select: _selected,
+            optional: optionalRead,
             withKeys: filter.all,
             anyKeys: filter.any,
             withoutKeys: filter.none,
           )
         : world.queryRows(
             select: _selected,
+            optional: optionalRead,
             withKeys: filter.all,
             anyKeys: filter.any,
             withoutKeys: filter.none,

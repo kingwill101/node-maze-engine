@@ -22,11 +22,18 @@ end)
 App.add_system('inspect_orbits', 'fixed_update', {
   query = {
     fetch = { 'orbit_motion' },
+    fetch_optional = { 'garden_director' },
     unordered = true,
   },
+  before = 'sample_director',
   resource_writes = 'lua_orbit_snapshot',
 }, function(rows, delta)
-  local snapshot = { count = #rows }
+  local snapshot = { count = #rows, directors = 0 }
+  for _, row in ipairs(rows) do
+    if row.components.garden_director ~= nil then
+      snapshot.directors = snapshot.directors + 1
+    end
+  end
   if #rows > 0 then
     snapshot.first_entity = rows[1].entity
     snapshot.first_radius = rows[1].components.orbit_motion.radius

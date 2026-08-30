@@ -271,6 +271,11 @@ conservatively mark only declared write keys as each lazy row is consumed.
 `World.queryMut<T>` is the concise single-component equivalent. Ordinary
 `query`, `query2`, `query3`, and `queryRows` remain read-only for change-tracking
 purposes even though Dart component objects may themselves be mutable.
+`World.queryRows(optional: ...)`, `QueryRowState.optionalRead`, and Lua
+`fetch_optional` provide Bevy-style optional columns: they never restrict the
+matching archetypes, and absent keys are omitted from the row. Native rows use
+`row.contains(key)` to distinguish an absent runtime component from one whose
+stored value is explicitly `null`.
 
 Native systems that need both lifecycle filters and packed data retain a
 `QueryRowState`. It combines `QueryFilter` with explicit read/write columns,

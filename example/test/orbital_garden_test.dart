@@ -170,6 +170,7 @@ void main() {
     expect(orbitSnapshot, isA<Map<Object?, Object?>>());
     final orbitSnapshotMap = orbitSnapshot! as Map<Object?, Object?>;
     expect(orbitSnapshotMap['count'], 11);
+    expect(orbitSnapshotMap['directors'], 1);
     expect(orbitSnapshotMap['first_entity'], isA<num>());
     expect(orbitSnapshotMap['first_radius'], isA<num>());
     expect(

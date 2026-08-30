@@ -271,6 +271,7 @@
 ---@field none? string[] # Alias for without.
 ---@field groups? string[] # Required scene groups.
 ---@field fetch? string|string[] # Components copied into query rows; fetched components are implicitly required.
+---@field fetch_optional? string|string[] # Components copied when present without restricting which entities match.
 ---@field write? string|string[] # Writable components copied into system rows and committed after a successful handler.
 ---@field added? string|string[] # Components added since this system or cursor last ran.
 ---@field changed? string|string[] # Components added or mutated since the previous run.
@@ -310,7 +311,7 @@
 ---One live entity and its component snapshots; fields declared by QueryFilter.write are mutable in system handlers.
 ---
 ---@field entity integer # Matching entity identifier.
----@field components table<string|any> # Values keyed by the requested fetch and write names.
+---@field components table<string|any> # Values keyed by requested fetch/write names; absent optional names are omitted.
 
 ---@class QueryCursor
 ---Opaque lifecycle position returned by World.query_changes.

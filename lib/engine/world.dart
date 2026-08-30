@@ -175,6 +175,8 @@ final class WorldComponentRow {
 
   Object? operator [](Object componentKey) => values[componentKey];
 
+  bool contains(Object componentKey) => values.containsKey(componentKey);
+
   T component<T extends Object>() => values[T] as T;
 }
 
@@ -1208,6 +1210,7 @@ class World {
   /// [queryRowsUnordered] in order-independent hot systems to avoid sorting.
   Iterable<WorldComponentRow> queryRows({
     required Iterable<Object> select,
+    Iterable<Object> optional = const <Object>[],
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
@@ -1215,6 +1218,7 @@ class World {
     final rows =
         queryRowsUnordered(
             select: select,
+            optional: optional,
             withKeys: withKeys,
             anyKeys: anyKeys,
             withoutKeys: withoutKeys,
@@ -1229,11 +1233,15 @@ class World {
   /// move rows between archetypes. Defer those changes until iteration ends.
   Iterable<WorldComponentRow> queryRowsUnordered({
     required Iterable<Object> select,
+    Iterable<Object> optional = const <Object>[],
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
   }) sync* {
     final selected = <Object>{...select}.toList(growable: false);
+    final optionalSelected = <Object>{...optional}
+        .where((key) => !selected.contains(key))
+        .toList(growable: false);
     final required = <Object>{...withKeys, ...selected};
     final any = anyKeys.toList(growable: false);
     final excluded = withoutKeys.toList(growable: false);
@@ -1256,6 +1264,8 @@ class World {
           entity: archetype.entities[row],
           values: {
             for (final key in selected) key: archetype.columns[key]![row],
+            for (final key in optionalSelected)
+              if (archetype.columns[key] case final column?) key: column[row],
           },
         );
       }
@@ -1268,6 +1278,7 @@ class World {
   /// keys are marked only as rows are consumed, preserving lazy query behavior.
   Iterable<WorldComponentRow> queryRowsMut({
     Iterable<Object> read = const <Object>[],
+    Iterable<Object> optionalRead = const <Object>[],
     required Iterable<Object> write,
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
@@ -1280,6 +1291,7 @@ class World {
     final selected = <Object>{...read, ...writable}.toList(growable: false);
     for (final row in queryRows(
       select: selected,
+      optional: optionalRead,
       withKeys: withKeys,
       anyKeys: anyKeys,
       withoutKeys: withoutKeys,
@@ -1294,6 +1306,7 @@ class World {
   /// Mutable mixed-column traversal in direct packed archetype order.
   Iterable<WorldComponentRow> queryRowsMutUnordered({
     Iterable<Object> read = const <Object>[],
+    Iterable<Object> optionalRead = const <Object>[],
     required Iterable<Object> write,
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
@@ -1306,6 +1319,7 @@ class World {
     final selected = <Object>{...read, ...writable}.toList(growable: false);
     for (final row in queryRowsUnordered(
       select: selected,
+      optional: optionalRead,
       withKeys: withKeys,
       anyKeys: anyKeys,
       withoutKeys: withoutKeys,

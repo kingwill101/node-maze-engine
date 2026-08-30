@@ -156,6 +156,29 @@ void main() {
     );
   });
 
+  test(
+    'packed row queries distinguish absent and nullable optional columns',
+    () {
+      final world = World();
+      const target = RuntimeComponentKey('game', 'target');
+      final absent = world.create([_Position(1)]);
+      final nullable = world.create([_Position(2)]);
+      final present = world.create([_Position(3)]);
+      world.addRuntime(nullable, target, null);
+      world.addRuntime(present, target, 42);
+
+      final rows = world
+          .queryRows(select: const [_Position], optional: const [target])
+          .toList();
+
+      expect(rows.map((row) => row.entity), [absent, nullable, present]);
+      expect(rows[0].contains(target), isFalse);
+      expect(rows[1].contains(target), isTrue);
+      expect(rows[1][target], isNull);
+      expect(rows[2][target], 42);
+    },
+  );
+
   test('mutable rows mark only declared write columns when consumed', () {
     final world = World();
     const mood = RuntimeComponentKey('game', 'mood');
@@ -251,6 +274,13 @@ void main() {
 
   test('row query state validates its fetched component contract', () {
     expect(() => QueryRowState(QueryFilter()), throwsArgumentError);
+    expect(
+      QueryRowState(
+        QueryFilter(),
+        optionalRead: const [_Position],
+      ).readRows(World()),
+      isEmpty,
+    );
     expect(
       () => QueryRowState(
         QueryFilter(none: const [_Position]),

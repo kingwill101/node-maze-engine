@@ -1650,6 +1650,11 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Components copied into query rows; fetched components are implicitly required.',
         ),
         FieldDoc(
+          key: 'fetch_optional',
+          type: 'string|string[]',
+          description: 'Components copied when present without restricting which entities match.',
+        ),
+        FieldDoc(
           key: 'write',
           type: 'string|string[]',
           description: 'Writable components copied into system rows and committed after a successful handler.',
@@ -1812,7 +1817,7 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(
           key: 'components',
           type: 'table<string, any>',
-          description: 'Values keyed by the requested fetch and write names.',
+          description: 'Values keyed by requested fetch/write names; absent optional names are omitted.',
           required: true,
         ),
       ],

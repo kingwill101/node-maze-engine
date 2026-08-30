@@ -206,6 +206,7 @@ void main() {
     expect(annotations, contains('---@class QueryRow'));
     expect(annotations, contains('---@class QueryChangeResult'));
     expect(annotations, contains('---@field fetch? string|string[]'));
+    expect(annotations, contains('---@field fetch_optional? string|string[]'));
     expect(annotations, contains('---@field write? string|string[]'));
     expect(annotations, contains('---@field rows? QueryRow[]'));
     expect(annotations, contains('---@field removals_truncated? boolean'));
@@ -1695,6 +1696,16 @@ void main() {
         without = { 'disabled' },
       })
       entity_set_property($root, 'direct_rows', #direct_rows)
+      local optional_rows = World.query_rows({
+        fetch = { 'velocity' },
+        fetch_optional = { 'disabled' },
+      })
+      local disabled_rows = 0
+      for _, row in ipairs(optional_rows) do
+        if row.components.disabled ~= nil then disabled_rows = disabled_rows + 1 end
+      end
+      entity_set_property($root, 'optional_rows', #optional_rows)
+      entity_set_property($root, 'disabled_rows', disabled_rows)
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
@@ -1749,6 +1760,14 @@ void main() {
         3,
       );
       expect(engine.world.get<ScriptProperties>(root).values['direct_rows'], 1);
+      expect(
+        engine.world.get<ScriptProperties>(root).values['optional_rows'],
+        2,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['disabled_rows'],
+        1,
+      );
       expect(
         engine.world.queryComponentKeys(
           withKeys: [Transform3, velocityKey],
@@ -2180,7 +2199,7 @@ void main() {
         query = { write = { 'transform' } },
       }, function(rows, delta) end)
       App.add_system('camera', 'update', {
-        query = { fetch = { 'transform' } },
+        query = { fetch_optional = { 'transform' } },
       }, function(rows, delta) end)
     ''');
 
