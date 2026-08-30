@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/assets/assets.dart';
@@ -213,6 +214,44 @@ void main() {
     expect(annotations, contains('---@class TimerOptions'));
     expect(annotations, contains('function Time.set_scale('));
     expect(annotations, contains('function Timer.start('));
+    expect(annotations, contains('function Input.bind(action, buttons)'));
+    expect(annotations, contains('function Input.axis2d('));
+  });
+
+  test('Lua binds and consumes device-independent gameplay actions', () async {
+    final engine = EngineContext();
+    final entity = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Input.bind('move_left', {'KeyA', 'ArrowLeft'})
+        Input.bind('move_right', {'KeyD', 'ArrowRight'})
+        Input.bind('move_up', 'KeyW')
+        Input.bind('move_down', 'KeyS')
+        Input.inject_press('KeyD')
+        Input.inject_press('KeyW')
+        entity_set_property(entity, 'horizontal', Input.axis('move_left', 'move_right'))
+        local movement = Input.axis2d('move_left', 'move_right', 'move_down', 'move_up')
+        entity_set_property(entity, 'move_x', movement.x)
+        entity_set_property(entity, 'move_y', movement.y)
+        entity_set_property(entity, 'started', Input.just_pressed('move_right'))
+        Input.inject_release('KeyD')
+        entity_set_property(entity, 'stopped', Input.just_released('move_right'))
+      end
+    ''');
+
+    await lua.ready(entity);
+
+    final properties = engine.world.get<ScriptProperties>(entity).values;
+    expect(properties['horizontal'], 1);
+    expect(properties['move_x'], closeTo(math.sqrt1_2, 1e-10));
+    expect(properties['move_y'], closeTo(math.sqrt1_2, 1e-10));
+    expect(properties['started'], isTrue);
+    expect(properties['stopped'], isTrue);
+    expect(engine.resources.get<ActionInput>().bindingsFor('move_left'), {
+      'KeyA',
+      'ArrowLeft',
+    });
   });
 
   test('Lua authors advanced Flutter Scene lights', () async {

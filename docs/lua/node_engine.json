@@ -10101,6 +10101,257 @@
       ]
     },
     {
+      "name": "Input",
+      "description": "Named gameplay actions decoupled from host input devices.",
+      "functions": [
+        {
+          "name": "bind",
+          "qualifiedName": "Input.bind",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "bind action buttons",
+          "summary": "Replaces the physical controls bound to an action.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            },
+            {
+              "name": "buttons",
+              "type": "string|string[]",
+              "description": "Host control names.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "unbind",
+          "qualifiedName": "Input.unbind",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "unbind action",
+          "summary": "Removes an action and all of its bindings.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "actions",
+          "qualifiedName": "Input.actions",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "actions",
+          "summary": "Returns all registered action names in stable order.",
+          "params": [],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "bindings",
+          "qualifiedName": "Input.bindings",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "bindings action",
+          "summary": "Returns the controls bound to an action.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            }
+          ],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "pressed",
+          "qualifiedName": "Input.pressed",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "pressed action",
+          "summary": "Tests whether an action is currently active.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "just_pressed",
+          "qualifiedName": "Input.just_pressed",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "just_pressed action",
+          "summary": "Tests whether an action became active this frame.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "just_released",
+          "qualifiedName": "Input.just_released",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "just_released action",
+          "summary": "Tests whether an action became inactive this frame.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "axis",
+          "qualifiedName": "Input.axis",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "axis negative positive",
+          "summary": "Combines two digital actions into a signed axis.",
+          "params": [
+            {
+              "name": "negative",
+              "type": "string",
+              "description": "Negative action name.",
+              "optional": false
+            },
+            {
+              "name": "positive",
+              "type": "string",
+              "description": "Positive action name.",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "axis2d",
+          "qualifiedName": "Input.axis2d",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "axis2d left right down up",
+          "summary": "Combines four digital actions into a normalized vector.",
+          "params": [
+            {
+              "name": "left",
+              "type": "string",
+              "description": "Negative X action.",
+              "optional": false
+            },
+            {
+              "name": "right",
+              "type": "string",
+              "description": "Positive X action.",
+              "optional": false
+            },
+            {
+              "name": "down",
+              "type": "string",
+              "description": "Negative Y action.",
+              "optional": false
+            },
+            {
+              "name": "up",
+              "type": "string",
+              "description": "Positive Y action.",
+              "optional": false
+            }
+          ],
+          "returnType": "Vec2",
+          "nodiscard": true
+        },
+        {
+          "name": "button_pressed",
+          "qualifiedName": "Input.button_pressed",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "button_pressed button",
+          "summary": "Tests a raw host control without action mapping.",
+          "params": [
+            {
+              "name": "button",
+              "type": "string",
+              "description": "Host control name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "inject_press",
+          "qualifiedName": "Input.inject_press",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "inject_press button",
+          "summary": "Presses a virtual control for touch UI or tests.",
+          "params": [
+            {
+              "name": "button",
+              "type": "string",
+              "description": "Virtual control name.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "inject_release",
+          "qualifiedName": "Input.inject_release",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "inject_release button",
+          "summary": "Releases a virtual control for touch UI or tests.",
+          "params": [
+            {
+              "name": "button",
+              "type": "string",
+              "description": "Virtual control name.",
+              "optional": false
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Time",
       "description": "Scaled and unscaled frame and fixed-step clocks.",
       "functions": [

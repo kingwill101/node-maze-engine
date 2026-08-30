@@ -37,6 +37,39 @@ void main() {
     expect(actions.justReleased('move_left'), isFalse);
   });
 
+  test('an action remains active while any bound button is held', () {
+    final buttons = ButtonInput<String>();
+    final actions = ActionInput(buttons)
+      ..bind('jump', ['Space', 'GamepadSouth']);
+
+    buttons
+      ..press('Space')
+      ..press('GamepadSouth')
+      ..clearTransitions()
+      ..release('Space');
+
+    expect(actions.pressed('jump'), isTrue);
+    expect(actions.justReleased('jump'), isFalse);
+    buttons.release('GamepadSouth');
+    expect(actions.pressed('jump'), isFalse);
+    expect(actions.justReleased('jump'), isTrue);
+  });
+
+  test('input plugin preserves resources installed by host adapters', () {
+    final app = GameApp();
+    final buttons = ButtonInput<String>()..press('TouchJump');
+    final actions = ActionInput(buttons)..bind('jump', ['TouchJump']);
+    app.context.resources
+      ..insert(buttons)
+      ..insert(actions);
+
+    app.addPlugin(const InputPlugin());
+
+    expect(app.context.resources.get<ButtonInput<String>>(), same(buttons));
+    expect(app.context.resources.get<ActionInput>(), same(actions));
+    expect(actions.pressed('jump'), isTrue);
+  });
+
   test('transform plugin propagates arbitrary-depth hierarchy', () {
     final app = GameApp()..addPlugin(const TransformPlugin());
     final root = app.context.world.create([

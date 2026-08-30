@@ -152,6 +152,32 @@ fvm dart run tool/generate_lua_api_docs.dart
 Use `--check` to detect drift without modifying files. The Pages workflow runs
 this check before building the web game.
 
+## Action input
+
+Lua gameplay should bind semantic actions rather than inspect Flutter key
+objects. The host feeds stable control names into `ButtonInput<String>` and all
+keyboard, controller, touch, accessibility, replay, and test adapters share the
+same action layer:
+
+```lua
+Input.bind('move_left', {'KeyA', 'ArrowLeft', 'GamepadDpadLeft'})
+Input.bind('move_right', {'KeyD', 'ArrowRight', 'GamepadDpadRight'})
+Input.bind('jump', {'Space', 'GamepadSouth', 'TouchJump'})
+
+function update(entity, delta)
+  local movement = Input.axis2d(
+    'move_left', 'move_right', 'move_down', 'move_up'
+  )
+  if Input.just_pressed('jump') then Event.send('player_jump', nil, entity) end
+end
+```
+
+`Input.axis` produces `-1`, `0`, or `1`; `Input.axis2d` normalizes diagonal
+digital input. `Input.inject_press` and `Input.inject_release` let Flutter touch
+controls, replays, and automated tests drive virtual buttons without adding
+game-specific Dart callbacks. The engine clears transition flags in the
+`Last` schedule, after gameplay systems have consumed them.
+
 ## Physics
 
 When the host installs `PhysicsPlugin`, Lua can author bodies and colliders and

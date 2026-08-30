@@ -2332,6 +2332,70 @@ function Audio.bus_volume(name, volume) end
 function Audio.remove(entity) end
 
 ---@type table
+Input = Input or {}
+
+---Replaces the physical controls bound to an action.
+---@param action string # Gameplay action name.
+---@param buttons string|string[] # Host control names.
+function Input.bind(action, buttons) end
+
+---@nodiscard
+---Removes an action and all of its bindings.
+---@param action string # Gameplay action name.
+function Input.unbind(action) end
+
+---@nodiscard
+---Returns all registered action names in stable order.
+function Input.actions() end
+
+---@nodiscard
+---Returns the controls bound to an action.
+---@param action string # Gameplay action name.
+function Input.bindings(action) end
+
+---@nodiscard
+---Tests whether an action is currently active.
+---@param action string # Gameplay action name.
+function Input.pressed(action) end
+
+---@nodiscard
+---Tests whether an action became active this frame.
+---@param action string # Gameplay action name.
+function Input.just_pressed(action) end
+
+---@nodiscard
+---Tests whether an action became inactive this frame.
+---@param action string # Gameplay action name.
+function Input.just_released(action) end
+
+---@nodiscard
+---Combines two digital actions into a signed axis.
+---@param negative string # Negative action name.
+---@param positive string # Positive action name.
+function Input.axis(negative, positive) end
+
+---@nodiscard
+---Combines four digital actions into a normalized vector.
+---@param left string # Negative X action.
+---@param right string # Positive X action.
+---@param down string # Negative Y action.
+---@param up string # Positive Y action.
+function Input.axis2d(left, right, down, up) end
+
+---@nodiscard
+---Tests a raw host control without action mapping.
+---@param button string # Host control name.
+function Input.button_pressed(button) end
+
+---Presses a virtual control for touch UI or tests.
+---@param button string # Virtual control name.
+function Input.inject_press(button) end
+
+---Releases a virtual control for touch UI or tests.
+---@param button string # Virtual control name.
+function Input.inject_release(button) end
+
+---@type table
 Time = Time or {}
 
 ---@nodiscard

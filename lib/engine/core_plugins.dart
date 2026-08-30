@@ -114,18 +114,30 @@ class ButtonInput<T extends Object> {
 
 /// Named gameplay actions decoupled from physical keyboard/gamepad codes.
 class ActionInput {
+  ActionInput(this.buttons);
+
+  final ButtonInput<String> buttons;
   final Map<String, Set<String>> _bindings = <String, Set<String>>{};
-  ButtonInput<String>? _buttons;
 
   void bind(String action, Iterable<String> buttons) =>
       _bindings[action] = buttons.toSet();
 
+  bool unbind(String action) => _bindings.remove(action) != null;
+
+  void clearBindings() => _bindings.clear();
+
+  Set<String> bindingsFor(String action) =>
+      Set.unmodifiable(_bindings[action] ?? const <String>{});
+
+  Set<String> get actions => Set.unmodifiable(_bindings.keys.toSet());
+
   bool pressed(String action) =>
-      _bindings[action]?.any(_buttons!.pressed) ?? false;
+      _bindings[action]?.any(buttons.pressed) ?? false;
   bool justPressed(String action) =>
-      _bindings[action]?.any(_buttons!.justPressed) ?? false;
+      pressed(action) && (_bindings[action]?.any(buttons.justPressed) ?? false);
   bool justReleased(String action) =>
-      _bindings[action]?.any(_buttons!.justReleased) ?? false;
+      !pressed(action) &&
+      (_bindings[action]?.any(buttons.justReleased) ?? false);
 
   double axis(String negative, String positive) =>
       (pressed(positive) ? 1.0 : 0.0) - (pressed(negative) ? 1.0 : 0.0);
@@ -139,8 +151,19 @@ class InputPlugin implements GamePlugin {
 
   @override
   void build(GameApp app) {
-    final buttons = ButtonInput<String>();
-    final actions = ActionInput().._buttons = buttons;
+    final installedButtons = app.context.resources
+        .maybeGet<ButtonInput<String>>();
+    final installedActions = app.context.resources.maybeGet<ActionInput>();
+    if (installedButtons != null &&
+        installedActions != null &&
+        !identical(installedButtons, installedActions.buttons)) {
+      throw StateError(
+        'ActionInput is attached to a different ButtonInput resource',
+      );
+    }
+    final buttons =
+        installedButtons ?? installedActions?.buttons ?? ButtonInput<String>();
+    final actions = installedActions ?? ActionInput(buttons);
     app
       ..insertResource(buttons)
       ..insertResource(actions)

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:lualike/docs.dart';
@@ -48,6 +49,7 @@ class LuaBehaviorRuntime {
     this.emitSignal,
     this.sceneTree,
   }) {
+    _installInputResources();
     _registerApi();
     _lua.register(NodeEngineLuaLibrary(_bindings));
     _lua.register(NodeEngineLuaSchemaLibrary());
@@ -75,6 +77,18 @@ class LuaBehaviorRuntime {
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
   int _physicsContactCursor = 0;
   int _pointerEventCursor = 0;
+
+  void _installInputResources() {
+    final buttons =
+        engine.resources.maybeGet<ButtonInput<String>>() ??
+        ButtonInput<String>();
+    if (!engine.resources.contains<ButtonInput<String>>()) {
+      engine.resources.insert(buttons);
+    }
+    if (!engine.resources.contains<ActionInput>()) {
+      engine.resources.insert(ActionInput(buttons));
+    }
+  }
 
   bool isEntityAlive(Entity entity) => engine.world.isAlive(entity);
 
@@ -1616,6 +1630,97 @@ class LuaBehaviorRuntime {
             callback: native('audio_remove'),
             doc: doc('Removes audio components from an entity.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Input',
+        summary: 'Named gameplay actions decoupled from host input devices.',
+        functions: {
+          'bind': (
+            callback: native('input_bind'),
+            doc: doc('Replaces the physical controls bound to an action.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+              DocParam('buttons', 'string|string[]', 'Host control names.'),
+            ]),
+          ),
+          'unbind': (
+            callback: native('input_unbind'),
+            doc: doc('Removes an action and all of its bindings.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+            ], returnType: 'boolean'),
+          ),
+          'actions': (
+            callback: native('input_actions'),
+            doc: doc(
+              'Returns all registered action names in stable order.',
+              const [],
+              returnType: 'string[]',
+            ),
+          ),
+          'bindings': (
+            callback: native('input_bindings'),
+            doc: doc('Returns the controls bound to an action.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+            ], returnType: 'string[]'),
+          ),
+          'pressed': (
+            callback: native('input_pressed'),
+            doc: doc('Tests whether an action is currently active.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+            ], returnType: 'boolean'),
+          ),
+          'just_pressed': (
+            callback: native('input_just_pressed'),
+            doc: doc('Tests whether an action became active this frame.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+            ], returnType: 'boolean'),
+          ),
+          'just_released': (
+            callback: native('input_just_released'),
+            doc: doc('Tests whether an action became inactive this frame.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+            ], returnType: 'boolean'),
+          ),
+          'axis': (
+            callback: native('input_axis'),
+            doc: doc('Combines two digital actions into a signed axis.', [
+              DocParam('negative', 'string', 'Negative action name.'),
+              DocParam('positive', 'string', 'Positive action name.'),
+            ], returnType: 'number'),
+          ),
+          'axis2d': (
+            callback: native('input_axis2d'),
+            doc: doc(
+              'Combines four digital actions into a normalized vector.',
+              [
+                DocParam('left', 'string', 'Negative X action.'),
+                DocParam('right', 'string', 'Positive X action.'),
+                DocParam('down', 'string', 'Negative Y action.'),
+                DocParam('up', 'string', 'Positive Y action.'),
+              ],
+              returnType: 'Vec2',
+            ),
+          ),
+          'button_pressed': (
+            callback: native('input_button_pressed'),
+            doc: doc('Tests a raw host control without action mapping.', [
+              DocParam('button', 'string', 'Host control name.'),
+            ], returnType: 'boolean'),
+          ),
+          'inject_press': (
+            callback: native('input_inject_press'),
+            doc: doc('Presses a virtual control for touch UI or tests.', [
+              DocParam('button', 'string', 'Virtual control name.'),
+            ]),
+          ),
+          'inject_release': (
+            callback: native('input_inject_release'),
+            doc: doc('Releases a virtual control for touch UI or tests.', [
+              DocParam('button', 'string', 'Virtual control name.'),
             ]),
           ),
         },
@@ -4396,6 +4501,47 @@ class LuaBehaviorRuntime {
       );
       return null;
     });
+    _expose('input_bind', (args) {
+      _actionInput.bind(_string(args, 0), _stringList(_argument(args, 1)));
+      return null;
+    });
+    _expose('input_unbind', (args) => _actionInput.unbind(_string(args, 0)));
+    _expose('input_actions', (args) => _actionInput.actions.toList()..sort());
+    _expose(
+      'input_bindings',
+      (args) => _actionInput.bindingsFor(_string(args, 0)).toList()..sort(),
+    );
+    _expose('input_pressed', (args) => _actionInput.pressed(_string(args, 0)));
+    _expose(
+      'input_just_pressed',
+      (args) => _actionInput.justPressed(_string(args, 0)),
+    );
+    _expose(
+      'input_just_released',
+      (args) => _actionInput.justReleased(_string(args, 0)),
+    );
+    _expose(
+      'input_axis',
+      (args) => _actionInput.axis(_string(args, 0), _string(args, 1)),
+    );
+    _expose('input_axis2d', (args) {
+      final x = _actionInput.axis(_string(args, 0), _string(args, 1));
+      final y = _actionInput.axis(_string(args, 2), _string(args, 3));
+      final length = x == 0 && y == 0 ? 1.0 : math.sqrt(x * x + y * y);
+      return <String, Object?>{'x': x / length, 'y': y / length};
+    });
+    _expose(
+      'input_button_pressed',
+      (args) => _buttonInput.pressed(_string(args, 0)),
+    );
+    _expose('input_inject_press', (args) {
+      _buttonInput.press(_string(args, 0));
+      return null;
+    });
+    _expose('input_inject_release', (args) {
+      _buttonInput.release(_string(args, 0));
+      return null;
+    });
     _expose('time_delta', (args) => _time.delta);
     _expose('time_elapsed', (args) => _time.elapsed);
     _expose('time_unscaled_delta', (args) => _time.unscaledDelta);
@@ -4503,6 +4649,11 @@ class LuaBehaviorRuntime {
     String name,
     Object? Function(List<Object?> arguments) callback,
   ) => _bindings[name] = callback;
+
+  ButtonInput<String> get _buttonInput =>
+      engine.resources.get<ButtonInput<String>>();
+
+  ActionInput get _actionInput => engine.resources.get<ActionInput>();
 
   /// LuaLS annotations for the exact API installed in this runtime.
   String renderLuaLanguageServerAnnotations() =>

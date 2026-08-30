@@ -12,6 +12,7 @@
     "Event",
     "GpuResources",
     "HUD",
+    "Input",
     "Node",
     "Physics",
     "Pointer",
