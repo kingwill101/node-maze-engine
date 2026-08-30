@@ -2304,6 +2304,59 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'Condition',
+        summary: 'Composable and stateful system run conditions.',
+        functions: {
+          'all': (
+            callback: placeholder('Condition.all'),
+            doc: doc('Combines conditions with short-circuiting AND.', [
+              DocParam(
+                'conditions',
+                'RunCondition[]',
+                'Conditions to combine.',
+              ),
+            ], returnType: 'RunCondition'),
+          ),
+          'any': (
+            callback: placeholder('Condition.any'),
+            doc: doc('Combines conditions with short-circuiting OR.', [
+              DocParam(
+                'conditions',
+                'RunCondition[]',
+                'Conditions to combine.',
+              ),
+            ], returnType: 'RunCondition'),
+          ),
+          'negate': (
+            callback: placeholder('Condition.negate'),
+            doc: doc('Inverts one condition.', [
+              DocParam('condition', 'RunCondition', 'Condition to invert.'),
+            ], returnType: 'RunCondition'),
+          ),
+          'once': (
+            callback: placeholder('Condition.once'),
+            doc: doc(
+              'Creates a condition that passes only its first evaluation.',
+              const [],
+              returnType: 'RunCondition',
+            ),
+          ),
+          'every': (
+            callback: placeholder('Condition.every'),
+            doc: doc('Passes every N evaluations, starting at an offset.', [
+              DocParam('interval', 'integer', 'Positive evaluation interval.'),
+              DocParam(
+                'offset',
+                'integer?',
+                'Zero-based passing offset; defaults to zero.',
+              ),
+            ], returnType: 'RunCondition'),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'State',
         summary: 'Deferred script-local application state machines.',
         functions: {
@@ -6103,6 +6156,65 @@ function Event.send(name, payload, source)
     payload = value
   end
   return __node_event_send(name, payload, source)
+end
+
+Condition = {}
+local function __node_condition_list(conditions)
+  if type(conditions) ~= "table" then error("Conditions must be an array") end
+  local result = {}
+  for index, condition in ipairs(conditions) do
+    if type(condition) ~= "function" then
+      error("Condition " .. tostring(index) .. " must be a function")
+    end
+    table.insert(result, condition)
+  end
+  return result
+end
+function Condition.all(conditions)
+  local values = __node_condition_list(conditions)
+  return function(entity, delta)
+    for _, condition in ipairs(values) do
+      if not condition(entity, delta) then return false end
+    end
+    return true
+  end
+end
+function Condition.any(conditions)
+  local values = __node_condition_list(conditions)
+  return function(entity, delta)
+    for _, condition in ipairs(values) do
+      if condition(entity, delta) then return true end
+    end
+    return false
+  end
+end
+function Condition.negate(condition)
+  if type(condition) ~= "function" then error("Condition must be a function") end
+  return function(entity, delta) return not condition(entity, delta) end
+end
+function Condition.once()
+  local pending = true
+  return function(entity, delta)
+    if not pending then return false end
+    pending = false
+    return true
+  end
+end
+function Condition.every(interval, offset)
+  offset = offset or 0
+  if type(interval) ~= "number" or interval < 1 or interval % 1 ~= 0 then
+    error("Condition interval must be a positive integer")
+  end
+  if type(offset) ~= "number" or offset < 0 or
+      offset >= interval or offset % 1 ~= 0 then
+    error("Condition offset must be an integer between 0 and interval - 1")
+  end
+  local evaluation = 0
+  return function(entity, delta)
+    local result = evaluation % interval == offset
+    evaluation = evaluation + 1
+    return result
+  end
 end
 
 State = {}

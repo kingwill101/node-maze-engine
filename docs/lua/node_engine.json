@@ -11507,6 +11507,106 @@
       ]
     },
     {
+      "name": "Condition",
+      "description": "Composable and stateful system run conditions.",
+      "functions": [
+        {
+          "name": "all",
+          "qualifiedName": "Condition.all",
+          "kind": "function",
+          "library": "Condition",
+          "category": "scripting",
+          "signature": "all conditions",
+          "summary": "Combines conditions with short-circuiting AND.",
+          "params": [
+            {
+              "name": "conditions",
+              "type": "RunCondition[]",
+              "description": "Conditions to combine.",
+              "optional": false
+            }
+          ],
+          "returnType": "RunCondition",
+          "nodiscard": true
+        },
+        {
+          "name": "any",
+          "qualifiedName": "Condition.any",
+          "kind": "function",
+          "library": "Condition",
+          "category": "scripting",
+          "signature": "any conditions",
+          "summary": "Combines conditions with short-circuiting OR.",
+          "params": [
+            {
+              "name": "conditions",
+              "type": "RunCondition[]",
+              "description": "Conditions to combine.",
+              "optional": false
+            }
+          ],
+          "returnType": "RunCondition",
+          "nodiscard": true
+        },
+        {
+          "name": "negate",
+          "qualifiedName": "Condition.negate",
+          "kind": "function",
+          "library": "Condition",
+          "category": "scripting",
+          "signature": "negate condition",
+          "summary": "Inverts one condition.",
+          "params": [
+            {
+              "name": "condition",
+              "type": "RunCondition",
+              "description": "Condition to invert.",
+              "optional": false
+            }
+          ],
+          "returnType": "RunCondition",
+          "nodiscard": true
+        },
+        {
+          "name": "once",
+          "qualifiedName": "Condition.once",
+          "kind": "function",
+          "library": "Condition",
+          "category": "scripting",
+          "signature": "once",
+          "summary": "Creates a condition that passes only its first evaluation.",
+          "params": [],
+          "returnType": "RunCondition",
+          "nodiscard": true
+        },
+        {
+          "name": "every",
+          "qualifiedName": "Condition.every",
+          "kind": "function",
+          "library": "Condition",
+          "category": "scripting",
+          "signature": "every interval offset",
+          "summary": "Passes every N evaluations, starting at an offset.",
+          "params": [
+            {
+              "name": "interval",
+              "type": "integer",
+              "description": "Positive evaluation interval.",
+              "optional": false
+            },
+            {
+              "name": "offset",
+              "type": "integer?",
+              "description": "Zero-based passing offset; defaults to zero.",
+              "optional": false
+            }
+          ],
+          "returnType": "RunCondition",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
       "name": "State",
       "description": "Deferred script-local application state machines.",
       "functions": [

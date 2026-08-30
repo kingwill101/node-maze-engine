@@ -254,6 +254,8 @@ void main() {
     expect(annotations, contains('function State.set('));
     expect(annotations, contains('function State.scope('));
     expect(annotations, contains('function State.spawn('));
+    expect(annotations, contains('function Condition.all('));
+    expect(annotations, contains('function Condition.every('));
     expect(annotations, contains('---@class TimerOptions'));
     expect(annotations, contains('function Time.set_scale('));
     expect(annotations, contains('function Timer.start('));
@@ -1923,6 +1925,43 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('Lua composes reusable stateful run conditions', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      Transform3(0, 0, 0),
+      ScriptProperties({'once': 0, 'every': 0, 'any': 0}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      local always = function(entity, delta) return true end
+      local never = function(entity, delta) return false end
+      App.add_system('once', 'update', {
+        run_if = Condition.all({ Condition.once(), Condition.negate(never) }),
+      }, function(entity, delta)
+        entity_set_property(entity, 'once', entity_get_property(entity, 'once') + 1)
+      end)
+      App.add_system('every', 'update', {
+        run_if = Condition.every(2, 1),
+      }, function(entity, delta)
+        entity_set_property(entity, 'every', entity_get_property(entity, 'every') + 1)
+      end)
+      App.add_system('any', 'update', {
+        run_if = Condition.any({ never, always }),
+      }, function(entity, delta)
+        entity_set_property(entity, 'any', entity_get_property(entity, 'any') + 1)
+      end)
+    ''');
+
+    for (var index = 0; index < 5; index++) {
+      await lua.update(root, .1);
+    }
+    expect(engine.world.get<ScriptProperties>(root).values, {
+      'once': 1,
+      'every': 2,
+      'any': 5,
+    });
   });
 
   test('Lua systems honor dependencies, sets, and run conditions', () async {

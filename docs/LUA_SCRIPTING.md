@@ -267,6 +267,27 @@ App.add_system('movement', 'fixed_update', {
 }, move_entities)
 ```
 
+Run conditions are ordinary functions and can be composed without rebuilding
+boolean state in every script:
+
+```lua
+local gameplay_ready = Condition.all({
+  function() return Resource.has('game') end,
+  Condition.negate(function() return Resource.get('game').paused end),
+})
+
+App.add_system('announce_once', 'update', {
+  run_if = Condition.all({ gameplay_ready, Condition.once() }),
+}, announce)
+
+App.add_system('cheap_poll', 'update', {
+  run_if = Condition.every(4, 1),
+}, poll)
+```
+
+`Condition.all` and `Condition.any` snapshot and short-circuit their arrays.
+Each `once` or `every` call owns an independent evaluation counter.
+
 The Lua scheduler rejects declared write/read, write/write, resource, and
 exclusive-world conflicts unless an ordering path makes them deterministic.
 `allow_ambiguous_with` documents deliberate exceptions. Systems that require

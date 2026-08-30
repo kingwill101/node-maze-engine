@@ -103,6 +103,12 @@ The `resourceExists`, `resourceAdded`, `resourceChanged`, and `resourceRemoved`
 helpers create stateful schedule run conditions with private cursors. System-set
 conditions are evaluated exactly once per schedule run, so every member sees
 the same stateful-condition result.
+`RunConditions.all`, `any`, and `not` compose reusable predicates with normal
+short-circuit semantics. `once` and `every` provide independent stateful
+condition instances for initialization and evaluation-rate control. Composite
+conditions snapshot their input iterable, preventing later caller mutation
+from changing a registered system's behavior. Lua exposes the same primitives
+through the documented `Condition` namespace.
 
 Applications can register a `CustomScheduleLabel` with `addSchedule` and run it
 explicitly with `GameApp.runSchedule`. `Schedules` is also an ECS resource, so

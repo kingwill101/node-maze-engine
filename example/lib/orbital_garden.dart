@@ -129,7 +129,10 @@ class OrbitalGardenPlugin implements GamePlugin {
         ScheduleLabel.fixedUpdate,
         OrbitSystem(),
         label: 'garden.orbit',
-        runIf: inState(GardenPhase.orbiting),
+        runIf: RunConditions.all([
+          inState(GardenPhase.orbiting),
+          resourceExists<GardenStats>(),
+        ]),
         access: const SystemAccess(
           writes: {'orbit_motion', 'local_transform'},
           resourceWrites: {'event:orbit_completed'},

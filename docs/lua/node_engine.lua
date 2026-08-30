@@ -2709,6 +2709,34 @@ function Event.schema(name) end
 function Event.registered() end
 
 ---@type table
+Condition = Condition or {}
+
+---@nodiscard
+---Combines conditions with short-circuiting AND.
+---@param conditions RunCondition[] # Conditions to combine.
+function Condition.all(conditions) end
+
+---@nodiscard
+---Combines conditions with short-circuiting OR.
+---@param conditions RunCondition[] # Conditions to combine.
+function Condition.any(conditions) end
+
+---@nodiscard
+---Inverts one condition.
+---@param condition RunCondition # Condition to invert.
+function Condition.negate(condition) end
+
+---@nodiscard
+---Creates a condition that passes only its first evaluation.
+function Condition.once() end
+
+---@nodiscard
+---Passes every N evaluations, starting at an offset.
+---@param interval integer # Positive evaluation interval.
+---@param offset integer? # Zero-based passing offset; defaults to zero.
+function Condition.every(interval, offset) end
+
+---@type table
 State = State or {}
 
 ---Defines a named state machine and its initial value.

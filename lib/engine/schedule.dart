@@ -56,6 +56,52 @@ final class CustomScheduleLabel implements ScheduleKey {
 
 typedef RunCondition = bool Function(EngineContext context);
 
+/// Reusable boolean and stateful composition for schedule run conditions.
+abstract final class RunConditions {
+  static RunCondition all(Iterable<RunCondition> conditions) {
+    final values = List<RunCondition>.unmodifiable(conditions);
+    return (context) => values.every((condition) => condition(context));
+  }
+
+  static RunCondition any(Iterable<RunCondition> conditions) {
+    final values = List<RunCondition>.unmodifiable(conditions);
+    return (context) => values.any((condition) => condition(context));
+  }
+
+  static RunCondition not(RunCondition condition) =>
+      (context) => !condition(context);
+
+  /// Returns true once for this condition instance, then permanently false.
+  static RunCondition once() {
+    var pending = true;
+    return (_) {
+      if (!pending) return false;
+      pending = false;
+      return true;
+    };
+  }
+
+  /// Returns true every [interval] evaluations, starting at [offset].
+  static RunCondition every(int interval, {int offset = 0}) {
+    if (interval < 1) {
+      throw ArgumentError.value(interval, 'interval', 'must be positive');
+    }
+    if (offset < 0 || offset >= interval) {
+      throw ArgumentError.value(
+        offset,
+        'offset',
+        'must be between 0 and interval - 1',
+      );
+    }
+    var evaluation = 0;
+    return (_) {
+      final result = evaluation % interval == offset;
+      evaluation++;
+      return result;
+    };
+  }
+}
+
 /// Declared ECS data access used to detect unordered system ambiguities.
 class SystemAccess {
   const SystemAccess({

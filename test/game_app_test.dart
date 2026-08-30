@@ -783,6 +783,36 @@ void main() {
     expect(() => cyclic.update(.01), throwsStateError);
   });
 
+  test('run conditions compose and retain independent evaluation state', () {
+    final context = EngineContext();
+    var evaluations = 0;
+    final mutable = <RunCondition>[
+      (_) {
+        evaluations++;
+        return true;
+      },
+    ];
+    final all = RunConditions.all(mutable);
+    mutable.clear();
+
+    expect(all(context), isTrue, reason: 'composition snapshots its inputs');
+    expect(evaluations, 1);
+    expect(RunConditions.all(const [])(context), isTrue);
+    expect(RunConditions.any(const [])(context), isFalse);
+    expect(RunConditions.not((_) => false)(context), isTrue);
+
+    final once = RunConditions.once();
+    expect([once(context), once(context)], [true, false]);
+
+    final every = RunConditions.every(3, offset: 1);
+    expect(
+      [for (var index = 0; index < 5; index++) every(context)],
+      [false, true, false, false, true],
+    );
+    expect(() => RunConditions.every(0), throwsArgumentError);
+    expect(() => RunConditions.every(2, offset: 2), throwsArgumentError);
+  });
+
   test('commands defer structural mutations until schedule boundaries', () {
     final app = GameApp();
     late final int reserved;

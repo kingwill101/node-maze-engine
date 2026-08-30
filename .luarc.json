@@ -8,6 +8,7 @@
     "Camera",
     "Commands",
     "Component",
+    "Condition",
     "EnvironmentAssets",
     "Event",
     "GpuResources",
