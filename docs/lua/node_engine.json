@@ -9,6 +9,11 @@
       "functions": [],
       "aliases": [
         {
+          "name": "PhysicsCombineRule",
+          "type": "\"average\"|\"min\"|\"max\"|\"multiply\"",
+          "description": "How two collider material values combine at contact."
+        },
+        {
           "name": "SceneMeshTopology",
           "type": "\"triangles\"|\"triangle_strip\"|\"lines\"|\"line_strip\"|\"points\"",
           "description": "GPU primitive assembly for procedural geometry."
@@ -5325,7 +5330,13 @@
             {
               "key": "shape",
               "type": "\"box\"|\"sphere\"|\"capsule\"|\"cylinder\"",
-              "description": "Primitive collision shape.",
+              "description": "Legacy inline primitive collision shape.",
+              "required": false
+            },
+            {
+              "key": "geometry",
+              "type": "PhysicsShapeOptions",
+              "description": "Primitive, mesh, height-field, or compound geometry.",
               "required": false
             },
             {
@@ -5353,6 +5364,12 @@
               "required": false
             },
             {
+              "key": "rotation",
+              "type": "Vec3",
+              "description": "Local Euler rotation in radians.",
+              "required": false
+            },
+            {
               "key": "trigger",
               "type": "boolean",
               "description": "Reports overlaps without solid contact.",
@@ -5374,6 +5391,18 @@
               "key": "density",
               "type": "number",
               "description": "Mass per unit volume.",
+              "required": false
+            },
+            {
+              "key": "friction_combine",
+              "type": "PhysicsCombineRule",
+              "description": "Rule for combining friction at a contact.",
+              "required": false
+            },
+            {
+              "key": "restitution_combine",
+              "type": "PhysicsCombineRule",
+              "description": "Rule for combining restitution at a contact.",
               "required": false
             },
             {
@@ -5446,11 +5475,11 @@
         },
         {
           "name": "PhysicsShapeOptions",
-          "description": "Primitive shape accepted by casts and colliders.",
+          "description": "Any Flutter Scene physics shape accepted by casts and colliders.",
           "fields": [
             {
               "key": "shape",
-              "type": "\"box\"|\"sphere\"|\"capsule\"|\"cylinder\"",
+              "type": "\"box\"|\"sphere\"|\"capsule\"|\"cylinder\"|\"convex_hull\"|\"triangle_mesh\"|\"height_field\"|\"compound\"",
               "description": "Shape kind.",
               "required": false
             },
@@ -5470,6 +5499,78 @@
               "key": "half_height",
               "type": "number",
               "description": "Capsule or cylinder half-height.",
+              "required": false
+            },
+            {
+              "key": "points",
+              "type": "Vec3[]|number[]",
+              "description": "Convex-hull points as vectors or packed xyz values.",
+              "required": false
+            },
+            {
+              "key": "vertices",
+              "type": "Vec3[]|number[]",
+              "description": "Triangle-mesh vertices as vectors or packed xyz values.",
+              "required": false
+            },
+            {
+              "key": "indices",
+              "type": "integer[]",
+              "description": "Triangle vertex indices in groups of three.",
+              "required": false
+            },
+            {
+              "key": "width",
+              "type": "integer",
+              "description": "Height-field sample columns.",
+              "required": false
+            },
+            {
+              "key": "depth",
+              "type": "integer",
+              "description": "Height-field sample rows.",
+              "required": false
+            },
+            {
+              "key": "heights",
+              "type": "number[]",
+              "description": "Row-major height-field samples.",
+              "required": false
+            },
+            {
+              "key": "scale",
+              "type": "Vec3",
+              "description": "Height-field local XYZ sample scale.",
+              "required": false
+            },
+            {
+              "key": "children",
+              "type": "PhysicsCompoundChildOptions[]",
+              "description": "Nested shapes forming a compound collider.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "PhysicsCompoundChildOptions",
+          "description": "One locally transformed child of a compound shape.",
+          "fields": [
+            {
+              "key": "geometry",
+              "type": "PhysicsShapeOptions",
+              "description": "Child collision geometry.",
+              "required": false
+            },
+            {
+              "key": "offset",
+              "type": "Vec3",
+              "description": "Position relative to the compound origin.",
+              "required": false
+            },
+            {
+              "key": "rotation",
+              "type": "Vec3",
+              "description": "Euler rotation relative to the compound origin.",
               "required": false
             }
           ]

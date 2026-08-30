@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias PhysicsCombineRule "average"|"min"|"max"|"multiply" How two collider material values combine at contact.
+
 ---@alias SceneMeshTopology "triangles"|"triangle_strip"|"lines"|"line_strip"|"points" GPU primitive assembly for procedural geometry.
 
 ---@alias ShaderMaterialSceneInput "opaque_scene_color"|"filtered_scene_color"|"depth" Engine texture produced for a custom material.
@@ -1162,15 +1164,19 @@
 ---@class PhysicsColliderOptions
 ---Collider shape, material, trigger, and filter values.
 ---
----@field shape? "box"|"sphere"|"capsule"|"cylinder" # Primitive collision shape.
+---@field shape? "box"|"sphere"|"capsule"|"cylinder" # Legacy inline primitive collision shape.
+---@field geometry? PhysicsShapeOptions # Primitive, mesh, height-field, or compound geometry.
 ---@field half_extents? Vec3 # Box half-size on each axis.
 ---@field radius? number # Sphere, capsule, or cylinder radius.
 ---@field half_height? number # Capsule or cylinder half-height.
 ---@field offset? Vec3 # Local offset.
+---@field rotation? Vec3 # Local Euler rotation in radians.
 ---@field trigger? boolean # Reports overlaps without solid contact.
 ---@field friction? number # Surface friction.
 ---@field restitution? number # Surface bounciness.
 ---@field density? number # Mass per unit volume.
+---@field friction_combine? PhysicsCombineRule # Rule for combining friction at a contact.
+---@field restitution_combine? PhysicsCombineRule # Rule for combining restitution at a contact.
 ---@field layer? integer # Collision membership bit mask.
 ---@field mask? integer # Layers this collider interacts with.
 
@@ -1190,12 +1196,27 @@
 ---@field distance? number # Distance from query origin.
 
 ---@class PhysicsShapeOptions
----Primitive shape accepted by casts and colliders.
+---Any Flutter Scene physics shape accepted by casts and colliders.
 ---
----@field shape? "box"|"sphere"|"capsule"|"cylinder" # Shape kind.
+---@field shape? "box"|"sphere"|"capsule"|"cylinder"|"convex_hull"|"triangle_mesh"|"height_field"|"compound" # Shape kind.
 ---@field half_extents? Vec3 # Box half-size.
 ---@field radius? number # Round shape radius.
 ---@field half_height? number # Capsule or cylinder half-height.
+---@field points? Vec3[]|number[] # Convex-hull points as vectors or packed xyz values.
+---@field vertices? Vec3[]|number[] # Triangle-mesh vertices as vectors or packed xyz values.
+---@field indices? integer[] # Triangle vertex indices in groups of three.
+---@field width? integer # Height-field sample columns.
+---@field depth? integer # Height-field sample rows.
+---@field heights? number[] # Row-major height-field samples.
+---@field scale? Vec3 # Height-field local XYZ sample scale.
+---@field children? PhysicsCompoundChildOptions[] # Nested shapes forming a compound collider.
+
+---@class PhysicsCompoundChildOptions
+---One locally transformed child of a compound shape.
+---
+---@field geometry? PhysicsShapeOptions # Child collision geometry.
+---@field offset? Vec3 # Position relative to the compound origin.
+---@field rotation? Vec3 # Euler rotation relative to the compound origin.
 
 ---@class PhysicsJointOptions
 ---Constraint between an entity body and another body or the world.

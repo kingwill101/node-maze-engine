@@ -185,6 +185,41 @@ Physics.set_velocity(entity, { x = 5, y = 0, z = 0 })
 Physics.apply_impulse(entity, { x = 0, y = 8, z = 0 })
 ```
 
+All Flutter Scene collision shapes can be authored without Dart. Complex
+geometry lives under `geometry`, while the flat primitive fields above remain
+supported for concise scripts:
+
+```lua
+Physics.collider(terrain, {
+  geometry = {
+    shape = 'height_field',
+    width = 64, depth = 64,
+    heights = generated_row_major_heights,
+    scale = { x = 1, y = 0.25, z = 1 },
+  },
+  friction = 0.9,
+  friction_combine = 'max',
+})
+
+Physics.collider(machine, {
+  geometry = {
+    shape = 'compound',
+    children = {
+      { geometry = { shape = 'box', half_extents = { x = 2, y = .2, z = 1 } } },
+      { geometry = { shape = 'cylinder', radius = .3, half_height = 1 },
+        offset = { x = 1.5, y = 1, z = 0 },
+        rotation = { x = 0, y = 0, z = 1.5708 } },
+    },
+  },
+})
+```
+
+Additional `shape` values are `convex_hull`, `triangle_mesh`, and
+`height_field`. Hull and mesh vertices accept `Vec3[]` or packed xyz numbers;
+triangle indices are validated in groups of three. Height buffers must contain
+exactly `width * depth` finite values. Compound shapes may nest to eight levels.
+Material combine rules are `average`, `min`, `max`, and `multiply`.
+
 `fixed` and `kinematic` bodies work with the default pure-Dart backend.
 `dynamic` bodies use the same Lua API but require a solver implementation to
 be injected into `PhysicsPlugin`.

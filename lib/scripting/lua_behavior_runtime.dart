@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:lualike/docs.dart';
 import 'package:lualike/lualike.dart';
 // These functions are publicly exported by flutter_scene/scene.dart, but the
@@ -2916,8 +2918,11 @@ class LuaBehaviorRuntime {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
       _ensureLocalTransform(entity);
-      final shape = _physicsShape(data);
+      final shape = _physicsShape(
+        data['geometry'] == null ? data : _stringObjectMap(data['geometry']),
+      );
       final offset = _vector3(data['offset']);
+      final rotation = _vector3(data['rotation']);
       _replaceComponent(
         entity,
         PhysicsCollider3d(
@@ -2926,9 +2931,17 @@ class LuaBehaviorRuntime {
             friction: _mapNumber(data, 'friction', .5),
             restitution: _mapNumber(data, 'restitution', 0),
             density: _mapNumber(data, 'density', 1),
+            frictionCombine: _physicsCombineRule(data['friction_combine']),
+            restitutionCombine: _physicsCombineRule(
+              data['restitution_combine'],
+            ),
           ),
           isTrigger: data['trigger'] == true,
-          localPose: Matrix4.translation(offset),
+          localPose: Matrix4.compose(
+            offset,
+            Quaternion.euler(rotation.y, rotation.x, rotation.z),
+            Vector3.all(1),
+          ),
           layer: _mapNumber(data, 'layer', 0xFFFFFFFF).toInt(),
           mask: _mapNumber(data, 'mask', 0xFFFFFFFF).toInt(),
         ),
@@ -4455,21 +4468,234 @@ end
         _ => fallback,
       };
 
-  scene_physics.Shape _physicsShape(Map<String, Object?> data) =>
-      switch (data['shape']?.toString()) {
-        'sphere' => scene_physics.SphereShape(
-          radius: _mapNumber(data, 'radius', .5),
+  scene_physics.Shape _physicsShape(
+    Map<String, Object?> data, [
+    int depth = 0,
+  ]) {
+    if (depth > 8) {
+      throw ArgumentError('Compound collider nesting exceeds eight levels');
+    }
+    final kind = data['shape']?.toString() ?? 'box';
+    return switch (kind) {
+      'sphere' => scene_physics.SphereShape(
+        radius: _positiveNumber(data, 'radius', .5),
+      ),
+      'capsule' => scene_physics.CapsuleShape(
+        radius: _positiveNumber(data, 'radius', .5),
+        halfHeight: _positiveNumber(data, 'half_height', .5),
+      ),
+      'cylinder' => scene_physics.CylinderShape(
+        radius: _positiveNumber(data, 'radius', .5),
+        halfHeight: _positiveNumber(data, 'half_height', .5),
+      ),
+      'convex_hull' => scene_physics.ConvexHullShape(
+        points: _physicsFloatTriplets(data['points'], 'points', minimum: 4),
+      ),
+      'triangle_mesh' => _physicsTriangleMesh(data),
+      'height_field' => _physicsHeightField(data),
+      'compound' => _physicsCompound(data, depth),
+      'box' => scene_physics.BoxShape(
+        halfExtents: _positiveVector3(
+          data['half_extents'],
+          'half_extents',
+          Vector3.all(.5),
         ),
-        'capsule' => scene_physics.CapsuleShape(
-          radius: _mapNumber(data, 'radius', .5),
-          halfHeight: _mapNumber(data, 'half_height', .5),
-        ),
-        'cylinder' => scene_physics.CylinderShape(
-          radius: _mapNumber(data, 'radius', .5),
-          halfHeight: _mapNumber(data, 'half_height', .5),
-        ),
-        _ => scene_physics.BoxShape(
-          halfExtents: _vector3(data['half_extents'], Vector3.all(.5)),
+      ),
+      _ => throw ArgumentError.value(kind, 'shape', 'Unknown physics shape'),
+    };
+  }
+
+  scene_physics.TriMeshShape _physicsTriangleMesh(Map<String, Object?> data) {
+    final vertices = _physicsFloatTriplets(
+      data['vertices'],
+      'vertices',
+      minimum: 3,
+    );
+    final rawIndices = _numberList(data['indices']);
+    if (rawIndices.isEmpty || rawIndices.length % 3 != 0) {
+      throw ArgumentError.value(
+        data['indices'],
+        'indices',
+        'Triangle indices must contain non-empty groups of three',
+      );
+    }
+    final vertexCount = vertices.length ~/ 3;
+    final indices = Uint32List(rawIndices.length);
+    for (var index = 0; index < rawIndices.length; index++) {
+      final value = rawIndices[index];
+      if (!value.isFinite || value != value.truncateToDouble()) {
+        throw ArgumentError.value(
+          value,
+          'indices[$index]',
+          'Must be an integer',
+        );
+      }
+      final integer = value.toInt();
+      if (integer < 0 || integer >= vertexCount) {
+        throw RangeError.range(integer, 0, vertexCount - 1, 'indices[$index]');
+      }
+      indices[index] = integer;
+    }
+    return scene_physics.TriMeshShape(vertices: vertices, indices: indices);
+  }
+
+  scene_physics.HeightFieldShape _physicsHeightField(
+    Map<String, Object?> data,
+  ) {
+    final width = _positiveInteger(data, 'width');
+    final depth = _positiveInteger(data, 'depth');
+    if (width < 2 || depth < 2) {
+      throw ArgumentError(
+        'A height field width and depth must be at least two',
+      );
+    }
+    final values = _numberList(data['heights']);
+    if (values.length != width * depth ||
+        values.any((value) => !value.isFinite)) {
+      throw ArgumentError.value(
+        data['heights'],
+        'heights',
+        'Expected exactly ${width * depth} finite row-major samples',
+      );
+    }
+    return scene_physics.HeightFieldShape(
+      width: width,
+      depth: depth,
+      heights: Float32List.fromList(values),
+      scale: _positiveVector3(data['scale'], 'scale', Vector3.all(1)),
+    );
+  }
+
+  scene_physics.CompoundShape _physicsCompound(
+    Map<String, Object?> data,
+    int depth,
+  ) {
+    final values = _objectList(data['children']);
+    if (values.isEmpty) {
+      throw ArgumentError.value(
+        data['children'],
+        'children',
+        'Cannot be empty',
+      );
+    }
+    return scene_physics.CompoundShape(
+      children: [
+        for (final raw in values)
+          if (_stringObjectMap(raw) case final child)
+            scene_physics.CompoundChild(
+              shape: _physicsShape(
+                child['geometry'] == null
+                    ? child
+                    : _stringObjectMap(child['geometry']),
+                depth + 1,
+              ),
+              localPose: Matrix4.compose(
+                _vector3(child['offset']),
+                _quaternion(child['rotation']),
+                Vector3.all(1),
+              ),
+            ),
+      ],
+    );
+  }
+
+  Float32List _physicsFloatTriplets(
+    Object? raw,
+    String name, {
+    required int minimum,
+  }) {
+    final values = _objectList(raw);
+    final flattened = <double>[];
+    if (values.isNotEmpty && _deepUnwrap(values.first) is num) {
+      for (var index = 0; index < values.length; index++) {
+        final value = _deepUnwrap(values[index]);
+        if (value is! num || !value.toDouble().isFinite) {
+          throw ArgumentError.value(value, '$name[$index]', 'Must be finite');
+        }
+        flattened.add(value.toDouble());
+      }
+    } else {
+      for (var index = 0; index < values.length; index++) {
+        final point = _stringObjectMap(values[index]);
+        final coordinates = [point['x'], point['y'], point['z']];
+        if (coordinates.any(
+          (value) => value is! num || !value.toDouble().isFinite,
+        )) {
+          throw ArgumentError.value(
+            values[index],
+            '$name[$index]',
+            'Expected finite x, y, and z numbers',
+          );
+        }
+        flattened.addAll([
+          (coordinates[0] as num).toDouble(),
+          (coordinates[1] as num).toDouble(),
+          (coordinates[2] as num).toDouble(),
+        ]);
+      }
+    }
+    if (flattened.length < minimum * 3 ||
+        flattened.length % 3 != 0 ||
+        flattened.any((value) => !value.isFinite)) {
+      throw ArgumentError.value(
+        raw,
+        name,
+        'Expected at least $minimum finite xyz points',
+      );
+    }
+    return Float32List.fromList(flattened);
+  }
+
+  double _positiveNumber(
+    Map<String, Object?> data,
+    String key,
+    double fallback,
+  ) {
+    final value = _mapNumber(data, key, fallback);
+    if (!value.isFinite || value <= 0) {
+      throw ArgumentError.value(value, key, 'Must be finite and positive');
+    }
+    return value;
+  }
+
+  int _positiveInteger(Map<String, Object?> data, String key) {
+    final raw = data[key];
+    if (raw is! num ||
+        !raw.toDouble().isFinite ||
+        raw.toDouble() != raw.toDouble().truncateToDouble() ||
+        raw <= 0) {
+      throw ArgumentError.value(raw, key, 'Must be a positive integer');
+    }
+    return raw.toInt();
+  }
+
+  Vector3 _positiveVector3(Object? raw, String name, Vector3 fallback) {
+    final value = _vector3(raw, fallback);
+    if (!value.x.isFinite ||
+        !value.y.isFinite ||
+        !value.z.isFinite ||
+        value.x <= 0 ||
+        value.y <= 0 ||
+        value.z <= 0) {
+      throw ArgumentError.value(
+        raw,
+        name,
+        'All axes must be finite and positive',
+      );
+    }
+    return value;
+  }
+
+  scene_physics.CombineRule _physicsCombineRule(Object? value) =>
+      switch (value?.toString()) {
+        null || 'average' => scene_physics.CombineRule.average,
+        'min' => scene_physics.CombineRule.min,
+        'max' => scene_physics.CombineRule.max,
+        'multiply' => scene_physics.CombineRule.multiply,
+        final value => throw ArgumentError.value(
+          value,
+          'combine_rule',
+          'Expected average, min, max, or multiply',
         ),
       };
 

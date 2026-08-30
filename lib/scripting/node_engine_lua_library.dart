@@ -4613,7 +4613,12 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(
           key: 'shape',
           type: '"box"|"sphere"|"capsule"|"cylinder"',
-          description: 'Primitive collision shape.',
+          description: 'Legacy inline primitive collision shape.',
+        ),
+        FieldDoc(
+          key: 'geometry',
+          type: 'PhysicsShapeOptions',
+          description: 'Primitive, mesh, height-field, or compound geometry.',
         ),
         FieldDoc(
           key: 'half_extents',
@@ -4631,6 +4636,11 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Capsule or cylinder half-height.',
         ),
         FieldDoc(key: 'offset', type: 'Vec3', description: 'Local offset.'),
+        FieldDoc(
+          key: 'rotation',
+          type: 'Vec3',
+          description: 'Local Euler rotation in radians.',
+        ),
         FieldDoc(
           key: 'trigger',
           type: 'boolean',
@@ -4650,6 +4660,16 @@ class NodeEngineLuaLibrary extends Library {
           key: 'density',
           type: 'number',
           description: 'Mass per unit volume.',
+        ),
+        FieldDoc(
+          key: 'friction_combine',
+          type: 'PhysicsCombineRule',
+          description: 'Rule for combining friction at a contact.',
+        ),
+        FieldDoc(
+          key: 'restitution_combine',
+          type: 'PhysicsCombineRule',
+          description: 'Rule for combining restitution at a contact.',
         ),
         FieldDoc(
           key: 'layer',
@@ -4708,11 +4728,12 @@ class NodeEngineLuaLibrary extends Library {
     ),
     TableDoc(
       name: 'PhysicsShapeOptions',
-      description: 'Primitive shape accepted by casts and colliders.',
+      description:
+          'Any Flutter Scene physics shape accepted by casts and colliders.',
       fields: [
         FieldDoc(
           key: 'shape',
-          type: '"box"|"sphere"|"capsule"|"cylinder"',
+          type: '"box"|"sphere"|"capsule"|"cylinder"|"convex_hull"|"triangle_mesh"|"height_field"|"compound"',
           description: 'Shape kind.',
         ),
         FieldDoc(
@@ -4729,6 +4750,68 @@ class NodeEngineLuaLibrary extends Library {
           key: 'half_height',
           type: 'number',
           description: 'Capsule or cylinder half-height.',
+        ),
+        FieldDoc(
+          key: 'points',
+          type: 'Vec3[]|number[]',
+          description: 'Convex-hull points as vectors or packed xyz values.',
+        ),
+        FieldDoc(
+          key: 'vertices',
+          type: 'Vec3[]|number[]',
+          description:
+              'Triangle-mesh vertices as vectors or packed xyz values.',
+        ),
+        FieldDoc(
+          key: 'indices',
+          type: 'integer[]',
+          description: 'Triangle vertex indices in groups of three.',
+        ),
+        FieldDoc(
+          key: 'width',
+          type: 'integer',
+          description: 'Height-field sample columns.',
+        ),
+        FieldDoc(
+          key: 'depth',
+          type: 'integer',
+          description: 'Height-field sample rows.',
+        ),
+        FieldDoc(
+          key: 'heights',
+          type: 'number[]',
+          description: 'Row-major height-field samples.',
+        ),
+        FieldDoc(
+          key: 'scale',
+          type: 'Vec3',
+          description: 'Height-field local XYZ sample scale.',
+        ),
+        FieldDoc(
+          key: 'children',
+          type: 'PhysicsCompoundChildOptions[]',
+          description: 'Nested shapes forming a compound collider.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PhysicsCompoundChildOptions',
+      description: 'One locally transformed child of a compound shape.',
+      fields: [
+        FieldDoc(
+          key: 'geometry',
+          type: 'PhysicsShapeOptions',
+          description: 'Child collision geometry.',
+        ),
+        FieldDoc(
+          key: 'offset',
+          type: 'Vec3',
+          description: 'Position relative to the compound origin.',
+        ),
+        FieldDoc(
+          key: 'rotation',
+          type: 'Vec3',
+          description: 'Euler rotation relative to the compound origin.',
         ),
       ],
     ),
@@ -5315,6 +5398,11 @@ class NodeEngineLuaLibrary extends Library {
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'PhysicsCombineRule',
+      type: '"average"|"min"|"max"|"multiply"',
+      description: 'How two collider material values combine at contact.',
+    ),
     AliasDoc(
       name: 'SceneMeshTopology',
       type: '"triangles"|"triangle_strip"|"lines"|"line_strip"|"points"',

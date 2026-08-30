@@ -50,7 +50,7 @@ raw Flutter Scene objects cross into gameplay code.
 | World-space Flutter widgets | Supported | capture policies, input and semantic occlusion |
 | 3D semantics and highlighting | Supported | projected accessibility actions and selection outline style |
 | Spatial audio | Supported | sources, listener, buses, attenuation and Doppler settings |
-| Basic rigid bodies/colliders | Supported | bodies, primitive colliders, velocity, forces, impulses, raycasts and sphere/oriented-box overlaps |
+| Rigid bodies/colliders | Supported | bodies; primitive, convex-hull, triangle-mesh, height-field and recursively compound colliders; local poses; material combine rules; velocity, forces, impulses, raycasts and sphere/oriented-box overlaps; ECS + Lua |
 | Joints | Supported | fixed, spherical, revolute, prismatic and generic six-axis ECS/Lua constraints, world anchors, bases, limits and acceleration/force motors |
 | Shape casts and character controller | Supported | primitive sweeps plus fixed-step kinematic move-and-slide, slopes, ground snap and autostep |
 | Collision/trigger event stream | Supported | typed ECS events plus per-Lua-VM sequenced polling with contact manifolds |

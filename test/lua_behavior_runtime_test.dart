@@ -21,6 +21,7 @@ import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/picking.dart';
 import 'package:node/scene/path_registry.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
+import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
 
 void main() {
@@ -60,6 +61,9 @@ void main() {
     expect(annotations, contains('function World.query(...)'));
     expect(annotations, contains('function Physics.raycast('));
     expect(annotations, contains('---@class PhysicsColliderOptions'));
+    expect(annotations, contains('---@class PhysicsCompoundChildOptions'));
+    expect(annotations, contains('---@alias PhysicsCombineRule'));
+    expect(annotations, contains('---@field geometry? PhysicsShapeOptions'));
     expect(annotations, contains('---@class PhysicsJointOptions'));
     expect(annotations, contains('---@class PhysicsJointAxes'));
     expect(annotations, contains('---@class PhysicsJointMotorOptions'));
@@ -1305,6 +1309,91 @@ void main() {
       entity.id,
     );
     await app.dispose();
+  });
+
+  test('Lua authors every portable collider shape and material rule', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(PhysicsPlugin());
+    final entity = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Physics.collider(entity, {
+          geometry = {
+            shape = 'compound',
+            children = {
+              { geometry = {
+                  shape = 'convex_hull',
+                  points = {
+                    { x = 0, y = 0, z = 0 }, { x = 1, y = 0, z = 0 },
+                    { x = 0, y = 1, z = 0 }, { x = 0, y = 0, z = 1 },
+                  },
+                }, offset = { x = 1, y = 0, z = 0 } },
+              { geometry = {
+                  shape = 'triangle_mesh',
+                  vertices = { 0, 0, 0, 1, 0, 0, 0, 1, 0 },
+                  indices = { 0, 1, 2 },
+                } },
+              { geometry = {
+                  shape = 'height_field', width = 2, depth = 2,
+                  heights = { 0, 1, 2, 3 },
+                  scale = { x = 2, y = 0.5, z = 3 },
+                } },
+              { geometry = {
+                  shape = 'compound', children = {
+                    { geometry = {
+                        shape = 'cylinder', radius = 0.25, half_height = 1,
+                      } },
+                  },
+                } },
+            },
+          },
+          offset = { x = 2, y = 3, z = 4 },
+          rotation = { x = 0, y = 0.5, z = 0 },
+          friction = 0.7, restitution = 0.2, density = 4,
+          friction_combine = 'multiply', restitution_combine = 'max',
+        })
+      end
+    ''');
+
+    await lua.ready(entity);
+    app.update(1 / 60);
+    final collider = engine.world.get<PhysicsCollider3d>(entity);
+    final compound = collider.shape as scene_physics.CompoundShape;
+    expect(compound.children, hasLength(4));
+    expect(compound.children[0].shape, isA<scene_physics.ConvexHullShape>());
+    expect(compound.children[1].shape, isA<scene_physics.TriMeshShape>());
+    final heights =
+        compound.children[2].shape as scene_physics.HeightFieldShape;
+    expect(heights.heights, [0, 1, 2, 3]);
+    expect(heights.scale, Vector3(2, .5, 3));
+    expect(compound.children[3].shape, isA<scene_physics.CompoundShape>());
+    expect(collider.localPose.getTranslation(), Vector3(2, 3, 4));
+    expect(
+      collider.material.frictionCombine,
+      scene_physics.CombineRule.multiply,
+    );
+    expect(collider.material.restitutionCombine, scene_physics.CombineRule.max);
+    await app.dispose();
+  });
+
+  test('Lua rejects malformed complex collider buffers', () async {
+    final engine = EngineContext();
+    final entity = engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Physics.collider(entity, {
+          geometry = {
+            shape = 'triangle_mesh',
+            vertices = { 0, 0, 0, 1, 0, 0, 0, 1, 0 },
+            indices = { 0, 1, 9 },
+          },
+        })
+      end
+    ''');
+
+    await expectLater(lua.ready(entity), throwsRangeError);
   });
 
   test('Lua authors and drives a portable fly camera', () async {
