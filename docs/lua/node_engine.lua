@@ -2759,6 +2759,15 @@ function Resource.init(name, default) end
 ---Returns world-shared resource names in stable order.
 function Resource.names() end
 
+---@nodiscard
+---Returns reflected metadata for a native resource.
+---@param name string # Registered resource name.
+function Resource.schema(name) end
+
+---@nodiscard
+---Returns registered native resource names in stable order.
+function Resource.registered() end
+
 ---@type table
 Module = Module or {}
 

@@ -11695,6 +11695,37 @@
           "params": [],
           "returnType": "string[]",
           "nodiscard": true
+        },
+        {
+          "name": "schema",
+          "qualifiedName": "Resource.schema",
+          "kind": "function",
+          "library": "Resource",
+          "category": "scripting",
+          "signature": "schema name",
+          "summary": "Returns reflected metadata for a native resource.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Registered resource name.",
+              "optional": false
+            }
+          ],
+          "returnType": "ReflectedComponentSchema|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "registered",
+          "qualifiedName": "Resource.registered",
+          "kind": "function",
+          "library": "Resource",
+          "category": "scripting",
+          "signature": "registered",
+          "summary": "Returns registered native resource names in stable order.",
+          "params": [],
+          "returnType": "string[]",
+          "nodiscard": true
         }
       ]
     },

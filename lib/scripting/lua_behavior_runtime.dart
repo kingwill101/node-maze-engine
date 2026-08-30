@@ -17,6 +17,7 @@ import '../assets/assets.dart';
 import '../audio/audio_components.dart';
 import '../engine/core_plugins.dart';
 import '../engine/component_binding.dart';
+import '../engine/resource_binding.dart';
 import '../engine/entity.dart';
 import '../engine/events.dart';
 import '../engine/runtime.dart';
@@ -147,6 +148,9 @@ class LuaBehaviorRuntime {
 
   NativeComponentBindingRegistry get _nativeBindings =>
       engine.resources.get<NativeComponentBindingRegistry>();
+
+  NativeResourceBindingRegistry get _nativeResourceBindings =>
+      engine.resources.get<NativeResourceBindingRegistry>();
 
   static String _modulePath(String name, String? requestedPath) {
     final normalized = (requestedPath ?? '${name.replaceAll('.', '/')}.lua')
@@ -304,11 +308,11 @@ class LuaBehaviorRuntime {
             'speed': {'type': 'number', 'min': 0},
             'direction': {
               'type': 'string',
-              'enum': ['none', 'left', 'right', 'up', 'down'],
+              'one_of': ['none', 'left', 'right', 'up', 'down'],
             },
             'requested': {
               'type': 'string',
-              'enum': ['none', 'left', 'right', 'up', 'down'],
+              'one_of': ['none', 'left', 'right', 'up', 'down'],
             },
           },
           'allow_extra': false,
@@ -2433,6 +2437,20 @@ class LuaBehaviorRuntime {
               returnType: 'string[]',
             ),
           ),
+          'schema': (
+            callback: native('native_resource_schema'),
+            doc: doc('Returns reflected metadata for a native resource.', [
+              DocParam('name', 'string', 'Registered resource name.'),
+            ], returnType: 'ReflectedComponentSchema|nil'),
+          ),
+          'registered': (
+            callback: native('native_resource_names'),
+            doc: doc(
+              'Returns registered native resource names in stable order.',
+              const [],
+              returnType: 'string[]',
+            ),
+          ),
         },
       ),
     );
@@ -2692,29 +2710,73 @@ class LuaBehaviorRuntime {
     );
     _expose('get_node_path', (args) => sceneTree?.pathOf(_entity(args)) ?? '');
     _expose('resource_insert', (args) {
+      final name = _string(args, 0);
+      final native = _nativeResourceBindings.byName(name);
+      if (native != null) {
+        final resource = native.decode(
+          _portableScriptValue(args.length > 1 ? args[1] : null),
+        );
+        engine.resources.insertType(native.resourceType, resource);
+        return null;
+      }
       _scriptResources.insert(
-        _string(args, 0),
+        name,
         _portableScriptValue(args.length > 1 ? args[1] : null),
       );
       return null;
     });
+    _expose('resource_has', (args) {
+      final name = _string(args, 0);
+      final native = _nativeResourceBindings.byName(name);
+      return native == null
+          ? _scriptResources.contains(name)
+          : engine.resources.containsType(native.resourceType);
+    });
+    _expose('resource_get', (args) {
+      final name = _string(args, 0);
+      final native = _nativeResourceBindings.byName(name);
+      if (native == null) return _scriptResources.get(name);
+      final resource = engine.resources.maybeGetType(native.resourceType);
+      return resource == null ? null : _deepUnwrap(native.encode(resource));
+    });
+    _expose('resource_remove', (args) {
+      final name = _string(args, 0);
+      final native = _nativeResourceBindings.byName(name);
+      if (native == null) return _scriptResources.remove(name);
+      final resource = engine.resources.removeType(native.resourceType);
+      return resource == null ? null : _deepUnwrap(native.encode(resource));
+    });
+    _expose('resource_init', (args) {
+      final name = _string(args, 0);
+      final native = _nativeResourceBindings.byName(name);
+      final fallback = _portableScriptValue(args.length > 1 ? args[1] : null);
+      if (native == null) return _scriptResources.init(name, fallback);
+      var resource = engine.resources.maybeGetType(native.resourceType);
+      if (resource == null) {
+        resource = native.decode(fallback);
+        engine.resources.insertType(native.resourceType, resource);
+      }
+      return _deepUnwrap(native.encode(resource));
+    });
+    _expose('resource_names', (_) {
+      final names = _scriptResources.names.toSet();
+      for (final binding in _nativeResourceBindings.bindings) {
+        if (engine.resources.containsType(binding.resourceType)) {
+          names.add(binding.name);
+        }
+      }
+      return names.toList(growable: false)..sort();
+    });
+    _expose('native_resource_schema', (args) {
+      final binding = _nativeResourceBindings.byName(_string(args, 0));
+      return binding == null ? null : _deepUnwrap(binding.schema);
+    });
     _expose(
-      'resource_has',
-      (args) => _scriptResources.contains(_string(args, 0)),
+      'native_resource_names',
+      (_) => [
+        for (final binding in _nativeResourceBindings.bindings) binding.name,
+      ],
     );
-    _expose('resource_get', (args) => _scriptResources.get(_string(args, 0)));
-    _expose(
-      'resource_remove',
-      (args) => _scriptResources.remove(_string(args, 0)),
-    );
-    _expose(
-      'resource_init',
-      (args) => _scriptResources.init(
-        _string(args, 0),
-        _portableScriptValue(args.length > 1 ? args[1] : null),
-      ),
-    );
-    _expose('resource_names', (_) => _scriptResources.names);
     _expose('module_available', (_) => moduleNames);
     _expose('module_path', (args) => modulePath(_string(args, 0)));
     _expose('scene_archive_capture', (args) {
@@ -5642,12 +5704,30 @@ function __node_component_schema_snapshot()
 end
 
 Resource = {}
-function Resource.insert(name, value) return resource_insert(name, value) end
+local function __node_native_resource_value(name, value)
+  local schema = native_resource_schema(name)
+  if schema == nil then return value end
+  local result = __node_merge(schema.defaults, value)
+  local previous = __node_component_schemas[name]
+  __node_component_schemas[name] = schema
+  local valid, message = __node_validate_component(name, result)
+  __node_component_schemas[name] = previous
+  if not valid then error((message:gsub('^Component ', 'Resource '))) end
+  return result
+end
+function Resource.insert(name, value)
+  return resource_insert(name, __node_native_resource_value(name, value))
+end
 function Resource.has(name) return resource_has(name) end
 function Resource.get(name) return resource_get(name) end
 function Resource.remove(name) return resource_remove(name) end
-function Resource.init(name, default) return resource_init(name, default) end
+function Resource.init(name, default)
+  if resource_has(name) then return resource_get(name) end
+  return resource_init(name, __node_native_resource_value(name, default))
+end
 function Resource.names() return resource_names() end
+function Resource.schema(name) return native_resource_schema(name) end
+function Resource.registered() return native_resource_names() end
 
 State = {}
 local function __node_state_value(value)

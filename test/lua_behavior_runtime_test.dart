@@ -9,6 +9,7 @@ import 'package:node/engine/component_binding.dart';
 import 'package:node/engine/core_plugins.dart';
 import 'package:node/engine/entity.dart';
 import 'package:node/engine/runtime.dart';
+import 'package:node/engine/resource_binding.dart';
 import 'package:node/engine/scene_archive.dart';
 import 'package:node/engine/scene_tree.dart';
 import 'package:node/game/components.dart';
@@ -25,6 +26,7 @@ import 'package:node/scene/picking.dart';
 import 'package:node/scene/path_registry.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:node/scripting/lua_events.dart';
+import 'package:node/scripting/script_resources.dart';
 import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
 
@@ -206,6 +208,8 @@ void main() {
     expect(annotations, contains('function Resource.insert('));
     expect(annotations, contains('function Resource.init('));
     expect(annotations, contains('function Resource.names('));
+    expect(annotations, contains('function Resource.schema('));
+    expect(annotations, contains('function Resource.registered('));
     expect(annotations, contains('function Module.available('));
     expect(annotations, contains('function Module.unload('));
     expect(annotations, contains('function Commands.add('));
@@ -3259,6 +3263,130 @@ void main() {
     expect(restoredEngine.world.get<TrapTag>(restored).cooldown, 2.25);
     expect(restoredEngine.world.has<PlayerTag>(restored), isTrue);
   });
+
+  test(
+    'plugins expose native ECS resources through generic Lua APIs',
+    () async {
+      final engine = EngineContext();
+      engine.resources.get<NativeResourceBindingRegistry>().register(
+        ReflectedNativeResource<_NativeSettings>(
+          name: 'native_settings',
+          schema: const {
+            'defaults': {'difficulty': 1, 'title': 'Untitled'},
+            'fields': {
+              'difficulty': {'type': 'number', 'min': 0},
+              'title': {'type': 'string'},
+            },
+            'allow_extra': false,
+          },
+          encoder: (value) => {
+            'difficulty': value.difficulty,
+            'title': value.title,
+          },
+          decoder: (value) {
+            final data = value as Map;
+            return _NativeSettings(
+              (data['difficulty'] as num).toDouble(),
+              data['title'] as String,
+            );
+          },
+        ),
+      );
+      final root = engine.world.create([ScriptProperties()]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(root)
+        assert(Resource.schema('native_settings').allow_extra == false)
+        assert(Resource.registered()[1] == 'native_settings')
+        Resource.insert('native_settings', {
+          difficulty = 2.5,
+          title = 'Moonfall',
+        })
+        Resource.insert('script_only', { enabled = true })
+        local settings = Resource.get('native_settings')
+        entity_set_property(root, 'native_title', settings.title)
+      end
+      function update(root)
+        local removed = Resource.remove('native_settings')
+        entity_set_property(root, 'removed_difficulty', removed.difficulty)
+      end
+    ''');
+
+      await lua.ready(root);
+      final settings = engine.resources.get<_NativeSettings>();
+      expect(settings.difficulty, 2.5);
+      expect(settings.title, 'Moonfall');
+      expect(
+        engine.resources.get<ScriptResources>().contains('script_only'),
+        isTrue,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['native_title'],
+        'Moonfall',
+      );
+
+      await lua.update(root, 1 / 60);
+      expect(engine.resources.contains<_NativeSettings>(), isFalse);
+      expect(
+        engine.world.get<ScriptProperties>(root).values['removed_difficulty'],
+        2.5,
+      );
+    },
+  );
+
+  test('native Lua resources apply defaults and validate fields', () async {
+    final engine = EngineContext();
+    engine.resources.get<NativeResourceBindingRegistry>().register(
+      ReflectedNativeResource<_NativeSettings>(
+        name: 'native_settings',
+        schema: const {
+          'defaults': {'difficulty': 1, 'title': 'Untitled'},
+          'fields': {
+            'difficulty': {'type': 'number', 'min': 0},
+            'title': {'type': 'string'},
+          },
+          'allow_extra': false,
+        },
+        encoder: (value) => {
+          'difficulty': value.difficulty,
+          'title': value.title,
+        },
+        decoder: (value) {
+          final data = value as Map;
+          return _NativeSettings(
+            (data['difficulty'] as num).toDouble(),
+            data['title'] as String,
+          );
+        },
+      ),
+    );
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(root)
+        Resource.insert('native_settings', { difficulty = 3 })
+      end
+    ''');
+    await lua.ready(engine.world.create());
+    expect(engine.resources.get<_NativeSettings>().title, 'Untitled');
+
+    final invalid = LuaBehaviorRuntime(engine);
+    await invalid.load('''
+      function ready(root)
+        Resource.insert('native_settings', { difficulty = -1, typo = true })
+      end
+    ''');
+    await expectLater(
+      invalid.ready(engine.world.create()),
+      throwsA(isA<Exception>()),
+    );
+    expect(engine.resources.get<_NativeSettings>().difficulty, 3);
+  });
+}
+
+class _NativeSettings {
+  const _NativeSettings(this.difficulty, this.title);
+  final double difficulty;
+  final String title;
 }
 
 class _NativeHealth {

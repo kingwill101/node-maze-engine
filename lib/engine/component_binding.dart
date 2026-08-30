@@ -1,4 +1,5 @@
 import 'scene_archive.dart';
+import 'reflection_schema.dart';
 
 typedef NativeComponentEncoder<T extends Object> = Object? Function(T value);
 typedef NativeComponentDecoder<T extends Object> = T Function(Object? value);
@@ -20,7 +21,7 @@ class ReflectedNativeComponent<T extends Object>
     required this.encoder,
     required this.decoder,
     Map<String, Object?> schema = const {},
-  }) : schema = _normalizeSchema(schema);
+  }) : schema = normalizeReflectionSchema(schema, subject: 'Native component');
 
   @override
   final String name;
@@ -115,32 +116,3 @@ class NativeComponentBindingRegistry {
   NativeComponentBinding? byName(String name) => _byName[name];
   NativeComponentBinding? byType(Type type) => _byType[type];
 }
-
-Map<String, Object?> _copyMap(Map<String, Object?> source) => {
-  for (final entry in source.entries) entry.key: _copyValue(entry.value),
-};
-
-Map<String, Object?> _normalizeSchema(Map<String, Object?> source) {
-  final result = _copyMap(source);
-  result.putIfAbsent('defaults', () => <String, Object?>{});
-  result.putIfAbsent('fields', () => <String, Object?>{});
-  result.putIfAbsent('allow_extra', () => true);
-  if (result['defaults'] is! Map || result['fields'] is! Map) {
-    throw ArgumentError(
-      'Native component schema defaults and fields must be maps',
-    );
-  }
-  if (result['allow_extra'] is! bool) {
-    throw ArgumentError('Native component schema allow_extra must be boolean');
-  }
-  return result;
-}
-
-Object? _copyValue(Object? value) => switch (value) {
-  Map<String, Object?>() => _copyMap(value),
-  Map() => {
-    for (final entry in value.entries) entry.key: _copyValue(entry.value),
-  },
-  List() => [for (final item in value) _copyValue(item)],
-  _ => value,
-};

@@ -3,6 +3,7 @@ import 'commands.dart';
 import 'component_binding.dart';
 import 'events.dart';
 import 'resources.dart';
+import 'resource_binding.dart';
 import 'schedule.dart';
 import 'scene_archive.dart';
 import 'world.dart';
@@ -28,6 +29,9 @@ class EngineContext {
         NativeComponentBindingRegistry();
     if (!this.resources.contains<NativeComponentBindingRegistry>()) {
       this.resources.insert(nativeBindings);
+    }
+    if (!this.resources.contains<NativeResourceBindingRegistry>()) {
+      this.resources.insert(NativeResourceBindingRegistry());
     }
     nativeBindings.attachArchiveRegistry(archiveCodecs);
   }

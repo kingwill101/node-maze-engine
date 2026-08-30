@@ -261,3 +261,10 @@ app.context.resources.get<NativeComponentBindingRegistry>().register(
   ),
 );
 ```
+
+Native Bevy-style resources use the parallel `NativeResourceBindingRegistry`
+and `ReflectedNativeResource<T>` contract. Once registered, the existing Lua
+`Resource.insert/get/has/init/remove/names` API operates on the actual typed
+Dart singleton. `Resource.schema(name)` exposes its reflected fields and
+`Resource.registered()` lists available native resource types for tools and
+editors. Names without a native binding remain Lua-owned resources.

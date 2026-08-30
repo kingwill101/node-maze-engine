@@ -13,14 +13,22 @@ class Resources {
 
   void insertObject(Object value) => _values[value.runtimeType] = value;
 
+  void insertType(Type type, Object value) => _values[type] = value;
+
   bool contains<T extends Object>() => _values.containsKey(T);
 
+  bool containsType(Type type) => _values.containsKey(type);
+
   T? maybeGet<T extends Object>() => _values[T] as T?;
+
+  Object? maybeGetType(Type type) => _values[type];
 
   T get<T extends Object>() =>
       maybeGet<T>() ?? (throw StateError('Resource $T is not installed'));
 
   T? remove<T extends Object>() => _values.remove(T) as T?;
+
+  Object? removeType(Type type) => _values.remove(type);
 
   Iterable<Type> get types => _values.keys;
 

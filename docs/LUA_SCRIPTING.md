@@ -41,6 +41,10 @@ Resource.remove('weather')
 Resource tables are copied into VM-neutral Dart data when inserted. This keeps
 isolated LuaLike runtimes from sharing interpreter-owned values; call
 `Resource.insert` after changing a retrieved table to publish the replacement.
+Plugins may bind a name to a native Dart singleton with
+`ReflectedNativeResource<T>`. The same calls then read and replace the real
+typed resource. `Resource.schema(name)` returns its editor metadata, while
+`Resource.registered()` lists every available native resource name.
 
 ## Lua modules
 
