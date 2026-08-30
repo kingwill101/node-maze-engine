@@ -212,6 +212,34 @@ final class ComponentQueryClause {
       !none.any(keys.contains);
 }
 
+/// Cached structural query that incrementally discovers matching archetypes.
+///
+/// A plan belongs to the [World] that created it. Existing archetypes are
+/// evaluated once; later refreshes inspect only layouts created since the
+/// previous query.
+final class ComponentQueryPlan {
+  ComponentQueryPlan._({
+    required this.world,
+    required this.all,
+    required this.any,
+    required this.none,
+    required this.anyOf,
+  });
+
+  final World world;
+  final Set<Object> all;
+  final Set<Object> any;
+  final Set<Object> none;
+  final List<ComponentQueryClause> anyOf;
+  final List<_WorldArchetype> _matches = [];
+  int _scanned = 0;
+  int _refreshes = 0;
+
+  int get scannedArchetypes => _scanned;
+  int get matchedArchetypes => _matches.length;
+  int get refreshes => _refreshes;
+}
+
 /// One structural component layout known to a [World].
 ///
 /// Archetype identifiers remain stable for the lifetime of the world, even
@@ -1196,6 +1224,119 @@ class World {
     anyKeys: anyTypes,
     withoutKeys: withoutTypes,
   );
+
+  /// Prepares a reusable structural query bound to this world.
+  ComponentQueryPlan prepareComponentQuery({
+    Iterable<Object> withKeys = const <Object>[],
+    Iterable<Object> anyKeys = const <Object>[],
+    Iterable<Object> withoutKeys = const <Object>[],
+    Iterable<ComponentQueryClause> anyOf = const <ComponentQueryClause>[],
+  }) {
+    final all = Set<Object>.unmodifiable(withKeys);
+    final none = Set<Object>.unmodifiable(withoutKeys);
+    final impossible = all.intersection(none);
+    if (impossible.isNotEmpty) {
+      throw ArgumentError(
+        'Query requires and excludes the same component keys: $impossible',
+      );
+    }
+    return ComponentQueryPlan._(
+      world: this,
+      all: all,
+      any: Set<Object>.unmodifiable(anyKeys),
+      none: none,
+      anyOf: List<ComponentQueryClause>.unmodifiable(anyOf),
+    );
+  }
+
+  Iterable<_WorldArchetype> _preparedArchetypes(ComponentQueryPlan plan) sync* {
+    if (!identical(plan.world, this)) {
+      throw ArgumentError('A component query plan belongs to another World');
+    }
+    if (plan._scanned < _archetypes.length) {
+      final unseen = _archetypes.values.skip(plan._scanned);
+      for (final archetype in unseen) {
+        final keys = archetype.key.keys;
+        if (plan.all.every(keys.contains) &&
+            (plan.any.isEmpty || plan.any.any(keys.contains)) &&
+            !plan.none.any(keys.contains) &&
+            (plan.anyOf.isEmpty ||
+                plan.anyOf.any((clause) => clause.matches(keys)))) {
+          plan._matches.add(archetype);
+        }
+      }
+      plan._scanned = _archetypes.length;
+      plan._refreshes++;
+    }
+    yield* plan._matches;
+  }
+
+  /// Executes a prepared query in deterministic entity-id order.
+  Iterable<Entity> queryPrepared(ComponentQueryPlan plan) sync* {
+    final entities = queryPreparedUnordered(plan).toList(growable: false)
+      ..sort((a, b) => a.id.compareTo(b.id));
+    yield* entities;
+  }
+
+  /// Executes a prepared query directly in packed archetype order.
+  Iterable<Entity> queryPreparedUnordered(ComponentQueryPlan plan) sync* {
+    for (final archetype in _preparedArchetypes(plan)) {
+      yield* archetype.entities;
+    }
+  }
+
+  /// Fetches columns from a prepared query in deterministic entity-id order.
+  Iterable<WorldComponentRow> queryRowsPrepared(
+    ComponentQueryPlan plan, {
+    required Iterable<Object> select,
+    Iterable<Object> optional = const <Object>[],
+    Iterable<Object> presence = const <Object>[],
+  }) sync* {
+    final rows =
+        queryRowsPreparedUnordered(
+            plan,
+            select: select,
+            optional: optional,
+            presence: presence,
+          ).toList(growable: false)
+          ..sort((a, b) => a.entity.id.compareTo(b.entity.id));
+    yield* rows;
+  }
+
+  /// Fetches columns from a prepared query in packed archetype order.
+  Iterable<WorldComponentRow> queryRowsPreparedUnordered(
+    ComponentQueryPlan plan, {
+    required Iterable<Object> select,
+    Iterable<Object> optional = const <Object>[],
+    Iterable<Object> presence = const <Object>[],
+  }) sync* {
+    final selected = <Object>{...select}.toList(growable: false);
+    final optionalSelected = <Object>{...optional}
+        .where((key) => !selected.contains(key))
+        .toList(growable: false);
+    final presenceSelected = <Object>{...presence}.toList(growable: false);
+    for (final archetype in _preparedArchetypes(plan)) {
+      final keys = archetype.key.keys;
+      if (!selected.every(keys.contains)) continue;
+      for (var row = 0; row < archetype.entities.length; row++) {
+        yield WorldComponentRow(
+          entity: archetype.entities[row],
+          present: <Object>{
+            ...selected,
+            for (final key in optionalSelected)
+              if (keys.contains(key)) key,
+            for (final key in presenceSelected)
+              if (keys.contains(key)) key,
+          },
+          values: {
+            for (final key in selected) key: archetype.columns[key]![row],
+            for (final key in optionalSelected)
+              if (archetype.columns[key] case final column?) key: column[row],
+          },
+        );
+      }
+    }
+  }
 
   /// Queries native [Type] and [RuntimeComponentKey] identities together.
   Iterable<Entity> queryComponentKeys({

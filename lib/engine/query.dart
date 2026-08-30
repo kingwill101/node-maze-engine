@@ -88,8 +88,10 @@ class QueryState {
   /// Streams matching archetype rows without entity-id sorting.
   final bool unordered;
   int _tick = 0;
+  ComponentQueryPlan? _plan;
 
   int get tick => _tick;
+  ComponentQueryPlan? get preparedPlan => _plan;
 
   QuerySnapshot read(World world) => _evaluate(world, advance: true);
 
@@ -101,19 +103,15 @@ class QueryState {
     final since = _tick;
     final through = world.changeTick;
     final entities = <Entity>[];
+    final plan = _plan ??= world.prepareComponentQuery(
+      withKeys: filter.all,
+      anyKeys: filter.any,
+      withoutKeys: filter.none,
+      anyOf: filter.anyOf,
+    );
     final candidates = unordered
-        ? world.queryComponentKeysUnordered(
-            withKeys: filter.all,
-            anyKeys: filter.any,
-            withoutKeys: filter.none,
-            anyOf: filter.anyOf,
-          )
-        : world.queryComponentKeys(
-            withKeys: filter.all,
-            anyKeys: filter.any,
-            withoutKeys: filter.none,
-            anyOf: filter.anyOf,
-          );
+        ? world.queryPreparedUnordered(plan)
+        : world.queryPrepared(plan);
     for (final entity in candidates) {
       if (!filter.added.every(
         (key) => world.wasComponentKeyAddedSince(entity, key, since),
@@ -178,8 +176,10 @@ class QueryRowState {
   final Set<Object> _selected;
   final bool unordered;
   int _tick = 0;
+  ComponentQueryPlan? _plan;
 
   int get tick => _tick;
+  ComponentQueryPlan? get preparedPlan => _plan;
 
   QueryRowSnapshot readRows(World world) => _evaluate(world, advance: true);
 
@@ -191,24 +191,24 @@ class QueryRowState {
     final since = _tick;
     final through = world.changeTick;
     final rows = <WorldComponentRow>[];
+    final plan = _plan ??= world.prepareComponentQuery(
+      withKeys: <Object>{...filter.all, ..._selected},
+      anyKeys: filter.any,
+      withoutKeys: filter.none,
+      anyOf: filter.anyOf,
+    );
     final candidates = unordered
-        ? world.queryRowsUnordered(
+        ? world.queryRowsPreparedUnordered(
+            plan,
             select: _selected,
             optional: optionalRead,
             presence: presence,
-            withKeys: filter.all,
-            anyKeys: filter.any,
-            withoutKeys: filter.none,
-            anyOf: filter.anyOf,
           )
-        : world.queryRows(
+        : world.queryRowsPrepared(
+            plan,
             select: _selected,
             optional: optionalRead,
             presence: presence,
-            withKeys: filter.all,
-            anyKeys: filter.any,
-            withoutKeys: filter.none,
-            anyOf: filter.anyOf,
           );
     for (final row in candidates) {
       if (!filter.added.every(

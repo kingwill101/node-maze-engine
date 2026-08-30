@@ -41,6 +41,48 @@ void main() {
     expect(query.read(world).entities, [groundedMover, flyingMover]);
   });
 
+  test('prepared queries cache layouts and discover only new archetypes', () {
+    final world = World();
+    final first = world.create([_Position(1)]);
+    world.create([const _Flying()]);
+    final plan = world.prepareComponentQuery(withKeys: const [_Position]);
+
+    expect(world.queryPrepared(plan), [first]);
+    final initiallyScanned = plan.scannedArchetypes;
+    expect(plan.refreshes, 1);
+    expect(plan.matchedArchetypes, 1);
+
+    final second = world.create([_Position(2)]);
+    expect(world.queryPrepared(plan), [first, second]);
+    expect(plan.scannedArchetypes, initiallyScanned);
+    expect(plan.refreshes, 1);
+
+    final third = world.create([_Position(3), const _Swimming()]);
+    expect(world.queryPrepared(plan), [first, second, third]);
+    expect(plan.scannedArchetypes, greaterThan(initiallyScanned));
+    expect(plan.refreshes, 2);
+    expect(plan.matchedArchetypes, 2);
+
+    final other = World();
+    expect(() => other.queryPrepared(plan).toList(), throwsArgumentError);
+  });
+
+  test('query states retain and refresh their prepared plan', () {
+    final world = World();
+    final first = world.create([_Position(1)]);
+    final state = QueryState(QueryFilter(all: const [_Position]));
+
+    expect(state.read(world).entities, [first]);
+    final plan = state.preparedPlan!;
+    expect(state.read(world).entities, [first]);
+    expect(identical(state.preparedPlan, plan), isTrue);
+
+    final second = world.create([_Position(2), const _Flying()]);
+    expect(state.read(world).entities, [first, second]);
+    expect(identical(state.preparedPlan, plan), isTrue);
+    expect(plan.refreshes, 2);
+  });
+
   test('query states retain independent added and changed cursors', () {
     final world = World();
     final first = world.create([_Position(1), const _Flying()]);
@@ -292,11 +334,15 @@ void main() {
     );
 
     expect(state.peekRows(world).map((row) => row.entity), [first, second]);
+    final rowPlan = state.preparedPlan!;
+    expect(rowPlan.refreshes, 1);
     expect(state.tick, 0);
     expect(positionChanges.peek(world), isEmpty);
     expect(moodChanges.peek(world), isEmpty);
 
     final initial = state.readRows(world);
+    expect(identical(state.preparedPlan, rowPlan), isTrue);
+    expect(rowPlan.refreshes, 1);
     expect(initial.map((row) => row.entity), [first, second]);
     initial.first.component<_Position>().x += 10;
     (initial.first[mood] as Map<String, Object?>)['value'] = 'moving';

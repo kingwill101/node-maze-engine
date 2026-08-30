@@ -218,6 +218,13 @@ snapshots are eager and immutable, so later structural command flushes cannot
 change the entity list currently being processed.
 `QueryState(filter, unordered: true)` skips entity-id sorting and preserves
 direct archetype row order for order-independent native systems.
+Both `QueryState` and `QueryRowState` retain a world-owned
+`ComponentQueryPlan`. A plan evaluates each structural archetype at most once
+and incrementally considers only layouts created after its previous run,
+matching Bevy's cached-query behavior. `World.prepareComponentQuery` plus
+`queryPrepared`/`queryRowsPrepared` exposes the same optimization to custom
+native tooling; plan diagnostics report scanned layouts, matching layouts, and
+refresh passes. Plans reject reuse with a different world.
 
 Component removal history is bounded per component type (1024 entries by
 default), and added/changed indexes retain only live component instances.
