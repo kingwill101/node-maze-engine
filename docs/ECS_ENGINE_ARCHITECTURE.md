@@ -68,6 +68,12 @@ Registration snapshots every ordering set, membership, access declaration,
 and ambiguity exception into unmodifiable collections. Mutating a caller-owned
 set later therefore cannot corrupt or silently stale the compiled plan.
 
+`GameApp.addLocalSystem<T>` creates typed state lazily for each individual
+schedule registration. Reusing one system definition in multiple schedules
+does not share its query cursor, event reader, timer, or cache. Initialized
+locals are disposed in reverse registration and schedule order during app
+shutdown, before resources are released.
+
 `GameApp.addSubApp` attaches independently scheduled ECS applications for
 rendering, editor tooling, telemetry, networking, or other isolated workloads.
 After the parent `last` schedule, an optional extractor copies a deliberately
@@ -451,6 +457,7 @@ App.configure_set("simulation", "fixed_update", {
 App.add_system("movement", "fixed_update", {
   in_sets = {"simulation", "gameplay"},
   query = { with = { "transform", "velocity" }, changed = "velocity" },
+  local_state = { distance = 0 },
 }, move_entities)
 
 App.add_system("animation", "fixed_update", animate_entities)
@@ -477,6 +484,10 @@ Lua can send and manually read retained events through `Event.send`,
 `events = "damage"` (or an array of names) in `SystemOptions`; their handler
 receives a sequence-ordered `ScriptEvent[]` as its third argument. Every
 system owns independent event cursors, including systems in separate Lua VMs.
+`local_state` is deep-copied when a system is registered and passed to its
+handler as the fourth argument. It persists between runs without becoming a
+global resource, and nested tables cannot alias the initial state or another
+system registration.
 
 Lua state machines use the same deferred-transition rule as Dart states:
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'system.dart';
 import 'resources.dart';
 
@@ -256,6 +258,8 @@ class EngineSchedule {
   final List<SystemConfig> _systems = <SystemConfig>[];
   final Map<String, SystemSetConfig> _sets = <String, SystemSetConfig>{};
   final Set<String> _configuredSets = <String>{};
+  final Map<SystemConfig, Object?> _localStates = <SystemConfig, Object?>{};
+  final Set<SystemConfig> _initializedLocals = <SystemConfig>{};
   CompiledSchedulePlan? _compiled;
 
   Iterable<SystemConfig> get systems => List.unmodifiable(_systems);
@@ -304,9 +308,28 @@ class EngineSchedule {
     for (final config in plan.ordered) {
       final setsRun = config.inSets.every((set) => setConditions[set] ?? true);
       if (setsRun && (config.runIf?.call(context) ?? true)) {
-        config.system.update(context, deltaSeconds);
+        final system = config.system;
+        if (system is LocalSystem) {
+          if (_initializedLocals.add(config)) {
+            _localStates[config] = system.createLocalState();
+          }
+          system.updateWithLocal(context, deltaSeconds, _localStates[config]);
+        } else {
+          system.update(context, deltaSeconds);
+        }
       }
     }
+  }
+
+  /// Releases initialized local values in reverse registration order.
+  Future<void> dispose() async {
+    for (final config in _systems.reversed) {
+      if (_initializedLocals.contains(config) && config.system is LocalSystem) {
+        await (config.system as LocalSystem).disposeLocal(_localStates[config]);
+      }
+    }
+    _initializedLocals.clear();
+    _localStates.clear();
   }
 
   /// Compiles and caches ordering, execution batches, and ambiguity results.
@@ -583,6 +606,12 @@ class Schedules {
       schedule.run(context, deltaSeconds);
     } finally {
       _active.remove(label);
+    }
+  }
+
+  Future<void> dispose() async {
+    for (final schedule in _values.values.toList(growable: false).reversed) {
+      await schedule.dispose();
     }
   }
 }

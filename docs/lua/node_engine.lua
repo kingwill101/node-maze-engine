@@ -12,7 +12,7 @@
 
 ---@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown"|string Built-in stage or a custom schedule registered with App.add_schedule.
 
----@alias SystemHandler fun(context: integer|integer[]|QueryRow[], delta: number, events: ScriptEvent[]) Unfiltered systems receive the host entity; queried systems receive entity identifiers or fetched rows.
+---@alias SystemHandler fun(context: integer|integer[]|QueryRow[], delta: number, events: ScriptEvent[], local_state: table) Unfiltered systems receive the host entity; queried systems receive entity identifiers or fetched rows. Local state is isolated per registration.
 
 ---@alias RunCondition fun(entity: integer, delta: number): boolean Predicate controlling whether a Lua system or set runs.
 
@@ -214,6 +214,7 @@
 ---@field in_sets? string|string[] # Named sets this system belongs to.
 ---@field run_if? RunCondition # Condition evaluated before each scheduled run.
 ---@field events? string|string[] # Named buffered events passed as the handler third argument.
+---@field local_state? table # Initial state copied for this registration and passed as the handler fourth argument.
 ---@field reads? string|string[] # Components read directly by this system.
 ---@field writes? string|string[] # Components mutated directly by this system.
 ---@field resource_reads? string|string[] # Named resources read directly by this system.

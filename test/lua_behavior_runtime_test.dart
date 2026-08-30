@@ -249,6 +249,7 @@ void main() {
     expect(annotations, contains('function App.schedules('));
     expect(annotations, contains('function App.schedule_plan(name)'));
     expect(annotations, contains('---@field in_sets? string|string[]'));
+    expect(annotations, contains('---@field local_state? table'));
     expect(annotations, contains('---@field reads? string|string[]'));
     expect(annotations, contains('---@field writes? string|string[]'));
     expect(annotations, contains('---@field resource_reads? string|string[]'));
@@ -2524,6 +2525,40 @@ void main() {
     expect(properties['second'], 2);
     expect(properties['amount'], 7);
   });
+
+  test(
+    'Lua system local state persists and is isolated per registration',
+    () async {
+      final engine = EngineContext();
+      final root = engine.world.create([
+        ScriptProperties({'first': 0, 'second': 0}),
+      ]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      local initial = { runs = 0, nested = { value = 10 } }
+      App.add_system('first_local', 'update', {
+        local_state = initial,
+      }, function(entity, delta, events, state)
+        state.runs = state.runs + 1
+        state.nested.value = state.nested.value + 1
+        entity_set_property(entity, 'first', state.runs + state.nested.value)
+      end)
+      App.add_system('second_local', 'update', {
+        local_state = initial,
+      }, function(entity, delta, events, state)
+        state.runs = state.runs + 1
+        entity_set_property(entity, 'second', state.runs + state.nested.value)
+      end)
+    ''');
+
+      await lua.update(root, .1);
+      await lua.update(root, .1);
+
+      final properties = engine.world.get<ScriptProperties>(root).values;
+      expect(properties['first'], 14);
+      expect(properties['second'], 12);
+    },
+  );
 
   test('Lua shutdown systems run before the behavior exit callback', () async {
     final engine = EngineContext();

@@ -148,6 +148,31 @@ class GameApp {
     return this;
   }
 
+  /// Adds a system whose typed local value is isolated per registration.
+  GameApp addLocalSystem<T>(
+    ScheduleKey schedule, {
+    required T Function() create,
+    required void Function(EngineContext, double, T) update,
+    FutureOr<void> Function(T)? dispose,
+    String? label,
+    Set<String> before = const <String>{},
+    Set<String> after = const <String>{},
+    Set<String> inSets = const <String>{},
+    RunCondition? runIf,
+    SystemAccess access = const SystemAccess(),
+    Set<String> allowAmbiguousWith = const <String>{},
+  }) => addSystem(
+    schedule,
+    LocalSystem<T>(create: create, update: update, dispose: dispose),
+    label: label,
+    before: before,
+    after: after,
+    inSets: inSets,
+    runIf: runIf,
+    access: access,
+    allowAmbiguousWith: allowAmbiguousWith,
+  );
+
   GameApp configureSet(
     ScheduleKey schedule,
     String name, {
@@ -296,6 +321,7 @@ class GameApp {
         await attempt(() => plugin.cleanup(this));
       }
     }
+    await attempt(schedules.dispose);
     final disposedResources = HashSet<Object>.identity();
     for (final resource in List<Object>.of(context.resources.values).reversed) {
       if (resource is DisposableResource && disposedResources.add(resource)) {

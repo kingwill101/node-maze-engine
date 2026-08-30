@@ -125,9 +125,14 @@ class OrbitalGardenPlugin implements GamePlugin {
         label: 'garden.enter_orbiting',
         access: const SystemAccess(resourceWrites: {'garden_scene'}),
       )
-      ..addSystem(
+      ..addLocalSystem<QueryRowState>(
         ScheduleLabel.fixedUpdate,
-        OrbitSystem(),
+        create: () => QueryRowState(
+          QueryFilter(),
+          write: const [OrbitMotion, LocalTransform],
+          unordered: true,
+        ),
+        update: updateOrbits,
         label: 'garden.orbit',
         runIf: RunConditions.all([
           inState(GardenPhase.orbiting),
@@ -145,9 +150,10 @@ class OrbitalGardenPlugin implements GamePlugin {
         after: const {'garden.orbit'},
         access: const SystemAccess(exclusive: true),
       )
-      ..addSystem(
+      ..addLocalSystem<EventReader<OrbitCompleted>>(
         ScheduleLabel.update,
-        OrbitEventSystem(),
+        create: EventReader<OrbitCompleted>.new,
+        update: countCompletedOrbits,
         label: 'garden.events',
         access: const SystemAccess(
           resourceReads: {'event:orbit_completed'},
@@ -369,45 +375,39 @@ class SeedGardenSystem implements EngineSystem {
   }
 }
 
-class OrbitSystem implements EngineSystem {
-  final movers = QueryRowState(
-    QueryFilter(),
-    write: const [OrbitMotion, LocalTransform],
-    unordered: true,
-  );
-
-  @override
-  void update(EngineContext context, double deltaSeconds) {
-    for (final row in movers.readRows(context.world)) {
-      final entity = row.entity;
-      final orbit = row.component<OrbitMotion>();
-      final previous = orbit.phase;
-      orbit.phase += orbit.speed * deltaSeconds;
-      if ((previous / (math.pi * 2)).floor() !=
-          (orbit.phase / (math.pi * 2)).floor()) {
-        context.events.emit(OrbitCompleted(entity));
-      }
-      final transform = row.component<LocalTransform>();
-      transform.translation
-        ..x = math.cos(orbit.phase) * orbit.radius
-        ..y = .35 + math.sin(orbit.phase * 1.7) * .42
-        ..z = math.sin(orbit.phase) * orbit.radius;
-      transform.rotation.setFrom(
-        Quaternion.axisAngle(Vector3(0, 1, 0), -orbit.phase * 1.5),
-      );
+void updateOrbits(
+  EngineContext context,
+  double deltaSeconds,
+  QueryRowState movers,
+) {
+  for (final row in movers.readRows(context.world)) {
+    final entity = row.entity;
+    final orbit = row.component<OrbitMotion>();
+    final previous = orbit.phase;
+    orbit.phase += orbit.speed * deltaSeconds;
+    if ((previous / (math.pi * 2)).floor() !=
+        (orbit.phase / (math.pi * 2)).floor()) {
+      context.events.emit(OrbitCompleted(entity));
     }
+    final transform = row.component<LocalTransform>();
+    transform.translation
+      ..x = math.cos(orbit.phase) * orbit.radius
+      ..y = .35 + math.sin(orbit.phase * 1.7) * .42
+      ..z = math.sin(orbit.phase) * orbit.radius;
+    transform.rotation.setFrom(
+      Quaternion.axisAngle(Vector3(0, 1, 0), -orbit.phase * 1.5),
+    );
   }
 }
 
-class OrbitEventSystem implements EngineSystem {
-  final EventReader<OrbitCompleted> reader = EventReader<OrbitCompleted>();
-
-  @override
-  void update(EngineContext context, double deltaSeconds) {
-    final events = context.events.read(reader);
-    if (events.isEmpty) return;
-    context.resources.getMut<GardenStats>().orbitsCompleted += events.length;
-  }
+void countCompletedOrbits(
+  EngineContext context,
+  double deltaSeconds,
+  EventReader<OrbitCompleted> reader,
+) {
+  final events = context.events.read(reader);
+  if (events.isEmpty) return;
+  context.resources.getMut<GardenStats>().orbitsCompleted += events.length;
 }
 
 class LuaGardenSystem implements EngineSystem {

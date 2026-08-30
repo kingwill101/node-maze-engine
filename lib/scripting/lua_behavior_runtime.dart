@@ -6665,7 +6665,8 @@ function System.add(name, schedule, query, handler)
   local has_system_options = options.query ~= nil or options.before ~= nil or
     options.after ~= nil or options.in_set ~= nil or options.in_sets ~= nil or
     options.run_if ~= nil or
-    options.events ~= nil or options.in_state ~= nil or
+    options.events ~= nil or options.local_state ~= nil or
+    options.in_state ~= nil or
     options.on_enter ~= nil or options.on_exit ~= nil or
     options.reads ~= nil or options.writes ~= nil or
     options.resource_reads ~= nil or options.resource_writes ~= nil or
@@ -6702,6 +6703,7 @@ function System.add(name, schedule, query, handler)
     exclusive = options.exclusive == true,
     allow_ambiguous_with = __node_names(options.allow_ambiguous_with),
     event_cursors = {},
+    local_state = __node_copy(options.local_state or {}),
     in_state = options.in_state,
     on_enter = options.on_enter,
     on_exit = options.on_exit,
@@ -6951,7 +6953,7 @@ local function __node_run_systems(schedule, entity, delta)
         event_batch = event_result.events
       end
       if system.query == nil then
-        system.handler(entity, delta, event_batch)
+        system.handler(entity, delta, event_batch, system.local_state)
       else
         local result = World.query_changes(system.query, system.cursor)
         system.cursor = result.cursor
@@ -6961,7 +6963,7 @@ local function __node_run_systems(schedule, entity, delta)
             system.query.write ~= nil then
           context = result.rows
         end
-        system.handler(context, delta, event_batch)
+        system.handler(context, delta, event_batch, system.local_state)
         if system.query.write ~= nil then
           local write_names = __node_names(system.query.write)
           for _, row in ipairs(context) do

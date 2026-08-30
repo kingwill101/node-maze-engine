@@ -96,6 +96,13 @@ class _MainCounter {
   int value = 0;
 }
 
+class _LocalCounter {
+  _LocalCounter(this.id);
+
+  final int id;
+  int runs = 0;
+}
+
 class _ExtractedCounter {
   _ExtractedCounter(this.value);
   final int value;
@@ -519,6 +526,40 @@ void main() {
 
     expect(() => app.runSchedule(recursive, 0), throwsStateError);
   });
+
+  test(
+    'system local state is lazy, isolated per registration, and disposed',
+    () async {
+      final created = <int>[];
+      final disposed = <int>[];
+      final observations = <String>[];
+      var nextId = 0;
+      final system = LocalSystem<_LocalCounter>(
+        create: () {
+          final value = _LocalCounter(++nextId);
+          created.add(value.id);
+          return value;
+        },
+        update: (_, _, local) {
+          local.runs++;
+          observations.add('${local.id}:${local.runs}');
+        },
+        dispose: (local) => disposed.add(local.id),
+      );
+      final app = GameApp()
+        ..addSystem(ScheduleLabel.update, system, label: 'first')
+        ..addSystem(ScheduleLabel.update, system, label: 'second');
+
+      expect(created, isEmpty, reason: 'locals initialize on the first run');
+      app.update(.016);
+      app.update(.016);
+
+      expect(created, [1, 2]);
+      expect(observations, ['1:1', '2:1', '1:2', '2:2']);
+      await app.dispose();
+      expect(disposed, [2, 1], reason: 'locals dispose in reverse order');
+    },
+  );
 
   test(
     'sub-apps extract into isolated worlds and advance after the parent',

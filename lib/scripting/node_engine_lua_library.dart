@@ -1462,6 +1462,11 @@ class NodeEngineLuaLibrary extends Library {
               'Named buffered events passed as the handler third argument.',
         ),
         FieldDoc(
+          key: 'local_state',
+          type: 'table',
+          description: 'Initial state copied for this registration and passed as the handler fourth argument.',
+        ),
+        FieldDoc(
           key: 'reads',
           type: 'string|string[]',
           description: 'Components read directly by this system.',
@@ -6615,8 +6620,8 @@ class NodeEngineLuaLibrary extends Library {
     ),
     AliasDoc(
       name: 'SystemHandler',
-      type: 'fun(context: integer|integer[]|QueryRow[], delta: number, events: ScriptEvent[])',
-      description: 'Unfiltered systems receive the host entity; queried systems receive entity identifiers or fetched rows.',
+      type: 'fun(context: integer|integer[]|QueryRow[], delta: number, events: ScriptEvent[], local_state: table)',
+      description: 'Unfiltered systems receive the host entity; queried systems receive entity identifiers or fetched rows. Local state is isolated per registration.',
     ),
     AliasDoc(
       name: 'RunCondition',
