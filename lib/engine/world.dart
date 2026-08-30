@@ -60,6 +60,12 @@ class ComponentChangeCursor<T extends Object> {
 
   int get tick => _tick;
   int get missedRemovals => _missedRemovals;
+
+  void reset() {
+    _tick = 0;
+    _removalSequence = 0;
+    _missedRemovals = 0;
+  }
 }
 
 /// Independent lifecycle cursor for a runtime-defined component identity.
@@ -70,6 +76,28 @@ class RuntimeComponentChangeCursor {
 
   int get tick => _tick;
   int get missedRemovals => _missedRemovals;
+
+  void reset() {
+    _tick = 0;
+    _removalSequence = 0;
+    _missedRemovals = 0;
+  }
+}
+
+/// Independent lifecycle cursor for a reflected component identity.
+class ComponentKeyChangeCursor {
+  int _tick = 0;
+  int _removalSequence = 0;
+  int _missedRemovals = 0;
+
+  int get tick => _tick;
+  int get missedRemovals => _missedRemovals;
+
+  void reset() {
+    _tick = 0;
+    _removalSequence = 0;
+    _missedRemovals = 0;
+  }
 }
 
 /// Components structurally added, mutably accessed/replaced, or removed since
@@ -100,6 +128,25 @@ class RuntimeComponentChanges {
     required this.throughTick,
   });
 
+  final List<(Entity, Object?)> added;
+  final List<(Entity, Object?)> changed;
+  final List<Entity> removed;
+  final int missedRemovals;
+  final int throughTick;
+}
+
+/// Lifecycle values for a native or runtime component key.
+class ComponentKeyChanges {
+  const ComponentKeyChanges({
+    required this.key,
+    required this.added,
+    required this.changed,
+    required this.removed,
+    this.missedRemovals = 0,
+    required this.throughTick,
+  });
+
+  final Object key;
   final List<(Entity, Object?)> added;
   final List<(Entity, Object?)> changed;
   final List<Entity> removed;
@@ -1170,6 +1217,60 @@ class World {
       .._removalSequence = removalSequence
       .._missedRemovals += missedRemovals;
     return RuntimeComponentChanges(
+      added: added,
+      changed: changed,
+      removed: removed,
+      missedRemovals: missedRemovals,
+      throughTick: through,
+    );
+  }
+
+  /// Reads lifecycle changes for a native or runtime key discovered at runtime.
+  ComponentKeyChanges readComponentKeyChanges(
+    Object key,
+    ComponentKeyChangeCursor cursor,
+  ) {
+    if (key is! Type && key is! RuntimeComponentKey) {
+      throw ArgumentError.value(
+        key,
+        'key',
+        'Expected a native Type or RuntimeComponentKey',
+      );
+    }
+    final since = cursor._tick;
+    final through = _changeTick;
+    final addedTicks = _addedTicks[key] ?? const <Entity, int>{};
+    final changedTicks = _changedTicks[key] ?? const <Entity, int>{};
+    final removals = _removed[key] ?? const <_ComponentRemoval>[];
+    final added = <(Entity, Object?)>[];
+    final changed = <(Entity, Object?)>[];
+    for (final entry in addedTicks.entries) {
+      if (entry.value <= since || !hasComponentKey(entry.key, key)) continue;
+      added.add((entry.key, maybeGetComponentKey(entry.key, key)));
+    }
+    for (final entry in changedTicks.entries) {
+      if (entry.value <= since || !hasComponentKey(entry.key, key)) continue;
+      changed.add((entry.key, maybeGetComponentKey(entry.key, key)));
+    }
+    added.sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    changed.sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    final removalSequence = _removalSequences[key] ?? 0;
+    final firstAvailableSequence = removals.isEmpty
+        ? removalSequence + 1
+        : removals.first.sequence;
+    final missedRemovals = firstAvailableSequence > cursor._removalSequence + 1
+        ? firstAvailableSequence - cursor._removalSequence - 1
+        : 0;
+    final removed = <Entity>[
+      for (final entry in removals)
+        if (entry.sequence > cursor._removalSequence) entry.entity,
+    ];
+    cursor
+      .._tick = through
+      .._removalSequence = removalSequence
+      .._missedRemovals += missedRemovals;
+    return ComponentKeyChanges(
+      key: key,
       added: added,
       changed: changed,
       removed: removed,

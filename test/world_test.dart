@@ -645,6 +645,53 @@ void main() {
     expect(world.readChanges(firstCursor).added, isEmpty);
   });
 
+  test('reflected lifecycle cursors read native and nullable runtime keys', () {
+    final world = World();
+    const state = RuntimeComponentKey('test', 'state');
+    final nativeCursor = ComponentKeyChangeCursor();
+    final runtimeCursor = ComponentKeyChangeCursor();
+    final entity = world.create([Position(1)]);
+    world.addRuntime(entity, state, null);
+
+    final nativeAdded = world.readComponentKeyChanges(Position, nativeCursor);
+    expect(nativeAdded.key, Position);
+    expect((nativeAdded.added.single.$2 as Position).x, 1);
+    expect(
+      world.readComponentKeyChanges(Position, nativeCursor).added,
+      isEmpty,
+    );
+    final runtimeAdded = world.readComponentKeyChanges(state, runtimeCursor);
+    expect(runtimeAdded.added.single, (entity, null));
+
+    world.getMutComponentKey(entity, Position);
+    world.getRuntimeMut(entity, state);
+    expect(
+      world.readComponentKeyChanges(Position, nativeCursor).changed.single.$1,
+      entity,
+    );
+    expect(world.readComponentKeyChanges(state, runtimeCursor).changed.single, (
+      entity,
+      null,
+    ));
+
+    world.removeType(entity, Position);
+    world.removeRuntime(entity, state);
+    expect(world.readComponentKeyChanges(Position, nativeCursor).removed, [
+      entity,
+    ]);
+    expect(world.readComponentKeyChanges(state, runtimeCursor).removed, [
+      entity,
+    ]);
+    nativeCursor.reset();
+    expect(nativeCursor.tick, 0);
+    expect(nativeCursor.missedRemovals, 0);
+    expect(
+      () =>
+          world.readComponentKeyChanges('position', ComponentKeyChangeCursor()),
+      throwsArgumentError,
+    );
+  });
+
   test(
     'component lifecycle tracking stays bounded and reports missed removals',
     () {

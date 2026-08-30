@@ -177,6 +177,10 @@ synchronous observer guard as typed Dart components. Independent
 without knowing a Lua component at compile time. The aggregate
 `ScriptComponents` value remains a serialization mirror for existing scene
 archives rather than being the query identity.
+`ComponentKeyChangeCursor` and `readComponentKeyChanges` likewise observe
+added, changed, removed, and truncated history for either a reflected native
+`Type` or `RuntimeComponentKey`. Typed and runtime-specific cursors remain
+convenience APIs; every cursor can be reset for deterministic replay in tools.
 
 `World.validateStorage` performs an explicit full consistency scan for tests
 and tooling. It verifies dense row uniqueness, entity/location agreement,
