@@ -79,6 +79,11 @@ void main() {
     expect(annotations, contains('function Scene.pick('));
     expect(annotations, contains('function Scene.material_variant('));
     expect(annotations, contains('---@class SceneModelVariantState'));
+    expect(annotations, contains('---@alias FmatParameterValue'));
+    expect(
+      annotations,
+      contains('---@field parameters? {[string]:FmatParameterValue}'),
+    );
     expect(annotations, contains('---@class ScenePointerEvent'));
     expect(annotations, contains('function Pointer.events()'));
     expect(annotations, contains('function Assets.load_text(path)'));
@@ -111,7 +116,7 @@ void main() {
     expect(annotations, contains('function Scene.model_nodes('));
     expect(
       annotations,
-      contains('---@field attributes? table<string|number|number[]>'),
+      contains('---@field attributes? {[string]:number|number[]}'),
     );
     expect(annotations, contains('function Scene.update_instances('));
     expect(annotations, contains('---@class SceneLodOptions'));

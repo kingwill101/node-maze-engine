@@ -1036,7 +1036,7 @@ class NodeEngineLuaLibrary extends Library {
         ),
         FieldDoc(
           key: 'attributes',
-          type: 'table<string, SceneVertexAttribute>',
+          type: '{[string]: SceneVertexAttribute}',
           description: 'Custom shader vertex streams.',
         ),
         FieldDoc(
@@ -1490,7 +1490,7 @@ class NodeEngineLuaLibrary extends Library {
         ),
         FieldDoc(
           key: 'node_overrides',
-          type: 'table<string, SceneModelNodeOverrideOptions>',
+          type: '{[string]: SceneModelNodeOverrideOptions}',
           description:
               'Initial node overrides keyed by name, hierarchy, or index path.',
         ),
@@ -2541,7 +2541,13 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(
           key: 'textures',
           type: 'SceneMaterialTextures',
-          description: 'Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.',
+          description: 'Built-in PBR slots or reflected FMAT sampler names.',
+        ),
+        FieldDoc(
+          key: 'parameters',
+          type: '{[string]: FmatParameterValue}',
+          description:
+              'Reflected FMAT float, int, vector, color, and matrix values.',
         ),
         FieldDoc(
           key: 'asset',
@@ -2618,7 +2624,7 @@ class NodeEngineLuaLibrary extends Library {
         ),
         FieldDoc(
           key: 'uniform_blocks',
-          type: 'table<string, number[]>',
+          type: '{[string]: number[]}',
           description: 'Fragment std140 uniform blocks packed from floats.',
         ),
         FieldDoc(
@@ -2883,7 +2889,7 @@ class NodeEngineLuaLibrary extends Library {
         ),
         FieldDoc(
           key: 'attributes',
-          type: 'table<string, number|number[]>',
+          type: '{[string]: number|number[]}',
           description: 'Custom scalar/vector values declared by the material.',
         ),
       ],
@@ -4351,7 +4357,7 @@ class NodeEngineLuaLibrary extends Library {
         ),
         FieldDoc(
           key: 'uniforms',
-          type: 'table<string, number[]>',
+          type: '{[string]: number[]}',
           description: 'Std140 blocks packed from floats.',
         ),
       ],
@@ -4398,7 +4404,7 @@ class NodeEngineLuaLibrary extends Library {
         ),
         FieldDoc(
           key: 'uniforms',
-          type: 'table<string, number[]>',
+          type: '{[string]: number[]}',
           description: 'Std140 blocks packed from floats.',
         ),
         FieldDoc(
@@ -4439,7 +4445,7 @@ class NodeEngineLuaLibrary extends Library {
         ),
         FieldDoc(
           key: 'errors',
-          type: 'table<string, string>',
+          type: '{[string]: string}',
           description: 'Last load failure per identifier.',
         ),
       ],
@@ -5490,6 +5496,11 @@ class NodeEngineLuaLibrary extends Library {
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'FmatParameterValue',
+      type: 'number|Vec2|Vec3|Vec4|number[]|string',
+      description: 'Typed FMAT value; hex strings target source-color-aware vec4 parameters and 16-number arrays target mat4.',
+    ),
     AliasDoc(
       name: 'PhysicsCombineRule',
       type: '"average"|"min"|"max"|"multiply"',

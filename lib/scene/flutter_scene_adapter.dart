@@ -39,6 +39,103 @@ typedef SceneSemanticActionHandler = void Function(
 
 typedef SceneWidgetFactory = Widget Function();
 
+/// Applies backend-neutral values to a reflected Flutter Scene FMAT block.
+///
+/// Lua arrays become vectors/matrices, hex strings become source-color-aware
+/// vec4 values, and numeric scalars are coerced to the reflected scalar type.
+void applyPortableFmatParameters(
+  MaterialParameters target,
+  Map<String, Object?> values, {
+  Map<String, TextureSource?> textures = const {},
+}) {
+  final declarations = {
+    for (final value in target.parameters) value.name: value.type,
+  };
+  final samplers = target.samplerNames.toSet();
+  for (final name in values.keys) {
+    if (!declarations.containsKey(name)) {
+      throw ArgumentError.value(
+        name,
+        'values',
+        'Unknown FMAT parameter; declared parameters are ${declarations.keys.toList()}',
+      );
+    }
+  }
+  for (final entry in values.entries) {
+    final type = declarations[entry.key]!;
+    final value = entry.value;
+    switch (type) {
+      case 'float':
+        if (value is! num) _invalidFmatValue(entry.key, type, value);
+        target.setFloat(entry.key, value.toDouble());
+      case 'int':
+        if (value is! num) _invalidFmatValue(entry.key, type, value);
+        target.setInt(entry.key, value.toInt());
+      case 'vec2':
+        final numbers = _fmatNumbers(entry.key, value, 2);
+        target.setVec2(entry.key, Vector2(numbers[0], numbers[1]));
+      case 'vec3':
+        final numbers = _fmatNumbers(entry.key, value, 3);
+        target.setVec3(entry.key, Vector3(numbers[0], numbers[1], numbers[2]));
+      case 'vec4':
+        if (value is String) {
+          target.setColor(entry.key, FlutterSceneAdapter._uiColor(value));
+        } else {
+          final numbers = _fmatNumbers(entry.key, value, 4);
+          target.setVec4(
+            entry.key,
+            Vector4(numbers[0], numbers[1], numbers[2], numbers[3]),
+          );
+        }
+      case 'mat4':
+        target.setMat4(
+          entry.key,
+          Matrix4.fromList(_fmatNumbers(entry.key, value, 16)),
+        );
+      default:
+        throw ArgumentError.value(type, entry.key, 'Unsupported FMAT type');
+    }
+  }
+  for (final entry in textures.entries) {
+    if (!samplers.contains(entry.key)) {
+      throw ArgumentError.value(
+        entry.key,
+        'textures',
+        'Unknown FMAT sampler; declared samplers are ${samplers.toList()}',
+      );
+    }
+    final source = entry.value;
+    final texture = source?.sampledTexture;
+    if (texture != null) {
+      target.setTexture(entry.key, texture, sampler: source!.sampledSampler);
+    }
+  }
+}
+
+Never _invalidFmatValue(String name, String type, Object? value) =>
+    throw ArgumentError.value(value, name, 'FMAT parameter requires $type');
+
+List<double> _fmatNumbers(String name, Object? value, int length) {
+  final raw = switch (value) {
+    List value => value,
+    Map value => [
+      value['x'] ?? value[1],
+      value['y'] ?? value[2],
+      if (length > 2) value['z'] ?? value[3],
+      if (length > 3) value['w'] ?? value[4],
+    ],
+    _ => const <Object?>[],
+  };
+  if (raw.length != length || raw.any((item) => item is! num)) {
+    throw ArgumentError.value(
+      value,
+      name,
+      'FMAT parameter requires $length numbers',
+    );
+  }
+  return [for (final item in raw) (item as num).toDouble()];
+}
+
 /// Maps portable offscreen-target sampling without requiring a live GPU.
 RenderTextureSampling realizeRenderTextureSampling(SceneRenderView3d spec) =>
     RenderTextureSampling(
@@ -515,6 +612,8 @@ class SceneShaderMaterialRegistry extends ChangeNotifier {
   final Map<String, Future<scene_gpu.Shader>> _shaderLoads = {};
   final Map<String, PreprocessedMaterial> _fmat = {};
   final Map<String, Future<PreprocessedMaterial>> _fmatLoads = {};
+  final Map<String, PreprocessedMaterial> _fmatInstances = {};
+  final Map<String, Future<PreprocessedMaterial>> _fmatInstanceLoads = {};
 
   String _shaderKey(String bundle, String entry, String? package) =>
       '${package ?? ''}:$bundle:$entry';
@@ -555,6 +654,9 @@ class SceneShaderMaterialRegistry extends ChangeNotifier {
 
   PreprocessedMaterial? resolveFmat(String asset) => _fmat[asset];
 
+  PreprocessedMaterial? resolveFmatInstance(String asset, int instanceKey) =>
+      _fmatInstances['$asset#$instanceKey'];
+
   Future<PreprocessedMaterial> loadFmat(String asset) {
     final ready = _fmat[asset];
     if (ready != null) return Future.value(ready);
@@ -566,6 +668,22 @@ class SceneShaderMaterialRegistry extends ChangeNotifier {
         return material;
       } finally {
         _fmatLoads.remove(asset);
+      }
+    });
+  }
+
+  Future<PreprocessedMaterial> loadFmatInstance(String asset, int instanceKey) {
+    final key = '$asset#$instanceKey';
+    final ready = _fmatInstances[key];
+    if (ready != null) return Future.value(ready);
+    return _fmatInstanceLoads.putIfAbsent(key, () async {
+      try {
+        final material = await loadFmatMaterial(asset);
+        _fmatInstances[key] = material;
+        notifyListeners();
+        return material;
+      } finally {
+        _fmatInstanceLoads.remove(key);
       }
     });
   }
@@ -2253,7 +2371,7 @@ class FlutterSceneAdapter {
       for (final entry in spec.textures.entries)
         entry.key: _resolveTexture(entry.value),
     };
-    final customMaterial = _resolveCustomMaterial(spec);
+    final customMaterial = _resolveCustomMaterial(spec, resolvedTextures);
     final signature = Object.hashAll([
       spec.kind,
       spec.color,
@@ -2322,6 +2440,10 @@ class FlutterSceneAdapter {
         entry.key,
         ...entry.value,
       ],
+      for (final entry in spec.parameters.entries) ...[
+        entry.key,
+        _portableValueHash(entry.value),
+      ],
       identityHashCode(customMaterial),
       for (final entry in spec.textures.entries) ...[
         entry.key,
@@ -2354,14 +2476,37 @@ class FlutterSceneAdapter {
     );
   }
 
-  Material? _resolveCustomMaterial(SceneMaterial3d spec) {
+  Material? _resolveCustomMaterial(
+    SceneMaterial3d spec,
+    Map<String, TextureSource?> resolvedTextures,
+  ) {
     final registry = shaderMaterialRegistry;
     final asset = spec.asset;
     if (registry == null || asset == null || asset.isEmpty) return null;
     if (spec.kind == SceneMaterialKind.fmat) {
-      final material = registry.resolveFmat(asset);
+      final instanceKey = Object.hashAll([
+        for (final entry in spec.parameters.entries) ...[
+          entry.key,
+          _portableValueHash(entry.value),
+        ],
+        for (final entry in resolvedTextures.entries) ...[
+          entry.key,
+          identityHashCode(entry.value),
+        ],
+      ]);
+      final material = registry.resolveFmatInstance(asset, instanceKey);
       if (material == null) {
-        unawaited(registry.loadFmat(asset).then<void>((_) {}, onError: (_) {}));
+        unawaited(
+          registry
+              .loadFmatInstance(asset, instanceKey)
+              .then<void>((_) {}, onError: (_) {}),
+        );
+      } else {
+        applyPortableFmatParameters(
+          material.parameters,
+          spec.parameters,
+          textures: resolvedTextures,
+        );
       }
       return material;
     }
@@ -2473,6 +2618,16 @@ class FlutterSceneAdapter {
       return material;
     });
   }
+
+  static int _portableValueHash(Object? value) => switch (value) {
+    Map value => Object.hashAllUnordered(
+      value.entries.map(
+        (entry) => Object.hash(entry.key, _portableValueHash(entry.value)),
+      ),
+    ),
+    Iterable value => Object.hashAll(value.map(_portableValueHash)),
+    _ => value.hashCode,
+  };
 
   scene_gpu.Shader? _resolveShader(
     SceneShaderMaterialRegistry registry,

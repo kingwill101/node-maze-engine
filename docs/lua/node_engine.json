@@ -9,6 +9,11 @@
       "functions": [],
       "aliases": [
         {
+          "name": "FmatParameterValue",
+          "type": "number|Vec2|Vec3|Vec4|number[]|string",
+          "description": "Typed FMAT value; hex strings target source-color-aware vec4 parameters and 16-number arrays target mat4."
+        },
+        {
           "name": "PhysicsCombineRule",
           "type": "\"average\"|\"min\"|\"max\"|\"multiply\"",
           "description": "How two collider material values combine at contact."
@@ -247,7 +252,7 @@
             },
             {
               "key": "attributes",
-              "type": "table<string, SceneVertexAttribute>",
+              "type": "{[string]: SceneVertexAttribute}",
               "description": "Custom shader vertex streams.",
               "required": false
             },
@@ -775,7 +780,7 @@
             },
             {
               "key": "node_overrides",
-              "type": "table<string, SceneModelNodeOverrideOptions>",
+              "type": "{[string]: SceneModelNodeOverrideOptions}",
               "description": "Initial node overrides keyed by name, hierarchy, or index path.",
               "required": false
             },
@@ -2126,7 +2131,13 @@
             {
               "key": "textures",
               "type": "SceneMaterialTextures",
-              "description": "Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.",
+              "description": "Built-in PBR slots or reflected FMAT sampler names.",
+              "required": false
+            },
+            {
+              "key": "parameters",
+              "type": "{[string]: FmatParameterValue}",
+              "description": "Reflected FMAT float, int, vector, color, and matrix values.",
               "required": false
             },
             {
@@ -2215,7 +2226,7 @@
             },
             {
               "key": "uniform_blocks",
-              "type": "table<string, number[]>",
+              "type": "{[string]: number[]}",
               "description": "Fragment std140 uniform blocks packed from floats.",
               "required": false
             },
@@ -2539,7 +2550,7 @@
             },
             {
               "key": "attributes",
-              "type": "table<string, number|number[]>",
+              "type": "{[string]: number|number[]}",
               "description": "Custom scalar/vector values declared by the material.",
               "required": false
             }
@@ -4963,7 +4974,7 @@
             },
             {
               "key": "uniforms",
-              "type": "table<string, number[]>",
+              "type": "{[string]: number[]}",
               "description": "Std140 blocks packed from floats.",
               "required": false
             }
@@ -5023,7 +5034,7 @@
             },
             {
               "key": "uniforms",
-              "type": "table<string, number[]>",
+              "type": "{[string]: number[]}",
               "description": "Std140 blocks packed from floats.",
               "required": false
             },
@@ -5071,7 +5082,7 @@
             },
             {
               "key": "errors",
-              "type": "table<string, string>",
+              "type": "{[string]: string}",
               "description": "Last load failure per identifier.",
               "required": false
             }

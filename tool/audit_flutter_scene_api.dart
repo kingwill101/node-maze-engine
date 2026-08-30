@@ -110,6 +110,8 @@ List<Map<String, Object>> _exports(String source, String barrel) {
       'source': uri,
       'area': classification.area,
       'coverage': classification.coverage,
+      if (_coverageEvidence[uri] case final evidence?)
+        'engineEvidence': [for (final item in evidence) _verifyEvidence(item)],
       'symbols': symbols,
     });
   }
@@ -117,6 +119,49 @@ List<Map<String, Object>> _exports(String source, String barrel) {
     (a, b) => (a['source'] as String).compareTo(b['source'] as String),
   );
   return exports;
+}
+
+const _coverageEvidence = <String, List<({String path, String anchor})>>{
+  'src/material/material_parameters.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'applyPortableFmatParameters',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: 'FmatParameterValue',
+    ),
+    (
+      path: 'test/fscene_asset_options_test.dart',
+      anchor: 'portable FMAT values honor reflected scalar and aggregate types',
+    ),
+  ],
+  'src/components/materials_variants_component.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'SceneModelVariantController',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: 'SceneModelVariantState',
+    ),
+    (
+      path: 'test/fscene_asset_options_test.dart',
+      anchor: 'model material variant controller',
+    ),
+  ],
+};
+
+Map<String, String> _verifyEvidence(({String path, String anchor}) evidence) {
+  final file = File(evidence.path);
+  if (!file.existsSync() ||
+      !file.readAsStringSync().contains(evidence.anchor)) {
+    throw StateError(
+      'Flutter Scene coverage evidence is stale: '
+      '${evidence.path} no longer contains "${evidence.anchor}".',
+    );
+  }
+  return {'path': evidence.path, 'anchor': evidence.anchor};
 }
 
 ({String area, String coverage}) _classify(String barrel, String uri) {

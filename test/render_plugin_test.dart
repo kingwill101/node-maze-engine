@@ -141,6 +141,10 @@ void main() {
             ),
             'emissive': SceneTexture3d(liveSource: 'video.intro'),
           },
+          parameters: {
+            'pulse': 1.5,
+            'wind': [1, 2, 3],
+          },
         ),
         SceneLight3d(
           kind: SceneLightKind.directional,
@@ -313,6 +317,8 @@ void main() {
         extracted.material?.textures['base_color']?.offset,
         Vector2(.2, .3),
       );
+      expect(extracted.material?.parameters['pulse'], 1.5);
+      expect(extracted.material?.parameters['wind'], [1, 2, 3]);
       expect(extracted.light?.intensity, 3);
       expect(extracted.light?.localDirection, Vector3(0, -1, .25));
       expect(extracted.light?.priority, 7);
@@ -378,6 +384,9 @@ void main() {
           .get<SceneMaterial3d>(actor)
           .clearcoatNormalScale
           .setValues(9, 9);
+      (app.context.world.get<SceneMaterial3d>(actor).parameters['wind']
+              as List)[0] =
+          99;
       app.context.world.get<SceneParticle3d>(actor).modules.add('noise');
       app.context.world
           .get<SceneReflectionProbe3d>(actor)
@@ -385,6 +394,7 @@ void main() {
           .setValues(99, 99, 99);
       expect(extracted.mesh?.height, 2);
       expect(extracted.material?.clearcoatNormalScale, Vector2(.4, .6));
+      expect(extracted.material?.parameters['wind'], [1, 2, 3]);
       expect(extracted.particle?.modules, ['gravity', 'trails']);
       expect(extracted.reflectionProbe?.extents, Vector3(4, 3, 2));
     },

@@ -391,9 +391,23 @@ class ExtractSceneSystem implements EngineSystem {
           rotation: entry.value.rotation,
         ),
     },
-    parameters: Map.of(value.parameters),
+    parameters: {
+      for (final entry in value.parameters.entries)
+        entry.key: _clonePortableValue(entry.value),
+    },
     instanceAttributes: value.instanceAttributes,
   );
+
+  static Object? _clonePortableValue(Object? value) => switch (value) {
+    Map value => <Object?, Object?>{
+      for (final entry in value.entries)
+        entry.key: _clonePortableValue(entry.value),
+    },
+    List value => <Object?>[
+      for (final item in value) _clonePortableValue(item),
+    ],
+    _ => value,
+  };
 
   static SceneLight3d _light(SceneLight3d value) => SceneLight3d(
     kind: value.kind,

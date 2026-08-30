@@ -13,6 +13,12 @@ The current `0.23.0` inventory contains 353 symbols. “Portable” includes
 capabilities realized through imported models or assets; it does not imply that
 raw Flutter Scene objects cross into gameplay code.
 
+High-risk mappings can additionally carry machine-checked `engineEvidence`
+anchors in the JSON inventory. The audit verifies those implementation,
+LibraryBuilder schema, and regression-test anchors still exist; material
+parameters and material variants are the first symbol groups covered by this
+stronger evidence layer, which will expand as each area is revisited.
+
 | Flutter Scene area | Engine status | Portable surface |
 |---|---|---|
 | Scene graph and transforms | Supported | `LocalTransform`, `Parent`, `Children`, `SceneTree`, `SceneNode` realization |
@@ -28,7 +34,7 @@ raw Flutter Scene objects cross into gameplay code.
 | Sprite materials and billboards | Supported | alpha/additive sprites, fades, flipbooks, velocity stretching and facing modes |
 | Shadow catcher | Supported | live/baked modes, AO, softness and radial fade |
 | Texture sources | Supported | async cooked assets with mip/filter/anisotropy/address policies, uniform padded atlas tiles, live named render targets, and host-registered camera/video/widget/native `TextureSource` slots |
-| Custom shader/FMAT materials | Supported | asynchronous shader-bundle entries and FMAT assets; Lua/ECS controls environment binding, opacity scheduling, culling, winding, depth bias, scene color/depth inputs, named textures, and std140 float blocks; FMAT raster state remains asset-authored; hosts may still override resolution |
+| Custom shader/FMAT materials | Supported | asynchronous shader-bundle entries and isolated FMAT instances; Lua/ECS controls reflected float/int/vector/matrix/source-color parameters, named FMAT samplers, environment binding, opacity scheduling, culling, winding, depth bias, scene color/depth inputs, named textures, and raw std140 float blocks; FMAT raster state remains asset-authored; hosts may still override resolution |
 | Directional, point, spot and area lights | Supported | ECS + Lua direction/falloff/area sizing and 8-bit channels; directional priority, caster masks, static caching, cascades, PCF/PCSS filters, face selection and contact shadows; spot shadow maps and bias controls |
 | Procedural skies | Supported | gradient and physical atmosphere sources |
 | Sky image-based lighting | Supported | manual, interval and continuous time-sliced rebaking, explicit Lua invalidation |

@@ -1,5 +1,9 @@
 import 'package:flutter_scene/fscene.dart';
 import 'package:flutter_scene/scene.dart';
+// MaterialParameters exposes a public test constructor whose layout enum is
+// not re-exported by scene.dart in flutter_scene 0.23.0.
+// ignore: implementation_imports
+import 'package:flutter_scene/src/fmat/fmat_ast.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/entity.dart';
 import 'package:node/scene/flutter_scene_adapter.dart';
@@ -7,6 +11,46 @@ import 'package:node/scene/render_components.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('portable FMAT values honor reflected scalar and aggregate types', () {
+    final parameters = MaterialParameters.withLayout(
+      blockName: 'MaterialParams',
+      blockSizeBytes: 112,
+      parameters: {
+        'pulse': (type: FmatType.float_, offset: 0, sourceColor: false),
+        'mode': (type: FmatType.int_, offset: 4, sourceColor: false),
+        'uv': (type: FmatType.vec2, offset: 8, sourceColor: false),
+        'wind': (type: FmatType.vec3, offset: 16, sourceColor: false),
+        'tint': (type: FmatType.vec4, offset: 32, sourceColor: true),
+        'model': (type: FmatType.mat4, offset: 48, sourceColor: false),
+      },
+    );
+    applyPortableFmatParameters(parameters, {
+      'pulse': 1.25,
+      'mode': 3,
+      'uv': [2, 4],
+      'wind': {'x': 1, 'y': 2, 'z': 3},
+      'tint': '#8040ff20',
+      'model': [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1],
+    });
+
+    expect(parameters.getFloat('pulse'), closeTo(1.25, 1e-6));
+    expect(parameters.getInt('mode'), 3);
+    expect(parameters.getVec2('uv'), Vector2(2, 4));
+    expect(parameters.getVec3('wind'), Vector3(1, 2, 3));
+    expect(parameters.getColor('tint').a, closeTo(128 / 255, 1e-3));
+    expect(parameters.getMat4('model').getTranslation(), Vector3(5, 6, 7));
+    expect(
+      () => applyPortableFmatParameters(parameters, {'missing': 1}),
+      throwsArgumentError,
+    );
+    expect(
+      () => applyPortableFmatParameters(parameters, {
+        'wind': [1, 2],
+      }),
+      throwsArgumentError,
+    );
+  });
+
   test('portable shader raster state maps to Flutter Scene GPU state', () {
     expect(realizeSceneCullMode(SceneCullMode3d.none).name, 'none');
     expect(realizeSceneCullMode(SceneCullMode3d.frontFace).name, 'frontFace');

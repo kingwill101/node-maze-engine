@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias FmatParameterValue number|Vec2|Vec3|Vec4|number[]|string Typed FMAT value; hex strings target source-color-aware vec4 parameters and 16-number arrays target mat4.
+
 ---@alias PhysicsCombineRule "average"|"min"|"max"|"multiply" How two collider material values combine at contact.
 
 ---@alias SceneMeshTopology "triangles"|"triangle_strip"|"lines"|"line_strip"|"points" GPU primitive assembly for procedural geometry.
@@ -68,7 +70,7 @@
 ---@field indices? integer[] # Optional vertex indices.
 ---@field topology? SceneMeshTopology # Primitive assembly mode.
 ---@field dynamic? boolean # Use reusable updatable GPU buffers.
----@field attributes? table<string|SceneVertexAttribute> # Custom shader vertex streams.
+---@field attributes? {[string]:SceneVertexAttribute} # Custom shader vertex streams.
 ---@field morph_targets? SceneMorphTarget[] # Additive blend-shape deltas.
 ---@field morph_weights? number[] # Per-entity live blend-shape weights.
 ---@field visible? boolean # Whether the mesh draws.
@@ -189,7 +191,7 @@
 ---@field auto_play? boolean # Starts the selected animation automatically.
 ---@field animations? SceneAnimationOptions[] # Concurrent clips blended by weight.
 ---@field authored_animations? SceneAuthoredAnimationOptions[] # Reusable transform and morph clips defined in Lua.
----@field node_overrides? table<string|SceneModelNodeOverrideOptions> # Initial node overrides keyed by name, hierarchy, or index path.
+---@field node_overrides? {[string]:SceneModelNodeOverrideOptions} # Initial node overrides keyed by name, hierarchy, or index path.
 ---@field render_layer? integer # Render and picking layer mask.
 ---@field raycastable? boolean # Whether picking tests this imported subtree.
 
@@ -480,7 +482,8 @@
 ---@field shadow_softness? number # Baked shadow blur.
 ---@field shadow_fade_start? number # Radial fade start.
 ---@field shadow_fade_end? number # Radial fade end.
----@field textures? SceneMaterialTextures # Named slots such as base_color, normal, emissive, occlusion, lightmap, clearcoat, sheen, transmission, thickness, iridescence, and anisotropy.
+---@field textures? SceneMaterialTextures # Built-in PBR slots or reflected FMAT sampler names.
+---@field parameters? {[string]:FmatParameterValue} # Reflected FMAT float, int, vector, color, and matrix values.
 ---@field asset? string # Shader bundle name or FMAT asset path.
 ---@field shader_entry? string # Fragment entry for a shader-bundle material.
 ---@field radiance_cube_shader_entry? string # Fragment variant used with cubemap environments.
@@ -495,7 +498,7 @@
 ---@field culling_mode? "none"|"front_face"|"back_face" # Face rejection for custom shader materials.
 ---@field winding_order? "clockwise"|"counter_clockwise" # Front-face winding for custom shader materials.
 ---@field scene_inputs? ShaderMaterialSceneInput[] # Depth or accumulated scene-color inputs.
----@field uniform_blocks? table<string|number[]> # Fragment std140 uniform blocks packed from floats.
+---@field uniform_blocks? {[string]:number[]} # Fragment std140 uniform blocks packed from floats.
 ---@field instance_attributes? SceneShaderInstanceAttributeOptions[] # Typed values read as instance_<name> by the custom vertex shader.
 
 ---@class SceneShaderInstanceAttributeOptions
@@ -564,7 +567,7 @@
 ---@field rotation? Vec3 # Euler rotation in radians.
 ---@field scale? Vec3 # Local scale.
 ---@field color? Vec4 # Linear RGBA multiplier.
----@field attributes? table<string|number|number[]> # Custom scalar/vector values declared by the material.
+---@field attributes? {[string]:number|number[]} # Custom scalar/vector values declared by the material.
 
 ---@class SceneInstancedMeshOptions
 ---One primitive and material rendered many times in one draw item.
@@ -1073,7 +1076,7 @@
 ---@field insertion? PostEffectInsertion # Color-chain insertion point.
 ---@field enabled? boolean # Initial enabled state.
 ---@field use_frame_info? boolean # Bind the PostFrameInfo block.
----@field uniforms? table<string|number[]> # Std140 blocks packed from floats.
+---@field uniforms? {[string]:number[]} # Std140 blocks packed from floats.
 
 ---@class CustomRenderPassOptions
 ---A shader pass inserted at a stable pipeline stage.
@@ -1086,7 +1089,7 @@
 ---@field inputs? CustomRenderInput[] # Requested geometry buffers.
 ---@field enabled? boolean # Initial enabled state.
 ---@field use_frame_info? boolean # Bind the PostFrameInfo block.
----@field uniforms? table<string|number[]> # Std140 blocks packed from floats.
+---@field uniforms? {[string]:number[]} # Std140 blocks packed from floats.
 ---@field mask_layer? integer # Optional object-mask layer bits.
 ---@field mask_sampler? string # Object-mask sampler name.
 ---@field mask_color? number[] # Linear RGBA mask color.
@@ -1097,7 +1100,7 @@
 ---@field post_effects? string[] # Resident post-effect identifiers.
 ---@field custom_passes? string[] # Resident pass identifiers.
 ---@field loading? string[] # Identifiers loading shaders.
----@field errors? table<string|string> # Last load failure per identifier.
+---@field errors? {[string]:string} # Last load failure per identifier.
 
 ---@class GpuMemoryCategory
 ---One category of resident shared GPU resources.

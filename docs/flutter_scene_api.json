@@ -164,6 +164,20 @@
           "source": "src/components/materials_variants_component.dart",
           "area": "components",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/flutter_scene_adapter.dart",
+              "anchor": "SceneModelVariantController"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "SceneModelVariantState"
+            },
+            {
+              "path": "test/fscene_asset_options_test.dart",
+              "anchor": "model material variant controller"
+            }
+          ],
           "symbols": [
             "MaterialsVariantsComponent"
           ]
@@ -570,6 +584,20 @@
           "source": "src/material/material_parameters.dart",
           "area": "material",
           "coverage": "portable",
+          "engineEvidence": [
+            {
+              "path": "lib/scene/flutter_scene_adapter.dart",
+              "anchor": "applyPortableFmatParameters"
+            },
+            {
+              "path": "lib/scripting/node_engine_lua_library.dart",
+              "anchor": "FmatParameterValue"
+            },
+            {
+              "path": "test/fscene_asset_options_test.dart",
+              "anchor": "portable FMAT values honor reflected scalar and aggregate types"
+            }
+          ],
           "symbols": [
             "MaterialParameters"
           ]

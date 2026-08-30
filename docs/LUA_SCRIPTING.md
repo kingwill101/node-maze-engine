@@ -603,6 +603,31 @@ Scene.reset_material_variant(hero) -- restore source materials
 `error` report the most recent renderer realization. This keeps asynchronous
 asset state explicit to Lua tools and editors.
 
+FMAT materials use their reflected parameter metadata rather than manual byte
+offsets. Scalars, vectors, matrices, source-color values, and sampler textures
+can be authored independently per entity:
+
+```lua
+Scene.material(portal, {
+  kind = 'fmat', asset = 'assets/materials/portal.fmat',
+  parameters = {
+    pulse = 1.4,
+    mode = 2,
+    wind = { x = 0.2, y = 0.0, z = 1.0 },
+    tint = '#ff66ccff',
+    model_adjustment = {
+      1, 0, 0, 0,  0, 1, 0, 0,
+      0, 0, 1, 0,  0, 0.1, 0, 1,
+    },
+  },
+  textures = { noise_map = { asset = 'assets/textures/noise.png' } },
+})
+```
+
+Flutter Scene reflection validates every name and type. Distinct parameter or
+sampler sets receive distinct retained FMAT instances, preventing one entity's
+runtime values from leaking into another entity that uses the same asset.
+
 Lua can also validate nine-coefficient diffuse SH data against the exact
 polynomial used by Flutter Scene's standard shader:
 
