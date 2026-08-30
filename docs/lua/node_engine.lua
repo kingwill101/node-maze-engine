@@ -2615,6 +2615,28 @@ function Resource.init(name, default) end
 function Resource.names() end
 
 ---@type table
+Module = Module or {}
+
+---@nodiscard
+---Returns registered module names in stable order.
+function Module.available() end
+
+---@nodiscard
+---Returns the virtual source path for a module.
+---@param name string # Dotted module name.
+function Module.path(name) end
+
+---@nodiscard
+---Tests whether require has cached a module.
+---@param name string # Dotted module name.
+function Module.is_loaded(name) end
+
+---@nodiscard
+---Evicts a module from require cache for the next load.
+---@param name string # Dotted module name.
+function Module.unload(name) end
+
+---@type table
 Commands = Commands or {}
 
 ---Queues an entity and its components for destruction.

@@ -369,18 +369,24 @@ class MazeGame {
     String prefabSource = '',
   }) async {
     scripts.clear();
+    final scriptRuntime = _createScriptRuntime();
     final bootstrapSource = prefabSource.isEmpty
         ? autoloadSource
         : '''
-local __builtin_prefabs = (function()
-$prefabSource
-end)()
+local __builtin_prefabs = require('node.prefabs')
 __builtin_prefabs.register()
 $autoloadSource
 ''';
+    if (prefabSource.isNotEmpty) {
+      scriptRuntime.registerModule(
+        'node.prefabs',
+        prefabSource,
+        path: 'assets/lua/prefabs.lua',
+      );
+    }
     await scripts.attach(
       entity: session,
-      runtime: _createScriptRuntime(),
+      runtime: scriptRuntime,
       source: bootstrapSource,
       scriptPath: 'assets/lua/autoload.lua',
     );

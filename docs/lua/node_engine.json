@@ -11167,6 +11167,81 @@
       ]
     },
     {
+      "name": "Module",
+      "description": "Engine-managed source modules loaded by standard Lua require.",
+      "functions": [
+        {
+          "name": "available",
+          "qualifiedName": "Module.available",
+          "kind": "function",
+          "library": "Module",
+          "category": "scripting",
+          "signature": "available",
+          "summary": "Returns registered module names in stable order.",
+          "params": [],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "path",
+          "qualifiedName": "Module.path",
+          "kind": "function",
+          "library": "Module",
+          "category": "scripting",
+          "signature": "path name",
+          "summary": "Returns the virtual source path for a module.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Dotted module name.",
+              "optional": false
+            }
+          ],
+          "returnType": "string|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "is_loaded",
+          "qualifiedName": "Module.is_loaded",
+          "kind": "function",
+          "library": "Module",
+          "category": "scripting",
+          "signature": "is_loaded name",
+          "summary": "Tests whether require has cached a module.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Dotted module name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "unload",
+          "qualifiedName": "Module.unload",
+          "kind": "function",
+          "library": "Module",
+          "category": "scripting",
+          "signature": "unload name",
+          "summary": "Evicts a module from require cache for the next load.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Dotted module name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
       "name": "Commands",
       "description": "Structural ECS operations available to Lua systems.",
       "functions": [

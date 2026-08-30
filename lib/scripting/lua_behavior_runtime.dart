@@ -74,11 +74,57 @@ class LuaBehaviorRuntime {
   final SceneTree? sceneTree;
   final LuaLike _lua = LuaLike();
   final Map<String, NodeLuaCallback> _bindings = {};
+  final Map<String, String> _modulePaths = <String, String>{};
   final Map<String, _ScriptTimer> _timers = {};
   final _LuaTimeState _time = _LuaTimeState();
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
   int _physicsContactCursor = 0;
   int _pointerEventCursor = 0;
+  bool _modulesSealed = false;
+
+  /// Registers a VM-local source module consumed by standard Lua `require`.
+  ///
+  /// Modules must be installed before [load]. LuaLike owns execution and
+  /// `package.loaded` caching; the engine supplies portable virtual files.
+  void registerModule(String name, String source, {String? path}) {
+    if (_modulesSealed) {
+      throw StateError('Lua modules must be registered before the main script');
+    }
+    if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_.]*$').hasMatch(name)) {
+      throw ArgumentError.value(name, 'name', 'Invalid Lua module name');
+    }
+    final modulePath = _modulePath(name, path);
+    final previous = _modulePaths[name];
+    if (previous != null && previous != modulePath) {
+      throw StateError('Lua module `$name` is already registered at $previous');
+    }
+    _modulePaths[name] = modulePath;
+    _lua.fileManager.registerVirtualFile(modulePath, source);
+    final resolverPath = '${name.replaceAll('.', '/')}.lua';
+    if (resolverPath != modulePath) {
+      _lua.fileManager.registerVirtualFile(resolverPath, source);
+    }
+  }
+
+  List<String> get moduleNames =>
+      _modulePaths.keys.toList(growable: false)..sort();
+
+  String? modulePath(String name) => _modulePaths[name];
+
+  static String _modulePath(String name, String? requestedPath) {
+    final normalized = (requestedPath ?? '${name.replaceAll('.', '/')}.lua')
+        .replaceAll('\\', '/');
+    final parts = normalized.split('/');
+    if (normalized.startsWith('/') ||
+        parts.any((part) => part.isEmpty || part == '.' || part == '..')) {
+      throw ArgumentError.value(
+        requestedPath,
+        'path',
+        'Lua module paths must be normalized relative paths',
+      );
+    }
+    return normalized;
+  }
 
   void _installInputResources() {
     final buttons =
@@ -2114,6 +2160,41 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'Module',
+        summary:
+            'Engine-managed source modules loaded by standard Lua require.',
+        functions: {
+          'available': (
+            callback: native('module_available'),
+            doc: doc(
+              'Returns registered module names in stable order.',
+              const [],
+              returnType: 'string[]',
+            ),
+          ),
+          'path': (
+            callback: native('module_path'),
+            doc: doc('Returns the virtual source path for a module.', [
+              DocParam('name', 'string', 'Dotted module name.'),
+            ], returnType: 'string|nil'),
+          ),
+          'is_loaded': (
+            callback: placeholder('Module.is_loaded'),
+            doc: doc('Tests whether require has cached a module.', [
+              DocParam('name', 'string', 'Dotted module name.'),
+            ], returnType: 'boolean'),
+          ),
+          'unload': (
+            callback: placeholder('Module.unload'),
+            doc: doc('Evicts a module from require cache for the next load.', [
+              DocParam('name', 'string', 'Dotted module name.'),
+            ], returnType: 'boolean'),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Commands',
         summary: 'Structural ECS operations available to Lua systems.',
         functions: {
@@ -2260,6 +2341,8 @@ class LuaBehaviorRuntime {
       ),
     );
     _expose('resource_names', (_) => _scriptResources.names);
+    _expose('module_available', (_) => moduleNames);
+    _expose('module_path', (args) => modulePath(_string(args, 0)));
     _expose('entity_get_parent', (args) {
       final parent = engine.world.maybeGet<Parent>(_entity(args))?.entity;
       return parent?.id;
@@ -4855,6 +4938,7 @@ class LuaBehaviorRuntime {
   }
 
   Future<void> load(String source, {String? scriptPath}) async {
+    _modulesSealed = true;
     await _lua.execute('''
 local __node_prefabs = {}
 local __node_component_schemas = {}
@@ -4867,6 +4951,44 @@ local __node_system_sets = {
   startup = {}, pre_update = {}, fixed_update = {}, update = {},
   post_update = {}, shutdown = {}
 }
+
+__node_builtin_require = __node_builtin_require or require
+local __node_require_stack = {}
+local __node_require_active = {}
+
+function require(name)
+  if __node_require_active[name] ~= nil then
+    local chain = {}
+    for index = __node_require_active[name], #__node_require_stack do
+      table.insert(chain, __node_require_stack[index])
+    end
+    table.insert(chain, name)
+    error('Circular module dependency: ' .. table.concat(chain, ' -> '))
+  end
+  if package.loaded[name] ~= nil and package.loaded[name] ~= false then
+    return __node_builtin_require(name)
+  end
+  __node_require_active[name] = #__node_require_stack + 1
+  table.insert(__node_require_stack, name)
+  local results = table.pack(pcall(__node_builtin_require, name))
+  table.remove(__node_require_stack)
+  __node_require_active[name] = nil
+  if not results[1] then error(results[2]) end
+  return table.unpack(results, 2, results.n)
+end
+
+Module = {}
+function Module.available() return module_available() end
+function Module.path(name) return module_path(name) end
+function Module.is_loaded(name)
+  return package.loaded[name] ~= nil and package.loaded[name] ~= false
+end
+function Module.unload(name)
+  if __node_require_active[name] ~= nil then return false end
+  local loaded = package.loaded[name] ~= nil
+  package.loaded[name] = nil
+  return loaded
+end
 
 local function __node_copy(value)
   if type(value) ~= "table" then return value end

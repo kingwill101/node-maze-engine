@@ -42,6 +42,35 @@ Resource tables are copied into VM-neutral Dart data when inserted. This keeps
 isolated LuaLike runtimes from sharing interpreter-owned values; call
 `Resource.insert` after changing a retrieved table to publish the replacement.
 
+## Lua modules
+
+Hosts register source modules before attaching a behavior. Scripts load them
+with standard Lua `require`, including dotted names and `package.loaded`
+caching:
+
+```dart
+runtime.registerModule(
+  'game.combat.damage',
+  damageSource,
+  path: 'assets/games/my_game/combat/damage.lua',
+);
+```
+
+```lua
+local damage = require('game.combat.damage')
+
+local available = Module.available()
+local source_path = Module.path('game.combat.damage')
+local cached = Module.is_loaded('game.combat.damage')
+Module.unload('game.combat.damage') -- next require executes it again
+```
+
+Modules are private to each behavior VM while ECS resources remain world-wide.
+The engine reports circular dependency chains such as
+`combat.damage -> items.sword -> combat.damage` rather than recursively loading
+until the interpreter fails. The game-center demo now loads its prefab catalog
+as `node.prefabs` instead of having Dart concatenate that file into the autoload.
+
 ## Scene tree and autoload
 
 `assets/lua/autoload.lua` is attached to `/root` before enemy scripts for every

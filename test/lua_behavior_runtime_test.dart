@@ -204,6 +204,8 @@ void main() {
     expect(annotations, contains('function Resource.insert('));
     expect(annotations, contains('function Resource.init('));
     expect(annotations, contains('function Resource.names('));
+    expect(annotations, contains('function Module.available('));
+    expect(annotations, contains('function Module.unload('));
     expect(annotations, contains('function Commands.add('));
     expect(annotations, contains('function Prefab.instantiate('));
     expect(annotations, contains('---@class ScriptEvent'));
@@ -1733,6 +1735,58 @@ void main() {
         Resource.insert('cycle', cycle)
       '''),
       throwsA(anything),
+    );
+  });
+
+  test(
+    'Lua modules resolve dotted names, cache, and explicitly reload',
+    () async {
+      final engine = EngineContext();
+      final entity = engine.world.create([ScriptProperties()]);
+      final lua = LuaBehaviorRuntime(engine);
+      lua.registerModule('game.math.counter', '''
+        local count = Resource.init('module_loads', 0) + 1
+        Resource.insert('module_loads', count)
+        return { count = count }
+      ''', path: 'assets/games/example/counter.lua');
+      await lua.load('''
+      local first = require('game.math.counter')
+      local second = require('game.math.counter')
+      assert(first == second)
+      assert(Module.is_loaded('game.math.counter'))
+      assert(Module.path('game.math.counter') == 'assets/games/example/counter.lua')
+      assert(Module.available()[1] == 'game.math.counter')
+      assert(Module.unload('game.math.counter'))
+      local third = require('game.math.counter')
+
+      function ready(entity)
+        entity_set_property(entity, 'first_load', first.count)
+        entity_set_property(entity, 'second_load', third.count)
+      end
+    ''');
+
+      await lua.ready(entity);
+
+      final properties = engine.world.get<ScriptProperties>(entity).values;
+      expect(properties['first_load'], 1);
+      expect(properties['second_load'], 2);
+    },
+  );
+
+  test('Lua module cycles report the complete dependency chain', () async {
+    final lua = LuaBehaviorRuntime(EngineContext())
+      ..registerModule('cycle.a', "return require('cycle.b')")
+      ..registerModule('cycle.b', "return require('cycle.a')");
+
+    await expectLater(
+      lua.load("require('cycle.a')"),
+      throwsA(
+        predicate(
+          (error) => error.toString().contains(
+            'Circular module dependency: cycle.a -> cycle.b -> cycle.a',
+          ),
+        ),
+      ),
     );
   });
 
