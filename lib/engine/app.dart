@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'plugin.dart';
 import 'resources.dart';
@@ -26,14 +27,19 @@ class GameApp {
     for (final label in ScheduleLabel.values) label: EngineSchedule(),
   };
   final Set<String> _plugins = <String>{};
+  final List<GamePlugin> _pluginOrder = <GamePlugin>[];
   bool _started = false;
+  bool _pluginsFinished = false;
+  bool _disposed = false;
   double _accumulator = 0;
 
   double get interpolationAlpha => _accumulator / fixedDelta;
   Set<String> get plugins => Set.unmodifiable(_plugins);
 
   GameApp addPlugin(GamePlugin plugin) {
+    _ensureConfigurable('add plugin ${plugin.name}');
     if (!_plugins.add(plugin.name)) return this;
+    _pluginOrder.add(plugin);
     plugin.build(this);
     return this;
   }
@@ -67,6 +73,10 @@ class GameApp {
       insertResource(StateMachine<T>(initial));
 
   void update(double frameDelta) {
+    if (_disposed) {
+      throw StateError('Cannot update a disposed GameApp');
+    }
+    _finishPlugins();
     if (!_started) {
       _started = true;
       _run(ScheduleLabel.startup, 0);
@@ -100,8 +110,48 @@ class GameApp {
 
   /// Releases resources owned by plugins. Safe to call more than once.
   Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    _finishPlugins();
+    Object? firstError;
+    StackTrace? firstStackTrace;
+    Future<void> attempt(FutureOr<void> Function() operation) async {
+      try {
+        await operation();
+      } catch (error, stackTrace) {
+        firstError ??= error;
+        firstStackTrace ??= stackTrace;
+      }
+    }
+
+    await attempt(() => _run(ScheduleLabel.shutdown, 0));
+    for (final plugin in _pluginOrder.reversed) {
+      if (plugin is CleanableGamePlugin) {
+        await attempt(() => plugin.cleanup(this));
+      }
+    }
+    final disposedResources = HashSet<Object>.identity();
     for (final resource in List<Object>.of(context.resources.values).reversed) {
-      if (resource is DisposableResource) await resource.dispose();
+      if (resource is DisposableResource && disposedResources.add(resource)) {
+        await attempt(resource.dispose);
+      }
+    }
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError!, firstStackTrace!);
+    }
+  }
+
+  void _finishPlugins() {
+    if (_pluginsFinished) return;
+    _pluginsFinished = true;
+    for (final plugin in _pluginOrder) {
+      if (plugin is FinalizableGamePlugin) plugin.finish(this);
+    }
+  }
+
+  void _ensureConfigurable(String operation) {
+    if (_pluginsFinished || _disposed) {
+      throw StateError('Cannot $operation after application startup');
     }
   }
 

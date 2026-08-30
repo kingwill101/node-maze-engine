@@ -5751,7 +5751,7 @@ class NodeEngineLuaLibrary extends Library {
     ),
     AliasDoc(
       name: 'SystemSchedule',
-      type: '"startup"|"pre_update"|"fixed_update"|"update"|"post_update"',
+      type: '"startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown"',
       description: 'Engine stage in which a Lua ECS system executes.',
     ),
     AliasDoc(

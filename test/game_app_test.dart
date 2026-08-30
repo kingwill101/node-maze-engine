@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/plugin.dart';
+import 'package:node/engine/resources.dart';
 import 'package:node/engine/runtime.dart';
 import 'package:node/engine/schedule.dart';
 import 'package:node/engine/state.dart';
@@ -39,6 +40,37 @@ class _TestPlugin implements GamePlugin {
   }
 }
 
+class _LifecyclePlugin
+    implements GamePlugin, FinalizableGamePlugin, CleanableGamePlugin {
+  const _LifecyclePlugin(this.name, this.log);
+
+  @override
+  final String name;
+  final List<String> log;
+
+  @override
+  void build(GameApp app) {
+    log.add('build:$name');
+    app.addSystem(
+      ScheduleLabel.shutdown,
+      _ClosureSystem((_) => log.add('shutdown:$name')),
+    );
+  }
+
+  @override
+  void finish(GameApp app) => log.add('finish:$name');
+
+  @override
+  void cleanup(GameApp app) => log.add('cleanup:$name');
+}
+
+class _TrackedResource implements DisposableResource {
+  int disposals = 0;
+
+  @override
+  void dispose() => disposals++;
+}
+
 enum _Mode { menu, playing }
 
 void main() {
@@ -49,6 +81,56 @@ void main() {
     expect(app.plugins, {'test'});
     expect(app.context.resources.get<_Log>().values, ['plugin']);
   });
+
+  test(
+    'plugins finish forward and clean up after shutdown in reverse',
+    () async {
+      final log = <String>[];
+      final app = GameApp()
+        ..addPlugin(_LifecyclePlugin('first', log))
+        ..addPlugin(_LifecyclePlugin('second', log));
+
+      app.update(.01);
+      await app.dispose();
+      await app.dispose();
+
+      expect(log, [
+        'build:first',
+        'build:second',
+        'finish:first',
+        'finish:second',
+        'shutdown:first',
+        'shutdown:second',
+        'cleanup:second',
+        'cleanup:first',
+      ]);
+      expect(() => app.update(.01), throwsStateError);
+      expect(
+        () => app.addPlugin(_LifecyclePlugin('late', log)),
+        throwsStateError,
+      );
+    },
+  );
+
+  test(
+    'shutdown releases every unique resource after a system error',
+    () async {
+      final resource = _TrackedResource();
+      final app = GameApp()
+        ..insertResource<_TrackedResource>(resource)
+        ..insertResource<Object>(resource)
+        ..addSystem(
+          ScheduleLabel.shutdown,
+          _ClosureSystem((_) => throw StateError('shutdown failed')),
+        );
+
+      await expectLater(app.dispose(), throwsStateError);
+
+      expect(resource.disposals, 1);
+      await app.dispose();
+      expect(resource.disposals, 1);
+    },
+  );
 
   test('schedules respect lifecycle and explicit ordering', () {
     final log = _Log();

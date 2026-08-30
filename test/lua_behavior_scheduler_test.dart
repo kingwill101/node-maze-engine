@@ -66,4 +66,26 @@ void main() {
       expect(scheduler.length, 0);
     },
   );
+
+  test('clear drains behaviors through their Lua exit lifecycle', () async {
+    final engine = EngineContext();
+    final scheduler = LuaBehaviorScheduler();
+    final entity = engine.world.create([ScriptProperties()]);
+
+    await scheduler.attach(
+      entity: entity,
+      runtime: LuaBehaviorRuntime(engine),
+      source: '''
+        function exit(entity)
+          entity_set_property(entity, 'exited', true)
+        end
+      ''',
+    );
+
+    await scheduler.clear();
+    await scheduler.clear();
+
+    expect(scheduler.length, 0);
+    expect(engine.world.get<ScriptProperties>(entity).values['exited'], isTrue);
+  });
 }

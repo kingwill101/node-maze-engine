@@ -4710,10 +4710,12 @@ local __node_component_schemas = {}
 local __node_resources = {}
 local __node_states = {}
 local __node_systems = {
-  startup = {}, pre_update = {}, fixed_update = {}, update = {}, post_update = {}
+  startup = {}, pre_update = {}, fixed_update = {}, update = {},
+  post_update = {}, shutdown = {}
 }
 local __node_system_sets = {
-  startup = {}, pre_update = {}, fixed_update = {}, update = {}, post_update = {}
+  startup = {}, pre_update = {}, fixed_update = {}, update = {},
+  post_update = {}, shutdown = {}
 }
 
 local function __node_copy(value)
@@ -5000,6 +5002,13 @@ function __node_tick(schedule, entity, delta)
   return result
 end
 
+function __node_exit(entity)
+  __node_run_systems("shutdown", entity, 0)
+  local result = __node_dispatch("exit", entity, 0)
+  __node_apply_states()
+  return result
+end
+
 function __node_signal(entity, name, source, payload)
   if signal_received ~= nil then
     return signal_received(entity, name, source, payload)
@@ -5025,6 +5034,9 @@ end
     await _advanceTimers(entity, _ScriptTimerClock.fixed, scaledDelta);
     return _lua.call('__node_tick', ['fixed_update', entity.id, scaledDelta]);
   }
+
+  /// Runs scripted shutdown systems and the optional `exit(entity)` callback.
+  Future<Object?> exit(Entity entity) => _lua.call('__node_exit', [entity.id]);
 
   Future<void> _advanceTimers(
     Entity entity,

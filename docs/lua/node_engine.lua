@@ -8,7 +8,7 @@
 
 ---@alias StateValue string|number|boolean Comparable scalar value stored by a Lua state machine.
 
----@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update" Engine stage in which a Lua ECS system executes.
+---@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown" Engine stage in which a Lua ECS system executes.
 
 ---@alias SystemHandler fun(context: integer|integer[], delta: number, events: ScriptEvent[]) Unfiltered systems receive the host entity; queried systems receive entity identifiers.
 

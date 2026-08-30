@@ -4,6 +4,12 @@ Each scripted entity owns an isolated Lua VM and receives Godot-style lifecycle
 callbacks. Structural ECS changes are deferred and cross-entity signals are
 queued until the next safe scripting tick.
 
+Scripts may register systems on the `shutdown` schedule and define an
+`exit(entity)` callback. Shutdown systems run first. Explicit scheduler
+detach, hot replacement, and clear operations wait for any in-flight fixed
+tick before invoking this lifecycle, so save data and script-owned effects are
+not abandoned midway through a callback.
+
 ## Scene tree and autoload
 
 `assets/lua/autoload.lua` is attached to `/root` before enemy scripts for every

@@ -12,6 +12,7 @@ enum ScheduleLabel {
   update,
   postUpdate,
   last,
+  shutdown,
 }
 
 typedef RunCondition = bool Function(EngineContext context);

@@ -1,9 +1,21 @@
+import 'dart:async';
+
 import 'app.dart';
 
 abstract interface class GamePlugin {
   String get name;
 
   void build(GameApp app);
+}
+
+/// Optional plugin phase called after every plugin has built, before startup.
+abstract interface class FinalizableGamePlugin implements GamePlugin {
+  void finish(GameApp app);
+}
+
+/// Optional plugin phase called in reverse order during application shutdown.
+abstract interface class CleanableGamePlugin implements GamePlugin {
+  FutureOr<void> cleanup(GameApp app);
 }
 
 class PluginGroup implements GamePlugin {

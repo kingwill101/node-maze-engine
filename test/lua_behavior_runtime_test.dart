@@ -1777,6 +1777,31 @@ void main() {
     expect(properties['amount'], 7);
   });
 
+  test('Lua shutdown systems run before the behavior exit callback', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      ScriptProperties({'order': ''}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.add_system('save', 'shutdown', function(entity, delta)
+        entity_set_property(entity, 'order', 'system')
+      end)
+      function exit(entity)
+        entity_set_property(
+          entity, 'order', entity_get_property(entity, 'order') .. ':exit'
+        )
+      end
+    ''');
+
+    await lua.exit(root);
+
+    expect(
+      engine.world.get<ScriptProperties>(root).values['order'],
+      'system:exit',
+    );
+  });
+
   test('Lua states defer transitions and drive system conditions', () async {
     final engine = EngineContext();
     final root = engine.world.create([

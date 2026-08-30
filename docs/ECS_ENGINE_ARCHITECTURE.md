@@ -19,6 +19,7 @@ plugins. Lua owns game composition, components, prefabs, systems and rules.
 9. `update`
 10. `postUpdate`
 11. `last`
+12. `shutdown` (once, during disposal)
 
 Fixed schedules consume accumulated time deterministically. Systems can carry a
 stable label, declare `before` and `after` constraints, and have a run
@@ -38,7 +39,9 @@ new plugins and old systems execute against the same world and resources.
   another system's events; slow readers receive an explicit missed-event
   count when they exceed retention.
 - `GamePlugin`: idempotent installation of systems, resources and other
-  plugins.
+  plugins. Optional `FinalizableGamePlugin` hooks run in installation order
+  after the full plugin graph is built; `CleanableGamePlugin` hooks run in
+  reverse order after the shutdown schedule and before resource disposal.
 - `StateMachine<T>`: deferred typed state changes with transition events.
 - `SceneTree`: optional stable paths over flat ECS entities for Lua and tools.
 
@@ -144,6 +147,13 @@ systems.
 Platform adapters feed stable button codes into `ButtonInput<String>` before
 `GameApp.update`. Game code consumes named actions through `ActionInput`, so
 keyboard, controller and touch mappings do not leak into gameplay systems.
+
+The application seals plugin installation before its first startup schedule.
+This gives finalizers a complete plugin graph, rejects ambiguous late plugin
+registration, and guarantees exactly-once shutdown even when widget owners
+call `dispose` repeatedly. Shutdown systems run while ECS resources are still
+available; plugin cleanup then unwinds dependencies before disposable native
+resources are released.
 
 Each isolated Lua VM exposes matching `Time` clocks and named `Timer` values.
 Timers select `frame` or `fixed` time, preserve repeating-timer overshoot, can

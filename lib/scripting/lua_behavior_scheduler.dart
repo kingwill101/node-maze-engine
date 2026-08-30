@@ -12,6 +12,7 @@ import 'lua_behavior_runtime.dart';
 class LuaBehaviorScheduler {
   final Map<Entity, LuaBehaviorRuntime> _behaviors = {};
   bool _fixedBusy = false;
+  Future<void>? _fixedTask;
   double _fixedAccumulator = 0;
   final List<LuaSignal> _pendingSignals = [];
 
@@ -24,14 +25,34 @@ class LuaBehaviorScheduler {
     String? scriptPath,
   }) async {
     await runtime.load(source, scriptPath: scriptPath);
+    final previous = _behaviors.remove(entity);
+    if (previous != null) {
+      await _fixedTask;
+      await previous.exit(entity);
+    }
     await runtime.ready(entity);
     _behaviors[entity] = runtime;
   }
 
-  void clear() {
+  /// Detaches one behavior after any in-flight tick and invokes its exit hook.
+  Future<bool> detach(Entity entity) async {
+    final runtime = _behaviors.remove(entity);
+    if (runtime == null) return false;
+    await _fixedTask;
+    await runtime.exit(entity);
+    return true;
+  }
+
+  /// Shuts down every attached behavior. Safe to call repeatedly.
+  Future<void> clear() async {
+    final behaviors = _behaviors.entries.toList(growable: false);
     _behaviors.clear();
     _fixedAccumulator = 0;
     _pendingSignals.clear();
+    await _fixedTask;
+    for (final entry in behaviors) {
+      await entry.value.exit(entry.key);
+    }
   }
 
   void emitSignal(LuaSignal signal) => _pendingSignals.add(signal);
@@ -46,12 +67,15 @@ class LuaBehaviorScheduler {
     final signals = List<LuaSignal>.of(_pendingSignals);
     _pendingSignals.clear();
     _fixedBusy = true;
-    unawaited(
-      Future.wait([
-        for (final entry in snapshot)
-          _runBehavior(entry.key, entry.value, signals, delta),
-      ]).whenComplete(() => _fixedBusy = false),
-    );
+    _fixedTask =
+        Future.wait([
+          for (final entry in snapshot)
+            _runBehavior(entry.key, entry.value, signals, delta),
+        ]).whenComplete(() {
+          _fixedBusy = false;
+          _fixedTask = null;
+        });
+    unawaited(_fixedTask);
   }
 
   Future<void> _runBehavior(
