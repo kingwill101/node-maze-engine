@@ -313,6 +313,9 @@ class GameApp {
     for (final plugin in _pluginOrder) {
       if (plugin is FinalizableGamePlugin) plugin.finish(this);
     }
+    context.resources
+        .get<NativeComponentBindingRegistry>()
+        .validateRequirements();
   }
 
   void _ensureConfigurable(String operation) {

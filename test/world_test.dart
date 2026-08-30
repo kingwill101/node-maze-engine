@@ -16,6 +16,10 @@ class Velocity {
   double x;
 }
 
+class SpecialPosition extends Position {
+  SpecialPosition(super.x);
+}
+
 class MovementSystem implements EngineSystem {
   @override
   void update(EngineContext context, double deltaSeconds) {
@@ -151,6 +155,17 @@ void main() {
     world.create([Position(10)]);
     expect(world.get<Position>(moving).x, 1);
     expect(world.query2<Position, Velocity>().length, 1);
+  });
+
+  test('typed insertion preserves an explicit supertype storage key', () {
+    final world = World();
+    final entity = world.create();
+
+    world.add<Position>(entity, SpecialPosition(3));
+
+    expect(world.has<Position>(entity), isTrue);
+    expect(world.has<SpecialPosition>(entity), isFalse);
+    expect(world.get<Position>(entity), isA<SpecialPosition>());
   });
 
   test('defers structural changes until flush', () {

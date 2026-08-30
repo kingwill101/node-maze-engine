@@ -6066,12 +6066,15 @@ local function __node_expand_component(bundle, order, expanded, visiting, name, 
     if not Component.has(required) then
       error('Component ' .. tostring(name) .. ' requires unknown component ' .. required)
     end
-    if bundle[required] == nil then
-      bundle[required] = Component.new(required, defaults)
+    local native_edge = native_component_has(name) and native_component_has(required)
+    if not native_edge then
+      if bundle[required] == nil then
+        bundle[required] = Component.new(required, defaults)
+      end
+      __node_expand_component(
+        bundle, order, expanded, visiting, required, bundle[required]
+      )
     end
-    __node_expand_component(
-      bundle, order, expanded, visiting, required, bundle[required]
-    )
   end
   visiting[name] = nil
   expanded[name] = true
@@ -6098,7 +6101,8 @@ local function __node_requirement_blockers(component)
   for _, candidate in ipairs(Component.names()) do
     local schema = __node_component_schemas[candidate] or native_component_schema(candidate)
     if schema ~= nil and schema.requires ~= nil and
-      schema.requires[component] ~= nil then
+      schema.requires[component] ~= nil and
+      not (native_component_has(candidate) and native_component_has(component)) then
       table.insert(blockers, candidate)
     end
   end

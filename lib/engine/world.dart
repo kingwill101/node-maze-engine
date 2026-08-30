@@ -1,4 +1,5 @@
 import 'entity.dart';
+import 'component_registry.dart';
 
 typedef WorldCommand = void Function(World world);
 
@@ -108,7 +109,8 @@ class World {
     this.maxRetainedRemovalsPerType = 1024,
     this.maxEntityIndex = Entity.maxSafeIndex,
     this.maxEntityGeneration = Entity.maxSafeGeneration,
-  }) {
+    ComponentRegistry? componentRegistry,
+  }) : componentRegistry = componentRegistry ?? ComponentRegistry() {
     if (maxRetainedRemovalsPerType < 1) {
       throw ArgumentError.value(
         maxRetainedRemovalsPerType,
@@ -136,6 +138,7 @@ class World {
   final int maxRetainedRemovalsPerType;
   final int maxEntityIndex;
   final int maxEntityGeneration;
+  final ComponentRegistry componentRegistry;
   int _nextEntityIndex = 1;
   final List<int> _freeEntityIndices = <int>[];
   final Map<int, int> _entityGenerations = <int, int>{};
@@ -202,14 +205,15 @@ class World {
   void materialize(Entity entity, [Iterable<Object> components = const []]) {
     _requireStructuralMutationAllowed();
     if (isAlive(entity)) throw StateError('Entity $entity is already alive');
+    final expanded = componentRegistry.expand(components);
     if (!_reservedEntities.remove(entity)) {
       throw StateError('Entity $entity was not reserved by this world');
     }
     _entities.add(entity);
     final added = <Type, Object>{};
-    for (final component in components) {
-      _insert(component.runtimeType, entity, component, notify: false);
-      added[component.runtimeType] = component;
+    for (final (type, component) in expanded) {
+      _insert(type, entity, component, notify: false);
+      added[type] = component;
     }
     for (final entry in added.entries) {
       _notifyAdded(entry.key, entity, entry.value);
@@ -259,13 +263,13 @@ class World {
   void add<T extends Object>(Entity entity, T component) {
     _requireStructuralMutationAllowed();
     _requireAlive(entity);
-    _insert(T, entity, component);
+    _insertExpanded(entity, component, rootType: T);
   }
 
   void addObject(Entity entity, Object component) {
     _requireStructuralMutationAllowed();
     _requireAlive(entity);
-    _insert(component.runtimeType, entity, component);
+    _insertExpanded(entity, component, rootType: component.runtimeType);
   }
 
   T? maybeGet<T extends Object>(Entity entity) => _stores[T]?[entity] as T?;
@@ -341,6 +345,7 @@ class World {
 
   T? remove<T extends Object>(Entity entity) {
     _requireStructuralMutationAllowed();
+    _requireRemovalAllowed(entity, T);
     final removed = _stores[T]?.remove(entity) as T?;
     if (removed != null) {
       _recordRemoved(T, entity);
@@ -351,6 +356,7 @@ class World {
 
   Object? removeType(Entity entity, Type type) {
     _requireStructuralMutationAllowed();
+    _requireRemovalAllowed(entity, type);
     final removed = _stores[type]?.remove(entity);
     if (removed != null) {
       _recordRemoved(type, entity);
@@ -554,6 +560,34 @@ class World {
       } else {
         _notifyReplaced(type, entity, previous!, component);
       }
+    }
+  }
+
+  void _insertExpanded(
+    Entity entity,
+    Object component, {
+    required Type rootType,
+  }) {
+    for (final (type, value) in componentRegistry.expandTyped(
+      rootType,
+      component,
+    )) {
+      if (type == rootType || !hasType(entity, type)) {
+        _insert(type, entity, value);
+      }
+    }
+  }
+
+  void _requireRemovalAllowed(Entity entity, Type type) {
+    if (!hasType(entity, type)) return;
+    final blockers = componentRegistry.removalBlockers(
+      componentTypes(entity),
+      type,
+    );
+    if (blockers.isNotEmpty) {
+      throw StateError(
+        'Cannot remove component $type; required by ${blockers.join(', ')}',
+      );
     }
   }
 

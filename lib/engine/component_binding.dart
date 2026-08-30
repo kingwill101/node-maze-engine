@@ -1,4 +1,5 @@
 import 'scene_archive.dart';
+import 'component_registry.dart';
 import 'reflection_schema.dart';
 
 typedef NativeComponentEncoder<T extends Object> = Object? Function(T value);
@@ -61,13 +62,17 @@ class ReflectedNativeMarker<T extends Object>
 
 /// Plugin-extensible name/type lookup used by Lua's generic ECS APIs.
 class NativeComponentBindingRegistry {
-  NativeComponentBindingRegistry([SceneArchiveCodecRegistry? archives])
-    : _archives = archives;
+  NativeComponentBindingRegistry([
+    SceneArchiveCodecRegistry? archives,
+    ComponentRegistry? components,
+  ]) : _archives = archives,
+       _components = components;
 
   final Map<String, NativeComponentBinding> _byName = {};
   final Map<Type, NativeComponentBinding> _byType = {};
   final Set<Type> _archiveExcluded = {};
   SceneArchiveCodecRegistry? _archives;
+  ComponentRegistry? _components;
 
   Iterable<NativeComponentBinding> get bindings {
     final result = _byName.values.toList(growable: false)
@@ -95,6 +100,7 @@ class NativeComponentBindingRegistry {
     if (archive && binding is SceneArchiveComponentCodec) {
       _archives?.register(binding as SceneArchiveComponentCodec);
     }
+    _synchronizeRequirements();
   }
 
   void attachArchiveRegistry(SceneArchiveCodecRegistry archives) {
@@ -110,6 +116,55 @@ class NativeComponentBindingRegistry {
           !_archiveExcluded.contains(binding.componentType)) {
         archives.register(binding as SceneArchiveComponentCodec);
       }
+    }
+  }
+
+  void attachComponentRegistry(ComponentRegistry components) {
+    final previous = _components;
+    if (previous != null && !identical(previous, components)) {
+      throw StateError(
+        'Native component bindings already use another component registry',
+      );
+    }
+    _components = components;
+    _synchronizeRequirements();
+  }
+
+  /// Synchronizes every fully native requirement and validates that graph.
+  ///
+  /// Unresolved names remain reflected for Lua-defined component targets.
+  void validateRequirements() {
+    _synchronizeRequirements();
+    _components?.validate();
+  }
+
+  void _synchronizeRequirements() {
+    final components = _components;
+    if (components == null) return;
+    for (final binding in bindings) {
+      final factories = <Type, RequiredComponentFactory>{};
+      final requirements = binding.schema['requires'];
+      if (requirements is Map) {
+        var complete = true;
+        for (final entry in requirements.entries) {
+          final target = entry.key is String ? _byName[entry.key] : null;
+          if (target == null) {
+            complete = false;
+            break;
+          }
+          final defaults = <Object?, Object?>{
+            ...?(target.schema['defaults'] as Map?),
+            ...?(entry.value as Map?),
+          };
+          factories[target.componentType] = () => target.decode(defaults);
+        }
+        if (!complete) continue;
+      }
+      components.registerType(
+        binding.componentType,
+        requires: factories,
+        replace: components.descriptor(binding.componentType) != null,
+      );
     }
   }
 

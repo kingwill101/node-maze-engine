@@ -3445,6 +3445,66 @@ void main() {
     },
   );
 
+  test('Lua delegates native requirements to the world registry', () async {
+    final engine = EngineContext();
+    final bindings = engine.resources.get<NativeComponentBindingRegistry>();
+    bindings
+      ..register(
+        ReflectedNativeComponent<_NativePosition>(
+          name: 'native_position',
+          schema: const {
+            'defaults': {'x': 0},
+          },
+          encoder: (value) => {'x': value.x},
+          decoder: (raw) {
+            final data = raw! as Map<Object?, Object?>;
+            return _NativePosition((data['x']! as num).toDouble());
+          },
+        ),
+      )
+      ..register(
+        ReflectedNativeComponent<_NativeHealth>(
+          name: 'native_health',
+          schema: const {
+            'defaults': {'current': 10, 'maximum': 10},
+            'requires': {
+              'native_position': {'x': 4},
+            },
+          },
+          encoder: (value) => {
+            'current': value.current,
+            'maximum': value.maximum,
+          },
+          decoder: (raw) {
+            final data = raw! as Map<Object?, Object?>;
+            return _NativeHealth(
+              (data['current']! as num).toInt(),
+              (data['maximum']! as num).toInt(),
+            );
+          },
+        ),
+      );
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Commands.add(entity, 'native_health', { current = 7, maximum = 9 })
+      end
+      function update(entity)
+        Commands.remove(entity, 'native_position')
+      end
+    ''');
+
+    await lua.ready(root);
+    engine.world.flush();
+    expect(engine.world.get<_NativePosition>(root).x, 4);
+    expect(engine.world.get<_NativeHealth>(root).current, 7);
+
+    await lua.update(root, 1 / 60);
+    expect(engine.world.flush, throwsStateError);
+    expect(engine.world.has<_NativePosition>(root), isTrue);
+  });
+
   test(
     'Lua required components compose bundles and protect invariants',
     () async {
@@ -3915,6 +3975,12 @@ class _NativeHealth {
 
   final int current;
   final int maximum;
+}
+
+class _NativePosition {
+  const _NativePosition(this.x);
+
+  final double x;
 }
 
 class _FakeRenderDiagnosticsBackend implements SceneRenderDiagnosticsBackend {

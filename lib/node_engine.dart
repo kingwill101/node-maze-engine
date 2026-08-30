@@ -7,6 +7,7 @@ export 'engine/app.dart';
 export 'engine/behavior.dart';
 export 'engine/commands.dart';
 export 'engine/component_binding.dart';
+export 'engine/component_registry.dart';
 export 'engine/context.dart';
 export 'engine/resource_binding.dart';
 export 'engine/reflection_schema.dart';

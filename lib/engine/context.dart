@@ -22,7 +22,7 @@ class EngineContext {
     }
     final nativeBindings =
         this.resources.maybeGet<NativeComponentBindingRegistry>() ??
-        NativeComponentBindingRegistry();
+        NativeComponentBindingRegistry(null, this.world.componentRegistry);
     if (!this.resources.contains<NativeComponentBindingRegistry>()) {
       this.resources.insert(nativeBindings);
     }
@@ -33,6 +33,7 @@ class EngineContext {
       this.resources.insert(NativeEventBindingRegistry());
     }
     nativeBindings.attachArchiveRegistry(archiveCodecs);
+    nativeBindings.attachComponentRegistry(this.world.componentRegistry);
   }
 
   final World world;

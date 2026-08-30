@@ -78,7 +78,8 @@ Mutable parent components must never be retained across this boundary.
 
 ## ECS concepts
 
-- `World`: flat entities and typed Dart components.
+- `World`: flat entities, typed Dart components, and a per-world
+  `ComponentRegistry` for structural invariants.
 - `Entity`: a compact index/generation pair packed into a JavaScript-safe
   integer. Destroyed slots may be reused without allowing stale Dart, Lua,
   event, scene-tree, or deferred-command handles to alias the replacement.
@@ -217,10 +218,14 @@ slot instead of wrapping into an old identity.
 
 Components may declare Bevy-style requirements. Spawning or adding the root
 component recursively installs missing dependencies with their declared
-defaults; explicit bundle values win. Dependency cycles and unknown required
-types fail before structural commands are queued. Removing a component while a
-component that requires it remains on the entity fails when commands flush, so
-the invariant also holds when additions and removals share a frame:
+defaults; explicit bundle values win. Native reflected bindings promote every
+fully native `requires` edge into the world's typed `ComponentRegistry`, so
+`World.create`, immediate insertion, deferred `Commands`, Lua bundles, and
+scene archive restoration enforce the same dependency graph. Names that do not
+yet resolve to native bindings remain available for Lua-defined targets.
+Dependency cycles fail before application startup or bundle mutation. Removing
+a component while a present component requires it fails, so the invariant also
+holds when additions and removals share a frame:
 
 ```lua
 Component.define('velocity', { x = 0, y = 0 }, {

@@ -108,6 +108,75 @@ void main() {
       throwsStateError,
     );
   });
+
+  test('reflected native requirements become world invariants', () {
+    final engine = EngineContext();
+    final bindings = engine.resources.get<NativeComponentBindingRegistry>();
+    bindings
+      ..register(
+        ReflectedNativeComponent<_Mover>(
+          name: 'mover',
+          schema: const {
+            'requires': {
+              'position': {'x': 4},
+            },
+          },
+          encoder: (_) => const {},
+          decoder: (_) => const _Mover(),
+        ),
+      )
+      ..register(
+        ReflectedNativeComponent<_Position>(
+          name: 'position',
+          schema: const {
+            'defaults': {'x': 0},
+          },
+          encoder: (value) => {'x': value.x},
+          decoder: (raw) {
+            final data = raw! as Map<Object?, Object?>;
+            return _Position((data['x']! as num).toDouble());
+          },
+        ),
+      )
+      ..validateRequirements();
+
+    final generated = engine.world.create([const _Mover()]);
+    final explicit = engine.world.create([const _Mover(), _Position(9)]);
+
+    expect(engine.world.get<_Position>(generated).x, 4);
+    expect(engine.world.get<_Position>(explicit).x, 9);
+    expect(() => engine.world.remove<_Position>(generated), throwsStateError);
+    expect(engine.world.remove<_Mover>(generated), isA<_Mover>());
+    expect(engine.world.remove<_Position>(generated), isA<_Position>());
+  });
+
+  test('fully native reflected requirement cycles fail validation', () {
+    final engine = EngineContext();
+    final bindings = engine.resources.get<NativeComponentBindingRegistry>();
+    bindings
+      ..register(
+        ReflectedNativeComponent<_Marker>(
+          name: 'cycle_a',
+          schema: const {
+            'requires': {'cycle_b': true},
+          },
+          encoder: (_) => const {},
+          decoder: (_) => const _Marker(),
+        ),
+      )
+      ..register(
+        ReflectedNativeComponent<_OtherMarker>(
+          name: 'cycle_b',
+          schema: const {
+            'requires': {'cycle_a': true},
+          },
+          encoder: (_) => const {},
+          decoder: (_) => const _OtherMarker(),
+        ),
+      );
+
+    expect(bindings.validateRequirements, throwsStateError);
+  });
 }
 
 class _Marker {
@@ -116,4 +185,14 @@ class _Marker {
 
 class _OtherMarker {
   const _OtherMarker();
+}
+
+class _Mover {
+  const _Mover();
+}
+
+class _Position {
+  const _Position(this.x);
+
+  final double x;
 }
