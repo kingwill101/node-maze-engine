@@ -282,6 +282,7 @@
 ---
 ---@field entities? integer[] # Entities matching the query.
 ---@field cursor? QueryCursor # Cursor to pass to the next query.
+---@field removals_truncated? boolean # True when this cursor lagged behind bounded removal history.
 
 ---@class SceneMeshOptions
 ---Backend-neutral primitive mesh definition.

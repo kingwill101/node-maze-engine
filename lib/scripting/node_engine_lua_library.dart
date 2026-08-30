@@ -1673,6 +1673,12 @@ class NodeEngineLuaLibrary extends Library {
           type: 'QueryCursor',
           description: 'Cursor to pass to the next query.',
         ),
+        FieldDoc(
+          key: 'removals_truncated',
+          type: 'boolean',
+          description:
+              'True when this cursor lagged behind bounded removal history.',
+        ),
       ],
     ),
     TableDoc(

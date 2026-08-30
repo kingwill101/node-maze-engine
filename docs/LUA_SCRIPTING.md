@@ -288,6 +288,12 @@ App.add_system('cheap_poll', 'update', {
 `Condition.all` and `Condition.any` snapshot and short-circuit their arrays.
 Each `once` or `every` call owns an independent evaluation counter.
 
+Removal history is bounded so projectile, particle, and procedural-level churn
+does not grow the world forever. When a saved `World.query_changes` cursor is
+older than the retained history for any requested `removed` component, the
+result sets `removals_truncated = true`. Systems can then rebuild derived state
+from a full query instead of silently assuming the removal list was complete.
+
 The Lua scheduler rejects declared write/read, write/write, resource, and
 exclusive-world conflicts unless an ordering path makes them deterministic.
 `allow_ambiguous_with` documents deliberate exceptions. Systems that require

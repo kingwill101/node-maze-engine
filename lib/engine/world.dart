@@ -54,8 +54,11 @@ class _EntityObservers {
 /// Per-system cursor for incremental component lifecycle queries.
 class ComponentChangeCursor<T extends Object> {
   int _tick = 0;
+  int _removalSequence = 0;
+  int _missedRemovals = 0;
 
   int get tick => _tick;
+  int get missedRemovals => _missedRemovals;
 }
 
 /// Components structurally added, mutably accessed/replaced, or removed since
@@ -65,23 +68,62 @@ class ComponentChanges<T extends Object> {
     required this.added,
     required this.changed,
     required this.removed,
+    this.missedRemovals = 0,
     required this.throughTick,
   });
 
   final List<(Entity, T)> added;
   final List<(Entity, T)> changed;
   final List<Entity> removed;
+  final int missedRemovals;
   final int throughTick;
+}
+
+final class _ComponentRemoval {
+  const _ComponentRemoval(this.entity, this.tick, this.sequence);
+
+  final Entity entity;
+  final int tick;
+  final int sequence;
+}
+
+/// Current memory footprint and truncation totals for component tracking.
+final class WorldChangeTrackingStats {
+  const WorldChangeTrackingStats({
+    required this.liveAddedEntries,
+    required this.liveChangedEntries,
+    required this.retainedRemovals,
+    required this.prunedRemovals,
+  });
+
+  final int liveAddedEntries;
+  final int liveChangedEntries;
+  final int retainedRemovals;
+  final int prunedRemovals;
 }
 
 /// Minimal type-safe entity component store.
 class World {
+  World({this.maxRetainedRemovalsPerType = 1024}) {
+    if (maxRetainedRemovalsPerType < 1) {
+      throw ArgumentError.value(
+        maxRetainedRemovalsPerType,
+        'maxRetainedRemovalsPerType',
+        'must be positive',
+      );
+    }
+  }
+
+  final int maxRetainedRemovalsPerType;
   int _nextEntity = 1;
   final Set<Entity> _entities = <Entity>{};
   final Map<Type, Map<Entity, Object>> _stores = <Type, Map<Entity, Object>>{};
   final Map<Type, Map<Entity, int>> _addedTicks = {};
   final Map<Type, Map<Entity, int>> _changedTicks = {};
-  final Map<Type, Map<Entity, int>> _removedTicks = {};
+  final Map<Type, List<_ComponentRemoval>> _removed = {};
+  final Map<Type, int> _prunedRemovals = {};
+  final Map<Type, int> _removalSequences = {};
+  final Map<Type, int> _prunedRemovalThroughTicks = {};
   final List<WorldCommand> _commands = <WorldCommand>[];
   final Map<Type, List<_ComponentObservers>> _componentObservers = {};
   final List<_EntityObservers> _entityObservers = [];
@@ -91,6 +133,25 @@ class World {
   Iterable<Entity> get entities => _entities;
   int get entityCount => _entities.length;
   int get changeTick => _changeTick;
+
+  WorldChangeTrackingStats get changeTrackingStats => WorldChangeTrackingStats(
+    liveAddedEntries: _addedTicks.values.fold(
+      0,
+      (total, entries) => total + entries.length,
+    ),
+    liveChangedEntries: _changedTicks.values.fold(
+      0,
+      (total, entries) => total + entries.length,
+    ),
+    retainedRemovals: _removed.values.fold(
+      0,
+      (total, entries) => total + entries.length,
+    ),
+    prunedRemovals: _prunedRemovals.values.fold(
+      0,
+      (total, count) => total + count,
+    ),
+  );
 
   Entity create([Iterable<Object> components = const []]) {
     final entity = reserve();
@@ -194,11 +255,14 @@ class World {
       (_changedTicks[type]?[entity] ?? 0) > tick;
 
   Iterable<Entity> removedSince(Type type, int tick) sync* {
-    for (final entry
-        in _removedTicks[type]?.entries ?? const <MapEntry<Entity, int>>[]) {
-      if (entry.value > tick) yield entry.key;
+    for (final entry in _removed[type] ?? const <_ComponentRemoval>[]) {
+      if (entry.tick > tick) yield entry.entity;
     }
   }
+
+  /// Whether removals newer than [tick] were evicted from bounded history.
+  bool removalHistoryTruncatedSince(Type type, int tick) =>
+      tick < (_prunedRemovalThroughTicks[type] ?? 0);
 
   bool has<T extends Object>(Entity entity) =>
       _stores[T]?.containsKey(entity) ?? false;
@@ -306,7 +370,7 @@ class World {
     final store = _stores[T] ?? const <Entity, Object>{};
     final addedTicks = _addedTicks[T] ?? const <Entity, int>{};
     final changedTicks = _changedTicks[T] ?? const <Entity, int>{};
-    final removedTicks = _removedTicks[T] ?? const <Entity, int>{};
+    final removals = _removed[T] ?? const <_ComponentRemoval>[];
     final added = <(Entity, T)>[];
     final changed = <(Entity, T)>[];
     for (final entry in store.entries) {
@@ -318,15 +382,26 @@ class World {
         changed.add((entry.key, entry.value as T));
       }
     }
+    final removalSequence = _removalSequences[T] ?? 0;
+    final firstAvailableSequence = removals.isEmpty
+        ? removalSequence + 1
+        : removals.first.sequence;
+    final missedRemovals = firstAvailableSequence > cursor._removalSequence + 1
+        ? firstAvailableSequence - cursor._removalSequence - 1
+        : 0;
     final removed = <Entity>[
-      for (final entry in removedTicks.entries)
-        if (entry.value > since) entry.key,
+      for (final entry in removals)
+        if (entry.sequence > cursor._removalSequence) entry.entity,
     ];
     cursor._tick = through;
+    cursor
+      .._removalSequence = removalSequence
+      .._missedRemovals += missedRemovals;
     return ComponentChanges(
       added: added,
       changed: changed,
       removed: removed,
+      missedRemovals: missedRemovals,
       throughTick: through,
     );
   }
@@ -435,9 +510,21 @@ class World {
   }
 
   void _recordRemoved(Type type, Entity entity) {
-    (_removedTicks[type] ??= {})[entity] = _nextChangeTick();
-    _addedTicks[type]?.remove(entity);
-    _changedTicks[type]?.remove(entity);
+    final removals = _removed[type] ??= <_ComponentRemoval>[];
+    final sequence = (_removalSequences[type] ?? 0) + 1;
+    _removalSequences[type] = sequence;
+    removals.add(_ComponentRemoval(entity, _nextChangeTick(), sequence));
+    if (removals.length > maxRetainedRemovalsPerType) {
+      final overflow = removals.length - maxRetainedRemovalsPerType;
+      _prunedRemovalThroughTicks[type] = removals[overflow - 1].tick;
+      removals.removeRange(0, overflow);
+      _prunedRemovals[type] = (_prunedRemovals[type] ?? 0) + overflow;
+    }
+    final added = _addedTicks[type]?..remove(entity);
+    final changed = _changedTicks[type]?..remove(entity);
+    if (added?.isEmpty ?? false) _addedTicks.remove(type);
+    if (changed?.isEmpty ?? false) _changedTicks.remove(type);
+    if (_stores[type]?.isEmpty ?? false) _stores.remove(type);
   }
 
   int _nextChangeTick() => ++_changeTick;

@@ -7328,6 +7328,9 @@ end
     final removed = _filterNames(filter, 'removed');
     final worldSince = (cursor['world_tick'] as num?)?.toInt() ?? 0;
     final scriptSince = (cursor['script_tick'] as num?)?.toInt() ?? 0;
+    final removalsTruncated = removed.any(
+      (name) => _namedRemovalHistoryTruncated(name, worldSince, scriptSince),
+    );
     Iterable<Entity> candidates = engine.world.entities;
     if (removed.isNotEmpty) {
       Set<Entity>? intersection;
@@ -7374,6 +7377,7 @@ end
         'world_tick': engine.world.changeTick,
         'script_tick': _scriptChanges.tick,
       },
+      'removals_truncated': removalsTruncated,
     };
   }
 
@@ -7504,6 +7508,19 @@ end
       result.addAll(engine.world.removedSince(type, worldSince));
     }
     return result;
+  }
+
+  bool _namedRemovalHistoryTruncated(
+    String name,
+    int worldSince,
+    int scriptSince,
+  ) {
+    if (_scriptChanges.removalHistoryTruncatedSince(name, scriptSince)) {
+      return true;
+    }
+    final type = _nativeComponentType(name);
+    return type != null &&
+        engine.world.removalHistoryTruncatedSince(type, worldSince);
   }
 
   Type? _nativeComponentType(String name) {

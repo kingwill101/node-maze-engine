@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/commands.dart';
+import 'package:node/engine/entity.dart';
 import 'package:node/engine/system.dart';
 import 'package:node/engine/schedule.dart';
 import 'package:node/engine/world.dart';
@@ -128,6 +129,44 @@ void main() {
     expect(world.readChanges(secondCursor).added.single.$1, entity);
     expect(world.readChanges(firstCursor).added, isEmpty);
   });
+
+  test(
+    'component lifecycle tracking stays bounded and reports missed removals',
+    () {
+      final world = World(maxRetainedRemovalsPerType: 3);
+      final cursor = ComponentChangeCursor<Position>();
+      final removed = <Entity>[];
+      for (var index = 0; index < 5; index++) {
+        final entity = world.create([Position(index.toDouble())]);
+        removed.add(entity);
+        world.destroy(entity);
+      }
+
+      final stats = world.changeTrackingStats;
+      expect(stats.liveAddedEntries, 0);
+      expect(stats.liveChangedEntries, 0);
+      expect(stats.retainedRemovals, 3);
+      expect(stats.prunedRemovals, 2);
+      expect(world.removalHistoryTruncatedSince(Position, 0), isTrue);
+
+      final changes = world.readChanges(cursor);
+      expect(changes.removed, removed.skip(2));
+      expect(changes.missedRemovals, 2);
+      expect(cursor.missedRemovals, 2);
+
+      final latest = world.create([Position(9)]);
+      world.destroy(latest);
+      final next = world.readChanges(cursor);
+      expect(next.removed, [latest]);
+      expect(
+        next.missedRemovals,
+        0,
+        reason: 'already-read pruning is not missed',
+      );
+      expect(cursor.missedRemovals, 2);
+      expect(() => World(maxRetainedRemovalsPerType: 0), throwsArgumentError);
+    },
+  );
 
   test('typed observers retain values and see complete entity lifecycles', () {
     final world = World();

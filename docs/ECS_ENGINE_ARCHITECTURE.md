@@ -155,6 +155,15 @@ captured world tick, and `reset` replays changes from the beginning. Query
 snapshots are eager and immutable, so later structural command flushes cannot
 change the entity list currently being processed.
 
+Component removal history is bounded per component type (1024 entries by
+default), and added/changed indexes retain only live component instances.
+`ComponentChanges.missedRemovals` and the cursor's cumulative
+`missedRemovals` make slow-reader truncation explicit, following the retained
+event-stream contract. `World.changeTrackingStats` exposes live, retained, and
+pruned entry counts for profiling long-running worlds. Lua-defined component
+history has the same bound; `World.query_changes` reports
+`removals_truncated = true` when its serialized cursor falls behind.
+
 ## Lua-first authoring
 
 LuaLike hosts receive all Dart functions as `List<Object?>`; the bridge never

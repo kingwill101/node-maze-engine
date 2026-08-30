@@ -28,6 +28,7 @@ import 'package:node/scene/picking.dart';
 import 'package:node/scene/path_registry.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:node/scripting/lua_events.dart';
+import 'package:node/scripting/script_component_changes.dart';
 import 'package:node/scripting/script_resources.dart';
 import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
@@ -197,6 +198,7 @@ void main() {
     expect(metadata, contains('QueryFilter'));
     expect(annotations, contains('---@class QueryCursor'));
     expect(annotations, contains('---@class QueryChangeResult'));
+    expect(annotations, contains('---@field removals_truncated? boolean'));
     expect(
       annotations,
       contains('function World.query_changes(filter, cursor)'),
@@ -1752,6 +1754,33 @@ void main() {
       );
     },
   );
+
+  test('Lua incremental queries report truncated removal history', () async {
+    final engine = EngineContext();
+    final changes =
+        ScriptComponentChangeTracker(maxRetainedRemovalsPerComponent: 1)
+          ..removed(const Entity(40), 'temporary')
+          ..removed(const Entity(41), 'temporary');
+    engine.resources.insert(changes);
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        local result = World.query_changes({ removed = 'temporary' }, {
+          world_tick = 0,
+          script_tick = 0,
+        })
+        entity_set_property(entity, 'truncated', result.removals_truncated)
+        entity_set_property(entity, 'retained', #result.entities)
+      end
+    ''');
+
+    await lua.ready(root);
+    expect(engine.world.get<ScriptProperties>(root).values, {
+      'truncated': true,
+      'retained': 1,
+    });
+  });
 
   test('reflected Lua components reject invalid public writes', () async {
     final engine = EngineContext();

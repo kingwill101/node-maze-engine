@@ -1022,6 +1022,12 @@
               "type": "QueryCursor",
               "description": "Cursor to pass to the next query.",
               "required": false
+            },
+            {
+              "key": "removals_truncated",
+              "type": "boolean",
+              "description": "True when this cursor lagged behind bounded removal history.",
+              "required": false
             }
           ]
         },
