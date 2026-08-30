@@ -41,6 +41,9 @@ class GameApp {
     this.context.resources
       ..insert(FixedInterpolation())
       ..insert(TimeControl());
+    if (!this.context.resources.contains<StateRegistry>()) {
+      this.context.resources.insert(StateRegistry());
+    }
     final schedules = this.context.resources.maybeGet<Schedules>();
     if (schedules == null) {
       this.context.resources.insert(Schedules());
@@ -125,6 +128,9 @@ class GameApp {
     SystemAccess access = const SystemAccess(),
     Set<String> allowAmbiguousWith = const <String>{},
   }) {
+    if (schedule is StateSchedule || schedule is OnTransition) {
+      if (!schedules.contains(schedule)) schedules.insert(schedule);
+    }
     schedules
         .get(schedule)
         .add(
@@ -212,8 +218,16 @@ class GameApp {
     return this;
   }
 
-  GameApp initState<T extends Object>(T initial) =>
-      insertResource(StateMachine<T>(initial));
+  GameApp initState<T extends Object>(T initial) {
+    _ensureConfigurable('initialize state $T');
+    if (context.resources.contains<StateMachine<T>>()) {
+      throw StateError('State $T is already initialized');
+    }
+    final machine = StateMachine<T>(initial);
+    context.resources.insert<StateMachine<T>>(machine);
+    context.resources.get<StateRegistry>().register<T>(machine);
+    return this;
+  }
 
   void update(double frameDelta) {
     if (_disposed) {
@@ -226,6 +240,7 @@ class GameApp {
     }
     final realDelta = frameDelta.clamp(0.0, maxFrameDelta).toDouble();
     final delta = context.resources.get<TimeControl>().advance(realDelta);
+    _applyStates(delta);
     _run(ScheduleLabel.first, delta);
     _run(ScheduleLabel.preUpdate, delta);
     _accumulator += delta;
@@ -249,10 +264,11 @@ class GameApp {
   }
 
   void applyState<T extends Object>() {
-    final transition = context.resources.get<StateMachine<T>>().apply();
-    if (transition != null) {
-      context.events.emit(StateTransition<T>(transition.$1, transition.$2));
-    }
+    context.resources.get<StateRegistry>().applyState<T>(
+      context,
+      0,
+      _runStateSchedule,
+    );
   }
 
   /// Releases resources owned by plugins. Safe to call more than once.
@@ -313,6 +329,24 @@ class GameApp {
   void _run(ScheduleLabel label, double delta) {
     schedules.run(label, context, delta);
     context.world.flush();
+  }
+
+  void _applyStates(double delta) {
+    context.resources.get<StateRegistry>().apply(
+      context,
+      delta,
+      _runStateSchedule,
+    );
+  }
+
+  void _runStateSchedule(
+    ScheduleKey label,
+    EngineContext stateContext,
+    double delta,
+  ) {
+    if (!schedules.contains(label)) return;
+    schedules.run(label, stateContext, delta);
+    stateContext.world.flush();
   }
 }
 

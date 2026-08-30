@@ -809,6 +809,58 @@ void main() {
     expect(observed?.to, _Mode.playing);
   });
 
+  test('typed states run automatic enter exit and transition schedules', () {
+    final log = _Log();
+    final app = GameApp()
+      ..insertResource(log)
+      ..initState(_Mode.menu)
+      ..addSystem(OnEnter(_Mode.menu), const _LogSystem('enter:menu'))
+      ..addSystem(OnExit(_Mode.menu), const _LogSystem('exit:menu'))
+      ..addSystem(
+        const OnTransition(_Mode.menu, _Mode.playing),
+        const _LogSystem('transition:menu->playing'),
+      )
+      ..addSystem(OnEnter(_Mode.playing), const _LogSystem('enter:playing'))
+      ..addSystem(
+        ScheduleLabel.update,
+        _ClosureSystem((context) {
+          context.resources.get<StateMachine<_Mode>>().setNext(_Mode.playing);
+        }),
+        label: 'request-playing',
+        runIf: inState(_Mode.menu),
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        const _LogSystem('playing'),
+        label: 'playing',
+        runIf: inState(_Mode.playing),
+      );
+
+    app.update(.01);
+    expect(log.values, ['enter:menu']);
+
+    app.update(.01);
+    expect(log.values, [
+      'enter:menu',
+      'exit:menu',
+      'transition:menu->playing',
+      'enter:playing',
+      'playing',
+    ]);
+  });
+
+  test('state initialization and schedule keys are type safe', () {
+    final app = GameApp()..initState(_Mode.menu);
+
+    expect(() => app.initState(_Mode.playing), throwsStateError);
+    expect(OnEnter(_Mode.menu), OnEnter(_Mode.menu));
+    expect(OnEnter(_Mode.menu), isNot(OnExit(_Mode.menu)));
+    expect(
+      const OnTransition(_Mode.menu, _Mode.playing),
+      const OnTransition(_Mode.menu, _Mode.playing),
+    );
+  });
+
   test('time scaling and pause control fixed schedule consumption', () {
     final log = _Log();
     final app = GameApp(fixedDelta: .1)

@@ -21,6 +21,14 @@ void main() {
       greaterThan(0),
     );
     expect(app.context.world.query<OrbitMotion>().length, 10);
+    expect(
+      app.context.resources.get<StateMachine<GardenPhase>>().current,
+      GardenPhase.orbiting,
+    );
+    expect(
+      app.executionPlan(OnEnter(GardenPhase.orbiting)).single.single.label,
+      'garden.enter_orbiting',
+    );
     expect(SceneRenderPlugin.sceneOf(app).entities, isNotEmpty);
     expect(app.context.resources.contains<ExtractedScene>(), isFalse);
     expect(app.subApps.keys, contains('render'));

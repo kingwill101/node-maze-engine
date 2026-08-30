@@ -11,6 +11,8 @@ It demonstrates:
 - an immutable `DefaultPlugins` customization that removes unused input;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
+- a typed `GardenPhase` with automatic `OnEnter` world seeding and an
+  `inState`-gated simulation system;
 - declared component/resource access, ambiguity validation, and visible
   conflict-free execution plans for native and Lua systems;
 - cached compiled schedule plans, allowing the HUD to inspect batches every

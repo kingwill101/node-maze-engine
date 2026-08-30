@@ -29,6 +29,16 @@ conditions and ordering constraints. A system may belong to several sets; all
 set conditions and its own condition must pass. Dependencies may name either a
 system or a whole set, and label/set namespace collisions fail explicitly.
 
+Typed `StateMachine<T>` resources advance automatically once per frame after
+startup and before `first`. `OnEnter(value)`, `OnExit(value)`, and
+`OnTransition(from, to)` are ordinary schedules, so their systems retain the
+same ordering, access validation, command flushing, and execution-plan tooling
+as every other phase. Initial states receive one `OnEnter` pass. Later changes
+queued with `setNext` run exit, emit `StateTransition<T>`, run the exact
+transition schedule, and finally enter. `inState(value)` is the native run
+condition for state-scoped update systems; Lua's `in_state`, `on_enter`, and
+`on_exit` options provide the equivalent authoring surface.
+
 `GameApp` is the only application runtime. Games, plugins, and tests register
 their systems directly into named schedules; there is no parallel system-list
 execution path.
@@ -78,7 +88,8 @@ Mutable parent components must never be retained across this boundary.
 - `PluginGroup`: an immutable ordered plugin bundle. Games can replace,
   disable, re-enable, append, or position members before installation without
   copying a default bundle into application code.
-- `StateMachine<T>`: deferred typed state changes with transition events.
+- `StateMachine<T>`: deferred typed state changes with automatic enter, exit,
+  and exact-transition schedules plus transition events.
 - `SceneTree`: optional stable paths over flat ECS entities for Lua and tools.
 
 `Resources` tracks typed add, change, and removal ticks. Mutable native access

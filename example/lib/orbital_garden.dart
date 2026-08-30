@@ -5,6 +5,8 @@ import 'package:vector_math/vector_math.dart';
 
 const gardenPulseSchedule = CustomScheduleLabel('garden_pulse');
 
+enum GardenPhase { orbiting, dormant }
+
 GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) {
   final telemetry = GameApp()
     ..insertResource(GardenTelemetry())
@@ -109,6 +111,7 @@ class OrbitalGardenPlugin implements GamePlugin {
       ..insertResource(GardenStats())
       ..insertResource(GardenEnvironment())
       ..insertResource(GardenPulse())
+      ..initState(GardenPhase.orbiting)
       ..addSchedule(gardenPulseSchedule)
       ..addSystem(
         gardenPulseSchedule,
@@ -117,15 +120,16 @@ class OrbitalGardenPlugin implements GamePlugin {
         access: const SystemAccess(resourceWrites: {'garden_pulse'}),
       )
       ..addSystem(
-        ScheduleLabel.startup,
+        OnEnter(GardenPhase.orbiting),
         const SeedGardenSystem(),
-        label: 'garden.seed',
+        label: 'garden.enter_orbiting',
         access: const SystemAccess(resourceWrites: {'garden_scene'}),
       )
       ..addSystem(
         ScheduleLabel.fixedUpdate,
         OrbitSystem(),
         label: 'garden.orbit',
+        runIf: inState(GardenPhase.orbiting),
         access: const SystemAccess(
           writes: {'orbit_motion', 'local_transform'},
           resourceWrites: {'event:orbit_completed'},
