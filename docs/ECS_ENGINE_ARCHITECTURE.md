@@ -230,6 +230,11 @@ plans, including `any_of` branches. Repeating `World.query_rows` or running a
 system therefore reuses its archetype match cache while newly introduced Lua
 component layouts are discovered incrementally. `World.query_cache()` reports
 per-VM aggregate plan, scan, match, and refresh counts for profilers.
+`QuerySnapshot` and `QueryRowSnapshot` provide `getSingle` and
+`getSingleOrNull` cardinality contracts. Lua exposes the equivalent
+`World.query_single`, `query_single_or_nil`, `query_row_single`, and
+`query_row_single_or_nil` functions, preventing duplicated players, cameras,
+or directors from being silently accepted as the first array element.
 
 Component removal history is bounded per component type (1024 entries by
 default), and added/changed indexes retain only live component instances.

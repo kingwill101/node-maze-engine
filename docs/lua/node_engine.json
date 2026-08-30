@@ -7620,6 +7620,86 @@
           "nodiscard": true
         },
         {
+          "name": "query_single",
+          "qualifiedName": "World.query_single",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_single filter",
+          "summary": "Returns the unique entity matching a declarative query.",
+          "params": [
+            {
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Component query rules.",
+              "optional": false
+            }
+          ],
+          "returns": "The unique matching entity; zero or many matches fail.",
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "query_single_or_nil",
+          "qualifiedName": "World.query_single_or_nil",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_single_or_nil filter",
+          "summary": "Returns zero or one matching entity while rejecting ambiguity.",
+          "params": [
+            {
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Component query rules.",
+              "optional": false
+            }
+          ],
+          "returns": "Nil for no match or the unique entity.",
+          "returnType": "integer|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "query_row_single",
+          "qualifiedName": "World.query_row_single",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_row_single filter",
+          "summary": "Returns the unique packed component row matching a query.",
+          "params": [
+            {
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Query with fetch names.",
+              "optional": false
+            }
+          ],
+          "returns": "The unique row; zero or many matches fail.",
+          "returnType": "QueryRow",
+          "nodiscard": true
+        },
+        {
+          "name": "query_row_single_or_nil",
+          "qualifiedName": "World.query_row_single_or_nil",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_row_single_or_nil filter",
+          "summary": "Returns zero or one packed row while rejecting ambiguity.",
+          "params": [
+            {
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Query with fetch names.",
+              "optional": false
+            }
+          ],
+          "returns": "Nil for no match or the unique row.",
+          "returnType": "QueryRow|nil",
+          "nodiscard": true
+        },
+        {
           "name": "query_changes",
           "qualifiedName": "World.query_changes",
           "kind": "function",

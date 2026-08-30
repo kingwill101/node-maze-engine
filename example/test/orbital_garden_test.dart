@@ -172,6 +172,10 @@ void main() {
     expect(queryCacheMap['plans'], greaterThan(0));
     expect(queryCacheMap['scanned_archetypes'], greaterThan(0));
     expect(queryCacheMap['matched_archetypes'], greaterThan(0));
+    expect(
+      app.context.resources.get<ScriptResources>().get('lua_unique_director'),
+      director.id,
+    );
     final orbitSnapshot = app.context.resources.get<ScriptResources>().get(
       'lua_orbit_snapshot',
     );

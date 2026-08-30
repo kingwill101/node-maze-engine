@@ -455,6 +455,46 @@ class LuaBehaviorRuntime {
               returnType: 'QueryRow[]',
             ),
           ),
+          'query_single': (
+            callback: (args) =>
+                _singleLuaQuery(args, rows: false, allowEmpty: false),
+            doc: doc(
+              'Returns the unique entity matching a declarative query.',
+              [DocParam('filter', 'QueryFilter', 'Component query rules.')],
+              returns: 'The unique matching entity; zero or many matches fail.',
+              returnType: 'integer',
+            ),
+          ),
+          'query_single_or_nil': (
+            callback: (args) =>
+                _singleLuaQuery(args, rows: false, allowEmpty: true),
+            doc: doc(
+              'Returns zero or one matching entity while rejecting ambiguity.',
+              [DocParam('filter', 'QueryFilter', 'Component query rules.')],
+              returns: 'Nil for no match or the unique entity.',
+              returnType: 'integer|nil',
+            ),
+          ),
+          'query_row_single': (
+            callback: (args) =>
+                _singleLuaQuery(args, rows: true, allowEmpty: false),
+            doc: doc(
+              'Returns the unique packed component row matching a query.',
+              [DocParam('filter', 'QueryFilter', 'Query with fetch names.')],
+              returns: 'The unique row; zero or many matches fail.',
+              returnType: 'QueryRow',
+            ),
+          ),
+          'query_row_single_or_nil': (
+            callback: (args) =>
+                _singleLuaQuery(args, rows: true, allowEmpty: true),
+            doc: doc(
+              'Returns zero or one packed row while rejecting ambiguity.',
+              [DocParam('filter', 'QueryFilter', 'Query with fetch names.')],
+              returns: 'Nil for no match or the unique row.',
+              returnType: 'QueryRow|nil',
+            ),
+          ),
           'query_changes': (
             callback: native('query_components_since'),
             doc: doc(
@@ -5892,6 +5932,29 @@ class LuaBehaviorRuntime {
     String name,
     Object? Function(List<Object?> arguments) callback,
   ) => _bindings[name] = callback;
+
+  Object? _singleLuaQuery(
+    List<Object?> arguments, {
+    required bool rows,
+    required bool allowEmpty,
+  }) {
+    final result = _bindings['query_components_since']!([
+      arguments.isEmpty ? const <String, Object?>{} : arguments.first,
+      const <String, Object?>{},
+    ]) as Map;
+    final values = (result[rows ? 'rows' : 'entities']! as List);
+    if (values.length > 1) {
+      throw StateError(
+        'Query expected ${allowEmpty ? 'at most one' : 'exactly one'} '
+        'result, found ${values.length}',
+      );
+    }
+    if (values.isEmpty) {
+      if (allowEmpty) return null;
+      throw StateError('Query expected exactly one result, found 0');
+    }
+    return values.single;
+  }
 
   ButtonInput<String> get _buttonInput =>
       engine.resources.get<ButtonInput<String>>();

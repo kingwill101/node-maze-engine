@@ -207,6 +207,8 @@ void main() {
     expect(annotations, contains('---@class StructuralQueryClause'));
     expect(annotations, contains('---@class QueryCacheDiagnostics'));
     expect(annotations, contains('function World.query_cache()'));
+    expect(annotations, contains('function World.query_single(filter)'));
+    expect(annotations, contains('function World.query_row_single(filter)'));
     expect(annotations, contains('---@class QueryChangeResult'));
     expect(annotations, contains('---@field fetch? string|string[]'));
     expect(annotations, contains('---@field fetch_optional? string|string[]'));
@@ -1740,6 +1742,18 @@ void main() {
         cache_after.plans == cache_before.plans and
           cache_after.refreshes == cache_before.refreshes
       )
+      local unique_disabled = World.query_single({ with = { 'disabled' } })
+      local unique_row = World.query_row_single({
+        with = { 'disabled' }, fetch = { 'velocity' },
+      })
+      local absent = World.query_single_or_nil({ with = { 'missing' } })
+      local unique_ok, unique_error = pcall(function()
+        World.query_single({ with = { 'transform' } })
+      end)
+      entity_set_property($root, 'unique_disabled', unique_disabled)
+      entity_set_property($root, 'unique_velocity', unique_row.components.velocity.x)
+      entity_set_property($root, 'unique_absent', absent == nil)
+      entity_set_property($root, 'unique_rejected_many', not unique_ok)
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
@@ -1816,6 +1830,22 @@ void main() {
       );
       expect(
         engine.world.get<ScriptProperties>(root).values['query_cache_reused'],
+        isTrue,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['unique_disabled'],
+        excluded.id,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['unique_velocity'],
+        8,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['unique_absent'],
+        isTrue,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['unique_rejected_many'],
         isTrue,
       );
       expect(

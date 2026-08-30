@@ -83,6 +83,33 @@ void main() {
     expect(plan.refreshes, 2);
   });
 
+  test('query snapshots enforce explicit single-result cardinality', () {
+    final world = World();
+    final state = QueryState(QueryFilter(all: const [_Position]));
+    final rows = QueryRowState(QueryFilter(), read: const [_Position]);
+
+    expect(state.read(world).getSingleOrNull(), isNull);
+    expect(rows.readRows(world).getSingleOrNull(), isNull);
+    expect(
+      () => state.read(world).getSingle(),
+      throwsA(isA<QueryCardinalityException>()),
+    );
+
+    final only = world.create([_Position(1)]);
+    expect(state.read(world).getSingle(), only);
+    expect(rows.readRows(world).getSingle().entity, only);
+
+    world.create([_Position(2)]);
+    expect(
+      () => state.read(world).getSingleOrNull(),
+      throwsA(isA<QueryCardinalityException>()),
+    );
+    expect(
+      () => rows.readRows(world).getSingle(),
+      throwsA(isA<QueryCardinalityException>()),
+    );
+  });
+
   test('query states retain independent added and changed cursors', () {
     final world = World();
     final first = world.create([_Position(1), const _Flying()]);

@@ -1729,6 +1729,30 @@ function World.query_filtered(filter) end
 function World.query_rows(filter) end
 
 ---@nodiscard
+---Returns the unique entity matching a declarative query.
+---@param filter QueryFilter # Component query rules.
+---@return integer # The unique matching entity; zero or many matches fail.
+function World.query_single(filter) end
+
+---@nodiscard
+---Returns zero or one matching entity while rejecting ambiguity.
+---@param filter QueryFilter # Component query rules.
+---@return integer|nil # Nil for no match or the unique entity.
+function World.query_single_or_nil(filter) end
+
+---@nodiscard
+---Returns the unique packed component row matching a query.
+---@param filter QueryFilter # Query with fetch names.
+---@return QueryRow # The unique row; zero or many matches fail.
+function World.query_row_single(filter) end
+
+---@nodiscard
+---Returns zero or one packed row while rejecting ambiguity.
+---@param filter QueryFilter # Query with fetch names.
+---@return QueryRow|nil # Nil for no match or the unique row.
+function World.query_row_single_or_nil(filter) end
+
+---@nodiscard
 ---Queries component lifecycle changes and advances a reusable cursor.
 ---@param filter QueryFilter # Component and change rules.
 ---@param cursor? QueryCursor|nil # Previous cursor.

@@ -3,6 +3,21 @@ import 'dart:collection';
 import 'entity.dart';
 import 'world.dart';
 
+/// Indicates that a query expected one entity but observed another count.
+final class QueryCardinalityException implements Exception {
+  const QueryCardinalityException({
+    required this.expected,
+    required this.actual,
+  });
+
+  final String expected;
+  final int actual;
+
+  @override
+  String toString() =>
+      'QueryCardinalityException: expected $expected result, found $actual';
+}
+
 /// Runtime-composable component filter for native ECS systems.
 ///
 /// Component identities may be Dart [Type] values or [RuntimeComponentKey]
@@ -55,6 +70,22 @@ class QuerySnapshot extends IterableBase<Entity> {
   bool get isNotEmpty => entities.isNotEmpty;
   @override
   int get length => entities.length;
+
+  /// Returns the only entity or throws when the query is empty or ambiguous.
+  Entity getSingle() {
+    if (entities.length != 1) {
+      throw QueryCardinalityException(expected: 'exactly one', actual: length);
+    }
+    return entities.single;
+  }
+
+  /// Returns null for no match, the entity for one match, and rejects many.
+  Entity? getSingleOrNull() {
+    if (entities.length > 1) {
+      throw QueryCardinalityException(expected: 'at most one', actual: length);
+    }
+    return entities.isEmpty ? null : entities.first;
+  }
 }
 
 /// Immutable packed component rows produced by a [QueryRowState].
@@ -73,6 +104,22 @@ class QueryRowSnapshot extends IterableBase<WorldComponentRow> {
   bool get isNotEmpty => rows.isNotEmpty;
   @override
   int get length => rows.length;
+
+  /// Returns the only packed row or throws when empty or ambiguous.
+  WorldComponentRow getSingle() {
+    if (rows.length != 1) {
+      throw QueryCardinalityException(expected: 'exactly one', actual: length);
+    }
+    return rows.single;
+  }
+
+  /// Returns null for no row, the row for one match, and rejects many.
+  WorldComponentRow? getSingleOrNull() {
+    if (rows.length > 1) {
+      throw QueryCardinalityException(expected: 'at most one', actual: length);
+    }
+    return rows.isEmpty ? null : rows.first;
+  }
 }
 
 /// Reusable native query with a per-system change-detection cursor.
