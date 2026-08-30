@@ -11612,6 +11612,68 @@
               "optional": false
             }
           ]
+        },
+        {
+          "name": "scope",
+          "qualifiedName": "State.scope",
+          "kind": "function",
+          "library": "State",
+          "category": "scripting",
+          "signature": "scope entity name value",
+          "summary": "Marks an entity for recursive despawn when a state value exits.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "State-machine name.",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "StateValue",
+              "description": "Owning state value.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "spawn",
+          "qualifiedName": "State.spawn",
+          "kind": "function",
+          "library": "State",
+          "category": "scripting",
+          "signature": "spawn name value components",
+          "summary": "Spawns a component bundle owned by one state value.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "State-machine name.",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "StateValue",
+              "description": "Owning state value.",
+              "optional": false
+            },
+            {
+              "name": "components",
+              "type": "ComponentBundle",
+              "description": "Spawn bundle.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer",
+          "nodiscard": true
         }
       ]
     },

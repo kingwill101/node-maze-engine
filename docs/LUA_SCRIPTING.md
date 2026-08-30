@@ -239,6 +239,21 @@ keeps a query's entity/component shape stable while its system is running.
 script/native component bundle, and supports further FIFO `Commands.add` calls
 against that id before it becomes visible to queries.
 
+State-owned scene content can be created without a cleanup system:
+
+```lua
+State.define('flow', 'menu')
+local panel = State.spawn('flow', 'menu', {
+  transform = { x = 0, y = 1, z = 0 },
+  scene_mesh = { primitive = 'plane', width = 4, height = 2 },
+})
+State.scope(existing_entity, 'flow', 'menu')
+```
+
+When `flow` leaves `menu`, both entities are recursively despawned after exit
+systems have observed the transition. `State.scope` also accepts an entity
+created by a prefab or another API.
+
 Systems can declare their direct data access alongside query and ordering
 options:
 

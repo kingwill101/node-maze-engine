@@ -1,4 +1,5 @@
 import 'context.dart';
+import 'commands.dart';
 import 'schedule.dart';
 
 /// Phase-specific schedule invoked by a typed application state transition.
@@ -89,6 +90,23 @@ class StateTransition<T extends Object> {
   final T to;
 }
 
+/// Marks an entity as owned by one state value.
+///
+/// The entity is despawned after that state's [OnExit] schedule completes.
+final class StateScoped<T extends Object> {
+  const StateScoped(this.value);
+
+  final T value;
+}
+
+extension StateScopedCommands on Commands {
+  /// Spawns an entity that is automatically removed when [value] exits.
+  EntityCommands spawnScoped<T extends Object>(
+    T value, [
+    Iterable<Object> components = const <Object>[],
+  ]) => spawnEntity(<Object>[...components, StateScoped<T>(value)]);
+}
+
 typedef StateScheduleRunner = void Function(
   ScheduleKey schedule,
   EngineContext context,
@@ -123,6 +141,15 @@ final class _TypedStateDriver<T extends Object> implements _StateDriver {
     if (transition == null) return;
     final (from, to) = transition;
     run(OnExit<T>(from), context, deltaSeconds);
+    final scoped = context.world
+        .query<StateScoped<T>>()
+        .where((entry) => entry.$2.value == from)
+        .map((entry) => entry.$1)
+        .toList(growable: false);
+    for (final entity in scoped) {
+      context.commands.despawn(entity);
+    }
+    context.world.flush();
     context.events.emit(StateTransition<T>(from, to));
     run(OnTransition<T>(from, to), context, deltaSeconds);
     run(OnEnter<T>(to), context, deltaSeconds);

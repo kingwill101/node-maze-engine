@@ -2736,6 +2736,20 @@ function State.next(name) end
 ---@param value StateValue # Next state.
 function State.set(name, value) end
 
+---@nodiscard
+---Marks an entity for recursive despawn when a state value exits.
+---@param entity integer # Entity identifier.
+---@param name string # State-machine name.
+---@param value StateValue # Owning state value.
+function State.scope(entity, name, value) end
+
+---@nodiscard
+---Spawns a component bundle owned by one state value.
+---@param name string # State-machine name.
+---@param value StateValue # Owning state value.
+---@param components ComponentBundle # Spawn bundle.
+function State.spawn(name, value, components) end
+
 ---@type table
 Observer = Observer or {}
 

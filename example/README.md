@@ -12,7 +12,7 @@ It demonstrates:
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
 - a typed `GardenPhase` with automatic `OnEnter` world seeding and an
-  `inState`-gated simulation system;
+  `inState`-gated simulation system, plus state-scoped scene ownership;
 - declared component/resource access, ambiguity validation, and visible
   conflict-free execution plans for native and Lua systems;
 - cached compiled schedule plans, allowing the HUD to inspect batches every

@@ -252,6 +252,8 @@ void main() {
     expect(annotations, contains('---@class StateCondition'));
     expect(annotations, contains('function State.define('));
     expect(annotations, contains('function State.set('));
+    expect(annotations, contains('function State.scope('));
+    expect(annotations, contains('function State.spawn('));
     expect(annotations, contains('---@class TimerOptions'));
     expect(annotations, contains('function Time.set_scale('));
     expect(annotations, contains('function Timer.start('));
@@ -2275,6 +2277,52 @@ void main() {
     expect(properties['entered'], 1);
     expect(properties['exited'], 1);
     expect(properties['transitions'], 1);
+  });
+
+  test('Lua state-owned entities despawn recursively on exit', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      Transform3(0, 0, 0),
+      ScriptProperties({'owned': 0, 'exit_saw_owned': false}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Component.define('state_owned', {})
+      State.define('flow', 'menu')
+      local owned = State.spawn('flow', 'menu', { state_owned = {} })
+      entity_set_property($root, 'owned', owned)
+      App.add_system('menu_exit', 'update', {
+        on_exit = { name = 'flow', value = 'menu' },
+      }, function(entity, delta)
+        entity_set_property(entity, 'exit_saw_owned', World.exists(owned))
+      end)
+      local requested = false
+      function update(entity, delta)
+        if not requested then
+          requested = true
+          State.set('flow', 'playing')
+        end
+      end
+    ''');
+
+    await lua.ready(root);
+    engine.world.flush();
+    final owned = Entity(
+      engine.world.get<ScriptProperties>(root).values['owned']! as int,
+    );
+    expect(engine.world.isAlive(owned), isTrue);
+
+    await lua.update(root, .1);
+    engine.world.flush();
+    expect(engine.world.isAlive(owned), isTrue);
+
+    await lua.update(root, .1);
+    engine.world.flush();
+    expect(engine.world.isAlive(owned), isFalse);
+    expect(
+      engine.world.get<ScriptProperties>(root).values['exit_saw_owned'],
+      isTrue,
+    );
   });
 
   test('Lua scaled clocks pause and drive frame and fixed timers', () async {

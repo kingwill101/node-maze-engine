@@ -2339,6 +2339,26 @@ class LuaBehaviorRuntime {
               DocParam('value', 'StateValue', 'Next state.'),
             ]),
           ),
+          'scope': (
+            callback: placeholder('State.scope'),
+            doc: doc(
+              'Marks an entity for recursive despawn when a state value exits.',
+              [
+                DocParam('entity', 'integer', 'Entity identifier.'),
+                DocParam('name', 'string', 'State-machine name.'),
+                DocParam('value', 'StateValue', 'Owning state value.'),
+              ],
+              returnType: 'integer',
+            ),
+          ),
+          'spawn': (
+            callback: placeholder('State.spawn'),
+            doc: doc('Spawns a component bundle owned by one state value.', [
+              DocParam('name', 'string', 'State-machine name.'),
+              DocParam('value', 'StateValue', 'Owning state value.'),
+              DocParam('components', 'ComponentBundle', 'Spawn bundle.'),
+            ], returnType: 'integer'),
+          ),
         },
       ),
     );
@@ -5764,6 +5784,7 @@ class LuaBehaviorRuntime {
 local __node_prefabs = {}
 local __node_component_schemas = {}
 local __node_states = {}
+local __node_state_scopes = {}
 local __node_systems = {
   startup = {}, pre_update = {}, fixed_update = {}, update = {},
   post_update = {}, shutdown = {}
@@ -6114,6 +6135,18 @@ function State.set(name, value)
   if state == nil then error("Unknown state machine: " .. tostring(name)) end
   state.next = __node_state_value(value)
 end
+function State.scope(entity, name, value)
+  local state = __node_states[name]
+  if state == nil then error("Unknown state machine: " .. tostring(name)) end
+  local scoped_value = __node_state_value(value)
+  __node_state_scopes[entity] = { name = name, value = scoped_value }
+  return entity
+end
+function State.spawn(name, value, components)
+  local bundle = __node_expand_bundle(components or {})
+  local entity = command_spawn(bundle)
+  return State.scope(entity, name, value)
+end
 
 Commands = {}
 function Commands.spawn(components)
@@ -6437,7 +6470,21 @@ local function __node_run_systems(schedule, entity, delta)
 end
 
 local function __node_apply_states()
-  for _, state in pairs(__node_states) do state.transition = nil end
+  for name, state in pairs(__node_states) do
+    if state.transition ~= nil then
+      local expired = {}
+      for entity, scope in pairs(__node_state_scopes) do
+        if scope.name == name and scope.value == state.transition.from then
+          table.insert(expired, entity)
+        end
+      end
+      for _, entity in ipairs(expired) do
+        __node_state_scopes[entity] = nil
+        entity_destroy_recursive(entity)
+      end
+    end
+    state.transition = nil
+  end
   for name, state in pairs(__node_states) do
     local target = state.next
     state.next = nil

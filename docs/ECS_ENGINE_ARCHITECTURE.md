@@ -38,6 +38,10 @@ queued with `setNext` run exit, emit `StateTransition<T>`, run the exact
 transition schedule, and finally enter. `inState(value)` is the native run
 condition for state-scoped update systems; Lua's `in_state`, `on_enter`, and
 `on_exit` options provide the equivalent authoring surface.
+`Commands.spawnScoped(value, components)` attaches `StateScoped<T>` ownership;
+owned entities remain visible to `OnExit` systems and are then despawned before
+the transition and next-entry schedules. Lua provides `State.spawn` and
+`State.scope`, with recursive hierarchy cleanup at the same deferred boundary.
 
 `GameApp` is the only application runtime. Games, plugins, and tests register
 their systems directly into named schedules; there is no parallel system-list

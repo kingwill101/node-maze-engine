@@ -68,6 +68,13 @@ void main() {
     final after = app.context.world.query<OrbitMotion>().first.$2.phase;
     expect(after, greaterThan(before));
     expect(app.context.resources.get<GardenPulse>().ticks, pulseBefore + 1);
+
+    app.context.resources.get<StateMachine<GardenPhase>>().setNext(
+      GardenPhase.dormant,
+    );
+    app.update(0);
+    expect(app.context.world.query<StateScoped<GardenPhase>>(), isEmpty);
+    expect(app.context.world.query<OrbitMotion>(), isEmpty);
   });
 
   test('Lua director composes reflected native components', () async {

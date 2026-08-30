@@ -115,6 +115,10 @@ class _ReflectedSignal {
   final int value;
 }
 
+class _StateOwned {
+  const _StateOwned();
+}
+
 class _ReflectionPlugin implements GamePlugin {
   const _ReflectionPlugin();
 
@@ -859,6 +863,30 @@ void main() {
       const OnTransition(_Mode.menu, _Mode.playing),
       const OnTransition(_Mode.menu, _Mode.playing),
     );
+  });
+
+  test('state-scoped entities survive exit systems then despawn', () {
+    final app = GameApp()
+      ..initState(_Mode.menu)
+      ..addSystem(
+        OnEnter(_Mode.menu),
+        _ClosureSystem((context) {
+          context.commands.spawnScoped(_Mode.menu, const [_StateOwned()]);
+        }),
+      )
+      ..addSystem(
+        OnExit(_Mode.menu),
+        _ClosureSystem((context) {
+          expect(context.world.query<_StateOwned>(), hasLength(1));
+        }),
+      );
+
+    app.update(0);
+    expect(app.context.world.query<_StateOwned>(), hasLength(1));
+
+    app.context.resources.get<StateMachine<_Mode>>().setNext(_Mode.playing);
+    app.update(0);
+    expect(app.context.world.query<_StateOwned>(), isEmpty);
   });
 
   test('time scaling and pause control fixed schedule consumption', () {
