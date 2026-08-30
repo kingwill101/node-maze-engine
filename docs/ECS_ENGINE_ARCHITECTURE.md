@@ -252,6 +252,10 @@ Native `QueryState.readMany`/`peekMany` and
 `QueryRowState.readRowsMany`/`peekRowsMany` layer independent lifecycle cursors,
 optional/presence columns, and conservative write tracking over that targeted
 lookup, so hot systems do not need a separate filtering implementation.
+Read-only targeted queries preserve duplicate ids. A writable `readRowsMany`
+requires a disjoint target list and throws `DuplicateQueryEntityException`
+before advancing its cursor when an entity repeats; `peekRowsMany` remains
+duplicate-safe because its returned rows are contractually read-only.
 
 Component removal history is bounded per component type (1024 entries by
 default), and added/changed indexes retain only live component instances.

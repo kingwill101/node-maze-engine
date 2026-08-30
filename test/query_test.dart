@@ -174,6 +174,41 @@ void main() {
     expect(rows.preparedPlan!.archetypeChecks, 0);
   });
 
+  test(
+    'targeted mutable rows reject aliases but read rows retain duplicates',
+    () {
+      final world = World();
+      final entity = world.create([_Position(1)]);
+      final mutable = QueryRowState(QueryFilter(), write: const [_Position]);
+      final readOnly = QueryRowState(QueryFilter(), read: const [_Position]);
+
+      expect(
+        () => mutable.readRowsMany(world, [entity, entity]),
+        throwsA(
+          isA<DuplicateQueryEntityException>().having(
+            (error) => error.entity,
+            'entity',
+            entity,
+          ),
+        ),
+      );
+      expect(
+        mutable.tick,
+        0,
+        reason: 'a rejected borrow cannot consume changes',
+      );
+      expect(
+        readOnly.readRowsMany(world, [entity, entity]).map((row) => row.entity),
+        [entity, entity],
+      );
+      expect(
+        mutable.peekRowsMany(world, [entity, entity]).map((row) => row.entity),
+        [entity, entity],
+        reason: 'peek rows are explicitly read-only',
+      );
+    },
+  );
+
   test('query snapshots enforce explicit single-result cardinality', () {
     final world = World();
     final state = QueryState(QueryFilter(all: const [_Position]));

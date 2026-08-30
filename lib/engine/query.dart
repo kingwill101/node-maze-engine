@@ -18,6 +18,17 @@ final class QueryCardinalityException implements Exception {
       'QueryCardinalityException: expected $expected result, found $actual';
 }
 
+/// Indicates that one entity would be yielded through two mutable query rows.
+final class DuplicateQueryEntityException implements Exception {
+  const DuplicateQueryEntityException(this.entity);
+
+  final Entity entity;
+
+  @override
+  String toString() =>
+      'DuplicateQueryEntityException: mutable query target $entity appears more than once';
+}
+
 /// Runtime-composable component filter for native ECS systems.
 ///
 /// Component identities may be Dart [Type] values or [RuntimeComponentKey]
@@ -271,8 +282,16 @@ class QueryRowState {
   QueryRowSnapshot peekRows(World world) => _evaluate(world, advance: false);
 
   /// Reads packed matches from a caller-owned list without a world scan.
-  QueryRowSnapshot readRowsMany(World world, Iterable<Entity> entities) =>
-      _evaluate(world, advance: true, entities: entities);
+  QueryRowSnapshot readRowsMany(World world, Iterable<Entity> entities) {
+    final targets = entities.toList(growable: false);
+    if (write.isNotEmpty) {
+      final seen = <Entity>{};
+      for (final entity in targets) {
+        if (!seen.add(entity)) throw DuplicateQueryEntityException(entity);
+      }
+    }
+    return _evaluate(world, advance: true, entities: targets);
+  }
 
   /// Peeks packed matches from a caller-owned list without advancing changes.
   QueryRowSnapshot peekRowsMany(World world, Iterable<Entity> entities) =>
