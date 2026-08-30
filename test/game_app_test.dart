@@ -43,6 +43,18 @@ class _TestPlugin implements GamePlugin {
   }
 }
 
+class _NamedPlugin implements GamePlugin {
+  const _NamedPlugin(this.name, this.value, this.log);
+
+  @override
+  final String name;
+  final String value;
+  final List<String> log;
+
+  @override
+  void build(GameApp app) => log.add(value);
+}
+
 class _LifecyclePlugin
     implements GamePlugin, FinalizableGamePlugin, CleanableGamePlugin {
   const _LifecyclePlugin(this.name, this.log);
@@ -139,6 +151,73 @@ class _ReflectionPlugin implements GamePlugin {
 }
 
 void main() {
+  test('plugin groups are immutably configurable and preserve order', () {
+    final log = <String>[];
+    final base = PluginGroup('suite', [
+      _NamedPlugin('a', 'a', log),
+      _NamedPlugin('b', 'old-b', log),
+      _NamedPlugin('c', 'c', log),
+    ]);
+    final configured = base
+        .set(_NamedPlugin('b', 'new-b', log))
+        .disable('a')
+        .enable('a')
+        .disable('c')
+        .addBefore('b', _NamedPlugin('before', 'before', log))
+        .addAfter('b', _NamedPlugin('after', 'after', log))
+        .add(_NamedPlugin('last', 'last', log));
+
+    final app = GameApp()..addPlugin(configured);
+
+    expect(log, ['a', 'before', 'new-b', 'after', 'last']);
+    expect(
+      app.plugins,
+      containsAll(['suite', 'a', 'before', 'b', 'after', 'last']),
+    );
+    expect(app.plugins, isNot(contains('c')));
+    expect(base.plugins.map((plugin) => plugin.name), ['a', 'b', 'c']);
+    expect(base.disabled, isEmpty);
+    expect(
+      () => base.plugins.add(_NamedPlugin('x', 'x', log)),
+      throwsUnsupportedError,
+    );
+    expect(() => base.disable('missing'), throwsStateError);
+    expect(
+      () => base.add(_NamedPlugin('a', 'duplicate', log)),
+      throwsStateError,
+    );
+  });
+
+  test(
+    'plugin groups reject invalid declarations before installing members',
+    () {
+      final log = <String>[];
+      final duplicate = PluginGroup('suite', [
+        _NamedPlugin('same', 'first', log),
+        _NamedPlugin('same', 'second', log),
+      ]);
+      expect(() => GameApp().addPlugin(duplicate), throwsStateError);
+      expect(log, isEmpty);
+
+      final unknownDisabled = PluginGroup(
+        'suite',
+        [_NamedPlugin('known', 'known', log)],
+        disabled: const {'missing'},
+      );
+      expect(() => GameApp().addPlugin(unknownDisabled), throwsStateError);
+      expect(log, isEmpty);
+    },
+  );
+
+  test('addPlugins installs an ordered plugin sequence', () {
+    final log = <String>[];
+    GameApp().addPlugins([
+      _NamedPlugin('first', 'first', log),
+      _NamedPlugin('second', 'second', log),
+    ]);
+    expect(log, ['first', 'second']);
+  });
+
   test(
     'custom schedules are explicit, ordered, and available as a resource',
     () {

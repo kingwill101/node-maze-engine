@@ -10,7 +10,7 @@ GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) {
     ..insertResource(GardenTelemetry())
     ..addSystem(ScheduleLabel.update, const GardenTelemetrySystem());
   return GameApp()
-    ..addPlugin(const DefaultPlugins())
+    ..addPlugin(DefaultPlugins().disable('node.input'))
     ..insertResource(scripts)
     ..addPlugin(const SceneRenderPlugin())
     ..addPlugin(const OrbitalGardenPlugin())

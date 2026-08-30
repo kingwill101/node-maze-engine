@@ -8,6 +8,7 @@ It demonstrates:
 
 - a reusable `GamePlugin` that registers a reflected native component,
   resource, and event;
+- an immutable `DefaultPlugins` customization that removes unused input;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
 - `QueryState` for a performance-critical native movement system;

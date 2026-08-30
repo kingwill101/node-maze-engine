@@ -25,6 +25,7 @@ void main() {
     expect(app.context.resources.contains<ExtractedScene>(), isFalse);
     expect(app.subApps.keys, contains('render'));
     expect(app.subApps.keys, contains('telemetry'));
+    expect(app.plugins, isNot(contains('node.input')));
     expect(
       app
           .subApp('telemetry')

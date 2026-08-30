@@ -54,6 +54,9 @@ Mutable parent components must never be retained across this boundary.
   plugins. Optional `FinalizableGamePlugin` hooks run in installation order
   after the full plugin graph is built; `CleanableGamePlugin` hooks run in
   reverse order after the shutdown schedule and before resource disposal.
+- `PluginGroup`: an immutable ordered plugin bundle. Games can replace,
+  disable, re-enable, append, or position members before installation without
+  copying a default bundle into application code.
 - `StateMachine<T>`: deferred typed state changes with transition events.
 - `SceneTree`: optional stable paths over flat ECS entities for Lua and tools.
 

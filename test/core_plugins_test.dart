@@ -5,7 +5,7 @@ import 'package:vector_math/vector_math.dart';
 
 void main() {
   test('default plugins install deterministic frame and fixed clocks', () {
-    final app = GameApp(fixedDelta: .1)..addPlugin(const DefaultPlugins());
+    final app = GameApp(fixedDelta: .1)..addPlugin(DefaultPlugins());
 
     app.update(.25);
 

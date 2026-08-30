@@ -106,6 +106,14 @@ class GameApp {
     return this;
   }
 
+  /// Installs a sequence of plugins in order.
+  GameApp addPlugins(Iterable<GamePlugin> plugins) {
+    for (final plugin in plugins) {
+      addPlugin(plugin);
+    }
+    return this;
+  }
+
   GameApp addSystem(
     ScheduleKey schedule,
     EngineSystem system, {

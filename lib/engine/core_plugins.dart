@@ -403,8 +403,8 @@ class TransformPropagationSystem implements EngineSystem {
 }
 
 class DefaultPlugins extends PluginGroup {
-  const DefaultPlugins()
-    : super('node.default_plugins', const [
+  DefaultPlugins()
+    : super('node.default_plugins', [
         AssetPlugin(),
         AudioPlugin(),
         TimePlugin(),
