@@ -1284,6 +1284,35 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'TextAssetEvent',
+      description: 'One retained text-asset lifecycle transition.',
+      fields: [
+        FieldDoc(
+          key: 'kind',
+          type: 'AssetEventKind',
+          description: 'Lifecycle transition kind.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'handle',
+          type: 'integer',
+          description: 'Stable text-asset handle.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'path',
+          type: 'string',
+          description: 'Normalized logical asset path.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'error',
+          type: 'string',
+          description: 'Failure text when kind is failed.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'LuaModuleAsset',
       description:
           'Named Lua source module preloaded from a game package asset.',
@@ -6804,6 +6833,11 @@ class NodeEngineLuaLibrary extends Library {
       name: 'EnvironmentAssetState',
       type: '"not_loaded"|"loading"|"loaded"|"failed"',
       description: 'Asynchronous HDR environment residency state.',
+    ),
+    AliasDoc(
+      name: 'AssetEventKind',
+      type: '"added"|"loaded"|"modified"|"failed"|"removed"',
+      description: 'Lifecycle transition emitted by the typed asset cache.',
     ),
     AliasDoc(
       name: 'AssetLoadState',

@@ -62,6 +62,10 @@ App.add_system('sample_director', 'fixed_update', {
 end)
 
 function ready(entity)
+  local lore = Assets.load_text('orbital_garden/lore.txt')
+  Resource.insert('lua_asset_lore', Assets.text(lore))
+  local asset_events = Assets.events()
+  Resource.insert('lua_asset_event_kind', asset_events[1].kind)
   Commands.add(entity, 'garden_director', { signal = 'verdant', samples = 0 })
   Commands.add(entity, 'orbit_motion', {
     radius = 4.7,

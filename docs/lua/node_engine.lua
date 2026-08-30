@@ -38,6 +38,8 @@
 
 ---@alias EnvironmentAssetState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous HDR environment residency state.
 
+---@alias AssetEventKind "added"|"loaded"|"modified"|"failed"|"removed" Lifecycle transition emitted by the typed asset cache.
+
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
 
 ---@class ReflectedTypeInfo
@@ -160,6 +162,14 @@
 ---@field changed boolean # Added or replaced since the supplied cursor.
 ---@field removed boolean # Removed since the supplied cursor.
 ---@field cursor ResourceChangeCursor # Cursor to provide to the next read.
+
+---@class TextAssetEvent
+---One retained text-asset lifecycle transition.
+---
+---@field kind AssetEventKind # Lifecycle transition kind.
+---@field handle integer # Stable text-asset handle.
+---@field path string # Normalized logical asset path.
+---@field error? string # Failure text when kind is failed.
 
 ---@class LuaModuleAsset
 ---Named Lua source module preloaded from a game package asset.
@@ -2656,6 +2666,20 @@ function Assets.text(handle) end
 ---@param handle integer # Text asset handle.
 ---@return string # Reloaded UTF-8 text.
 function Assets.reload(handle) end
+
+---@nodiscard
+---Returns the most recent load error for a text asset.
+---@param handle integer # Text asset handle.
+---@return string|nil # Error text, or nil.
+function Assets.error(handle) end
+
+---Removes an asset and cancels an in-flight load.
+---@param handle integer # Text asset handle.
+function Assets.remove(handle) end
+
+---@nodiscard
+---Returns text-asset lifecycle events not yet read by this VM.
+function Assets.events() end
 
 ---@type table
 EnvironmentAssets = EnvironmentAssets or {}

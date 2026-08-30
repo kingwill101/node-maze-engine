@@ -25,6 +25,7 @@ It demonstrates:
 - Bevy-style render extraction into a separate Flutter Scene sub-app world;
 - retained Lua schedule diagnostics used to profile the custom garden ritual;
 - an explicit Lua `ApplyDeferred` phase between ritual mutation and observation;
+- typed text-asset loading and retained lifecycle events consumed from Lua;
 - native and Lua-authored custom schedules that run only at explicit phase
   boundaries;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and

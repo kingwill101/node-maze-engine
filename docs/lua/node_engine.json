@@ -94,6 +94,11 @@
           "description": "Asynchronous HDR environment residency state."
         },
         {
+          "name": "AssetEventKind",
+          "type": "\"added\"|\"loaded\"|\"modified\"|\"failed\"|\"removed\"",
+          "description": "Lifecycle transition emitted by the typed asset cache."
+        },
+        {
           "name": "AssetLoadState",
           "type": "\"not_loaded\"|\"loading\"|\"loaded\"|\"failed\"",
           "description": "Asynchronous state returned by Assets.state."
@@ -535,6 +540,36 @@
               "type": "ResourceChangeCursor",
               "description": "Cursor to provide to the next read.",
               "required": true
+            }
+          ]
+        },
+        {
+          "name": "TextAssetEvent",
+          "description": "One retained text-asset lifecycle transition.",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "AssetEventKind",
+              "description": "Lifecycle transition kind.",
+              "required": true
+            },
+            {
+              "key": "handle",
+              "type": "integer",
+              "description": "Stable text-asset handle.",
+              "required": true
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "description": "Normalized logical asset path.",
+              "required": true
+            },
+            {
+              "key": "error",
+              "type": "string",
+              "description": "Failure text when kind is failed.",
+              "required": false
             }
           ]
         },
@@ -11324,6 +11359,55 @@
           ],
           "returns": "Reloaded UTF-8 text.",
           "returnType": "string",
+          "nodiscard": true
+        },
+        {
+          "name": "error",
+          "qualifiedName": "Assets.error",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "error handle",
+          "summary": "Returns the most recent load error for a text asset.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ],
+          "returns": "Error text, or nil.",
+          "returnType": "string|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "remove",
+          "qualifiedName": "Assets.remove",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "remove handle",
+          "summary": "Removes an asset and cancels an in-flight load.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "events",
+          "qualifiedName": "Assets.events",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "events",
+          "summary": "Returns text-asset lifecycle events not yet read by this VM.",
+          "params": [],
+          "returnType": "TextAssetEvent[]",
           "nodiscard": true
         }
       ]

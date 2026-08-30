@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/node_engine.dart';
@@ -73,6 +75,98 @@ void main() {
     expect(events.single.kind, AssetEventKind.failed);
     await app.dispose();
   });
+
+  test(
+    'removing an in-flight asset cancels waiters and suppresses load',
+    () async {
+      final bytes = Completer<Uint8List>();
+      final app = GameApp()
+        ..addPlugin(
+          AssetPlugin(source: CallbackAssetSource((_) => bytes.future)),
+        );
+      final assets = app.context.resources.get<AssetServer>();
+      final events = <AssetEvent<TextAsset>>[];
+      app.context.events.on<AssetEvent<TextAsset>>(events.add);
+      final handle = assets.load<TextAsset>('pending.txt');
+      final pending = assets.wait(handle);
+      final cancelled = expectLater(
+        pending,
+        throwsA(isA<AssetLoadCancelledException>()),
+      );
+
+      await assets.remove(handle);
+      await cancelled;
+      bytes.complete(Uint8List.fromList(utf8.encode('too late')));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(assets.state(handle), AssetLoadState.notLoaded);
+      expect(events.map((event) => event.kind), [AssetEventKind.removed]);
+      await app.dispose();
+    },
+  );
+
+  test('overlapping reloads share one in-flight generation', () async {
+    var reads = 0;
+    final reloadBytes = Completer<Uint8List>();
+    final app = GameApp()
+      ..addPlugin(
+        AssetPlugin(
+          source: CallbackAssetSource((_) {
+            reads++;
+            if (reads == 1) return utf8.encode('first');
+            return reloadBytes.future;
+          }),
+        ),
+      );
+    final assets = app.context.resources.get<AssetServer>();
+    final events = <AssetEvent<TextAsset>>[];
+    app.context.events.on<AssetEvent<TextAsset>>(events.add);
+    final handle = assets.load<TextAsset>('dialogue.txt');
+    await assets.wait(handle);
+
+    final firstReload = assets.reload(handle);
+    final secondReload = assets.reloadPath('dialogue.txt');
+    expect(reads, 2);
+    reloadBytes.complete(Uint8List.fromList(utf8.encode('second')));
+
+    expect((await firstReload).text, 'second');
+    await secondReload;
+    expect(assets.get(handle)?.text, 'second');
+    expect(events.map((event) => event.kind), [
+      AssetEventKind.loaded,
+      AssetEventKind.modified,
+    ]);
+    await app.dispose();
+  });
+
+  test(
+    'manual replacement supersedes an in-flight loader generation',
+    () async {
+      final loaderBytes = Completer<Uint8List>();
+      final app = GameApp()
+        ..addPlugin(
+          AssetPlugin(source: CallbackAssetSource((_) => loaderBytes.future)),
+        );
+      final assets = app.context.resources.get<AssetServer>();
+      final events = <AssetEvent<TextAsset>>[];
+      app.context.events.on<AssetEvent<TextAsset>>(events.add);
+      final handle = assets.load<TextAsset>('replace.txt');
+      final pending = assets.wait(handle);
+
+      final replacement = assets.add(
+        const TextAsset('replacement'),
+        label: 'replace.txt',
+      );
+      expect(replacement, handle);
+      expect((await pending).text, 'replacement');
+      loaderBytes.complete(Uint8List.fromList(utf8.encode('stale loader')));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(assets.get(handle)?.text, 'replacement');
+      expect(events.map((event) => event.kind), [AssetEventKind.modified]);
+      await app.dispose();
+    },
+  );
 }
 
 class _ReferenceAsset {

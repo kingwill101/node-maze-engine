@@ -828,10 +828,18 @@ local dialogue = Assets.load_text('assets/dialogue/moon_gate.txt')
 print(Assets.state(dialogue)) -- loading, loaded, failed, or not_loaded
 local text = Assets.text(dialogue) -- suspends this Lua call until loaded
 local updated = Assets.reload(dialogue)
+for _, event in ipairs(Assets.events()) do
+  print(event.kind, event.handle, event.path, event.error)
+end
+Assets.remove(dialogue)
 ```
 
 The host chooses the asset source, so the same scripts work with Flutter asset
-bundles, web delivery, native files, or editor-managed sources.
+bundles, web delivery, native files, or editor-managed sources. Lifecycle
+events are retained independently per Lua VM and report added, loaded,
+modified, failed, and removed transitions. Removing an in-flight asset cancels
+its waiters and suppresses late completion; overlapping reload requests share
+one generation rather than orphaning either caller.
 
 ## Spatial audio
 

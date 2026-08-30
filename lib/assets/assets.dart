@@ -29,6 +29,18 @@ class AssetHandle<T extends Object> {
 
 enum AssetEventKind { added, loaded, modified, failed, removed }
 
+/// Delivered to waiters when an in-flight load cannot complete because its
+/// asset was removed or the owning server shut down.
+class AssetLoadCancelledException implements Exception {
+  const AssetLoadCancelledException(this.handle, this.reason);
+
+  final Object handle;
+  final String reason;
+
+  @override
+  String toString() => 'Asset load cancelled for $handle: $reason';
+}
+
 class AssetEvent<T extends Object> {
   const AssetEvent(this.kind, this.handle, {this.error});
 
@@ -152,11 +164,7 @@ class AssetServer implements DisposableResource {
     if (existing != null) return existing.handle as AssetHandle<T>;
     final handle = AssetHandle<T>._(_nextId++, normalized);
     final record = _AssetRecord<T>(handle);
-    record.reload = () async {
-      record.completer = Completer<T>();
-      _start(record, modified: true);
-      await record.completer.future;
-    };
+    record.reload = () async => reload<T>(handle);
     _records[key] = record as _AssetRecord<Object>;
     _start(record, modified: false);
     return handle;
@@ -169,11 +177,13 @@ class AssetServer implements DisposableResource {
     final existing = _records[key];
     if (existing != null) {
       final typed = existing as _AssetRecord<T>;
+      typed.generation++;
       _disposeValue(typed.value);
       typed
         ..value = asset
         ..state = AssetLoadState.loaded
         ..error = null;
+      if (!typed.completer.isCompleted) typed.completer.complete(asset);
       events.emit(AssetEvent<T>(AssetEventKind.modified, typed.handle));
       return typed.handle;
     }
@@ -205,9 +215,13 @@ class AssetServer implements DisposableResource {
   }
 
   Future<T> reload<T extends Object>(AssetHandle<T> handle) async {
+    _checkAlive();
     final record = _record(handle);
     if (record == null) throw StateError('Unknown $handle');
-    record.completer = Completer<T>();
+    if (record.state == AssetLoadState.loading) {
+      return record.completer.future;
+    }
+    record.resetCompleter();
     _start(record, modified: true);
     return record.completer.future;
   }
@@ -224,6 +238,12 @@ class AssetServer implements DisposableResource {
     final key = _AssetKey(T, handle.path);
     final record = _records.remove(key) as _AssetRecord<T>?;
     if (record == null || record.handle.id != handle.id) return;
+    record.generation++;
+    if (!record.completer.isCompleted) {
+      record.completer.completeError(
+        AssetLoadCancelledException(record.handle, 'asset removed'),
+      );
+    }
     await _disposeValue(record.value);
     events.emit(AssetEvent<T>(AssetEventKind.removed, handle));
   }
@@ -244,6 +264,7 @@ class AssetServer implements DisposableResource {
     _AssetRecord<T> record, {
     required bool modified,
   }) {
+    final completer = record.completer;
     final loaders = (_loaders[T] ?? const <Object>[]).cast<AssetLoader<T>>();
     final loader = loaders
         .where((candidate) => candidate.canLoad(record.handle.path))
@@ -255,7 +276,7 @@ class AssetServer implements DisposableResource {
       record
         ..state = AssetLoadState.failed
         ..error = error;
-      record.completer.completeError(error);
+      completer.completeError(error);
       events.emit(
         AssetEvent<T>(AssetEventKind.failed, record.handle, error: error),
       );
@@ -284,15 +305,15 @@ class AssetServer implements DisposableResource {
             record.handle,
           ),
         );
-        if (!record.completer.isCompleted) record.completer.complete(asset);
+        if (!completer.isCompleted) completer.complete(asset);
       },
       onError: (Object error, StackTrace stackTrace) {
         if (_disposed || record.generation != generation) return;
         record
           ..state = AssetLoadState.failed
           ..error = error;
-        if (!record.completer.isCompleted) {
-          record.completer.completeError(error, stackTrace);
+        if (!completer.isCompleted) {
+          completer.completeError(error, stackTrace);
         }
         events.emit(
           AssetEvent<T>(AssetEventKind.failed, record.handle, error: error),
@@ -332,6 +353,11 @@ class AssetServer implements DisposableResource {
     _disposed = true;
     for (final record in _records.values) {
       record.generation++;
+      if (!record.completer.isCompleted) {
+        record.completer.completeError(
+          AssetLoadCancelledException(record.handle, 'asset server disposed'),
+        );
+      }
       await _disposeValue(record.value);
     }
     _records.clear();
@@ -370,7 +396,9 @@ class _AssetKey {
 }
 
 class _AssetRecord<T extends Object> {
-  _AssetRecord(this.handle);
+  _AssetRecord(this.handle) {
+    _observeErrors(completer.future);
+  }
 
   final AssetHandle<T> handle;
   AssetLoadState state = AssetLoadState.loading;
@@ -379,4 +407,13 @@ class _AssetRecord<T extends Object> {
   int generation = 0;
   Completer<T> completer = Completer<T>();
   late Future<void> Function() reload;
+
+  void resetCompleter() {
+    completer = Completer<T>();
+    _observeErrors(completer.future);
+  }
+
+  static void _observeErrors<T>(Future<T> future) {
+    future.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+  }
 }

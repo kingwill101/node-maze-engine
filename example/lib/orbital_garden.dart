@@ -46,6 +46,10 @@ class OrbitalGardenPlugin implements GamePlugin {
 
   @override
   void build(GameApp app) {
+    app.context.resources.get<AssetServer>().add(
+      const TextAsset('The garden remembers every completed orbit.'),
+      label: 'orbital_garden/lore.txt',
+    );
     app
       ..registerComponent(
         ReflectedNativeComponent<OrbitMotion>(

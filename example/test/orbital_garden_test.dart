@@ -108,6 +108,14 @@ void main() {
       app.context.resources.get<ScriptResources>().contains('lua_director'),
       isTrue,
     );
+    expect(
+      app.context.resources.get<ScriptResources>().get('lua_asset_lore'),
+      'The garden remembers every completed orbit.',
+    );
+    expect(
+      app.context.resources.get<ScriptResources>().get('lua_asset_event_kind'),
+      'added',
+    );
     final luaPlan = app.context.resources.get<ScriptResources>().get(
       'lua_schedule_plan',
     );

@@ -88,6 +88,7 @@ class LuaBehaviorRuntime {
   RuntimeComponentRegistry? _loadingRuntimeComponents;
   final _LuaTimeState _time = _LuaTimeState();
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
+  final EventReader<AssetEvent<TextAsset>> _textAssetEvents = EventReader();
   int _physicsContactCursor = 0;
   int _pointerEventCursor = 0;
   bool _modulesSealed = false;
@@ -2030,6 +2031,29 @@ class LuaBehaviorRuntime {
               [DocParam('handle', 'integer', 'Text asset handle.')],
               returns: 'Reloaded UTF-8 text.',
               returnType: 'string',
+            ),
+          ),
+          'error': (
+            callback: native('asset_error'),
+            doc: doc(
+              'Returns the most recent load error for a text asset.',
+              [DocParam('handle', 'integer', 'Text asset handle.')],
+              returns: 'Error text, or nil.',
+              returnType: 'string|nil',
+            ),
+          ),
+          'remove': (
+            callback: native('asset_remove'),
+            doc: doc('Removes an asset and cancels an in-flight load.', [
+              DocParam('handle', 'integer', 'Text asset handle.'),
+            ]),
+          ),
+          'events': (
+            callback: native('asset_events'),
+            doc: doc(
+              'Returns text-asset lifecycle events not yet read by this VM.',
+              const [],
+              returnType: 'TextAssetEvent[]',
             ),
           ),
         },
@@ -5448,6 +5472,28 @@ class LuaBehaviorRuntime {
     _expose('asset_reload', (args) async {
       final asset = await _assets.reload(_textAssetHandle(args));
       return asset.text;
+    });
+    _expose(
+      'asset_error',
+      (args) => _assets.error(_textAssetHandle(args))?.toString(),
+    );
+    _expose('asset_remove', (args) async {
+      await _assets.remove(_textAssetHandle(args));
+      return null;
+    });
+    _expose('asset_events', (_) {
+      final records = engine.events.read<AssetEvent<TextAsset>>(
+        _textAssetEvents,
+      );
+      return [
+        for (final event in records)
+          {
+            'kind': event.kind.name,
+            'handle': event.handle.id,
+            'path': event.handle.path,
+            'error': event.error?.toString(),
+          },
+      ];
     });
     _expose('environment_asset_preload', (args) async {
       final assets = engine.resources.get<SceneEnvironmentAssets>();

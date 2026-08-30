@@ -609,6 +609,13 @@ Native Dart systems and Lua systems share component data. A game can replace a
 Lua system with an identically-labelled native plugin after profiling without
 rewriting its scenes or entities.
 
+The typed `AssetServer` deduplicates normalized paths, preserves handles across
+hot reloads, and emits retained `AssetEvent<T>` values for add, load, modify,
+failure, and removal. Concurrent reload callers share the active generation.
+Removal or server shutdown invalidates that generation, completes waiters with
+`AssetLoadCancelledException`, disposes any late result, and cannot emit a
+stale loaded event after removal.
+
 Fieldless native tags use `ReflectedNativeMarker<T>`, which supplies the empty
 schema and portable codec automatically. Core gameplay components such as
 `mover`, `player`, `ghost`, `door`, `key`, and `trap` are installed this

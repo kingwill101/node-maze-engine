@@ -106,6 +106,10 @@ void main() {
     expect(annotations, contains('---@class ScenePointerEvent'));
     expect(annotations, contains('function Pointer.events()'));
     expect(annotations, contains('function Assets.load_text(path)'));
+    expect(annotations, contains('function Assets.events()'));
+    expect(annotations, contains('function Assets.remove(handle)'));
+    expect(annotations, contains('---@class TextAssetEvent'));
+    expect(annotations, contains('---@alias AssetEventKind'));
     expect(annotations, contains('---@alias AssetLoadState'));
     expect(annotations, contains('function Audio.source(entity, options)'));
     expect(annotations, contains('---@class AudioSourceOptions'));
@@ -1377,6 +1381,14 @@ void main() {
         local text = Assets.text(handle)
         entity_set_property(entity, 'dialogue', text)
         entity_set_property(entity, 'asset_state', Assets.state(handle))
+        local loaded = Assets.events()
+        entity_set_property(entity, 'asset_loaded_events', #loaded)
+        entity_set_property(entity, 'asset_loaded_kind', loaded[1].kind)
+        Assets.remove(handle)
+        local removed = Assets.events()
+        entity_set_property(entity, 'asset_removed_events', #removed)
+        entity_set_property(entity, 'asset_removed_kind', removed[1].kind)
+        entity_set_property(entity, 'asset_removed_state', Assets.state(handle))
       end
     ''');
 
@@ -1385,6 +1397,11 @@ void main() {
     final properties = engine.world.get<ScriptProperties>(entity).values;
     expect(properties['dialogue'], 'The moon gate remembers.');
     expect(properties['asset_state'], 'loaded');
+    expect(properties['asset_loaded_events'], 1);
+    expect(properties['asset_loaded_kind'], 'loaded');
+    expect(properties['asset_removed_events'], 1);
+    expect(properties['asset_removed_kind'], 'removed');
+    expect(properties['asset_removed_state'], 'not_loaded');
     await app.dispose();
   });
 
