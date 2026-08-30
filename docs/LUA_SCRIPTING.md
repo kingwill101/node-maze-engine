@@ -253,6 +253,28 @@ They let games introduce dialogue, quests, health, loot, or AI state without
 declaring matching Dart types. Native names such as `transform`, `mover`, and
 `ghost` remain introspectable through `Node.has_component`.
 
+Lua tools and gameplay systems can discover an entity without knowing its
+component set in advance:
+
+```lua
+if World.exists(entity) then
+  for _, name in ipairs(World.components(entity)) do
+    print(name)
+  end
+
+  local snapshot = World.inspect(entity)
+  if snapshot.health then
+    print(snapshot.health.current)
+  end
+end
+```
+
+`World.components` returns a stable sorted list containing both Lua-defined
+and reflected native components. `World.inspect` returns a portable snapshot
+keyed by those names, suitable for inspectors, debug overlays, save tools, and
+data-driven behaviors. Dead or merely reserved entities return an empty
+component list and no inspection snapshot.
+
 The lower-level compatibility functions remain available:
 
 ```lua

@@ -7314,6 +7314,66 @@
           "nodiscard": true
         },
         {
+          "name": "exists",
+          "qualifiedName": "World.exists",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "exists entity",
+          "summary": "Tests whether an entity identifier currently refers to a live entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ],
+          "returns": "True while the entity is alive.",
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "components",
+          "qualifiedName": "World.components",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "components entity",
+          "summary": "Returns every Lua-visible component attached to an entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ],
+          "returns": "Sorted reflected-native and script component names.",
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "inspect",
+          "qualifiedName": "World.inspect",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "inspect entity",
+          "summary": "Captures all Lua-visible component data attached to an entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ],
+          "returns": "A component-name keyed snapshot, or nil when dead.",
+          "returnType": "table<string|any>|nil",
+          "nodiscard": true
+        },
+        {
           "name": "get",
           "qualifiedName": "World.get",
           "kind": "function",

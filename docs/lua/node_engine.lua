@@ -1660,6 +1660,24 @@ function World.query_filtered(filter) end
 function World.query_changes(filter, cursor) end
 
 ---@nodiscard
+---Tests whether an entity identifier currently refers to a live entity.
+---@param entity integer # Entity identifier.
+---@return boolean # True while the entity is alive.
+function World.exists(entity) end
+
+---@nodiscard
+---Returns every Lua-visible component attached to an entity.
+---@param entity integer # Entity identifier.
+---@return string[] # Sorted reflected-native and script component names.
+function World.components(entity) end
+
+---@nodiscard
+---Captures all Lua-visible component data attached to an entity.
+---@param entity integer # Entity identifier.
+---@return table<string|any>|nil # A component-name keyed snapshot, or nil when dead.
+function World.inspect(entity) end
+
+---@nodiscard
 ---Returns a component table for an entity.
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.

@@ -70,6 +70,10 @@ void main() {
     );
     expect(annotations, contains('function Scene.mesh(entity, options)'));
     expect(annotations, contains('function World.query(...)'));
+    expect(annotations, contains('function World.exists(entity)'));
+    expect(annotations, contains('function World.components(entity)'));
+    expect(annotations, contains('function World.inspect(entity)'));
+    expect(annotations, contains('---@return table<string|any>|nil'));
     expect(annotations, contains('function Physics.raycast('));
     expect(annotations, contains('---@class PhysicsColliderOptions'));
     expect(annotations, contains('---@class PhysicsCompoundChildOptions'));
@@ -3144,7 +3148,11 @@ void main() {
         ),
         same(binding),
       );
-      final entity = engine.world.create();
+      final entity = engine.world.create([
+        ScriptComponents({
+          'status': {'active': true},
+        }),
+      ]);
       final lua = LuaBehaviorRuntime(engine);
       await lua.load('''
       function ready(entity)
@@ -3157,6 +3165,9 @@ void main() {
           loot = { kind = 'moon_key' },
         })
         assert(not entity_is_alive(spawned))
+        assert(not World.exists(spawned))
+        assert(#World.components(spawned) == 0)
+        assert(World.inspect(spawned) == nil)
         Commands.add(spawned, 'status', { active = true })
         spawned_entity = spawned
         entity_set_property(entity, 'spawned', spawned)
@@ -3167,6 +3178,17 @@ void main() {
       function update(entity)
         assert(World.has(entity, 'native_health'))
         assert(World.get(entity, 'native_health').current == 7)
+        assert(World.exists(entity))
+        local names = World.components(entity)
+        assert(#names == 3)
+        assert(names[1] == 'native_health')
+        assert(names[2] == 'properties')
+        assert(names[3] == 'status')
+        local snapshot = World.inspect(entity)
+        assert(snapshot.native_health.current == 7)
+        assert(snapshot.native_health.maximum == 12)
+        assert(snapshot.properties.spawned == spawned_entity)
+        assert(snapshot.status.active == true)
         local matches = World.query('native_health')
         assert(#matches == 2)
         assert(matches[1] == entity and matches[2] == spawned_entity)

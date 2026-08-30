@@ -459,6 +459,33 @@ class LuaBehaviorRuntime {
               returnType: 'QueryChangeResult',
             ),
           ),
+          'exists': (
+            callback: native('entity_is_alive'),
+            doc: doc(
+              'Tests whether an entity identifier currently refers to a live entity.',
+              [DocParam('entity', 'integer', 'Entity identifier.')],
+              returns: 'True while the entity is alive.',
+              returnType: 'boolean',
+            ),
+          ),
+          'components': (
+            callback: native('entity_component_names'),
+            doc: doc(
+              'Returns every Lua-visible component attached to an entity.',
+              [DocParam('entity', 'integer', 'Entity identifier.')],
+              returns: 'Sorted reflected-native and script component names.',
+              returnType: 'string[]',
+            ),
+          ),
+          'inspect': (
+            callback: native('entity_inspect'),
+            doc: doc(
+              'Captures all Lua-visible component data attached to an entity.',
+              [DocParam('entity', 'integer', 'Entity identifier.')],
+              returns: 'A component-name keyed snapshot, or nil when dead.',
+              returnType: 'table<string|any>|nil',
+            ),
+          ),
           'get': (
             callback: native('get_component'),
             doc: doc(
@@ -3047,6 +3074,18 @@ class LuaBehaviorRuntime {
       return null;
     });
     _expose('entity_is_alive', (args) => engine.world.isAlive(_entity(args)));
+    _expose('entity_component_names', (args) {
+      final entity = _entity(args);
+      return _namedComponentNames(entity);
+    });
+    _expose('entity_inspect', (args) {
+      final entity = _entity(args);
+      if (!engine.world.isAlive(entity)) return null;
+      return {
+        for (final name in _namedComponentNames(entity))
+          name: _portableScriptValue(_getNamedComponent(entity, name)),
+      };
+    });
     _expose('entity_has_component', (args) {
       final entity = _entity(args);
       return _hasNamedComponent(entity, _string(args, 1));
@@ -3128,12 +3167,7 @@ class LuaBehaviorRuntime {
     _expose('get_component', (args) {
       final entity = _entity(args);
       final name = _string(args, 1);
-      final native = _nativeBindings.byName(name);
-      if (native != null) {
-        final value = engine.world.maybeGetType(entity, native.componentType);
-        return value == null ? null : native.encode(value);
-      }
-      return engine.world.maybeGet<ScriptComponents>(entity)?.values[name];
+      return _getNamedComponent(entity, name);
     });
     _expose('get_component_value', (args) {
       final entity = _entity(args);
@@ -7124,6 +7158,25 @@ end
     }
     final type = _nativeComponentType(name);
     return type != null && engine.world.hasType(entity, type);
+  }
+
+  Object? _getNamedComponent(Entity entity, String name) {
+    final native = _nativeBindings.byName(name);
+    if (native != null) {
+      final value = engine.world.maybeGetType(entity, native.componentType);
+      return value == null ? null : native.encode(value);
+    }
+    return engine.world.maybeGet<ScriptComponents>(entity)?.values[name];
+  }
+
+  List<String> _namedComponentNames(Entity entity) {
+    if (!engine.world.isAlive(entity)) return const [];
+    final names = <String>{
+      ...?engine.world.maybeGet<ScriptComponents>(entity)?.values.keys,
+      for (final binding in _nativeBindings.bindings)
+        if (engine.world.hasType(entity, binding.componentType)) binding.name,
+    }.toList(growable: false)..sort();
+    return names;
   }
 
   bool _wasNamedAdded(

@@ -121,6 +121,11 @@ change the entity list currently being processed.
 LuaLike hosts receive all Dart functions as `List<Object?>`; the bridge never
 registers scalar-argument Dart closures.
 
+`World.exists`, `World.components`, and `World.inspect` expose live entity
+identity and reflected component snapshots to Lua. Enumeration merges dynamic
+script components with plugin-registered native bindings, so inspectors and
+generic gameplay code do not depend on Dart storage types.
+
 Lua currently supports:
 
 ```lua
