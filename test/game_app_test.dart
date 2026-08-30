@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/component_binding.dart';
 import 'package:node/engine/event_binding.dart';
+import 'package:node/engine/entity.dart';
+import 'package:node/engine/hierarchy.dart';
 import 'package:node/engine/plugin.dart';
 import 'package:node/engine/resource_binding.dart';
 import 'package:node/engine/resources.dart';
@@ -917,6 +919,34 @@ void main() {
     app.context.resources.get<StateMachine<_Mode>>().setNext(_Mode.playing);
     app.update(0);
     expect(app.context.world.query<_StateOwned>(), isEmpty);
+  });
+
+  test('state-scoped ownership recursively removes unscoped descendants', () {
+    late Entity root;
+    late Entity child;
+    late Entity grandchild;
+    final app = GameApp()
+      ..initState(_Mode.menu)
+      ..addSystem(
+        OnEnter(_Mode.menu),
+        _ClosureSystem((context) {
+          root = context.commands.spawnScoped(_Mode.menu, const [
+            _StateOwned(),
+          ]).id;
+          child = context.commands.spawn([Parent(root)]);
+          grandchild = context.commands.spawn([Parent(child)]);
+        }),
+      );
+
+    app.update(0);
+    expect(app.context.world.isAlive(grandchild), isTrue);
+
+    app.context.resources.get<StateMachine<_Mode>>().setNext(_Mode.playing);
+    app.update(0);
+
+    expect(app.context.world.isAlive(root), isFalse);
+    expect(app.context.world.isAlive(child), isFalse);
+    expect(app.context.world.isAlive(grandchild), isFalse);
   });
 
   test('time scaling and pause control fixed schedule consumption', () {

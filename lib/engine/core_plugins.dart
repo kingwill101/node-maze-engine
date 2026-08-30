@@ -3,13 +3,13 @@ import 'package:vector_math/vector_math.dart';
 import '../assets/assets.dart';
 import '../audio/audio_components.dart';
 import 'app.dart';
-import 'commands.dart';
 import 'entity.dart';
+import 'hierarchy.dart';
 import 'plugin.dart';
 import 'system.dart';
 import 'schedule.dart';
 import 'time.dart';
-import 'world.dart';
+export 'hierarchy.dart';
 
 /// Per-render-frame timing information.
 class FrameTime {
@@ -206,16 +206,6 @@ class GlobalTransform {
   final Matrix4 matrix;
 }
 
-class Parent {
-  const Parent(this.entity);
-  final Entity entity;
-}
-
-class Children {
-  Children([Iterable<Entity> values = const []]) : values = values.toList();
-  final List<Entity> values;
-}
-
 class TransformPlugin implements GamePlugin {
   const TransformPlugin();
 
@@ -237,78 +227,6 @@ class TransformPlugin implements GamePlugin {
         label: 'transform.propagate',
       );
   }
-}
-
-/// Maintains the bidirectional hierarchy components used by transform systems.
-void setParent(EngineContext context, Entity child, Entity? parent) {
-  setParentInWorld(context.world, child, parent);
-}
-
-/// Low-level hierarchy mutation for commands and host integrations.
-void setParentInWorld(World world, Entity child, Entity? parent) {
-  if (!world.isAlive(child)) throw StateError('Child $child is not alive');
-  if (parent == child) throw StateError('Entity $child cannot parent itself');
-  final previous = world.maybeGet<Parent>(child)?.entity;
-  if (previous == parent) return;
-  if (previous != null && world.isAlive(previous)) {
-    final previousChildren = world.maybeGet<Children>(previous);
-    if (previousChildren?.values.remove(child) ?? false) {
-      world.markChanged<Children>(previous);
-    }
-  }
-  if (parent == null) {
-    world.remove<Parent>(child);
-    return;
-  }
-  if (!world.isAlive(parent)) {
-    throw StateError('Parent $parent is not alive');
-  }
-  world.add(child, Parent(parent));
-  final children = world.maybeGet<Children>(parent);
-  if (children == null) {
-    world.add(parent, Children([child]));
-  } else if (!children.values.contains(child)) {
-    children.values.add(child);
-    world.markChanged<Children>(parent);
-  }
-}
-
-/// Destroys [root] and every live descendant, children before parents.
-///
-/// [Parent] is the source of truth so this remains correct before the
-/// hierarchy maintenance system has rebuilt cached [Children] components.
-void despawnHierarchy(World world, Entity root) {
-  if (!world.isAlive(root)) return;
-  final childrenByParent = <Entity, List<Entity>>{};
-  for (final (child, parent) in world.query<Parent>()) {
-    if (!world.isAlive(parent.entity)) continue;
-    (childrenByParent[parent.entity] ??= <Entity>[]).add(child);
-  }
-  for (final children in childrenByParent.values) {
-    children.sort((a, b) => a.id.compareTo(b.id));
-  }
-  final visiting = <Entity>{};
-  final complete = <Entity>{};
-  void destroy(Entity entity) {
-    if (complete.contains(entity)) return;
-    if (!visiting.add(entity)) {
-      throw StateError('Hierarchy contains a cycle at $entity');
-    }
-    for (final child in childrenByParent[entity] ?? const <Entity>[]) {
-      destroy(child);
-    }
-    visiting.remove(entity);
-    complete.add(entity);
-    world.destroy(entity);
-  }
-
-  destroy(root);
-}
-
-extension HierarchyCommands on Commands {
-  /// Queues recursive hierarchy destruction for the next world flush.
-  void despawnRecursive(Entity entity) =>
-      world.defer((world) => despawnHierarchy(world, entity));
 }
 
 /// Repairs cached child lists after direct ECS component authoring.

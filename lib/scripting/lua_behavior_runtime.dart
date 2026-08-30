@@ -5404,18 +5404,8 @@ class LuaBehaviorRuntime {
     _expose('entity_destroy_recursive', (args) {
       final root = _entity(args);
       engine.world.defer((world) {
-        final descendants = <Entity>{root};
-        var changed = true;
-        while (changed) {
-          changed = false;
-          for (final (entity, parent) in world.query<Parent>()) {
-            if (descendants.contains(parent.entity) &&
-                descendants.add(entity)) {
-              changed = true;
-            }
-          }
-        }
-        for (final entity in descendants) {
+        final hierarchy = hierarchyPostOrder(world, root);
+        for (final entity in hierarchy) {
           final names = world
               .maybeGet<ScriptComponents>(entity)
               ?.values

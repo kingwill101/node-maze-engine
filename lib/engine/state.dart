@@ -1,5 +1,6 @@
 import 'context.dart';
 import 'commands.dart';
+import 'hierarchy.dart';
 import 'schedule.dart';
 
 /// Phase-specific schedule invoked by a typed application state transition.
@@ -147,7 +148,7 @@ final class _TypedStateDriver<T extends Object> implements _StateDriver {
         .map((entry) => entry.$1)
         .toList(growable: false);
     for (final entity in scoped) {
-      context.commands.despawn(entity);
+      context.commands.despawnRecursive(entity);
     }
     context.world.flush();
     context.events.emit(StateTransition<T>(from, to));

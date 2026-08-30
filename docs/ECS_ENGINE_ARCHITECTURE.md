@@ -39,9 +39,12 @@ transition schedule, and finally enter. `inState(value)` is the native run
 condition for state-scoped update systems; Lua's `in_state`, `on_enter`, and
 `on_exit` options provide the equivalent authoring surface.
 `Commands.spawnScoped(value, components)` attaches `StateScoped<T>` ownership;
-owned entities remain visible to `OnExit` systems and are then despawned before
-the transition and next-entry schedules. Lua provides `State.spawn` and
-`State.scope`, with recursive hierarchy cleanup at the same deferred boundary.
+owned entities remain visible to `OnExit` systems and their complete hierarchy
+is then despawned child-first before transition and next-entry schedules. The
+core `hierarchyPostOrder`, `despawnHierarchy`, and deferred
+`Commands.despawnRecursive` APIs use `Parent` as their source of truth, even
+before cached `Children` data is rebuilt. Lua's `State.spawn`, `State.scope`,
+and `Commands.despawn_recursive` share this exact ownership behavior.
 
 `GameApp` is the only application runtime. Games, plugins, and tests register
 their systems directly into named schedules; there is no parallel system-list

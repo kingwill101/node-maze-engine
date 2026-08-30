@@ -14,6 +14,7 @@ export 'engine/core_plugins.dart';
 export 'engine/entity.dart';
 export 'engine/event_binding.dart';
 export 'engine/events.dart';
+export 'engine/hierarchy.dart';
 export 'engine/plugin.dart';
 export 'engine/query.dart';
 export 'engine/resources.dart';

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/core_plugins.dart';
+import 'package:node/engine/entity.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
@@ -153,5 +154,33 @@ void main() {
     expect(world.isAlive(child), isFalse);
     expect(world.isAlive(grandchild), isFalse);
     expect(world.isAlive(sibling), isTrue);
+  });
+
+  test('recursive despawn command is deferred and destroys child first', () {
+    final app = GameApp();
+    final world = app.context.world;
+    final root = world.create();
+    final first = world.create([Parent(root)]);
+    final second = world.create([Parent(root)]);
+    final grandchild = world.create([Parent(first)]);
+    final despawned = <Entity>[];
+    world.observeEntities(onDespawn: (_, entity) => despawned.add(entity));
+
+    app.context.commands.despawnRecursive(root);
+
+    expect(world.isAlive(root), isTrue);
+    world.flush();
+    expect(despawned, [grandchild, first, second, root]);
+  });
+
+  test('hierarchy traversal rejects cycles without partial destruction', () {
+    final world = GameApp().context.world;
+    final a = world.create();
+    final b = world.create([Parent(a)]);
+    world.add(a, Parent(b));
+
+    expect(() => despawnHierarchy(world, a), throwsStateError);
+    expect(world.isAlive(a), isTrue);
+    expect(world.isAlive(b), isTrue);
   });
 }
