@@ -1674,6 +1674,25 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'WorldEntityLocation',
+      description:
+          'Ephemeral dense row occupied by an entity in its current archetype.',
+      fields: [
+        FieldDoc(
+          key: 'archetype',
+          type: 'integer',
+          description: 'Stable world-local archetype identifier.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'row',
+          type: 'integer',
+          description: 'Dense row, which may change after structural mutation.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'QueryCursor',
       description: 'Opaque lifecycle position returned by World.query_changes.',
       fields: [

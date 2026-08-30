@@ -1669,6 +1669,9 @@ void main() {
       entity_set_property($root, 'required_error', required_error)
       Node.add_component($actor, 'velocity', { x = 3 })
       Node.add_component($excluded, 'velocity', { x = 8 })
+      local actor_location = World.location($actor)
+      entity_set_property($root, 'actor_archetype', actor_location.archetype)
+      entity_set_property($root, 'actor_row', actor_location.row)
       local indexed = World.query_changes({
         with = { 'transform', 'velocity' },
         without = { 'disabled' },
@@ -1751,6 +1754,8 @@ void main() {
       expect(reflection['validation_error'], contains('above max'));
       expect(reflection['missing_required'], isTrue);
       expect(reflection['required_error'], contains('requires field id'));
+      expect(reflection['actor_archetype'], isA<num>());
+      expect(reflection['actor_row'], isA<num>());
       await lua.fixedUpdate(root, .5);
       expect(
         engine.world.get<Transform3>(actor).x,

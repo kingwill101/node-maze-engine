@@ -150,6 +150,30 @@ final class WorldArchetypeInfo {
   final int entityCount;
 }
 
+/// Ephemeral dense location of an entity inside its current archetype.
+///
+/// Structural mutations may change [row], including when another entity is
+/// removed from the same archetype through swap removal. [archetypeId] remains
+/// stable for the lifetime of the world.
+final class WorldEntityLocation {
+  const WorldEntityLocation({required this.archetypeId, required this.row});
+
+  final int archetypeId;
+  final int row;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WorldEntityLocation &&
+      other.archetypeId == archetypeId &&
+      other.row == row;
+
+  @override
+  int get hashCode => Object.hash(archetypeId, row);
+
+  @override
+  String toString() => 'WorldEntityLocation($archetypeId, $row)';
+}
+
 /// Stable world-level identity for a component whose type is defined at
 /// runtime, such as a Lua `Component.define` declaration.
 final class RuntimeComponentKey {
@@ -199,7 +223,14 @@ final class _WorldArchetype {
 
   final int id;
   final _ArchetypeKey key;
-  final Set<Entity> entities = <Entity>{};
+  final List<Entity> entities = <Entity>[];
+}
+
+final class _EntityArchetypeLocation {
+  const _EntityArchetypeLocation(this.archetype, this.row);
+
+  final _WorldArchetype archetype;
+  final int row;
 }
 
 /// Minimal type-safe entity component store.
@@ -247,7 +278,7 @@ class World {
   final Map<RuntimeComponentKey, Map<Entity, Object?>> _runtimeStores = {};
   final Map<Object, int> _componentKeyIds = <Object, int>{};
   final Map<_ArchetypeKey, _WorldArchetype> _archetypes = {};
-  final Map<Entity, _WorldArchetype> _entityArchetypes = {};
+  final Map<Entity, _EntityArchetypeLocation> _entityLocations = {};
   int _nextComponentKeyId = 0;
   int _nextArchetypeId = 0;
   final Map<Object, Map<Entity, int>> _addedTicks = {};
@@ -282,6 +313,17 @@ class World {
 
   int get activeArchetypeCount =>
       _archetypes.values.where((value) => value.entities.isNotEmpty).length;
+
+  /// Current dense archetype location, or `null` for a non-live entity.
+  WorldEntityLocation? locationOf(Entity entity) {
+    final location = _entityLocations[entity];
+    return location == null
+        ? null
+        : WorldEntityLocation(
+            archetypeId: location.archetype.id,
+            row: location.row,
+          );
+  }
 
   WorldChangeTrackingStats get changeTrackingStats => WorldChangeTrackingStats(
     liveAddedEntries: _addedTicks.values.fold(
@@ -497,7 +539,8 @@ class World {
   Set<RuntimeComponentKey> runtimeComponentKeys(Entity entity) {
     _requireAlive(entity);
     return Set<RuntimeComponentKey>.unmodifiable({
-      for (final key in _entityArchetypes[entity]?.key.keys ?? const <Object>[])
+      for (final key
+          in _entityLocations[entity]?.archetype.key.keys ?? const <Object>[])
         if (key is RuntimeComponentKey) key,
     });
   }
@@ -911,26 +954,42 @@ class World {
   }
 
   void _enterArchetype(Entity entity, Iterable<Object> keys) {
+    if (_entityLocations.containsKey(entity)) {
+      throw StateError('Entity $entity already has an archetype location');
+    }
     final key = _archetypeKey(keys);
     final archetype = _archetypes.putIfAbsent(
       key,
       () => _WorldArchetype(_nextArchetypeId++, key),
     );
+    final row = archetype.entities.length;
     archetype.entities.add(entity);
-    _entityArchetypes[entity] = archetype;
+    _entityLocations[entity] = _EntityArchetypeLocation(archetype, row);
   }
 
   void _leaveArchetype(Entity entity) {
-    _entityArchetypes.remove(entity)?.entities.remove(entity);
+    final location = _entityLocations.remove(entity);
+    if (location == null) return;
+    final rows = location.archetype.entities;
+    final lastRow = rows.length - 1;
+    if (location.row != lastRow) {
+      final moved = rows[lastRow];
+      rows[location.row] = moved;
+      _entityLocations[moved] = _EntityArchetypeLocation(
+        location.archetype,
+        location.row,
+      );
+    }
+    rows.removeLast();
   }
 
   void _moveArchetype(Entity entity, {Object? add, Object? remove}) {
-    final current = _entityArchetypes[entity];
+    final current = _entityLocations[entity]?.archetype;
     if (current == null) return;
     final keys = <Object>{...current.key.keys};
     if (add != null && !keys.add(add)) return;
     if (remove != null && !keys.remove(remove)) return;
-    current.entities.remove(entity);
+    _leaveArchetype(entity);
     _enterArchetype(entity, keys);
   }
 
@@ -1007,6 +1066,7 @@ class EntityRef {
   Map<Type, Object> get components => world.components(id);
   Set<RuntimeComponentKey> get runtimeComponentKeys =>
       world.runtimeComponentKeys(id);
+  WorldEntityLocation get location => world.locationOf(id)!;
 
   bool has<T extends Object>() => world.has<T>(id);
   bool hasType(Type type) => world.hasType(id, type);

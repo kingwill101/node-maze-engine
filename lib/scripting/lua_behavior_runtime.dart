@@ -496,6 +496,15 @@ class LuaBehaviorRuntime {
               returnType: 'WorldArchetypeInfo[]',
             ),
           ),
+          'location': (
+            callback: native('world_entity_location'),
+            doc: doc(
+              'Returns an entity current dense archetype row.',
+              [DocParam('entity', 'integer', 'Entity identifier.')],
+              returns: 'Current location, or nil when the entity is not live.',
+              returnType: 'WorldEntityLocation|nil',
+            ),
+          ),
           'get': (
             callback: native('get_component'),
             doc: doc(
@@ -3199,6 +3208,13 @@ class LuaBehaviorRuntime {
             'active': archetype.entityCount > 0,
           },
       ];
+    });
+    _expose('world_entity_location', (args) {
+      final entity = _entity(args);
+      final location = engine.world.locationOf(entity);
+      return location == null
+          ? null
+          : {'archetype': location.archetypeId, 'row': location.row};
     });
     _expose('entity_has_component', (args) {
       final entity = _entity(args);

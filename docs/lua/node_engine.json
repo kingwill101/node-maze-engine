@@ -1020,6 +1020,24 @@
           ]
         },
         {
+          "name": "WorldEntityLocation",
+          "description": "Ephemeral dense row occupied by an entity in its current archetype.",
+          "fields": [
+            {
+              "key": "archetype",
+              "type": "integer",
+              "description": "Stable world-local archetype identifier.",
+              "required": true
+            },
+            {
+              "key": "row",
+              "type": "integer",
+              "description": "Dense row, which may change after structural mutation.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "QueryCursor",
           "description": "Opaque lifecycle position returned by World.query_changes.",
           "fields": [
@@ -7450,6 +7468,26 @@
           "params": [],
           "returns": "Every archetype encountered by this world.",
           "returnType": "WorldArchetypeInfo[]",
+          "nodiscard": true
+        },
+        {
+          "name": "location",
+          "qualifiedName": "World.location",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "location entity",
+          "summary": "Returns an entity current dense archetype row.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ],
+          "returns": "Current location, or nil when the entity is not live.",
+          "returnType": "WorldEntityLocation|nil",
           "nodiscard": true
         },
         {

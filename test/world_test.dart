@@ -195,6 +195,45 @@ void main() {
     expect(() => layouts.last.componentTypes.clear(), throwsUnsupportedError);
   });
 
+  test('archetypes keep dense rows and repair swapped entity locations', () {
+    final world = World();
+    final first = world.create([Position(1)]);
+    final second = world.create([Position(2)]);
+    final third = world.create([Position(3)]);
+
+    final archetype = world.locationOf(first)!.archetypeId;
+    expect(world.entity(first).location, world.locationOf(first));
+    expect(
+      world.locationOf(first),
+      WorldEntityLocation(archetypeId: archetype, row: 0),
+    );
+    expect(
+      world.locationOf(second),
+      WorldEntityLocation(archetypeId: archetype, row: 1),
+    );
+    expect(
+      world.locationOf(third),
+      WorldEntityLocation(archetypeId: archetype, row: 2),
+    );
+
+    world.destroy(second);
+    expect(world.locationOf(second), isNull);
+    expect(
+      world.locationOf(third),
+      WorldEntityLocation(archetypeId: archetype, row: 1),
+      reason: 'the last row fills the removed row',
+    );
+
+    world.add(first, Velocity(4));
+    expect(world.locationOf(first)!.archetypeId, isNot(archetype));
+    expect(world.locationOf(first)!.row, 0);
+    expect(
+      world.locationOf(third),
+      WorldEntityLocation(archetypeId: archetype, row: 0),
+    );
+    expect(world.queryTypes(withTypes: [Position]), [first, third]);
+  });
+
   test('runtime component keys share archetypes with native types', () {
     final world = World();
     const enemy = RuntimeComponentKey('lua', 'enemy');

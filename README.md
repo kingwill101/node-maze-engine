@@ -89,6 +89,8 @@ profiling statistics, so performance-critical Dart plugins can react to
 game-defined Lua data without introducing matching Dart component classes.
 The same `QueryState` and `QueryFilter` compose Dart `Type` identities and
 runtime keys, including `added` and `changed` filters.
+Archetype membership uses dense entity rows with constant-time swap removal;
+`World.locationOf` and Lua's `World.location` expose ephemeral row diagnostics.
 
 `PhysicsPlugin` binds ECS entities to Flutter Scene's pluggable
 `PhysicsSimulation` contract. `PhysicsBody3d` and `PhysicsCollider3d` support

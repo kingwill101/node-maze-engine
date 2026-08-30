@@ -279,6 +279,12 @@
 ---@field entities integer # Number of live entities currently in the layout.
 ---@field active boolean # Whether the layout currently contains entities.
 
+---@class WorldEntityLocation
+---Ephemeral dense row occupied by an entity in its current archetype.
+---
+---@field archetype integer # Stable world-local archetype identifier.
+---@field row integer # Dense row, which may change after structural mutation.
+
 ---@class QueryCursor
 ---Opaque lifecycle position returned by World.query_changes.
 ---
@@ -1695,6 +1701,12 @@ function World.inspect(entity) end
 ---Returns stable native and Lua ECS layouts with live entity counts.
 ---@return WorldArchetypeInfo[] # Every archetype encountered by this world.
 function World.archetypes() end
+
+---@nodiscard
+---Returns an entity current dense archetype row.
+---@param entity integer # Entity identifier.
+---@return WorldEntityLocation|nil # Current location, or nil when the entity is not live.
+function World.location(entity) end
 
 ---@nodiscard
 ---Returns a component table for an entity.

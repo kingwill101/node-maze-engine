@@ -120,6 +120,16 @@ void main() {
     );
     scripts.fixedUpdate(1 / 60);
     await scripts.clear();
+    final scriptedLocation = app.context.resources.get<ScriptResources>().get(
+      'lua_director_location',
+    );
+    expect(scriptedLocation, isA<Map<Object?, Object?>>());
+    final locationMap = scriptedLocation! as Map<Object?, Object?>;
+    expect(
+      locationMap['archetype'],
+      app.context.world.locationOf(director)!.archetypeId,
+    );
+    expect(locationMap['row'], app.context.world.locationOf(director)!.row);
     final archetypes = app.context.resources.get<ScriptResources>().get(
       'lua_archetypes',
     );

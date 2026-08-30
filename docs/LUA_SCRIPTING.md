@@ -355,6 +355,11 @@ if World.exists(entity) then
 end
 ```
 
+`World.location(entity)` returns the entity's current dense archetype ID and
+row for profilers and editor inspectors. The row is intentionally ephemeral:
+any structural change may move the entity or swap another entity into its old
+row, so gameplay code should retain entity IDs rather than locations.
+
 `World.components` returns a stable sorted list containing both Lua-defined
 and reflected native components. `World.inspect` returns a portable snapshot
 keyed by those names, suitable for inspectors, debug overlays, save tools, and
