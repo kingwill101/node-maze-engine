@@ -33,6 +33,14 @@ system or a whole set, and label/set namespace collisions fail explicitly.
 their systems directly into named schedules; there is no parallel system-list
 execution path.
 
+Systems may declare component and resource access with `SystemAccess`. An
+`EngineSchedule` can report every write/read, write/write, resource, or
+exclusive-world ambiguity that lacks a transitive ordering path. Strict
+schedules use `ScheduleAmbiguityDetection.error` to reject these graphs before
+any system executes; deliberate overlaps can name `allowAmbiguousWith`
+exceptions. This metadata establishes the safety contract needed for future
+parallel executors without coupling systems to a particular scheduler.
+
 `GameApp.addSubApp` attaches independently scheduled ECS applications for
 rendering, editor tooling, telemetry, networking, or other isolated workloads.
 After the parent `last` schedule, an optional extractor copies a deliberately
@@ -133,8 +141,12 @@ Component.define("velocity", { x = 0, y = 0, z = 0 })
 Resource.insert("difficulty", { multiplier = 1.5 })
 
 App.add_system("movement", "fixed_update", {
-  with = { "transform", "velocity" },
-  without = { "paused" },
+  query = {
+    with = { "transform", "velocity" },
+    without = { "paused" },
+  },
+  reads = { "velocity" },
+  writes = { "transform" },
 }, function(entities, delta)
   for _, entity in ipairs(entities) do
     local velocity = World.get(entity, "velocity")

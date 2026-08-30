@@ -122,6 +122,8 @@ class GameApp {
     Set<String> after = const <String>{},
     Set<String> inSets = const <String>{},
     RunCondition? runIf,
+    SystemAccess access = const SystemAccess(),
+    Set<String> allowAmbiguousWith = const <String>{},
   }) {
     schedules
         .get(schedule)
@@ -133,6 +135,8 @@ class GameApp {
             after: after,
             inSets: inSets,
             runIf: runIf,
+            access: access,
+            allowAmbiguousWith: allowAmbiguousWith,
           ),
         );
     return this;

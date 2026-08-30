@@ -238,6 +238,25 @@ keeps a query's entity/component shape stable while its system is running.
 `Commands.spawn` immediately returns a reserved entity id, queues a mixed
 script/native component bundle, and supports further FIFO `Commands.add` calls
 against that id before it becomes visible to queries.
+
+Systems can declare their direct data access alongside query and ordering
+options:
+
+```lua
+App.add_system('movement', 'fixed_update', {
+  query = { with = { 'transform', 'velocity' } },
+  reads = { 'velocity' },
+  writes = { 'transform' },
+  resource_reads = { 'movement_settings' },
+  before = { 'camera_follow' },
+}, move_entities)
+```
+
+The Lua scheduler rejects declared write/read, write/write, resource, and
+exclusive-world conflicts unless an ordering path makes them deterministic.
+`allow_ambiguous_with` documents deliberate exceptions. Systems that require
+unrestricted direct world access can set `exclusive = true`; command-buffered
+structural changes do not need to claim exclusive access.
 The built-in reflected names `transform` (`TransformComponent`) and
 `local_transform` (`LocalTransformComponent`) create real native components;
 they do not create shadow entries inside `ScriptComponents`.

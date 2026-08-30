@@ -56,6 +56,54 @@ final class CustomScheduleLabel implements ScheduleKey {
 
 typedef RunCondition = bool Function(EngineContext context);
 
+/// Declared ECS data access used to detect unordered system ambiguities.
+class SystemAccess {
+  const SystemAccess({
+    this.reads = const <String>{},
+    this.writes = const <String>{},
+    this.resourceReads = const <String>{},
+    this.resourceWrites = const <String>{},
+    this.exclusive = false,
+  });
+
+  final Set<String> reads;
+  final Set<String> writes;
+  final Set<String> resourceReads;
+  final Set<String> resourceWrites;
+  final bool exclusive;
+
+  String? conflictWith(SystemAccess other) {
+    if (exclusive || other.exclusive) return 'exclusive world access';
+    final componentConflict = <String>{
+      ...writes.intersection(other.reads),
+      ...writes.intersection(other.writes),
+      ...reads.intersection(other.writes),
+    }.toList()..sort();
+    if (componentConflict.isNotEmpty) {
+      return 'components ${componentConflict.join(', ')}';
+    }
+    final resourceConflict = <String>{
+      ...resourceWrites.intersection(other.resourceReads),
+      ...resourceWrites.intersection(other.resourceWrites),
+      ...resourceReads.intersection(other.resourceWrites),
+    }.toList()..sort();
+    if (resourceConflict.isNotEmpty) {
+      return 'resources ${resourceConflict.join(', ')}';
+    }
+    return null;
+  }
+}
+
+enum ScheduleAmbiguityDetection { ignore, error }
+
+class SystemAmbiguity {
+  const SystemAmbiguity(this.first, this.second, this.reason);
+
+  final SystemConfig first;
+  final SystemConfig second;
+  final String reason;
+}
+
 RunCondition resourceExists<T extends Object>() =>
     (context) => context.resources.contains<T>();
 
@@ -82,6 +130,8 @@ class SystemConfig {
     this.after = const <String>{},
     this.inSets = const <String>{},
     this.runIf,
+    this.access = const SystemAccess(),
+    this.allowAmbiguousWith = const <String>{},
   });
 
   final EngineSystem system;
@@ -90,6 +140,8 @@ class SystemConfig {
   final Set<String> after;
   final Set<String> inSets;
   final RunCondition? runIf;
+  final SystemAccess access;
+  final Set<String> allowAmbiguousWith;
 }
 
 class SystemSetConfig {
@@ -108,6 +160,9 @@ class SystemSetConfig {
 
 /// Ordered collection of systems with stable before/after constraints.
 class EngineSchedule {
+  EngineSchedule({this.ambiguityDetection = ScheduleAmbiguityDetection.ignore});
+
+  final ScheduleAmbiguityDetection ambiguityDetection;
   final List<SystemConfig> _systems = <SystemConfig>[];
   final Map<String, SystemSetConfig> _sets = <String, SystemSetConfig>{};
   final Set<String> _configuredSets = <String>{};
@@ -138,11 +193,23 @@ class EngineSchedule {
   }
 
   void run(EngineContext context, double deltaSeconds) {
+    final ordered = _ordered ??= _sort();
+    if (ambiguityDetection == ScheduleAmbiguityDetection.error) {
+      final conflicts = ambiguities();
+      if (conflicts.isNotEmpty) {
+        final conflict = conflicts.first;
+        throw StateError(
+          'Unordered system ambiguity between '
+          '${_systemName(conflict.first)} and ${_systemName(conflict.second)}: '
+          '${conflict.reason}',
+        );
+      }
+    }
     final setConditions = <String, bool>{
       for (final entry in _sets.entries)
         entry.key: entry.value.runIf?.call(context) ?? true,
     };
-    for (final config in _ordered ??= _sort()) {
+    for (final config in ordered) {
       final setsRun = config.inSets.every((set) => setConditions[set] ?? true);
       if (setsRun && (config.runIf?.call(context) ?? true)) {
         config.system.update(context, deltaSeconds);
@@ -150,7 +217,80 @@ class EngineSchedule {
     }
   }
 
+  /// Returns declared data conflicts that have no ordering path between them.
+  List<SystemAmbiguity> ambiguities() {
+    final graph = _buildGraph();
+    bool reaches(SystemConfig from, SystemConfig target) {
+      final pending = <SystemConfig>[from];
+      final visited = <SystemConfig>{};
+      while (pending.isNotEmpty) {
+        final current = pending.removeLast();
+        if (!visited.add(current)) continue;
+        if (identical(current, target)) return true;
+        pending.addAll(graph.outgoing[current]!);
+      }
+      return false;
+    }
+
+    final result = <SystemAmbiguity>[];
+    for (var firstIndex = 0; firstIndex < _systems.length; firstIndex++) {
+      final first = _systems[firstIndex];
+      for (
+        var secondIndex = firstIndex + 1;
+        secondIndex < _systems.length;
+        secondIndex++
+      ) {
+        final second = _systems[secondIndex];
+        final firstName = first.label;
+        final secondName = second.label;
+        if ((secondName != null &&
+                first.allowAmbiguousWith.contains(secondName)) ||
+            (firstName != null &&
+                second.allowAmbiguousWith.contains(firstName))) {
+          continue;
+        }
+        final reason = first.access.conflictWith(second.access);
+        if (reason != null &&
+            !reaches(first, second) &&
+            !reaches(second, first)) {
+          result.add(SystemAmbiguity(first, second, reason));
+        }
+      }
+    }
+    return result;
+  }
+
+  String _systemName(SystemConfig config) =>
+      config.label ?? config.system.runtimeType.toString();
+
   List<SystemConfig> _sort() {
+    final graph = _buildGraph();
+    final outgoing = graph.outgoing;
+    final indegree = Map<SystemConfig, int>.of(graph.indegree);
+    final ready = <SystemConfig>[
+      for (final system in _systems)
+        if (indegree[system] == 0) system,
+    ];
+    final result = <SystemConfig>[];
+    while (ready.isNotEmpty) {
+      final system = ready.removeAt(0);
+      result.add(system);
+      for (final target in outgoing[system]!) {
+        indegree[target] = indegree[target]! - 1;
+        if (indegree[target] == 0) ready.add(target);
+      }
+    }
+    if (result.length != _systems.length) {
+      throw StateError('System ordering contains a dependency cycle');
+    }
+    return result;
+  }
+
+  ({
+    Map<SystemConfig, Set<SystemConfig>> outgoing,
+    Map<SystemConfig, int> indegree,
+  })
+  _buildGraph() {
     _validateSetCycles();
     final labels = <String, SystemConfig>{};
     for (final system in _systems) {
@@ -216,23 +356,7 @@ class EngineSchedule {
       }
     }
 
-    final ready = <SystemConfig>[
-      for (final system in _systems)
-        if (indegree[system] == 0) system,
-    ];
-    final result = <SystemConfig>[];
-    while (ready.isNotEmpty) {
-      final system = ready.removeAt(0);
-      result.add(system);
-      for (final target in outgoing[system]!) {
-        indegree[target] = indegree[target]! - 1;
-        if (indegree[target] == 0) ready.add(target);
-      }
-    }
-    if (result.length != _systems.length) {
-      throw StateError('System ordering contains a dependency cycle');
-    }
-    return result;
+    return (outgoing: outgoing, indegree: indegree);
   }
 
   void _validateSetCycles() {

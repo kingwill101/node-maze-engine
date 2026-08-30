@@ -209,6 +209,15 @@ void main() {
     expect(annotations, contains('function App.run_schedule('));
     expect(annotations, contains('function App.schedules('));
     expect(annotations, contains('---@field in_sets? string|string[]'));
+    expect(annotations, contains('---@field reads? string|string[]'));
+    expect(annotations, contains('---@field writes? string|string[]'));
+    expect(annotations, contains('---@field resource_reads? string|string[]'));
+    expect(annotations, contains('---@field resource_writes? string|string[]'));
+    expect(annotations, contains('---@field exclusive? boolean'));
+    expect(
+      annotations,
+      contains('---@field allow_ambiguous_with? string|string[]'),
+    );
     expect(annotations, contains('function System.add('));
     expect(annotations, contains('---@class SystemOptions'));
     expect(annotations, contains('---@class SystemSetOptions'));
@@ -1980,6 +1989,62 @@ void main() {
       engine.world.get<ScriptProperties>(root).values['custom_delta'],
       .25,
     );
+  });
+
+  test('Lua systems reject unordered declared access conflicts', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.add_system('move', 'update', {
+        writes = { 'transform' },
+      }, function(entities, delta) end)
+      App.add_system('camera', 'update', {
+        reads = { 'transform' },
+      }, function(entities, delta) end)
+    ''');
+
+    await expectLater(
+      lua.update(root, .1),
+      throwsA(
+        predicate(
+          (error) => error.toString().contains(
+            'Unordered Lua system ambiguity between move and camera: '
+            'components transform',
+          ),
+        ),
+      ),
+    );
+  });
+
+  test('Lua system ordering and exceptions resolve access conflicts', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      ScriptProperties({'runs': 0}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.add_system('write_time', 'update', {
+        resource_writes = 'time', before = 'read_time',
+      }, function(entity, delta)
+        entity_set_property(entity, 'runs', entity_get_property(entity, 'runs') + 1)
+      end)
+      App.add_system('read_time', 'update', {
+        resource_reads = 'time',
+      }, function(entity, delta)
+        entity_set_property(entity, 'runs', entity_get_property(entity, 'runs') + 1)
+      end)
+      App.add_system('debug_a', 'update', {
+        exclusive = true,
+        allow_ambiguous_with = { 'debug_b', 'write_time', 'read_time' },
+      }, function(entity, delta) end)
+      App.add_system('debug_b', 'update', {
+        writes = 'debug_state',
+      }, function(entity, delta) end)
+    ''');
+
+    await lua.update(root, .1);
+    expect(engine.world.get<ScriptProperties>(root).values['runs'], 2);
   });
 
   test('Lua custom schedules reject recursive execution', () async {

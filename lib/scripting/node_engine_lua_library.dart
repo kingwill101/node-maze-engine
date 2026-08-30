@@ -1433,6 +1433,37 @@ class NodeEngineLuaLibrary extends Library {
               'Named buffered events passed as the handler third argument.',
         ),
         FieldDoc(
+          key: 'reads',
+          type: 'string|string[]',
+          description: 'Components read directly by this system.',
+        ),
+        FieldDoc(
+          key: 'writes',
+          type: 'string|string[]',
+          description: 'Components mutated directly by this system.',
+        ),
+        FieldDoc(
+          key: 'resource_reads',
+          type: 'string|string[]',
+          description: 'Named resources read directly by this system.',
+        ),
+        FieldDoc(
+          key: 'resource_writes',
+          type: 'string|string[]',
+          description: 'Named resources mutated directly by this system.',
+        ),
+        FieldDoc(
+          key: 'exclusive',
+          type: 'boolean',
+          description: 'Declares unrestricted world access.',
+        ),
+        FieldDoc(
+          key: 'allow_ambiguous_with',
+          type: 'string|string[]',
+          description:
+              'Systems allowed to remain unordered despite an access conflict.',
+        ),
+        FieldDoc(
           key: 'in_state',
           type: 'StateCondition',
           description: 'Runs only while the named state has this value.',

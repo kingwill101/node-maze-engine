@@ -255,6 +255,107 @@ void main() {
     );
   });
 
+  test('schedules report unordered declared data conflicts', () {
+    final schedule = EngineSchedule();
+    schedule
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('move'),
+          label: 'move',
+          access: SystemAccess(reads: {'velocity'}, writes: {'transform'}),
+        ),
+      )
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('camera'),
+          label: 'camera',
+          access: SystemAccess(reads: {'transform'}),
+        ),
+      );
+
+    final conflicts = schedule.ambiguities();
+    expect(conflicts, hasLength(1));
+    expect(conflicts.single.reason, 'components transform');
+  });
+
+  test('ordering paths and explicit exceptions resolve ambiguities', () {
+    final ordered = EngineSchedule()
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('writer'),
+          label: 'writer',
+          before: {'middle'},
+          access: SystemAccess(resourceWrites: {'time'}),
+        ),
+      )
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('middle'),
+          label: 'middle',
+          before: {'reader'},
+        ),
+      )
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('reader'),
+          label: 'reader',
+          access: SystemAccess(resourceReads: {'time'}),
+        ),
+      );
+    expect(ordered.ambiguities(), isEmpty, reason: 'transitive order is safe');
+
+    final allowed = EngineSchedule()
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('first'),
+          label: 'first',
+          access: SystemAccess(exclusive: true),
+          allowAmbiguousWith: {'second'},
+        ),
+      )
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('second'),
+          label: 'second',
+          access: SystemAccess(writes: {'anything'}),
+        ),
+      );
+    expect(allowed.ambiguities(), isEmpty);
+  });
+
+  test('strict schedules reject unordered access ambiguities', () {
+    const strict = CustomScheduleLabel('strict');
+    final app = GameApp()
+      ..insertResource(_Log())
+      ..addSchedule(
+        strict,
+        EngineSchedule(ambiguityDetection: ScheduleAmbiguityDetection.error),
+      )
+      ..addSystem(
+        strict,
+        const _LogSystem('write'),
+        label: 'write',
+        access: const SystemAccess(writes: {'position'}),
+      )
+      ..addSystem(
+        strict,
+        const _LogSystem('read'),
+        label: 'read',
+        access: const SystemAccess(reads: {'position'}),
+      );
+
+    expect(
+      () => app.runSchedule(strict, 0),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('components position'),
+        ),
+      ),
+    );
+  });
+
   test('custom schedules reject recursive execution', () {
     const recursive = CustomScheduleLabel('recursive');
     final app = GameApp()

@@ -6141,7 +6141,10 @@ function System.add(name, schedule, query, handler)
     options.after ~= nil or options.in_set ~= nil or options.in_sets ~= nil or
     options.run_if ~= nil or
     options.events ~= nil or options.in_state ~= nil or
-    options.on_enter ~= nil or options.on_exit ~= nil
+    options.on_enter ~= nil or options.on_exit ~= nil or
+    options.reads ~= nil or options.writes ~= nil or
+    options.resource_reads ~= nil or options.resource_writes ~= nil or
+    options.exclusive ~= nil or options.allow_ambiguous_with ~= nil
   local system_query = query
   if has_system_options then system_query = options.query end
   local memberships = __node_names(options.in_sets or options.in_set)
@@ -6157,6 +6160,12 @@ function System.add(name, schedule, query, handler)
     in_sets = memberships,
     run_if = options.run_if,
     events = options.events,
+    reads = __node_names(options.reads),
+    writes = __node_names(options.writes),
+    resource_reads = __node_names(options.resource_reads),
+    resource_writes = __node_names(options.resource_writes),
+    exclusive = options.exclusive == true,
+    allow_ambiguous_with = __node_names(options.allow_ambiguous_with),
     event_cursors = {},
     in_state = options.in_state,
     on_enter = options.on_enter,
@@ -6255,6 +6264,68 @@ local function __node_order_systems(schedule)
     for _, label in ipairs(__node_names(config.before)) do
       for _, dependency in ipairs(targets(label)) do
         for _, member in ipairs(members) do edge(member, dependency) end
+      end
+    end
+  end
+  local function contains(values, expected)
+    for _, value in ipairs(values or {}) do
+      if value == expected then return true end
+    end
+    return false
+  end
+  local function intersection(first, second)
+    local values, seen = {}, {}
+    for _, value in ipairs(first or {}) do
+      if contains(second, value) and not seen[value] then
+        seen[value] = true
+        table.insert(values, value)
+      end
+    end
+    table.sort(values)
+    return values
+  end
+  local function access_conflict(first, second)
+    if first.exclusive or second.exclusive then return "exclusive world access" end
+    local components = intersection(first.writes, second.reads)
+    for _, value in ipairs(intersection(first.writes, second.writes)) do
+      if not contains(components, value) then table.insert(components, value) end
+    end
+    for _, value in ipairs(intersection(first.reads, second.writes)) do
+      if not contains(components, value) then table.insert(components, value) end
+    end
+    table.sort(components)
+    if #components > 0 then return "components " .. table.concat(components, ", ") end
+    local resources = intersection(first.resource_writes, second.resource_reads)
+    for _, value in ipairs(intersection(first.resource_writes, second.resource_writes)) do
+      if not contains(resources, value) then table.insert(resources, value) end
+    end
+    for _, value in ipairs(intersection(first.resource_reads, second.resource_writes)) do
+      if not contains(resources, value) then table.insert(resources, value) end
+    end
+    table.sort(resources)
+    if #resources > 0 then return "resources " .. table.concat(resources, ", ") end
+    return nil
+  end
+  local function reaches(from, target, visited)
+    if from == target then return true end
+    visited = visited or {}
+    if visited[from] then return false end
+    visited[from] = true
+    for next, _ in pairs(outgoing[from]) do
+      if reaches(next, target, visited) then return true end
+    end
+    return false
+  end
+  for first = 1, #systems do
+    for second = first + 1, #systems do
+      local left, right = systems[first], systems[second]
+      local allowed = contains(left.allow_ambiguous_with, right.name) or
+        contains(right.allow_ambiguous_with, left.name)
+      local conflict = access_conflict(left, right)
+      if conflict ~= nil and not allowed and
+        not reaches(first, second) and not reaches(second, first) then
+        error("Unordered Lua system ambiguity between " .. left.name ..
+          " and " .. right.name .. ": " .. conflict)
       end
     end
   end

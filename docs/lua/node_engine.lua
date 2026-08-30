@@ -206,6 +206,12 @@
 ---@field in_sets? string|string[] # Named sets this system belongs to.
 ---@field run_if? RunCondition # Condition evaluated before each scheduled run.
 ---@field events? string|string[] # Named buffered events passed as the handler third argument.
+---@field reads? string|string[] # Components read directly by this system.
+---@field writes? string|string[] # Components mutated directly by this system.
+---@field resource_reads? string|string[] # Named resources read directly by this system.
+---@field resource_writes? string|string[] # Named resources mutated directly by this system.
+---@field exclusive? boolean # Declares unrestricted world access.
+---@field allow_ambiguous_with? string|string[] # Systems allowed to remain unordered despite an access conflict.
 ---@field in_state? StateCondition # Runs only while the named state has this value.
 ---@field on_enter? StateCondition # Runs once on entry to the specified state.
 ---@field on_exit? StateCondition # Runs once on exit from the specified state.
