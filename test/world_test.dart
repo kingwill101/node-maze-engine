@@ -137,6 +137,50 @@ void main() {
     expect(() => world.entityMut(entity), throwsStateError);
   });
 
+  test('reflected and runtime mutable access automatically tracks changes', () {
+    final world = World();
+    const mood = RuntimeComponentKey('test', 'mood');
+    const nullable = RuntimeComponentKey('test', 'nullable');
+    final entity = world.create([Position(1)]);
+    world.addRuntime(entity, mood, <String, Object?>{'value': 2});
+    world.addRuntime(entity, nullable, null);
+    final positionChanges = ComponentChangeCursor<Position>();
+    final moodChanges = RuntimeComponentChangeCursor();
+    final nullableChanges = RuntimeComponentChangeCursor();
+    world.readChanges(positionChanges);
+    world.readRuntimeChanges(mood, moodChanges);
+    world.readRuntimeChanges(nullable, nullableChanges);
+
+    (world.getMutType(entity, Position) as Position).x = 4;
+    final mutableMood = world.entityMut(entity).getRuntimeMut(mood)! as Map;
+    mutableMood['value'] = 5;
+    expect(world.getMutComponentKey(entity, nullable), isNull);
+
+    expect(world.readChanges(positionChanges).changed.single.$2.x, 4);
+    expect(
+      (world.readRuntimeChanges(mood, moodChanges).changed.single.$2
+          as Map)['value'],
+      5,
+    );
+    expect(
+      world.readRuntimeChanges(nullable, nullableChanges).changed.single.$1,
+      entity,
+    );
+
+    final beforeMissing = world.changeTick;
+    expect(
+      () => world.entityMut(entity).getMutType(Velocity),
+      throwsStateError,
+    );
+    expect(
+      () => world
+          .entityMut(entity)
+          .getMutComponentKey(const RuntimeComponentKey('test', 'missing')),
+      throwsStateError,
+    );
+    expect(world.changeTick, beforeMissing);
+  });
+
   test('fluent entity commands preserve deferred operation order', () {
     final world = World();
     final commands = Commands(world);

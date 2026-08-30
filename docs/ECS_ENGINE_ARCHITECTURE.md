@@ -318,6 +318,11 @@ stored value is explicitly `null`.
 provide Bevy-style `Has<T>` data without fetching the component value. Lua
 rows expose the requested booleans through `row.has`; presence reads are also
 included in inferred scheduler access so they cannot race an unordered writer.
+Single-entity mutation follows the same explicit contract. Typed `getMut<T>`,
+reflected `getMutType`, runtime `getRuntimeMut`, and mixed-key
+`getMutComponentKey` conservatively mark change ticks before returning the live
+value. Missing keys throw without advancing time, while a stored nullable
+runtime value remains a valid mutable access. `EntityMut` mirrors every path.
 Native `ComponentQueryClause` values and Lua `any_of` clauses compose complete
 structural alternatives. This expresses filters such as `(player + grounded)
 OR (enemy + flying)` while the outer query still supplies shared requirements,

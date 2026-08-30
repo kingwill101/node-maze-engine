@@ -810,6 +810,16 @@ class World {
   Object? maybeGetType(Entity entity, Type type) =>
       _archetypeValue(entity, type);
 
+  /// Returns a reflected native component for mutation and marks it changed.
+  Object getMutType(Entity entity, Type type) {
+    if (!hasType(entity, type)) {
+      throw StateError('Entity $entity does not have component $type');
+    }
+    final value = _archetypeValue(entity, type)!;
+    markChangedType(entity, type);
+    return value;
+  }
+
   bool hasRuntime(Entity entity, RuntimeComponentKey key) =>
       hasComponentKey(entity, key);
 
@@ -818,6 +828,13 @@ class World {
 
   Object? getRuntime(Entity entity, RuntimeComponentKey key) =>
       _archetypeValue(entity, key);
+
+  /// Returns a runtime-defined value for mutation and marks it changed.
+  ///
+  /// Stored null is valid and still counts as mutable access. Missing keys
+  /// throw before advancing the world's change tick.
+  Object? getRuntimeMut(Entity entity, RuntimeComponentKey key) =>
+      getMutComponentKey(entity, key);
 
   /// Whether the entity's current archetype contains [key].
   bool hasComponentKey(Entity entity, Object key) =>
@@ -829,6 +846,16 @@ class World {
   /// when absence must be distinguished from a stored null value.
   Object? maybeGetComponentKey(Entity entity, Object key) =>
       _archetypeValue(entity, key);
+
+  /// Returns any native/runtime component for mutation and marks it changed.
+  Object? getMutComponentKey(Entity entity, Object key) {
+    if (!hasComponentKey(entity, key)) {
+      throw StateError('Entity $entity does not have component $key');
+    }
+    final value = _archetypeValue(entity, key);
+    markComponentKeyChanged(entity, key);
+    return value;
+  }
 
   Set<RuntimeComponentKey> runtimeComponentKeys(Entity entity) {
     _requireAlive(entity);
@@ -1921,6 +1948,13 @@ class EntityMut extends EntityRef {
   EntityMut._(super.world, super.id) : super._();
 
   T getMut<T extends Object>() => world.getMut<T>(id);
+
+  Object getMutType(Type type) => world.getMutType(id, type);
+
+  Object? getMutComponentKey(Object key) => world.getMutComponentKey(id, key);
+
+  Object? getRuntimeMut(RuntimeComponentKey key) =>
+      world.getRuntimeMut(id, key);
 
   void markChanged<T extends Object>() => world.markChanged<T>(id);
 
