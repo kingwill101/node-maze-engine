@@ -272,6 +272,27 @@ conservatively mark only declared write keys as each lazy row is consumed.
 `query`, `query2`, `query3`, and `queryRows` remain read-only for change-tracking
 purposes even though Dart component objects may themselves be mutable.
 
+Native systems that need both lifecycle filters and packed data retain a
+`QueryRowState`. It combines `QueryFilter` with explicit read/write columns,
+owns an independent change cursor, and supports deterministic or direct
+archetype order. `readRows` advances the cursor and marks matched write columns;
+`peekRows` does neither and its live component references must be treated as
+read-only:
+
+```dart
+final movers = QueryRowState(
+  QueryFilter(changed: const [Velocity]),
+  read: const [Velocity],
+  write: const [Transform],
+  unordered: true,
+);
+
+for (final row in movers.readRows(context.world)) {
+  row.component<Transform>().x +=
+      row.component<Velocity>().x * deltaSeconds;
+}
+```
+
 Structural creation is command-buffered. `Commands.spawn` reserves a stable id
 immediately, accepts a name-to-fields component bundle, and may be chained with
 more commands while the entity remains invisible to the running query. Script

@@ -54,6 +54,24 @@ class QuerySnapshot extends IterableBase<Entity> {
   int get length => entities.length;
 }
 
+/// Immutable packed component rows produced by a [QueryRowState].
+class QueryRowSnapshot extends IterableBase<WorldComponentRow> {
+  const QueryRowSnapshot({required this.rows, required this.throughTick});
+
+  final List<WorldComponentRow> rows;
+  final int throughTick;
+
+  @override
+  Iterator<WorldComponentRow> get iterator => rows.iterator;
+
+  @override
+  bool get isEmpty => rows.isEmpty;
+  @override
+  bool get isNotEmpty => rows.isNotEmpty;
+  @override
+  int get length => rows.length;
+}
+
 /// Reusable native query with a per-system change-detection cursor.
 ///
 /// Create one state per system that consumes `added` or `changed` filters.
@@ -107,6 +125,93 @@ class QueryState {
     if (advance) _tick = through;
     return QuerySnapshot(
       entities: List<Entity>.unmodifiable(entities),
+      throughTick: through,
+    );
+  }
+}
+
+/// Reusable change-filtered query that fetches packed component rows.
+///
+/// [read] and [write] component identities are implicit structural
+/// requirements. [readRows] advances the state cursor and conservatively marks
+/// every writable component in matching rows as changed. [peekRows] advances
+/// nothing and marks nothing, so its returned live component references must
+/// be treated as read-only.
+class QueryRowState {
+  QueryRowState(
+    this.filter, {
+    Iterable<Object> read = const <Object>[],
+    Iterable<Object> write = const <Object>[],
+    this.unordered = false,
+  }) : read = UnmodifiableSetView(<Object>{...read}),
+       write = UnmodifiableSetView(<Object>{...write}),
+       _selected = UnmodifiableSetView(<Object>{...read, ...write}) {
+    if (_selected.isEmpty) {
+      throw ArgumentError('A row query must read or write a component');
+    }
+    final impossible = _selected.intersection(filter.none);
+    if (impossible.isNotEmpty) {
+      throw ArgumentError(
+        'Query fetches and excludes the same component keys: $impossible',
+      );
+    }
+  }
+
+  final QueryFilter filter;
+  final Set<Object> read;
+  final Set<Object> write;
+  final Set<Object> _selected;
+  final bool unordered;
+  int _tick = 0;
+
+  int get tick => _tick;
+
+  QueryRowSnapshot readRows(World world) => _evaluate(world, advance: true);
+
+  QueryRowSnapshot peekRows(World world) => _evaluate(world, advance: false);
+
+  void reset() => _tick = 0;
+
+  QueryRowSnapshot _evaluate(World world, {required bool advance}) {
+    final since = _tick;
+    final through = world.changeTick;
+    final rows = <WorldComponentRow>[];
+    final candidates = unordered
+        ? world.queryRowsUnordered(
+            select: _selected,
+            withKeys: filter.all,
+            anyKeys: filter.any,
+            withoutKeys: filter.none,
+          )
+        : world.queryRows(
+            select: _selected,
+            withKeys: filter.all,
+            anyKeys: filter.any,
+            withoutKeys: filter.none,
+          );
+    for (final row in candidates) {
+      if (!filter.added.every(
+        (key) => world.wasComponentKeyAddedSince(row.entity, key, since),
+      )) {
+        continue;
+      }
+      if (!filter.changed.every(
+        (key) => world.wasComponentKeyChangedSince(row.entity, key, since),
+      )) {
+        continue;
+      }
+      rows.add(row);
+    }
+    if (advance) {
+      _tick = through;
+      for (final row in rows) {
+        for (final key in write) {
+          world.markComponentKeyChanged(row.entity, key);
+        }
+      }
+    }
+    return QueryRowSnapshot(
+      rows: List<WorldComponentRow>.unmodifiable(rows),
       throughTick: through,
     );
   }

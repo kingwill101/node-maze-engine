@@ -210,6 +210,56 @@ void main() {
     );
   });
 
+  test('row query state combines change filters and mutable packed data', () {
+    final world = World();
+    const mood = RuntimeComponentKey('game', 'mood');
+    final first = world.create([_Position(1), _Velocity(2)]);
+    final second = world.create([_Position(3), _Velocity(4)]);
+    world.addRuntime(first, mood, <String, Object?>{'value': 'idle'});
+    world.addRuntime(second, mood, <String, Object?>{'value': 'idle'});
+    final positionChanges = QueryState(QueryFilter(changed: const [_Position]));
+    final moodChanges = QueryState(QueryFilter(changed: const [mood]));
+    positionChanges.read(world);
+    moodChanges.read(world);
+    final state = QueryRowState(
+      QueryFilter(changed: const [_Velocity]),
+      read: const [_Velocity],
+      write: const [_Position, mood],
+    );
+
+    expect(state.peekRows(world).map((row) => row.entity), [first, second]);
+    expect(state.tick, 0);
+    expect(positionChanges.peek(world), isEmpty);
+    expect(moodChanges.peek(world), isEmpty);
+
+    final initial = state.readRows(world);
+    expect(initial.map((row) => row.entity), [first, second]);
+    initial.first.component<_Position>().x += 10;
+    (initial.first[mood] as Map<String, Object?>)['value'] = 'moving';
+    expect(positionChanges.read(world).entities, [first, second]);
+    expect(moodChanges.read(world).entities, [first, second]);
+    expect(state.readRows(world), isEmpty);
+
+    world.getMut<_Velocity>(second).x = 9;
+    final changed = state.readRows(world);
+    expect(changed.map((row) => row.entity), [second]);
+    expect(changed.single.component<_Velocity>().x, 9);
+    expect(changed.single.component<_Position>().x, 3);
+    state.reset();
+    expect(state.readRows(world).map((row) => row.entity), [first, second]);
+  });
+
+  test('row query state validates its fetched component contract', () {
+    expect(() => QueryRowState(QueryFilter()), throwsArgumentError);
+    expect(
+      () => QueryRowState(
+        QueryFilter(none: const [_Position]),
+        read: const [_Position],
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('query filters reject contradictory structural constraints', () {
     expect(
       () => QueryFilter(all: const [_Position], none: const [_Position]),
@@ -229,6 +279,11 @@ class _Position {
 
 class _Flying {
   const _Flying();
+}
+
+class _Velocity {
+  _Velocity(this.x);
+  int x;
 }
 
 class _Swimming {

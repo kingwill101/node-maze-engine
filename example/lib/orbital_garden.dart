@@ -370,11 +370,15 @@ class SeedGardenSystem implements EngineSystem {
 }
 
 class OrbitSystem implements EngineSystem {
+  final movers = QueryRowState(
+    QueryFilter(),
+    write: const [OrbitMotion, LocalTransform],
+    unordered: true,
+  );
+
   @override
   void update(EngineContext context, double deltaSeconds) {
-    for (final row in context.world.queryRowsMutUnordered(
-      write: const [OrbitMotion, LocalTransform],
-    )) {
+    for (final row in movers.readRows(context.world)) {
       final entity = row.entity;
       final orbit = row.component<OrbitMotion>();
       final previous = orbit.phase;
