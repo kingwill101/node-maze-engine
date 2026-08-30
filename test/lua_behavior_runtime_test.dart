@@ -3053,6 +3053,32 @@ void main() {
     expect(properties['nearest'], entity.id);
   });
 
+  test('Lua preserves generational entity ids beyond 32 bits', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final stale = engine.world.create();
+    engine.world.destroy(stale);
+    final replacement = engine.world.create();
+    expect(replacement.id, greaterThan(0xFFFFFFFF));
+
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        assert($stale ~= $replacement)
+        assert(not World.exists($stale))
+        assert(World.exists($replacement))
+        entity_set_property(entity, 'replacement', $replacement)
+      end
+    ''');
+
+    await lua.ready(root);
+
+    expect(
+      engine.world.get<ScriptProperties>(root).values['replacement'],
+      replacement.id,
+    );
+  });
+
   test('Lua creates and animates procedural drawing components', () async {
     final engine = EngineContext();
     final entity = engine.world.create([Transform3(0, 0, 0)]);

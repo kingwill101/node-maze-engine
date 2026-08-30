@@ -104,7 +104,11 @@ final class WorldChangeTrackingStats {
 
 /// Minimal type-safe entity component store.
 class World {
-  World({this.maxRetainedRemovalsPerType = 1024}) {
+  World({
+    this.maxRetainedRemovalsPerType = 1024,
+    this.maxEntityIndex = Entity.maxSafeIndex,
+    this.maxEntityGeneration = Entity.maxSafeGeneration,
+  }) {
     if (maxRetainedRemovalsPerType < 1) {
       throw ArgumentError.value(
         maxRetainedRemovalsPerType,
@@ -112,10 +116,30 @@ class World {
         'must be positive',
       );
     }
+    if (maxEntityIndex < 1 || maxEntityIndex > Entity.maxSafeIndex) {
+      throw ArgumentError.value(
+        maxEntityIndex,
+        'maxEntityIndex',
+        'must be between 1 and ${Entity.maxSafeIndex}',
+      );
+    }
+    if (maxEntityGeneration < 0 ||
+        maxEntityGeneration > Entity.maxSafeGeneration) {
+      throw ArgumentError.value(
+        maxEntityGeneration,
+        'maxEntityGeneration',
+        'must be between 0 and ${Entity.maxSafeGeneration}',
+      );
+    }
   }
 
   final int maxRetainedRemovalsPerType;
-  int _nextEntity = 1;
+  final int maxEntityIndex;
+  final int maxEntityGeneration;
+  int _nextEntityIndex = 1;
+  final List<int> _freeEntityIndices = <int>[];
+  final Map<int, int> _entityGenerations = <int, int>{};
+  final Set<Entity> _reservedEntities = <Entity>{};
   final Set<Entity> _entities = <Entity>{};
   final Map<Type, Map<Entity, Object>> _stores = <Type, Map<Entity, Object>>{};
   final Map<Type, Map<Entity, int>> _addedTicks = {};
@@ -159,11 +183,28 @@ class World {
     return entity;
   }
 
-  Entity reserve() => Entity(_nextEntity++);
+  Entity reserve() {
+    final int index;
+    if (_freeEntityIndices.isNotEmpty) {
+      index = _freeEntityIndices.removeLast();
+    } else {
+      if (_nextEntityIndex > maxEntityIndex) {
+        throw StateError('Entity allocator exhausted $maxEntityIndex slots');
+      }
+      index = _nextEntityIndex++;
+      _entityGenerations[index] = 0;
+    }
+    final entity = Entity.fromParts(index, _entityGenerations[index]!);
+    _reservedEntities.add(entity);
+    return entity;
+  }
 
   void materialize(Entity entity, [Iterable<Object> components = const []]) {
     _requireStructuralMutationAllowed();
     if (isAlive(entity)) throw StateError('Entity $entity is already alive');
+    if (!_reservedEntities.remove(entity)) {
+      throw StateError('Entity $entity was not reserved by this world');
+    }
     _entities.add(entity);
     final added = <Type, Object>{};
     for (final component in components) {
@@ -206,6 +247,13 @@ class World {
     }
     _entities.remove(entity);
     _notifyEntity(entity, spawned: false);
+    final nextGeneration = entity.generation + 1;
+    if (nextGeneration <= maxEntityGeneration) {
+      _entityGenerations[entity.index] = nextGeneration;
+      _freeEntityIndices.add(entity.index);
+    } else {
+      _entityGenerations.remove(entity.index);
+    }
   }
 
   void add<T extends Object>(Entity entity, T component) {

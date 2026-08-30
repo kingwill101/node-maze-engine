@@ -79,6 +79,9 @@ Mutable parent components must never be retained across this boundary.
 ## ECS concepts
 
 - `World`: flat entities and typed Dart components.
+- `Entity`: a compact index/generation pair packed into a JavaScript-safe
+  integer. Destroyed slots may be reused without allowing stale Dart, Lua,
+  event, scene-tree, or deferred-command handles to alias the replacement.
 - `EntityRef` / `EntityMut`: live entity views with runtime component
   introspection and immediate structural mutation outside active queries.
 - `Resources`: type-indexed singleton data.
@@ -207,6 +210,10 @@ Structural creation is command-buffered. `Commands.spawn` reserves a stable id
 immediately, accepts a name-to-fields component bundle, and may be chained with
 more commands while the entity remains invisible to the running query. Script
 components and plugin-reflected native Dart components can share one bundle.
+Only identifiers reserved by a world may be materialized. Reused indices carry
+an incremented generation in the packed integer, while initial allocations
+remain the familiar `1, 2, 3...` sequence. Exhausted generations retire their
+slot instead of wrapping into an old identity.
 
 Components may declare Bevy-style requirements. Spawning or adding the root
 component recursively installs missing dependencies with their declared

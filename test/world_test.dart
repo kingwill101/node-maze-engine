@@ -27,6 +27,76 @@ class MovementSystem implements EngineSystem {
 }
 
 void main() {
+  test('entity ids expose web-safe packed index and generation', () {
+    final entity = Entity.fromParts(42, 7);
+
+    expect(entity.index, 42);
+    expect(entity.generation, 7);
+    expect(entity.id, 7 * Entity.generationStride + 42);
+    expect(
+      Entity.fromParts(Entity.maxSafeIndex, Entity.maxSafeGeneration).id,
+      0x1FFFFFFFFFFFFF,
+    );
+  });
+
+  test('allocator reuses slots without reviving stale entity handles', () {
+    final world = World();
+    final stale = world.create([Position(1)]);
+    world.destroy(stale);
+
+    final replacement = world.create([Position(2)]);
+
+    expect(replacement.index, stale.index);
+    expect(replacement.generation, stale.generation + 1);
+    expect(replacement, isNot(stale));
+    expect(world.isAlive(stale), isFalse);
+    expect(world.get<Position>(replacement).x, 2);
+    expect(() => world.add(stale, Velocity(3)), throwsStateError);
+    expect(world.has<Velocity>(replacement), isFalse);
+  });
+
+  test(
+    'deferred commands captured with stale ids cannot mutate reused slots',
+    () {
+      final world = World();
+      final commands = Commands(world);
+      final stale = world.create([Position(1)]);
+      world.destroy(stale);
+      final replacement = world.create([Position(2)]);
+
+      commands.add(stale, Velocity(3));
+
+      expect(() => world.flush(), throwsStateError);
+      expect(world.isAlive(replacement), isTrue);
+      expect(world.get<Position>(replacement).x, 2);
+      expect(world.has<Velocity>(replacement), isFalse);
+    },
+  );
+
+  test('only this world reserved entities can materialize', () {
+    final world = World();
+    final reserved = world.reserve();
+
+    expect(() => world.materialize(const Entity(99)), throwsStateError);
+    world.materialize(reserved, [Position(1)]);
+    expect(world.isAlive(reserved), isTrue);
+    expect(() => world.materialize(reserved), throwsStateError);
+  });
+
+  test('exhausted generations retire slots instead of aliasing stale ids', () {
+    final world = World(maxEntityIndex: 1, maxEntityGeneration: 1);
+    final first = world.create();
+    world.destroy(first);
+    final second = world.create();
+    world.destroy(second);
+
+    expect(first.index, second.index);
+    expect(second.generation, 1);
+    expect(() => world.reserve(), throwsStateError);
+    expect(world.isAlive(first), isFalse);
+    expect(world.isAlive(second), isFalse);
+  });
+
   test('entity views expose live component introspection and mutation', () {
     final world = World();
     final changes = ComponentChangeCursor<Position>();
@@ -174,14 +244,17 @@ void main() {
     world.observe<Position>(
       onAdd: (world, observed, component) {
         expect(world.has<Velocity>(observed), isTrue);
-        log.add('add:${component.x}');
+        log.add('add:${component.x.toStringAsFixed(1)}');
       },
       onReplace: (world, observed, previous, component) {
-        log.add('replace:${previous.x}:${component.x}');
+        log.add(
+          'replace:${previous.x.toStringAsFixed(1)}:'
+          '${component.x.toStringAsFixed(1)}',
+        );
       },
       onRemove: (world, observed, component) {
         expect(world.isAlive(observed), isTrue);
-        log.add('remove:${component.x}');
+        log.add('remove:${component.x.toStringAsFixed(1)}');
       },
     );
     world.observeEntities(
