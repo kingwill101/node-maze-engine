@@ -423,6 +423,10 @@ $autoloadSource
     }
   }
 
+  /// Hot-patches a declared Lua module across the session and actor VMs.
+  Future<int> replaceLuaModule(String name, String source) =>
+      scripts.replaceModuleSource(name, source);
+
   LuaBehaviorRuntime _createScriptRuntime() => LuaBehaviorRuntime(
     runtime.context,
     canMove: canEntityMove,

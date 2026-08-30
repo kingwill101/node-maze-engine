@@ -15,6 +15,7 @@ function timeout(entity, timer_name)
 end
 
 function fixed_update(entity, delta)
+  entity_set_property(entity, 'module_state', rules.sentinel_state)
   local x = entity_get_x(entity)
   local z = entity_get_z(entity)
   local dx = player_get_x() - x

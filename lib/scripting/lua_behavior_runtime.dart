@@ -111,6 +111,26 @@ class LuaBehaviorRuntime {
 
   String? modulePath(String name) => _modulePaths[name];
 
+  /// Replaces a registered virtual module and hot-patches its cached table.
+  ///
+  /// Table identity is preserved, so Lua closures that retained the value from
+  /// an earlier `require()` observe the replacement immediately. Modules that
+  /// return scalars or functions are replaced in `package.loaded`, but existing
+  /// local references to those immutable values cannot be rewritten.
+  Future<Object?> replaceModuleSource(String name, String source) async {
+    final path = _modulePaths[name];
+    if (path == null) {
+      throw ArgumentError.value(name, 'name', 'Lua module is not registered');
+    }
+    _lua.fileManager.registerVirtualFile(path, source);
+    final resolverPath = '${name.replaceAll('.', '/')}.lua';
+    if (resolverPath != path) {
+      _lua.fileManager.registerVirtualFile(resolverPath, source);
+    }
+    if (!_modulesSealed) return null;
+    return _lua.call('__node_reload_module', [name]);
+  }
+
   static String _modulePath(String name, String? requestedPath) {
     final normalized = (requestedPath ?? '${name.replaceAll('.', '/')}.lua')
         .replaceAll('\\', '/');
@@ -2189,6 +2209,15 @@ class LuaBehaviorRuntime {
             doc: doc('Evicts a module from require cache for the next load.', [
               DocParam('name', 'string', 'Dotted module name.'),
             ], returnType: 'boolean'),
+          ),
+          'reload': (
+            callback: placeholder('Module.reload'),
+            doc: doc(
+              'Reloads a module and patches an existing returned table in place.',
+              [DocParam('name', 'string', 'Dotted module name.')],
+              returns: 'The refreshed module value.',
+              returnType: 'any',
+            ),
           ),
         },
       ),
@@ -4989,6 +5018,27 @@ function Module.unload(name)
   package.loaded[name] = nil
   return loaded
 end
+function Module.reload(name)
+  if __node_require_active[name] ~= nil then
+    error('Cannot reload active module ' .. name)
+  end
+  local previous = package.loaded[name]
+  package.loaded[name] = nil
+  local results = table.pack(pcall(require, name))
+  if not results[1] then
+    package.loaded[name] = previous
+    error(results[2])
+  end
+  local refreshed = results[2]
+  if type(previous) == 'table' and type(refreshed) == 'table' and previous ~= refreshed then
+    for key in pairs(previous) do previous[key] = nil end
+    for key, value in pairs(refreshed) do previous[key] = value end
+    package.loaded[name] = previous
+    return previous
+  end
+  return refreshed
+end
+function __node_reload_module(name) return Module.reload(name) end
 
 local function __node_copy(value)
   if type(value) ~= "table" then return value end

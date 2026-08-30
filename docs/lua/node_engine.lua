@@ -2674,6 +2674,12 @@ function Module.is_loaded(name) end
 ---@param name string # Dotted module name.
 function Module.unload(name) end
 
+---@nodiscard
+---Reloads a module and patches an existing returned table in place.
+---@param name string # Dotted module name.
+---@return any # The refreshed module value.
+function Module.reload(name) end
+
 ---@type table
 Commands = Commands or {}
 

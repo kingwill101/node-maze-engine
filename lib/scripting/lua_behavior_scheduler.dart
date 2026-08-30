@@ -57,6 +57,18 @@ class LuaBehaviorScheduler {
 
   void emitSignal(LuaSignal signal) => _pendingSignals.add(signal);
 
+  /// Hot-patches a named module in every attached VM that registered it.
+  Future<int> replaceModuleSource(String name, String source) async {
+    await _fixedTask;
+    final runtimes = _behaviors.values
+        .where((runtime) => runtime.modulePath(name) != null)
+        .toList(growable: false);
+    await Future.wait([
+      for (final runtime in runtimes) runtime.replaceModuleSource(name, source),
+    ]);
+    return runtimes.length;
+  }
+
   void fixedUpdate(double deltaSeconds) {
     _fixedAccumulator += deltaSeconds;
     _behaviors.removeWhere((entity, runtime) => !runtime.isEntityAlive(entity));

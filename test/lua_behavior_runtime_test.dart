@@ -1763,6 +1763,9 @@ void main() {
         entity_set_property(entity, 'first_load', first.count)
         entity_set_property(entity, 'second_load', third.count)
       end
+      function update(entity)
+        entity_set_property(entity, 'hot_load', third.count)
+      end
     ''');
 
       await lua.ready(entity);
@@ -1770,6 +1773,13 @@ void main() {
       final properties = engine.world.get<ScriptProperties>(entity).values;
       expect(properties['first_load'], 1);
       expect(properties['second_load'], 2);
+
+      await lua.replaceModuleSource(
+        'game.math.counter',
+        'return { count = 99 }',
+      );
+      await lua.update(entity, 1 / 60);
+      expect(properties['hot_load'], 99);
     },
   );
 

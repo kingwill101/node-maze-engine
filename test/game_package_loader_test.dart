@@ -67,6 +67,29 @@ void main() {
         'module_listening',
       );
 
+      final patched = await game.replaceLuaModule('signal.rules', '''
+        return {
+          package_label = 'HOT MODULE',
+          pulse_seconds = 1,
+          sentinel_state = 'hot_listening',
+        }
+      ''');
+      expect(patched, game.ghosts.length + 1);
+      game.advance(.02);
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        game.runtime.context.world
+            .get<ScriptProperties>(game.session)
+            .values['module_label'],
+        'HOT MODULE',
+      );
+      expect(
+        game.runtime.context.world
+            .get<ScriptProperties>(game.ghosts.first)
+            .values['module_state'],
+        'hot_listening',
+      );
+
       for (final path in [
         'lib/main.dart',
         'lib/game/maze_game.dart',

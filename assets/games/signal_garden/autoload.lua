@@ -23,5 +23,6 @@ function signal_received(root, signal_name, source, payload)
 end
 
 function fixed_update(root, delta)
+  entity_set_property(root, 'module_label', rules.package_label)
   hud_label(root, 'score', 'HARMONY ' .. (entity_get_property(root, 'score') or 0), 'top_right', 20, 58, '#ffd45c', 14)
 end

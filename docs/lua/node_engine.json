@@ -11394,6 +11394,26 @@
           ],
           "returnType": "boolean",
           "nodiscard": true
+        },
+        {
+          "name": "reload",
+          "qualifiedName": "Module.reload",
+          "kind": "function",
+          "library": "Module",
+          "category": "scripting",
+          "signature": "reload name",
+          "summary": "Reloads a module and patches an existing returned table in place.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Dotted module name.",
+              "optional": false
+            }
+          ],
+          "returns": "The refreshed module value.",
+          "returnType": "any",
+          "nodiscard": true
         }
       ]
     },
