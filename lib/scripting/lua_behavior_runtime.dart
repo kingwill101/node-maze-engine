@@ -1087,6 +1087,7 @@ class LuaBehaviorRuntime {
                   optional: true,
                 ),
               ],
+              returns: 'Target entity identifier.',
               returnType: 'integer',
             ),
           ),
@@ -2336,6 +2337,22 @@ class LuaBehaviorRuntime {
         namespace: 'Commands',
         summary: 'Structural ECS operations available to Lua systems.',
         functions: {
+          'spawn': (
+            callback: placeholder('Commands.spawn'),
+            doc: doc(
+              'Reserves an entity and queues materialization of its component bundle.',
+              [
+                DocParam(
+                  'components',
+                  'table|nil',
+                  'Component names mapped to field values.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Reserved entity identifier.',
+              returnType: 'integer',
+            ),
+          ),
           'despawn': (
             callback: placeholder('Commands.despawn'),
             doc: doc('Queues an entity and its components for destruction.', [
@@ -2350,16 +2367,21 @@ class LuaBehaviorRuntime {
           ),
           'add': (
             callback: placeholder('Commands.add'),
-            doc: doc('Queues a reflected ECS component add or replacement.', [
-              DocParam('entity', 'integer', 'Entity identifier.'),
-              DocParam('component', 'string', 'Component name.'),
-              DocParam(
-                'values',
-                'table|nil',
-                'Field overrides.',
-                optional: true,
-              ),
-            ], returnType: 'integer'),
+            doc: doc(
+              'Queues a reflected ECS component add or replacement.',
+              [
+                DocParam('entity', 'integer', 'Entity identifier.'),
+                DocParam('component', 'string', 'Component name.'),
+                DocParam(
+                  'values',
+                  'table|nil',
+                  'Field overrides.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Target entity identifier.',
+              returnType: 'integer',
+            ),
           ),
           'remove': (
             callback: placeholder('Commands.remove'),
@@ -2633,6 +2655,13 @@ class LuaBehaviorRuntime {
       );
       engine.world.defer((_) => _addNamedComponent(entity, type, data));
       return entity.id;
+    });
+    _expose('command_spawn', (args) {
+      final bundle = args.isEmpty || _argument(args, 0) == null
+          ? const <String, Object?>{}
+          : _stringObjectMap(_portableScriptValue(_argument(args, 0)));
+      final components = _decodeNamedComponentBundle(bundle);
+      return engine.commands.spawn(components).id;
     });
     _expose('remove_component', (args) {
       final entity = _entity(args);
@@ -5450,6 +5479,13 @@ function State.set(name, value)
 end
 
 Commands = {}
+function Commands.spawn(components)
+  local bundle = {}
+  for name, values in pairs(components or {}) do
+    bundle[name] = Component.new(name, values)
+  end
+  return command_spawn(bundle)
+end
 function Commands.despawn(entity) return entity_destroy(entity) end
 function Commands.despawn_recursive(entity) return entity_destroy_recursive(entity) end
 function Commands.add(entity, component, values)
@@ -6328,6 +6364,23 @@ end
         ? _scriptChanges.changed(entity, name)
         : _scriptChanges.added(entity, name);
     return entity.id;
+  }
+
+  List<Object> _decodeNamedComponentBundle(Map<String, Object?> bundle) {
+    final nativeComponents = <Object>[];
+    final scriptComponents = <String, Map<String, Object?>>{};
+    for (final entry in bundle.entries) {
+      final binding = _nativeBindings.byName(entry.key);
+      if (binding != null) {
+        nativeComponents.add(binding.decode(entry.value));
+      } else {
+        scriptComponents[entry.key] = _stringObjectMap(entry.value);
+      }
+    }
+    return [
+      ...nativeComponents,
+      if (scriptComponents.isNotEmpty) ScriptComponents(scriptComponents),
+    ];
   }
 
   void _removeNamedComponent(Entity entity, String name) {

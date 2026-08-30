@@ -161,6 +161,9 @@ component moves to a performance-critical Dart representation.
 `Commands.add`, `Commands.remove`, and both despawn operations are structural
 commands: they become visible together at the host schedule boundary. This
 keeps a query's entity/component shape stable while its system is running.
+`Commands.spawn` immediately returns a reserved entity id, queues a mixed
+script/native component bundle, and supports further FIFO `Commands.add` calls
+against that id before it becomes visible to queries.
 `Node.add_component` and `Node.set_value` are immediate operations intended for
 prefab construction, startup scripts, and deliberate in-place updates.
 They let games introduce dialogue, quests, health, loot, or AI state without

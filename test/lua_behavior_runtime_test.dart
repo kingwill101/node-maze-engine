@@ -3068,17 +3068,31 @@ void main() {
         assert(Component.schema('native_health').allow_extra == false)
         Commands.add(entity, 'native_health', { current = 7, maximum = 12 })
         assert(not World.has(entity, 'native_health'))
+        local spawned = Commands.spawn({
+          native_health = { current = 3, maximum = 8 },
+          loot = { kind = 'moon_key' },
+        })
+        assert(not entity_is_alive(spawned))
+        Commands.add(spawned, 'status', { active = true })
+        spawned_entity = spawned
+        entity_set_property(entity, 'spawned', spawned)
+        for _, candidate in ipairs(World.query('native_health')) do
+          assert(candidate ~= spawned)
+        end
       end
       function update(entity)
         assert(World.has(entity, 'native_health'))
         assert(World.get(entity, 'native_health').current == 7)
         local matches = World.query('native_health')
-        assert(#matches == 1 and matches[1] == entity)
+        assert(#matches == 2)
+        assert(matches[1] == entity and matches[2] == spawned_entity)
         local additions = World.query_changes({ added = { 'native_health' } }, {
           world_tick = 0,
           script_tick = 0,
         })
-        assert(#additions.entities == 1 and additions.entities[1] == entity)
+        assert(#additions.entities == 2)
+        assert(additions.entities[1] == entity)
+        assert(additions.entities[2] == spawned_entity)
         Node.set_value(entity, 'native_health', 'current', 5)
         Commands.remove(entity, 'native_health')
         assert(World.has(entity, 'native_health'))
@@ -3089,6 +3103,20 @@ void main() {
       expect(engine.world.has<_NativeHealth>(entity), isFalse);
       engine.world.flush();
       expect(engine.world.get<_NativeHealth>(entity).current, 7);
+      final spawned = Entity(
+        (engine.world.get<ScriptProperties>(entity).values['spawned']! as num)
+            .toInt(),
+      );
+      expect(engine.world.isAlive(spawned), isTrue);
+      expect(engine.world.get<_NativeHealth>(spawned).current, 3);
+      expect(
+        engine.world.get<ScriptComponents>(spawned).values,
+        containsPair('loot', containsPair('kind', 'moon_key')),
+      );
+      expect(
+        engine.world.get<ScriptComponents>(spawned).values,
+        containsPair('status', containsPair('active', true)),
+      );
       expect(await lua.reflectedComponentSchemas(), contains('native_health'));
 
       await lua.update(entity, 1 / 60);

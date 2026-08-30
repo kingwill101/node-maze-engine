@@ -2065,6 +2065,7 @@ function Node.get_component(entity, component) end
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.
 ---@param data? table|nil # Component fields.
+---@return integer # Target entity identifier.
 function Node.add_component(entity, component, data) end
 
 ---@nodiscard
@@ -2782,6 +2783,12 @@ function SceneArchive.decode(source) end
 ---@type table
 Commands = Commands or {}
 
+---@nodiscard
+---Reserves an entity and queues materialization of its component bundle.
+---@param components? table|nil # Component names mapped to field values.
+---@return integer # Reserved entity identifier.
+function Commands.spawn(components) end
+
 ---Queues an entity and its components for destruction.
 ---@param entity integer # Entity identifier.
 function Commands.despawn(entity) end
@@ -2795,6 +2802,7 @@ function Commands.despawn_recursive(entity) end
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.
 ---@param values? table|nil # Field overrides.
+---@return integer # Target entity identifier.
 function Commands.add(entity, component, values) end
 
 ---Queues removal of a reflected ECS component.

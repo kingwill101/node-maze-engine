@@ -88,6 +88,11 @@ App.add_system("movement", "fixed_update", {
 end)
 ```
 
+Structural creation is command-buffered. `Commands.spawn` reserves a stable id
+immediately, accepts a name-to-fields component bundle, and may be chained with
+more commands while the entity remains invisible to the running query. Script
+components and plugin-reflected native Dart components can share one bundle.
+
 For concise lifecycle reactions, `Observer.add` builds a change-filtered system
 without repeating the query envelope:
 

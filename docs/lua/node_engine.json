@@ -9101,6 +9101,7 @@
               "optional": true
             }
           ],
+          "returns": "Target entity identifier.",
           "returnType": "integer",
           "nodiscard": true
         },
@@ -11796,6 +11797,26 @@
       "description": "Structural ECS operations available to Lua systems.",
       "functions": [
         {
+          "name": "spawn",
+          "qualifiedName": "Commands.spawn",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "spawn [components]",
+          "summary": "Reserves an entity and queues materialization of its component bundle.",
+          "params": [
+            {
+              "name": "components",
+              "type": "table|nil",
+              "description": "Component names mapped to field values.",
+              "optional": true
+            }
+          ],
+          "returns": "Reserved entity identifier.",
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
           "name": "despawn",
           "qualifiedName": "Commands.despawn",
           "kind": "function",
@@ -11857,6 +11878,7 @@
               "optional": true
             }
           ],
+          "returns": "Target entity identifier.",
           "returnType": "integer",
           "nodiscard": true
         },
