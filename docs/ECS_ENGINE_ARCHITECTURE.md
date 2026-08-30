@@ -146,6 +146,10 @@ structural mutation must use a snapshotting query or defer those mutations.
 native and runtime keys. Structural
 add/remove/despawn operations move an entity and its values between layouts
 using constant-time swap removal, repairing the swapped entity's row location.
+Every single-component insertion/removal also records reciprocal archetype
+transition edges. Repeating the same structural change resolves its destination
+without rebuilding, sorting, and hashing a component set. Bulk patches still
+resolve their complete target layout once because they can alter several keys.
 These packed columns are the sole component-value storage; change detection
 retains only entity ticks and bounded removal records rather than duplicating
 values in sparse maps. `World.locationOf` exposes an ephemeral `(archetypeId,
@@ -153,7 +157,8 @@ row)` snapshot for diagnostics; Lua provides the same data through
 `World.location(entity)`. Arbitrary `QueryFilter`/Lua queries select matching
 layouts before visiting their packed entity rows. `World.archetypes` and
 Lua's `World.archetypes()` expose stable layout IDs, component sets, live row
-counts, and inactive historical layouts for diagnostics. Lua-defined component
+counts, inactive historical layouts, and cached add/remove edge counts for
+diagnostics. Lua-defined component
 names receive stable `RuntimeComponentKey` identities in the same index and
 store their individual values through `World.addRuntime`; native and runtime
 keys can therefore participate in one mixed structural query. Runtime keys use

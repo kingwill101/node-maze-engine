@@ -1008,6 +1008,24 @@ class NodeEngineLuaLibrary extends Library {
           required: true,
         ),
         FieldDoc(
+          key: 'cached_add_transitions',
+          type: 'integer',
+          description: 'Cached outgoing single-component insertion edges.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'cached_remove_transitions',
+          type: 'integer',
+          description: 'Cached outgoing single-component removal edges.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'cached_transitions',
+          type: 'integer',
+          description: 'Total cached structural transition edges.',
+          required: true,
+        ),
+        FieldDoc(
           key: 'parent',
           type: 'integer',
           description: 'Archive-local parent id.',

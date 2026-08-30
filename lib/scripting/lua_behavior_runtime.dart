@@ -3206,6 +3206,9 @@ class LuaBehaviorRuntime {
             ]..sort(),
             'entities': archetype.entityCount,
             'active': archetype.entityCount > 0,
+            'cached_add_transitions': archetype.cachedAddTransitions,
+            'cached_remove_transitions': archetype.cachedRemoveTransitions,
+            'cached_transitions': archetype.cachedTransitionCount,
           },
       ];
     });

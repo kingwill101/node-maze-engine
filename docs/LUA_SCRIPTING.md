@@ -94,6 +94,7 @@ inspectors:
 ```lua
 for _, archetype in ipairs(World.archetypes()) do
   print(archetype.id, archetype.entities, archetype.active)
+  print(archetype.cached_add_transitions, archetype.cached_remove_transitions)
   for _, component in ipairs(archetype.components) do
     print('  ' .. component)
   end

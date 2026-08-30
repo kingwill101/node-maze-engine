@@ -140,6 +140,8 @@ final class WorldArchetypeInfo {
     required this.id,
     required this.componentKeys,
     required this.entityCount,
+    required this.cachedAddTransitions,
+    required this.cachedRemoveTransitions,
   });
 
   final int id;
@@ -147,6 +149,10 @@ final class WorldArchetypeInfo {
   Set<Type> get componentTypes =>
       Set<Type>.unmodifiable(componentKeys.whereType<Type>());
   final int entityCount;
+  final int cachedAddTransitions;
+  final int cachedRemoveTransitions;
+  int get cachedTransitionCount =>
+      cachedAddTransitions + cachedRemoveTransitions;
 }
 
 /// Ephemeral dense location of an entity inside its current archetype.
@@ -227,6 +233,8 @@ final class _WorldArchetype {
   final _ArchetypeKey key;
   final List<Entity> entities = <Entity>[];
   final Map<Object, List<Object?>> columns;
+  final Map<Object, _WorldArchetype> addTransitions = {};
+  final Map<Object, _WorldArchetype> removeTransitions = {};
 }
 
 final class _EntityArchetypeLocation {
@@ -308,6 +316,8 @@ class World {
             id: archetype.id,
             componentKeys: Set<Object>.unmodifiable(archetype.key.keys),
             entityCount: archetype.entities.length,
+            cachedAddTransitions: archetype.addTransitions.length,
+            cachedRemoveTransitions: archetype.removeTransitions.length,
           ),
         ),
       );
@@ -1123,15 +1133,24 @@ class World {
     Entity entity,
     Iterable<Object> keys, {
     Map<Object, Object?> values = const <Object, Object?>{},
-  }) {
-    if (_entityLocations.containsKey(entity)) {
-      throw StateError('Entity $entity already has an archetype location');
-    }
+  }) => _enterResolvedArchetype(entity, _resolveArchetype(keys), values);
+
+  _WorldArchetype _resolveArchetype(Iterable<Object> keys) {
     final key = _archetypeKey(keys);
-    final archetype = _archetypes.putIfAbsent(
+    return _archetypes.putIfAbsent(
       key,
       () => _WorldArchetype(_nextArchetypeId++, key),
     );
+  }
+
+  void _enterResolvedArchetype(
+    Entity entity,
+    _WorldArchetype archetype,
+    Map<Object, Object?> values,
+  ) {
+    if (_entityLocations.containsKey(entity)) {
+      throw StateError('Entity $entity already has an archetype location');
+    }
     for (final componentKey in archetype.key.keys) {
       if (!values.containsKey(componentKey)) {
         throw StateError('Missing component value for $componentKey');
@@ -1183,8 +1202,20 @@ class World {
     };
     if (add != null) values[add] = addedValue;
     if (remove != null) values.remove(remove);
+    final _WorldArchetype target;
+    if (add != null && remove == null) {
+      target = current.addTransitions[add] ?? _resolveArchetype(keys);
+      current.addTransitions[add] = target;
+      target.removeTransitions[add] = current;
+    } else if (remove != null && add == null) {
+      target = current.removeTransitions[remove] ?? _resolveArchetype(keys);
+      current.removeTransitions[remove] = target;
+      target.addTransitions[remove] = current;
+    } else {
+      target = _resolveArchetype(keys);
+    }
     _leaveArchetype(entity);
-    _enterArchetype(entity, keys, values: values);
+    _enterResolvedArchetype(entity, target, values);
   }
 
   void _replaceArchetype(Entity entity, Map<Object, Object?> values) {

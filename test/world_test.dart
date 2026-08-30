@@ -301,6 +301,30 @@ void main() {
     expect(world.queryTypes(withTypes: [Position]), [first, third]);
   });
 
+  test('archetypes cache and reuse structural transition edges', () {
+    final world = World();
+    final first = world.create([Position(1)]);
+    final positionArchetype = world.locationOf(first)!.archetypeId;
+
+    world.add(first, Velocity(1));
+    final movingArchetype = world.locationOf(first)!.archetypeId;
+    var layouts = {for (final value in world.archetypes) value.id: value};
+    expect(layouts[positionArchetype]!.cachedAddTransitions, 1);
+    expect(layouts[movingArchetype]!.cachedRemoveTransitions, 1);
+
+    world.remove<Velocity>(first);
+    final second = world.create([Position(2)]);
+    world.add(second, Velocity(2));
+    world.remove<Velocity>(second);
+    layouts = {for (final value in world.archetypes) value.id: value};
+    expect(layouts, hasLength(2));
+    expect(layouts[positionArchetype]!.cachedAddTransitions, 1);
+    expect(layouts[positionArchetype]!.cachedRemoveTransitions, 0);
+    expect(layouts[movingArchetype]!.cachedAddTransitions, 0);
+    expect(layouts[movingArchetype]!.cachedRemoveTransitions, 1);
+    expect(layouts[positionArchetype]!.cachedTransitionCount, 1);
+  });
+
   test('native bundles materialize and insert with one archetype move', () {
     final world = World();
     final lifecycle = <String>[];

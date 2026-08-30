@@ -92,6 +92,9 @@
 ---One backend-neutral entity in a versioned scene archive.
 ---
 ---@field id integer # Archive-local id.
+---@field cached_add_transitions integer # Cached outgoing single-component insertion edges.
+---@field cached_remove_transitions integer # Cached outgoing single-component removal edges.
+---@field cached_transitions integer # Total cached structural transition edges.
 ---@field parent? integer # Archive-local parent id.
 ---@field path? string # Stable scene-tree path.
 ---@field transform? Vec3 # Legacy gameplay position.

@@ -137,6 +137,15 @@ void main() {
     final archetypeMap = archetypes! as Map<Object?, Object?>;
     expect(archetypeMap, isNotEmpty);
     expect(
+      archetypeMap.values.whereType<Map<Object?, Object?>>().every(
+        (layout) =>
+            layout['cached_add_transitions'] is num &&
+            layout['cached_remove_transitions'] is num &&
+            layout['cached_transitions'] is num,
+      ),
+      isTrue,
+    );
+    expect(
       archetypeMap.values.whereType<Map<Object?, Object?>>().any(
         (layout) =>
             layout['active'] == true &&
