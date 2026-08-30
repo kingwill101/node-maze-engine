@@ -3,6 +3,7 @@ import 'dart:io';
 
 const _barrels = ['scene.dart', 'physics.dart', 'audio.dart'];
 const _outputPath = 'docs/flutter_scene_api.json';
+const _reviewedSymbolsPath = 'tool/flutter_scene_reviewed_symbols.txt';
 
 void main(List<String> arguments) {
   _verifyReviewGuard();
@@ -44,7 +45,17 @@ void _verifyReviewGuard() {
       'scene.dart',
     );
   } on StateError catch (error) {
-    if (error.toString().contains('Unreviewed Flutter Scene export')) return;
+    if (error.toString().contains('Unreviewed Flutter Scene export')) {
+      final delta = _symbolReviewDelta(
+        {'barrel|source|New'},
+        {'barrel|source|Old'},
+      );
+      if (delta.unreviewed.single == 'barrel|source|New' &&
+          delta.stale.single == 'barrel|source|Old') {
+        return;
+      }
+      throw StateError('Flutter Scene symbol review guard is not enforced.');
+    }
     rethrow;
   }
   throw StateError('Flutter Scene export review guard is not enforced.');
@@ -71,6 +82,8 @@ Directory _packageRoot(String packageName) {
 Map<String, Object> _buildManifest(Directory packageRoot) {
   final barrels = <Map<String, Object>>[];
   final observedExports = <String>{};
+  final observedSymbols = <String>{};
+  final symbolCoverage = <Map<String, Object>>[];
   var symbolCount = 0;
   for (final barrel in _barrels) {
     final file = File('${packageRoot.path}/lib/$barrel');
@@ -81,6 +94,25 @@ Map<String, Object> _buildManifest(Directory packageRoot) {
     observedExports.addAll(
       exports.map((export) => '$barrel|${export['source']}'),
     );
+    for (final export in exports) {
+      final source = export['source']! as String;
+      final area = export['area']! as String;
+      final coverage = export['coverage']! as String;
+      final evidence = export['engineEvidence'];
+      for (final symbol in export['symbols'] as List<String>) {
+        final key = '$barrel|$source|$symbol';
+        observedSymbols.add(key);
+        symbolCoverage.add({
+          'key': key,
+          'symbol': symbol,
+          'barrel': barrel,
+          'source': source,
+          'area': area,
+          'coverage': coverage,
+          if (evidence != null) 'evidenceRef': '$barrel|$source',
+        });
+      }
+    }
     symbolCount += exports.fold<int>(
       0,
       (count, export) => count + (export['symbols'] as List).length,
@@ -93,6 +125,15 @@ Map<String, Object> _buildManifest(Directory packageRoot) {
       'Flutter Scene reviewed exports no longer exist: '
       '${(staleReviews.toList()..sort()).join(', ')}',
     );
+  }
+  _verifyReviewedSymbols(observedSymbols);
+  symbolCoverage.sort(
+    (a, b) => (a['key'] as String).compareTo(b['key'] as String),
+  );
+  final coverageSummary = <String, int>{};
+  for (final symbol in symbolCoverage) {
+    final coverage = symbol['coverage']! as String;
+    coverageSummary[coverage] = (coverageSummary[coverage] ?? 0) + 1;
   }
   final portableAreas = <String>{
     for (final barrel in barrels)
@@ -122,15 +163,59 @@ Map<String, Object> _buildManifest(Directory packageRoot) {
     'reviewPolicy': 'explicit-export-allowlist',
     'evidencePolicy': 'every-portable-export-has-implementation-schema-test',
     'reviewedExportCount': observedExports.length,
+    'reviewedSymbolCount': observedSymbols.length,
     'symbolCount': symbolCount,
+    'symbolCoverageSummary': {
+      for (final key in coverageSummary.keys.toList()..sort())
+        key: coverageSummary[key]!,
+    },
     'coverageLegend': {
       'portable': 'Mapped through backend-neutral ECS/Lua state or imported asset behavior.',
       'host-extension': 'Concrete Flutter, GPU, callback, widget, or backend object stays host-owned.',
       'low-level': 'Renderer implementation utility intentionally below the gameplay API.',
     },
     'barrels': barrels,
+    'symbolCoverage': symbolCoverage,
   };
 }
+
+void _verifyReviewedSymbols(Set<String> observed) {
+  final file = File(_reviewedSymbolsPath);
+  if (!file.existsSync()) {
+    throw StateError(
+      'Flutter Scene symbol review lock is missing: $_reviewedSymbolsPath',
+    );
+  }
+  final reviewed = file
+      .readAsLinesSync()
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty && !line.startsWith('#'))
+      .toList(growable: false);
+  final reviewedSet = reviewed.toSet();
+  if (reviewed.length != reviewedSet.length) {
+    throw StateError(
+      'Flutter Scene symbol review lock contains duplicate entries: '
+      '$_reviewedSymbolsPath',
+    );
+  }
+  final delta = _symbolReviewDelta(observed, reviewedSet);
+  final unreviewed = delta.unreviewed;
+  final stale = delta.stale;
+  if (unreviewed.isEmpty && stale.isEmpty) return;
+  throw StateError(
+    'Flutter Scene symbol review lock is stale. Review dependency changes '
+    'symbol by symbol, then update $_reviewedSymbolsPath. '
+    'Unreviewed: $unreviewed; removed: $stale',
+  );
+}
+
+({List<String> unreviewed, List<String> stale}) _symbolReviewDelta(
+  Set<String> observed,
+  Set<String> reviewed,
+) => (
+  unreviewed: observed.difference(reviewed).toList()..sort(),
+  stale: reviewed.difference(observed).toList()..sort(),
+);
 
 List<Map<String, Object>> _exports(String source, String barrel) {
   final directive = RegExp(

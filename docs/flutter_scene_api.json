@@ -5,7 +5,13 @@
   "reviewPolicy": "explicit-export-allowlist",
   "evidencePolicy": "every-portable-export-has-implementation-schema-test",
   "reviewedExportCount": 139,
+  "reviewedSymbolCount": 353,
   "symbolCount": 353,
+  "symbolCoverageSummary": {
+    "host-extension": 38,
+    "low-level": 26,
+    "portable": 289
+  },
   "coverageLegend": {
     "portable": "Mapped through backend-neutral ECS/Lua state or imported asset behavior.",
     "host-extension": "Concrete Flutter, GPU, callback, widget, or backend object stays host-owned.",
@@ -3018,6 +3024,3121 @@
           ]
         }
       ]
+    }
+  ],
+  "symbolCoverage": [
+    {
+      "key": "audio.dart|src/audio/audio_attenuation.dart|AudioAttenuation",
+      "symbol": "AudioAttenuation",
+      "barrel": "audio.dart",
+      "source": "src/audio/audio_attenuation.dart",
+      "area": "audio",
+      "coverage": "portable",
+      "evidenceRef": "audio.dart|src/audio/audio_attenuation.dart"
+    },
+    {
+      "key": "audio.dart|src/audio/audio_attenuation.dart|AudioRolloff",
+      "symbol": "AudioRolloff",
+      "barrel": "audio.dart",
+      "source": "src/audio/audio_attenuation.dart",
+      "area": "audio",
+      "coverage": "portable",
+      "evidenceRef": "audio.dart|src/audio/audio_attenuation.dart"
+    },
+    {
+      "key": "audio.dart|src/audio/audio_bus.dart|AudioBus",
+      "symbol": "AudioBus",
+      "barrel": "audio.dart",
+      "source": "src/audio/audio_bus.dart",
+      "area": "audio",
+      "coverage": "portable",
+      "evidenceRef": "audio.dart|src/audio/audio_bus.dart"
+    },
+    {
+      "key": "audio.dart|src/audio/audio_clip.dart|AudioClip",
+      "symbol": "AudioClip",
+      "barrel": "audio.dart",
+      "source": "src/audio/audio_clip.dart",
+      "area": "audio",
+      "coverage": "portable",
+      "evidenceRef": "audio.dart|src/audio/audio_clip.dart"
+    },
+    {
+      "key": "audio.dart|src/audio/audio_engine.dart|AudioEngine",
+      "symbol": "AudioEngine",
+      "barrel": "audio.dart",
+      "source": "src/audio/audio_engine.dart",
+      "area": "audio",
+      "coverage": "portable",
+      "evidenceRef": "audio.dart|src/audio/audio_engine.dart"
+    },
+    {
+      "key": "audio.dart|src/audio/audio_listener.dart|AudioListener",
+      "symbol": "AudioListener",
+      "barrel": "audio.dart",
+      "source": "src/audio/audio_listener.dart",
+      "area": "audio",
+      "coverage": "portable",
+      "evidenceRef": "audio.dart|src/audio/audio_listener.dart"
+    },
+    {
+      "key": "audio.dart|src/audio/audio_source.dart|AudioSource",
+      "symbol": "AudioSource",
+      "barrel": "audio.dart",
+      "source": "src/audio/audio_source.dart",
+      "area": "audio",
+      "coverage": "portable",
+      "evidenceRef": "audio.dart|src/audio/audio_source.dart"
+    },
+    {
+      "key": "audio.dart|src/audio/audio_voice.dart|AudioVoice",
+      "symbol": "AudioVoice",
+      "barrel": "audio.dart",
+      "source": "src/audio/audio_voice.dart",
+      "area": "audio",
+      "coverage": "portable",
+      "evidenceRef": "audio.dart|src/audio/audio_voice.dart"
+    },
+    {
+      "key": "audio.dart|src/audio/clip_audio_source.dart|ClipAudioSource",
+      "symbol": "ClipAudioSource",
+      "barrel": "audio.dart",
+      "source": "src/audio/clip_audio_source.dart",
+      "area": "audio",
+      "coverage": "portable",
+      "evidenceRef": "audio.dart|src/audio/clip_audio_source.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|BasicSimulation",
+      "symbol": "BasicSimulation",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|BodyType",
+      "symbol": "BodyType",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|BoxShape",
+      "symbol": "BoxShape",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|CapsuleShape",
+      "symbol": "CapsuleShape",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|CharacterMovement",
+      "symbol": "CharacterMovement",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|CombineRule",
+      "symbol": "CombineRule",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|CompoundChild",
+      "symbol": "CompoundChild",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|CompoundShape",
+      "symbol": "CompoundShape",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|ConvexHullShape",
+      "symbol": "ConvexHullShape",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|CylinderShape",
+      "symbol": "CylinderShape",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|HeightFieldShape",
+      "symbol": "HeightFieldShape",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|JointAxis",
+      "symbol": "JointAxis",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|JointAxisConfig",
+      "symbol": "JointAxisConfig",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|JointAxisMotion",
+      "symbol": "JointAxisMotion",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|JointMotor",
+      "symbol": "JointMotor",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|JointMotorModel",
+      "symbol": "JointMotorModel",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|PhysicsMaterial",
+      "symbol": "PhysicsMaterial",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|PhysicsSimulation",
+      "symbol": "PhysicsSimulation",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|PoseTarget",
+      "symbol": "PoseTarget",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|Shape",
+      "symbol": "Shape",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|SimplePoseTarget",
+      "symbol": "SimplePoseTarget",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|SphereShape",
+      "symbol": "SphereShape",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|package:scene/physics.dart|TriMeshShape",
+      "symbol": "TriMeshShape",
+      "barrel": "physics.dart",
+      "source": "package:scene/physics.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|package:scene/physics.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/character_controller.dart|KinematicCharacterController",
+      "symbol": "KinematicCharacterController",
+      "barrel": "physics.dart",
+      "source": "src/physics/character_controller.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/character_controller.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/collider.dart|Collider",
+      "symbol": "Collider",
+      "barrel": "physics.dart",
+      "source": "src/physics/collider.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/collider.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/events.dart|CollisionBegan",
+      "symbol": "CollisionBegan",
+      "barrel": "physics.dart",
+      "source": "src/physics/events.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/events.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/events.dart|CollisionEnded",
+      "symbol": "CollisionEnded",
+      "barrel": "physics.dart",
+      "source": "src/physics/events.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/events.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/events.dart|CollisionEvent",
+      "symbol": "CollisionEvent",
+      "barrel": "physics.dart",
+      "source": "src/physics/events.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/events.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/events.dart|ContactPoint",
+      "symbol": "ContactPoint",
+      "barrel": "physics.dart",
+      "source": "src/physics/events.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/events.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/events.dart|TriggerEntered",
+      "symbol": "TriggerEntered",
+      "barrel": "physics.dart",
+      "source": "src/physics/events.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/events.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/events.dart|TriggerExited",
+      "symbol": "TriggerExited",
+      "barrel": "physics.dart",
+      "source": "src/physics/events.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/events.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/joint.dart|FixedJoint",
+      "symbol": "FixedJoint",
+      "barrel": "physics.dart",
+      "source": "src/physics/joint.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/joint.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/joint.dart|GenericJoint",
+      "symbol": "GenericJoint",
+      "barrel": "physics.dart",
+      "source": "src/physics/joint.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/joint.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/joint.dart|Joint",
+      "symbol": "Joint",
+      "barrel": "physics.dart",
+      "source": "src/physics/joint.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/joint.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/joint.dart|PrismaticJoint",
+      "symbol": "PrismaticJoint",
+      "barrel": "physics.dart",
+      "source": "src/physics/joint.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/joint.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/joint.dart|RevoluteJoint",
+      "symbol": "RevoluteJoint",
+      "barrel": "physics.dart",
+      "source": "src/physics/joint.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/joint.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/joint.dart|SphericalJoint",
+      "symbol": "SphericalJoint",
+      "barrel": "physics.dart",
+      "source": "src/physics/joint.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/joint.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/physics_world.dart|NodePoseTarget",
+      "symbol": "NodePoseTarget",
+      "barrel": "physics.dart",
+      "source": "src/physics/physics_world.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/physics_world.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/physics_world.dart|PhysicsWorld",
+      "symbol": "PhysicsWorld",
+      "barrel": "physics.dart",
+      "source": "src/physics/physics_world.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/physics_world.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/physics_world.dart|findAncestorWorld",
+      "symbol": "findAncestorWorld",
+      "barrel": "physics.dart",
+      "source": "src/physics/physics_world.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/physics_world.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/queries.dart|OverlapHit",
+      "symbol": "OverlapHit",
+      "barrel": "physics.dart",
+      "source": "src/physics/queries.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/queries.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/queries.dart|RaycastHit",
+      "symbol": "RaycastHit",
+      "barrel": "physics.dart",
+      "source": "src/physics/queries.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/queries.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/queries.dart|ShapeCastHit",
+      "symbol": "ShapeCastHit",
+      "barrel": "physics.dart",
+      "source": "src/physics/queries.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/queries.dart"
+    },
+    {
+      "key": "physics.dart|src/physics/rigid_body.dart|RigidBody",
+      "symbol": "RigidBody",
+      "barrel": "physics.dart",
+      "source": "src/physics/rigid_body.dart",
+      "area": "physics",
+      "coverage": "portable",
+      "evidenceRef": "physics.dart|src/physics/rigid_body.dart"
+    },
+    {
+      "key": "scene.dart|src/ambient_occlusion.dart|AmbientOcclusionMethod",
+      "symbol": "AmbientOcclusionMethod",
+      "barrel": "scene.dart",
+      "source": "src/ambient_occlusion.dart",
+      "area": "ambient-occlusion",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/ambient_occlusion.dart"
+    },
+    {
+      "key": "scene.dart|src/ambient_occlusion.dart|AmbientOcclusionSettings",
+      "symbol": "AmbientOcclusionSettings",
+      "barrel": "scene.dart",
+      "source": "src/ambient_occlusion.dart",
+      "area": "ambient-occlusion",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/ambient_occlusion.dart"
+    },
+    {
+      "key": "scene.dart|src/ambient_occlusion.dart|SpecularAmbientOcclusionMode",
+      "symbol": "SpecularAmbientOcclusionMode",
+      "barrel": "scene.dart",
+      "source": "src/ambient_occlusion.dart",
+      "area": "ambient-occlusion",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/ambient_occlusion.dart"
+    },
+    {
+      "key": "scene.dart|src/animation.dart|Animation",
+      "symbol": "Animation",
+      "barrel": "scene.dart",
+      "source": "src/animation.dart",
+      "area": "animation",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/animation.dart"
+    },
+    {
+      "key": "scene.dart|src/animation.dart|AnimationClip",
+      "symbol": "AnimationClip",
+      "barrel": "scene.dart",
+      "source": "src/animation.dart",
+      "area": "animation",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/animation.dart"
+    },
+    {
+      "key": "scene.dart|src/animation.dart|AnimationPlayer",
+      "symbol": "AnimationPlayer",
+      "barrel": "scene.dart",
+      "source": "src/animation.dart",
+      "area": "animation",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/animation.dart"
+    },
+    {
+      "key": "scene.dart|src/asset_helpers.dart|gpuTextureFromAsset",
+      "symbol": "gpuTextureFromAsset",
+      "barrel": "scene.dart",
+      "source": "src/asset_helpers.dart",
+      "area": "asset-helpers",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/asset_helpers.dart|gpuTextureFromImage",
+      "symbol": "gpuTextureFromImage",
+      "barrel": "scene.dart",
+      "source": "src/asset_helpers.dart",
+      "area": "asset-helpers",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/asset_helpers.dart|imageFromAsset",
+      "symbol": "imageFromAsset",
+      "barrel": "scene.dart",
+      "source": "src/asset_helpers.dart",
+      "area": "asset-helpers",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/asset_helpers.dart|imageFromBytes",
+      "symbol": "imageFromBytes",
+      "barrel": "scene.dart",
+      "source": "src/asset_helpers.dart",
+      "area": "asset-helpers",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/auto_exposure.dart|AutoExposureSettings",
+      "symbol": "AutoExposureSettings",
+      "barrel": "scene.dart",
+      "source": "src/auto_exposure.dart",
+      "area": "auto-exposure",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/auto_exposure.dart"
+    },
+    {
+      "key": "scene.dart|src/camera.dart|Camera",
+      "symbol": "Camera",
+      "barrel": "scene.dart",
+      "source": "src/camera.dart",
+      "area": "camera",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/camera.dart"
+    },
+    {
+      "key": "scene.dart|src/camera.dart|CameraProjection",
+      "symbol": "CameraProjection",
+      "barrel": "scene.dart",
+      "source": "src/camera.dart",
+      "area": "camera",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/camera.dart"
+    },
+    {
+      "key": "scene.dart|src/camera.dart|PerspectiveCamera",
+      "symbol": "PerspectiveCamera",
+      "barrel": "scene.dart",
+      "source": "src/camera.dart",
+      "area": "camera",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/camera.dart"
+    },
+    {
+      "key": "scene.dart|src/camera.dart|PerspectiveProjection",
+      "symbol": "PerspectiveProjection",
+      "barrel": "scene.dart",
+      "source": "src/camera.dart",
+      "area": "camera",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/camera.dart"
+    },
+    {
+      "key": "scene.dart|src/camera_controllers/camera_controller.dart|CameraController",
+      "symbol": "CameraController",
+      "barrel": "scene.dart",
+      "source": "src/camera_controllers/camera_controller.dart",
+      "area": "camera_controllers",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/camera_controllers/camera_controller.dart"
+    },
+    {
+      "key": "scene.dart|src/camera_controllers/fly_camera_controller.dart|FlyCameraController",
+      "symbol": "FlyCameraController",
+      "barrel": "scene.dart",
+      "source": "src/camera_controllers/fly_camera_controller.dart",
+      "area": "camera_controllers",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/camera_controllers/fly_camera_controller.dart"
+    },
+    {
+      "key": "scene.dart|src/camera_controllers/follow_camera_controller.dart|FollowCameraController",
+      "symbol": "FollowCameraController",
+      "barrel": "scene.dart",
+      "source": "src/camera_controllers/follow_camera_controller.dart",
+      "area": "camera_controllers",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/camera_controllers/follow_camera_controller.dart"
+    },
+    {
+      "key": "scene.dart|src/camera_controllers/orbit_camera_controller.dart|OrbitCameraController",
+      "symbol": "OrbitCameraController",
+      "barrel": "scene.dart",
+      "source": "src/camera_controllers/orbit_camera_controller.dart",
+      "area": "camera_controllers",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/camera_controllers/orbit_camera_controller.dart"
+    },
+    {
+      "key": "scene.dart|src/components/camera_component.dart|CameraComponent",
+      "symbol": "CameraComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/camera_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/camera_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/camera_component.dart|NodeCamera",
+      "symbol": "NodeCamera",
+      "barrel": "scene.dart",
+      "source": "src/components/camera_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/camera_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/component.dart|Component",
+      "symbol": "Component",
+      "barrel": "scene.dart",
+      "source": "src/components/component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/directional_light_component.dart|DirectionalLightComponent",
+      "symbol": "DirectionalLightComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/directional_light_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/directional_light_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/environment_volume_component.dart|EnvironmentVolumeComponent",
+      "symbol": "EnvironmentVolumeComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/environment_volume_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/environment_volume_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/environment_volume_component.dart|EnvironmentVolumeShape",
+      "symbol": "EnvironmentVolumeShape",
+      "barrel": "scene.dart",
+      "source": "src/components/environment_volume_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/environment_volume_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/image_based_light_component.dart|ImageBasedLightComponent",
+      "symbol": "ImageBasedLightComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/image_based_light_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/image_based_light_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/instanced_mesh_component.dart|InstancedMeshComponent",
+      "symbol": "InstancedMeshComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/instanced_mesh_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/instanced_mesh_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/irradiance_volume_component.dart|IrradianceVolumeComponent",
+      "symbol": "IrradianceVolumeComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/irradiance_volume_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/irradiance_volume_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/lod_component.dart|LodComponent",
+      "symbol": "LodComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/lod_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/lod_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/materials_variants_component.dart|MaterialsVariantsComponent",
+      "symbol": "MaterialsVariantsComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/materials_variants_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/materials_variants_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/mesh_component.dart|MeshComponent",
+      "symbol": "MeshComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/mesh_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/mesh_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/mesh_particle_emitter_component.dart|MeshParticleEmitterComponent",
+      "symbol": "MeshParticleEmitterComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/mesh_particle_emitter_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/mesh_particle_emitter_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/mesh_particle_emitter_component.dart|MeshParticleFacing",
+      "symbol": "MeshParticleFacing",
+      "barrel": "scene.dart",
+      "source": "src/components/mesh_particle_emitter_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/mesh_particle_emitter_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/particle_emitter_component.dart|ParticleEmitterComponent",
+      "symbol": "ParticleEmitterComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/particle_emitter_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/particle_emitter_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/planar_reflector_component.dart|PlanarReflectorComponent",
+      "symbol": "PlanarReflectorComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/planar_reflector_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/planar_reflector_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/point_light_component.dart|PointLightComponent",
+      "symbol": "PointLightComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/point_light_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/point_light_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/rect_area_light_component.dart|RectAreaLightComponent",
+      "symbol": "RectAreaLightComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/rect_area_light_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/rect_area_light_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/reflection_probe_component.dart|ReflectionProbeComponent",
+      "symbol": "ReflectionProbeComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/reflection_probe_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/reflection_probe_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/semantics_component.dart|SemanticsComponent",
+      "symbol": "SemanticsComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/semantics_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/semantics_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/splat_component.dart|SplatComponent",
+      "symbol": "SplatComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/splat_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/splat_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/spot_light_component.dart|SpotLightComponent",
+      "symbol": "SpotLightComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/spot_light_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/spot_light_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/trail_component.dart|TrailComponent",
+      "symbol": "TrailComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/trail_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/trail_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/widget_component.dart|WidgetComponent",
+      "symbol": "WidgetComponent",
+      "barrel": "scene.dart",
+      "source": "src/components/widget_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/widget_component.dart"
+    },
+    {
+      "key": "scene.dart|src/components/widget_component.dart|WidgetInput",
+      "symbol": "WidgetInput",
+      "barrel": "scene.dart",
+      "source": "src/components/widget_component.dart",
+      "area": "components",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/components/widget_component.dart"
+    },
+    {
+      "key": "scene.dart|src/depth_of_field.dart|DepthOfField",
+      "symbol": "DepthOfField",
+      "barrel": "scene.dart",
+      "source": "src/depth_of_field.dart",
+      "area": "depth-of-field",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/depth_of_field.dart"
+    },
+    {
+      "key": "scene.dart|src/depth_of_field.dart|DepthOfFieldQuality",
+      "symbol": "DepthOfFieldQuality",
+      "barrel": "scene.dart",
+      "source": "src/depth_of_field.dart",
+      "area": "depth-of-field",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/depth_of_field.dart"
+    },
+    {
+      "key": "scene.dart|src/environment_settings.dart|EnvironmentSettings",
+      "symbol": "EnvironmentSettings",
+      "barrel": "scene.dart",
+      "source": "src/environment_settings.dart",
+      "area": "environment-settings",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/environment_settings.dart"
+    },
+    {
+      "key": "scene.dart|src/environment_volume.dart|BoxVolumeBounds",
+      "symbol": "BoxVolumeBounds",
+      "barrel": "scene.dart",
+      "source": "src/environment_volume.dart",
+      "area": "environment-volume",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/environment_volume.dart"
+    },
+    {
+      "key": "scene.dart|src/environment_volume.dart|EnvironmentVolume",
+      "symbol": "EnvironmentVolume",
+      "barrel": "scene.dart",
+      "source": "src/environment_volume.dart",
+      "area": "environment-volume",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/environment_volume.dart"
+    },
+    {
+      "key": "scene.dart|src/environment_volume.dart|EnvironmentVolumeBounds",
+      "symbol": "EnvironmentVolumeBounds",
+      "barrel": "scene.dart",
+      "source": "src/environment_volume.dart",
+      "area": "environment-volume",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/environment_volume.dart"
+    },
+    {
+      "key": "scene.dart|src/environment_volume.dart|SphereVolumeBounds",
+      "symbol": "SphereVolumeBounds",
+      "barrel": "scene.dart",
+      "source": "src/environment_volume.dart",
+      "area": "environment-volume",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/environment_volume.dart"
+    },
+    {
+      "key": "scene.dart|src/environment_volume.dart|blendEnvironmentVolumes",
+      "symbol": "blendEnvironmentVolumes",
+      "barrel": "scene.dart",
+      "source": "src/environment_volume.dart",
+      "area": "environment-volume",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/environment_volume.dart"
+    },
+    {
+      "key": "scene.dart|src/fmat/material_registry.dart|FmatMaterialFactory",
+      "symbol": "FmatMaterialFactory",
+      "barrel": "scene.dart",
+      "source": "src/fmat/material_registry.dart",
+      "area": "fmat",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/fmat/material_registry.dart|FmatMaterialRegistry",
+      "symbol": "FmatMaterialRegistry",
+      "barrel": "scene.dart",
+      "source": "src/fmat/material_registry.dart",
+      "area": "fmat",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/fmat/material_registry.dart|loadFmatMaterial",
+      "symbol": "loadFmatMaterial",
+      "barrel": "scene.dart",
+      "source": "src/fmat/material_registry.dart",
+      "area": "fmat",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/fmat/material_registry.dart|loadFmatSky",
+      "symbol": "loadFmatSky",
+      "barrel": "scene.dart",
+      "source": "src/fmat/material_registry.dart",
+      "area": "fmat",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/fog.dart|Fog",
+      "symbol": "Fog",
+      "barrel": "scene.dart",
+      "source": "src/fog.dart",
+      "area": "fog",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/fog.dart"
+    },
+    {
+      "key": "scene.dart|src/fog.dart|FogMode",
+      "symbol": "FogMode",
+      "barrel": "scene.dart",
+      "source": "src/fog.dart",
+      "area": "fog",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/fog.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/billboard_geometry.dart|BillboardFacing",
+      "symbol": "BillboardFacing",
+      "barrel": "scene.dart",
+      "source": "src/geometry/billboard_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/billboard_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/billboard_geometry.dart|BillboardGeometry",
+      "symbol": "BillboardGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/billboard_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/billboard_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/geometry.dart|Geometry",
+      "symbol": "Geometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/geometry.dart|GeometryBufferArena",
+      "symbol": "GeometryBufferArena",
+      "barrel": "scene.dart",
+      "source": "src/geometry/geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/geometry.dart|SkinnedGeometry",
+      "symbol": "SkinnedGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/geometry.dart|UnskinnedGeometry",
+      "symbol": "UnskinnedGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/line_segments_geometry.dart|LineSegmentsGeometry",
+      "symbol": "LineSegmentsGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/line_segments_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/line_segments_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/mesh_data.dart|LineSegmentData",
+      "symbol": "LineSegmentData",
+      "barrel": "scene.dart",
+      "source": "src/geometry/mesh_data.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/mesh_data.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/mesh_data.dart|MeshAttributeData",
+      "symbol": "MeshAttributeData",
+      "barrel": "scene.dart",
+      "source": "src/geometry/mesh_data.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/mesh_data.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/mesh_data.dart|MeshData",
+      "symbol": "MeshData",
+      "barrel": "scene.dart",
+      "source": "src/geometry/mesh_data.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/mesh_data.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/mesh_data.dart|MeshTriangle",
+      "symbol": "MeshTriangle",
+      "barrel": "scene.dart",
+      "source": "src/geometry/mesh_data.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/mesh_data.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/mesh_data.dart|UnweldAttribute",
+      "symbol": "UnweldAttribute",
+      "barrel": "scene.dart",
+      "source": "src/geometry/mesh_data.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/mesh_data.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/mesh_geometry.dart|GeometryBuilder",
+      "symbol": "GeometryBuilder",
+      "barrel": "scene.dart",
+      "source": "src/geometry/mesh_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/mesh_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/mesh_geometry.dart|GeometryStorage",
+      "symbol": "GeometryStorage",
+      "barrel": "scene.dart",
+      "source": "src/geometry/mesh_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/mesh_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/mesh_geometry.dart|MeshGeometry",
+      "symbol": "MeshGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/mesh_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/mesh_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/morph_targets.dart|MorphTargetData",
+      "symbol": "MorphTargetData",
+      "barrel": "scene.dart",
+      "source": "src/geometry/morph_targets.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/morph_targets.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/morph_targets.dart|kMaxGpuMorphTargets",
+      "symbol": "kMaxGpuMorphTargets",
+      "barrel": "scene.dart",
+      "source": "src/geometry/morph_targets.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/morph_targets.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/morphed_geometry.dart|MorphedSkinnedGeometry",
+      "symbol": "MorphedSkinnedGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/morphed_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/morphed_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/morphed_geometry.dart|MorphedUnskinnedGeometry",
+      "symbol": "MorphedUnskinnedGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/morphed_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/morphed_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/polyline_geometry.dart|DashPattern",
+      "symbol": "DashPattern",
+      "barrel": "scene.dart",
+      "source": "src/geometry/polyline_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/polyline_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/polyline_geometry.dart|PolylineCap",
+      "symbol": "PolylineCap",
+      "barrel": "scene.dart",
+      "source": "src/geometry/polyline_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/polyline_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/polyline_geometry.dart|PolylineGeometry",
+      "symbol": "PolylineGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/polyline_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/polyline_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/polyline_geometry.dart|PolylineWidthMode",
+      "symbol": "PolylineWidthMode",
+      "barrel": "scene.dart",
+      "source": "src/geometry/polyline_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/polyline_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|CapsuleGeometry",
+      "symbol": "CapsuleGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|CuboidGeometry",
+      "symbol": "CuboidGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|CylinderGeometry",
+      "symbol": "CylinderGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|DiscGeometry",
+      "symbol": "DiscGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|IcosphereGeometry",
+      "symbol": "IcosphereGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|PlaneGeometry",
+      "symbol": "PlaneGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|RingGeometry",
+      "symbol": "RingGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|SphereGeometry",
+      "symbol": "SphereGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|TorusGeometry",
+      "symbol": "TorusGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/primitives.dart|WedgeGeometry",
+      "symbol": "WedgeGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/primitives.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/primitives.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/splat_geometry.dart|SplatCropMode",
+      "symbol": "SplatCropMode",
+      "barrel": "scene.dart",
+      "source": "src/geometry/splat_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/splat_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/swept_geometry.dart|ExtrudeGeometry",
+      "symbol": "ExtrudeGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/swept_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/swept_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/swept_geometry.dart|RibbonAlignment",
+      "symbol": "RibbonAlignment",
+      "barrel": "scene.dart",
+      "source": "src/geometry/swept_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/swept_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/swept_geometry.dart|RibbonGeometry",
+      "symbol": "RibbonGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/swept_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/swept_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/swept_geometry.dart|TubeGeometry",
+      "symbol": "TubeGeometry",
+      "barrel": "scene.dart",
+      "source": "src/geometry/swept_geometry.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/swept_geometry.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/vertex_layout.dart|VertexAttributeDescriptor",
+      "symbol": "VertexAttributeDescriptor",
+      "barrel": "scene.dart",
+      "source": "src/geometry/vertex_layout.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/vertex_layout.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/vertex_layout.dart|VertexBufferDescriptor",
+      "symbol": "VertexBufferDescriptor",
+      "barrel": "scene.dart",
+      "source": "src/geometry/vertex_layout.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/vertex_layout.dart"
+    },
+    {
+      "key": "scene.dart|src/geometry/vertex_layout.dart|VertexLayoutDescriptor",
+      "symbol": "VertexLayoutDescriptor",
+      "barrel": "scene.dart",
+      "source": "src/geometry/vertex_layout.dart",
+      "area": "geometry",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/geometry/vertex_layout.dart"
+    },
+    {
+      "key": "scene.dart|src/global_illumination.dart|GlobalIlluminationSettings",
+      "symbol": "GlobalIlluminationSettings",
+      "barrel": "scene.dart",
+      "source": "src/global_illumination.dart",
+      "area": "global-illumination",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/global_illumination.dart"
+    },
+    {
+      "key": "scene.dart|src/global_illumination.dart|IrradianceInjectionResolution",
+      "symbol": "IrradianceInjectionResolution",
+      "barrel": "scene.dart",
+      "source": "src/global_illumination.dart",
+      "area": "global-illumination",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/global_illumination.dart"
+    },
+    {
+      "key": "scene.dart|src/global_illumination.dart|IrradianceVolumeMode",
+      "symbol": "IrradianceVolumeMode",
+      "barrel": "scene.dart",
+      "source": "src/global_illumination.dart",
+      "area": "global-illumination",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/global_illumination.dart"
+    },
+    {
+      "key": "scene.dart|src/god_rays.dart|GodRaysSettings",
+      "symbol": "GodRaysSettings",
+      "barrel": "scene.dart",
+      "source": "src/god_rays.dart",
+      "area": "god-rays",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/god_rays.dart"
+    },
+    {
+      "key": "scene.dart|src/importer/gltf.dart|GltfImportWarning",
+      "symbol": "GltfImportWarning",
+      "barrel": "scene.dart",
+      "source": "src/importer/gltf.dart",
+      "area": "importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/importer/gltf.dart"
+    },
+    {
+      "key": "scene.dart|src/importer/gltf.dart|GltfWarningCallback",
+      "symbol": "GltfWarningCallback",
+      "barrel": "scene.dart",
+      "source": "src/importer/gltf.dart",
+      "area": "importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/importer/gltf.dart"
+    },
+    {
+      "key": "scene.dart|src/importer/gltf.dart|UnsupportedRequiredExtensionException",
+      "symbol": "UnsupportedRequiredExtensionException",
+      "barrel": "scene.dart",
+      "source": "src/importer/gltf.dart",
+      "area": "importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/importer/gltf.dart"
+    },
+    {
+      "key": "scene.dart|src/importer/scene_registry.dart|SceneRegistry",
+      "symbol": "SceneRegistry",
+      "barrel": "scene.dart",
+      "source": "src/importer/scene_registry.dart",
+      "area": "importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/importer/scene_registry.dart"
+    },
+    {
+      "key": "scene.dart|src/importer/scene_registry.dart|SceneReloadCallback",
+      "symbol": "SceneReloadCallback",
+      "barrel": "scene.dart",
+      "source": "src/importer/scene_registry.dart",
+      "area": "importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/importer/scene_registry.dart"
+    },
+    {
+      "key": "scene.dart|src/importer/scene_registry.dart|clearSceneTemplateCache",
+      "symbol": "clearSceneTemplateCache",
+      "barrel": "scene.dart",
+      "source": "src/importer/scene_registry.dart",
+      "area": "importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/importer/scene_registry.dart"
+    },
+    {
+      "key": "scene.dart|src/importer/scene_registry.dart|loadScene",
+      "symbol": "loadScene",
+      "barrel": "scene.dart",
+      "source": "src/importer/scene_registry.dart",
+      "area": "importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/importer/scene_registry.dart"
+    },
+    {
+      "key": "scene.dart|src/importer/scene_registry.dart|loadSceneSubtree",
+      "symbol": "loadSceneSubtree",
+      "barrel": "scene.dart",
+      "source": "src/importer/scene_registry.dart",
+      "area": "importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/importer/scene_registry.dart"
+    },
+    {
+      "key": "scene.dart|src/importer/scene_registry.dart|releaseScene",
+      "symbol": "releaseScene",
+      "barrel": "scene.dart",
+      "source": "src/importer/scene_registry.dart",
+      "area": "importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/importer/scene_registry.dart"
+    },
+    {
+      "key": "scene.dart|src/instanced_mesh.dart|InstancedMesh",
+      "symbol": "InstancedMesh",
+      "barrel": "scene.dart",
+      "source": "src/instanced_mesh.dart",
+      "area": "instanced-mesh",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/instanced_mesh.dart"
+    },
+    {
+      "key": "scene.dart|src/light.dart|DirectionalLight",
+      "symbol": "DirectionalLight",
+      "barrel": "scene.dart",
+      "source": "src/light.dart",
+      "area": "light",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/light.dart"
+    },
+    {
+      "key": "scene.dart|src/light.dart|DirectionalShadowFilter",
+      "symbol": "DirectionalShadowFilter",
+      "barrel": "scene.dart",
+      "source": "src/light.dart",
+      "area": "light",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/light.dart"
+    },
+    {
+      "key": "scene.dart|src/light.dart|Lighting",
+      "symbol": "Lighting",
+      "barrel": "scene.dart",
+      "source": "src/light.dart",
+      "area": "light",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/light.dart"
+    },
+    {
+      "key": "scene.dart|src/light.dart|PointLight",
+      "symbol": "PointLight",
+      "barrel": "scene.dart",
+      "source": "src/light.dart",
+      "area": "light",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/light.dart"
+    },
+    {
+      "key": "scene.dart|src/light.dart|RectAreaLight",
+      "symbol": "RectAreaLight",
+      "barrel": "scene.dart",
+      "source": "src/light.dart",
+      "area": "light",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/light.dart"
+    },
+    {
+      "key": "scene.dart|src/light.dart|ShadowCascade",
+      "symbol": "ShadowCascade",
+      "barrel": "scene.dart",
+      "source": "src/light.dart",
+      "area": "light",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/light.dart"
+    },
+    {
+      "key": "scene.dart|src/light.dart|ShadowCasterFaces",
+      "symbol": "ShadowCasterFaces",
+      "barrel": "scene.dart",
+      "source": "src/light.dart",
+      "area": "light",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/light.dart"
+    },
+    {
+      "key": "scene.dart|src/light.dart|SpotLight",
+      "symbol": "SpotLight",
+      "barrel": "scene.dart",
+      "source": "src/light.dart",
+      "area": "light",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/light.dart"
+    },
+    {
+      "key": "scene.dart|src/material/diffuse_sh.dart|ShDiffuseSummary",
+      "symbol": "ShDiffuseSummary",
+      "barrel": "scene.dart",
+      "source": "src/material/diffuse_sh.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/diffuse_sh.dart|describeDiffuseSphericalHarmonics",
+      "symbol": "describeDiffuseSphericalHarmonics",
+      "barrel": "scene.dart",
+      "source": "src/material/diffuse_sh.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/diffuse_sh.dart|encodeDiffuseShSidecar",
+      "symbol": "encodeDiffuseShSidecar",
+      "barrel": "scene.dart",
+      "source": "src/material/diffuse_sh.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/diffuse_sh.dart|evaluateDiffuseSphericalHarmonics",
+      "symbol": "evaluateDiffuseSphericalHarmonics",
+      "barrel": "scene.dart",
+      "source": "src/material/diffuse_sh.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/diffuse_sh.dart|kDiffuseShCoefficientCount",
+      "symbol": "kDiffuseShCoefficientCount",
+      "barrel": "scene.dart",
+      "source": "src/material/diffuse_sh.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/diffuse_sh.dart|kDiffuseShKtx2Key",
+      "symbol": "kDiffuseShKtx2Key",
+      "barrel": "scene.dart",
+      "source": "src/material/diffuse_sh.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/diffuse_sh.dart|kDiffuseShSidecarByteLength",
+      "symbol": "kDiffuseShSidecarByteLength",
+      "barrel": "scene.dart",
+      "source": "src/material/diffuse_sh.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/diffuse_sh.dart|kShBand0Basis",
+      "symbol": "kShBand0Basis",
+      "barrel": "scene.dart",
+      "source": "src/material/diffuse_sh.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/diffuse_sh.dart|parseDiffuseShSidecar",
+      "symbol": "parseDiffuseShSidecar",
+      "barrel": "scene.dart",
+      "source": "src/material/diffuse_sh.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/environment.dart|EnvironmentMap",
+      "symbol": "EnvironmentMap",
+      "barrel": "scene.dart",
+      "source": "src/material/environment.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/environment.dart"
+    },
+    {
+      "key": "scene.dart|src/material/environment.dart|environmentAssetPathOf",
+      "symbol": "environmentAssetPathOf",
+      "barrel": "scene.dart",
+      "source": "src/material/environment.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/environment.dart"
+    },
+    {
+      "key": "scene.dart|src/material/equirect_image.dart|EquirectImageFormat",
+      "symbol": "EquirectImageFormat",
+      "barrel": "scene.dart",
+      "source": "src/material/equirect_image.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/equirect_image.dart|decodeEquirectHdrImage",
+      "symbol": "decodeEquirectHdrImage",
+      "barrel": "scene.dart",
+      "source": "src/material/equirect_image.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/equirect_image.dart|detectEquirectImageFormat",
+      "symbol": "detectEquirectImageFormat",
+      "barrel": "scene.dart",
+      "source": "src/material/equirect_image.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/exr_decoder.dart|ExrFormatException",
+      "symbol": "ExrFormatException",
+      "barrel": "scene.dart",
+      "source": "src/material/exr_decoder.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/exr_decoder.dart|decodeOpenExr",
+      "symbol": "decodeOpenExr",
+      "barrel": "scene.dart",
+      "source": "src/material/exr_decoder.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/hdr_decoder.dart|DecodedHdr",
+      "symbol": "DecodedHdr",
+      "barrel": "scene.dart",
+      "source": "src/material/hdr_decoder.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/hdr_decoder.dart|HdrFormatException",
+      "symbol": "HdrFormatException",
+      "barrel": "scene.dart",
+      "source": "src/material/hdr_decoder.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/hdr_decoder.dart|decodeRadianceHdr",
+      "symbol": "decodeRadianceHdr",
+      "barrel": "scene.dart",
+      "source": "src/material/hdr_decoder.dart",
+      "area": "material",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/material/material.dart|Material",
+      "symbol": "Material",
+      "barrel": "scene.dart",
+      "source": "src/material/material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/material_parameters.dart|MaterialParameters",
+      "symbol": "MaterialParameters",
+      "barrel": "scene.dart",
+      "source": "src/material/material_parameters.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/material_parameters.dart"
+    },
+    {
+      "key": "scene.dart|src/material/physically_based_material.dart|AlphaMode",
+      "symbol": "AlphaMode",
+      "barrel": "scene.dart",
+      "source": "src/material/physically_based_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/physically_based_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/physically_based_material.dart|PhysicallyBasedMaterial",
+      "symbol": "PhysicallyBasedMaterial",
+      "barrel": "scene.dart",
+      "source": "src/material/physically_based_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/physically_based_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/physically_based_material.dart|TextureTransform",
+      "symbol": "TextureTransform",
+      "barrel": "scene.dart",
+      "source": "src/material/physically_based_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/physically_based_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/preprocessed_material.dart|PreprocessedMaterial",
+      "symbol": "PreprocessedMaterial",
+      "barrel": "scene.dart",
+      "source": "src/material/preprocessed_material.dart",
+      "area": "material",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/material/preprocessed_sky.dart|PreprocessedSky",
+      "symbol": "PreprocessedSky",
+      "barrel": "scene.dart",
+      "source": "src/material/preprocessed_sky.dart",
+      "area": "material",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/material/shader_material.dart|ShaderInstanceAttribute",
+      "symbol": "ShaderInstanceAttribute",
+      "barrel": "scene.dart",
+      "source": "src/material/shader_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/shader_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/shader_material.dart|ShaderInstanceAttributeType",
+      "symbol": "ShaderInstanceAttributeType",
+      "barrel": "scene.dart",
+      "source": "src/material/shader_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/shader_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/shader_material.dart|ShaderMaterial",
+      "symbol": "ShaderMaterial",
+      "barrel": "scene.dart",
+      "source": "src/material/shader_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/shader_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/shader_stage.dart|MeshVariant",
+      "symbol": "MeshVariant",
+      "barrel": "scene.dart",
+      "source": "src/material/shader_stage.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/shader_stage.dart"
+    },
+    {
+      "key": "scene.dart|src/material/shader_stage.dart|ShaderStage",
+      "symbol": "ShaderStage",
+      "barrel": "scene.dart",
+      "source": "src/material/shader_stage.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/shader_stage.dart"
+    },
+    {
+      "key": "scene.dart|src/material/shadow_catcher_material.dart|ShadowCatcherMaterial",
+      "symbol": "ShadowCatcherMaterial",
+      "barrel": "scene.dart",
+      "source": "src/material/shadow_catcher_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/shadow_catcher_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/shadow_catcher_material.dart|ShadowCatcherMode",
+      "symbol": "ShadowCatcherMode",
+      "barrel": "scene.dart",
+      "source": "src/material/shadow_catcher_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/shadow_catcher_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/sprite_material.dart|SpriteBlendMode",
+      "symbol": "SpriteBlendMode",
+      "barrel": "scene.dart",
+      "source": "src/material/sprite_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/sprite_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/sprite_material.dart|SpriteMaterial",
+      "symbol": "SpriteMaterial",
+      "barrel": "scene.dart",
+      "source": "src/material/sprite_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/sprite_material.dart"
+    },
+    {
+      "key": "scene.dart|src/material/unlit_material.dart|UnlitMaterial",
+      "symbol": "UnlitMaterial",
+      "barrel": "scene.dart",
+      "source": "src/material/unlit_material.dart",
+      "area": "material",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/material/unlit_material.dart"
+    },
+    {
+      "key": "scene.dart|src/math_extensions.dart|QuaternionSlerp",
+      "symbol": "QuaternionSlerp",
+      "barrel": "scene.dart",
+      "source": "src/math_extensions.dart",
+      "area": "math-extensions",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/math_extensions.dart"
+    },
+    {
+      "key": "scene.dart|src/math_extensions.dart|Vector3Lerp",
+      "symbol": "Vector3Lerp",
+      "barrel": "scene.dart",
+      "source": "src/math_extensions.dart",
+      "area": "math-extensions",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/math_extensions.dart"
+    },
+    {
+      "key": "scene.dart|src/memory_report.dart|MemoryCategory",
+      "symbol": "MemoryCategory",
+      "barrel": "scene.dart",
+      "source": "src/memory_report.dart",
+      "area": "memory-report",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/memory_report.dart"
+    },
+    {
+      "key": "scene.dart|src/memory_report.dart|MemoryReport",
+      "symbol": "MemoryReport",
+      "barrel": "scene.dart",
+      "source": "src/memory_report.dart",
+      "area": "memory-report",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/memory_report.dart"
+    },
+    {
+      "key": "scene.dart|src/memory_report.dart|takeMemoryReport",
+      "symbol": "takeMemoryReport",
+      "barrel": "scene.dart",
+      "source": "src/memory_report.dart",
+      "area": "memory-report",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/memory_report.dart"
+    },
+    {
+      "key": "scene.dart|src/mesh.dart|Mesh",
+      "symbol": "Mesh",
+      "barrel": "scene.dart",
+      "source": "src/mesh.dart",
+      "area": "mesh",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/mesh.dart"
+    },
+    {
+      "key": "scene.dart|src/mesh.dart|MeshPrimitive",
+      "symbol": "MeshPrimitive",
+      "barrel": "scene.dart",
+      "source": "src/mesh.dart",
+      "area": "mesh",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/mesh.dart"
+    },
+    {
+      "key": "scene.dart|src/node.dart|Node",
+      "symbol": "Node",
+      "barrel": "scene.dart",
+      "source": "src/node.dart",
+      "area": "node",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/node.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|ColorDistribution",
+      "symbol": "ColorDistribution",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|ColorGradient",
+      "symbol": "ColorGradient",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|ColorStop",
+      "symbol": "ColorStop",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|ConstantColor",
+      "symbol": "ConstantColor",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|ConstantFloat",
+      "symbol": "ConstantFloat",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|CurveFloat",
+      "symbol": "CurveFloat",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|FloatDistribution",
+      "symbol": "FloatDistribution",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|GradientColor",
+      "symbol": "GradientColor",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|ParticleCurve",
+      "symbol": "ParticleCurve",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|ParticleKeyframe",
+      "symbol": "ParticleKeyframe",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|UniformColor",
+      "symbol": "UniformColor",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|UniformCurveFloat",
+      "symbol": "UniformCurveFloat",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/distribution.dart|UniformFloat",
+      "symbol": "UniformFloat",
+      "barrel": "scene.dart",
+      "source": "src/particles/distribution.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/distribution.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/emitter_shape.dart|BoxEmitterShape",
+      "symbol": "BoxEmitterShape",
+      "barrel": "scene.dart",
+      "source": "src/particles/emitter_shape.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/emitter_shape.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/emitter_shape.dart|ConeEmitterShape",
+      "symbol": "ConeEmitterShape",
+      "barrel": "scene.dart",
+      "source": "src/particles/emitter_shape.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/emitter_shape.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/emitter_shape.dart|EmitterShape",
+      "symbol": "EmitterShape",
+      "barrel": "scene.dart",
+      "source": "src/particles/emitter_shape.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/emitter_shape.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/emitter_shape.dart|PointEmitterShape",
+      "symbol": "PointEmitterShape",
+      "barrel": "scene.dart",
+      "source": "src/particles/emitter_shape.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/emitter_shape.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/emitter_shape.dart|SphereEmitterShape",
+      "symbol": "SphereEmitterShape",
+      "barrel": "scene.dart",
+      "source": "src/particles/emitter_shape.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/emitter_shape.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_module.dart|AccelerationModule",
+      "symbol": "AccelerationModule",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_module.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_module.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_module.dart|ColorOverLifeModule",
+      "symbol": "ColorOverLifeModule",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_module.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_module.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_module.dart|FlipbookModule",
+      "symbol": "FlipbookModule",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_module.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_module.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_module.dart|LinearDragModule",
+      "symbol": "LinearDragModule",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_module.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_module.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_module.dart|ParticleModule",
+      "symbol": "ParticleModule",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_module.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_module.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_module.dart|RotationModule",
+      "symbol": "RotationModule",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_module.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_module.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_module.dart|SizeOverLifeModule",
+      "symbol": "SizeOverLifeModule",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_module.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_module.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_module.dart|TurbulenceModule",
+      "symbol": "TurbulenceModule",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_module.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_module.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_storage.dart|ParticleStorage",
+      "symbol": "ParticleStorage",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_storage.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_storage.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/particle_system.dart|ParticleSystem",
+      "symbol": "ParticleSystem",
+      "barrel": "scene.dart",
+      "source": "src/particles/particle_system.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/particle_system.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/spawner.dart|ParticleBurst",
+      "symbol": "ParticleBurst",
+      "barrel": "scene.dart",
+      "source": "src/particles/spawner.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/spawner.dart"
+    },
+    {
+      "key": "scene.dart|src/particles/spawner.dart|Spawner",
+      "symbol": "Spawner",
+      "barrel": "scene.dart",
+      "source": "src/particles/spawner.dart",
+      "area": "particles",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/particles/spawner.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/color_lut.dart|ColorLut",
+      "symbol": "ColorLut",
+      "barrel": "scene.dart",
+      "source": "src/post_process/color_lut.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/color_lut.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/post_effect.dart|PostEffect",
+      "symbol": "PostEffect",
+      "barrel": "scene.dart",
+      "source": "src/post_process/post_effect.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/post_effect.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/post_effect.dart|PostInsertion",
+      "symbol": "PostInsertion",
+      "barrel": "scene.dart",
+      "source": "src/post_process/post_effect.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/post_effect.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/post_process.dart|BloomSettings",
+      "symbol": "BloomSettings",
+      "barrel": "scene.dart",
+      "source": "src/post_process/post_process.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/post_process.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/post_process.dart|ChromaticAberrationSettings",
+      "symbol": "ChromaticAberrationSettings",
+      "barrel": "scene.dart",
+      "source": "src/post_process/post_process.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/post_process.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/post_process.dart|ColorGradingSettings",
+      "symbol": "ColorGradingSettings",
+      "barrel": "scene.dart",
+      "source": "src/post_process/post_process.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/post_process.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/post_process.dart|FilmGrainSettings",
+      "symbol": "FilmGrainSettings",
+      "barrel": "scene.dart",
+      "source": "src/post_process/post_process.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/post_process.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/post_process.dart|LensFlareSettings",
+      "symbol": "LensFlareSettings",
+      "barrel": "scene.dart",
+      "source": "src/post_process/post_process.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/post_process.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/post_process.dart|PostProcessSettings",
+      "symbol": "PostProcessSettings",
+      "barrel": "scene.dart",
+      "source": "src/post_process/post_process.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/post_process.dart"
+    },
+    {
+      "key": "scene.dart|src/post_process/post_process.dart|VignetteSettings",
+      "symbol": "VignetteSettings",
+      "barrel": "scene.dart",
+      "source": "src/post_process/post_process.dart",
+      "area": "post_process",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/post_process/post_process.dart"
+    },
+    {
+      "key": "scene.dart|src/raycast.dart|SceneRaycastHit",
+      "symbol": "SceneRaycastHit",
+      "barrel": "scene.dart",
+      "source": "src/raycast.dart",
+      "area": "raycast",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/raycast.dart"
+    },
+    {
+      "key": "scene.dart|src/raycast.dart|raycastNode",
+      "symbol": "raycastNode",
+      "barrel": "scene.dart",
+      "source": "src/raycast.dart",
+      "area": "raycast",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/raycast.dart"
+    },
+    {
+      "key": "scene.dart|src/raycast.dart|raycastNodeAll",
+      "symbol": "raycastNodeAll",
+      "barrel": "scene.dart",
+      "source": "src/raycast.dart",
+      "area": "raycast",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/raycast.dart"
+    },
+    {
+      "key": "scene.dart|src/render/custom_render_pass.dart|CustomRenderPass",
+      "symbol": "CustomRenderPass",
+      "barrel": "scene.dart",
+      "source": "src/render/custom_render_pass.dart",
+      "area": "render",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/render/custom_render_pass.dart|RenderInput",
+      "symbol": "RenderInput",
+      "barrel": "scene.dart",
+      "source": "src/render/custom_render_pass.dart",
+      "area": "render",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/render/custom_render_pass.dart|RenderPassContext",
+      "symbol": "RenderPassContext",
+      "barrel": "scene.dart",
+      "source": "src/render/custom_render_pass.dart",
+      "area": "render",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/render/custom_render_pass.dart|RenderStage",
+      "symbol": "RenderStage",
+      "barrel": "scene.dart",
+      "source": "src/render/custom_render_pass.dart",
+      "area": "render",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/render/env_prefilter.dart|kPrefilterBandCount",
+      "symbol": "kPrefilterBandCount",
+      "barrel": "scene.dart",
+      "source": "src/render/env_prefilter.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/env_prefilter.dart"
+    },
+    {
+      "key": "scene.dart|src/render/env_prefilter.dart|prefilterEquirectRadiance",
+      "symbol": "prefilterEquirectRadiance",
+      "barrel": "scene.dart",
+      "source": "src/render/env_prefilter.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/env_prefilter.dart"
+    },
+    {
+      "key": "scene.dart|src/render/env_prefilter.dart|prefilterEquirectRadianceToCube",
+      "symbol": "prefilterEquirectRadianceToCube",
+      "barrel": "scene.dart",
+      "source": "src/render/env_prefilter.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/env_prefilter.dart"
+    },
+    {
+      "key": "scene.dart|src/render/frame_transients.dart|TransientWriter",
+      "symbol": "TransientWriter",
+      "barrel": "scene.dart",
+      "source": "src/render/frame_transients.dart",
+      "area": "render",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/render/irradiance_bake.dart|IrradianceFieldBake",
+      "symbol": "IrradianceFieldBake",
+      "barrel": "scene.dart",
+      "source": "src/render/irradiance_bake.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/irradiance_bake.dart"
+    },
+    {
+      "key": "scene.dart|src/render/irradiance_bake.dart|IrradianceFieldBakeStepper",
+      "symbol": "IrradianceFieldBakeStepper",
+      "barrel": "scene.dart",
+      "source": "src/render/irradiance_bake.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/irradiance_bake.dart"
+    },
+    {
+      "key": "scene.dart|src/render/lod.dart|LodLevel",
+      "symbol": "LodLevel",
+      "barrel": "scene.dart",
+      "source": "src/render/lod.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/lod.dart"
+    },
+    {
+      "key": "scene.dart|src/render/object_filter.dart|NodeFilter",
+      "symbol": "NodeFilter",
+      "barrel": "scene.dart",
+      "source": "src/render/object_filter.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/object_filter.dart"
+    },
+    {
+      "key": "scene.dart|src/render/render_graph_capture.dart|CapturedPass",
+      "symbol": "CapturedPass",
+      "barrel": "scene.dart",
+      "source": "src/render/render_graph_capture.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/render_graph_capture.dart"
+    },
+    {
+      "key": "scene.dart|src/render/render_graph_capture.dart|CapturedResource",
+      "symbol": "CapturedResource",
+      "barrel": "scene.dart",
+      "source": "src/render/render_graph_capture.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/render_graph_capture.dart"
+    },
+    {
+      "key": "scene.dart|src/render/render_graph_capture.dart|RenderGraphCaptureRequest",
+      "symbol": "RenderGraphCaptureRequest",
+      "barrel": "scene.dart",
+      "source": "src/render/render_graph_capture.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/render_graph_capture.dart"
+    },
+    {
+      "key": "scene.dart|src/render/render_graph_capture.dart|RenderGraphCaptureResult",
+      "symbol": "RenderGraphCaptureResult",
+      "barrel": "scene.dart",
+      "source": "src/render/render_graph_capture.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/render_graph_capture.dart"
+    },
+    {
+      "key": "scene.dart|src/render/render_layers.dart|kRenderLayerAll",
+      "symbol": "kRenderLayerAll",
+      "barrel": "scene.dart",
+      "source": "src/render/render_layers.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/render_layers.dart"
+    },
+    {
+      "key": "scene.dart|src/render/render_layers.dart|kRenderLayerDefault",
+      "symbol": "kRenderLayerDefault",
+      "barrel": "scene.dart",
+      "source": "src/render/render_layers.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/render_layers.dart"
+    },
+    {
+      "key": "scene.dart|src/render/selection_outline_pass.dart|HighlightStyle",
+      "symbol": "HighlightStyle",
+      "barrel": "scene.dart",
+      "source": "src/render/selection_outline_pass.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/selection_outline_pass.dart"
+    },
+    {
+      "key": "scene.dart|src/render/temporal_anti_aliasing.dart|TemporalAntiAliasingSettings",
+      "symbol": "TemporalAntiAliasingSettings",
+      "barrel": "scene.dart",
+      "source": "src/render/temporal_anti_aliasing.dart",
+      "area": "render",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render/temporal_anti_aliasing.dart"
+    },
+    {
+      "key": "scene.dart|src/render_texture.dart|RenderTexture",
+      "symbol": "RenderTexture",
+      "barrel": "scene.dart",
+      "source": "src/render_texture.dart",
+      "area": "render-texture",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render_texture.dart"
+    },
+    {
+      "key": "scene.dart|src/render_texture.dart|RenderTextureSampling",
+      "symbol": "RenderTextureSampling",
+      "barrel": "scene.dart",
+      "source": "src/render_texture.dart",
+      "area": "render-texture",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render_texture.dart"
+    },
+    {
+      "key": "scene.dart|src/render_texture.dart|RenderTextureUpdate",
+      "symbol": "RenderTextureUpdate",
+      "barrel": "scene.dart",
+      "source": "src/render_texture.dart",
+      "area": "render-texture",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render_texture.dart"
+    },
+    {
+      "key": "scene.dart|src/render_view.dart|RenderView",
+      "symbol": "RenderView",
+      "barrel": "scene.dart",
+      "source": "src/render_view.dart",
+      "area": "render-view",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/render_view.dart"
+    },
+    {
+      "key": "scene.dart|src/resource_group.dart|ResourceGroup",
+      "symbol": "ResourceGroup",
+      "barrel": "scene.dart",
+      "source": "src/resource_group.dart",
+      "area": "resource-group",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/resource_group.dart"
+    },
+    {
+      "key": "scene.dart|src/runtime_importer/gltf_resources.dart|GltfResourceResolver",
+      "symbol": "GltfResourceResolver",
+      "barrel": "scene.dart",
+      "source": "src/runtime_importer/gltf_resources.dart",
+      "area": "runtime_importer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/runtime_importer/gltf_resources.dart"
+    },
+    {
+      "key": "scene.dart|src/scene.dart|AntiAliasingMode",
+      "symbol": "AntiAliasingMode",
+      "barrel": "scene.dart",
+      "source": "src/scene.dart",
+      "area": "scene",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/scene.dart"
+    },
+    {
+      "key": "scene.dart|src/scene.dart|Scene",
+      "symbol": "Scene",
+      "barrel": "scene.dart",
+      "source": "src/scene.dart",
+      "area": "scene",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/scene.dart"
+    },
+    {
+      "key": "scene.dart|src/scene.dart|SceneGraph",
+      "symbol": "SceneGraph",
+      "barrel": "scene.dart",
+      "source": "src/scene.dart",
+      "area": "scene",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/scene.dart"
+    },
+    {
+      "key": "scene.dart|src/scene_path.dart|BezierPath",
+      "symbol": "BezierPath",
+      "barrel": "scene.dart",
+      "source": "src/scene_path.dart",
+      "area": "scene-path",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/scene_path.dart"
+    },
+    {
+      "key": "scene.dart|src/scene_path.dart|CatmullRomPath",
+      "symbol": "CatmullRomPath",
+      "barrel": "scene.dart",
+      "source": "src/scene_path.dart",
+      "area": "scene-path",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/scene_path.dart"
+    },
+    {
+      "key": "scene.dart|src/scene_path.dart|PolylinePath",
+      "symbol": "PolylinePath",
+      "barrel": "scene.dart",
+      "source": "src/scene_path.dart",
+      "area": "scene-path",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/scene_path.dart"
+    },
+    {
+      "key": "scene.dart|src/scene_path.dart|ScenePath",
+      "symbol": "ScenePath",
+      "barrel": "scene.dart",
+      "source": "src/scene_path.dart",
+      "area": "scene-path",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/scene_path.dart"
+    },
+    {
+      "key": "scene.dart|src/scene_path.dart|ScenePathFrame",
+      "symbol": "ScenePathFrame",
+      "barrel": "scene.dart",
+      "source": "src/scene_path.dart",
+      "area": "scene-path",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/scene_path.dart"
+    },
+    {
+      "key": "scene.dart|src/scene_pointer.dart|ScenePointer",
+      "symbol": "ScenePointer",
+      "barrel": "scene.dart",
+      "source": "src/scene_pointer.dart",
+      "area": "scene-pointer",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/scene_pointer.dart"
+    },
+    {
+      "key": "scene.dart|src/screen_space_reflections.dart|ScreenSpaceReflectionsSettings",
+      "symbol": "ScreenSpaceReflectionsSettings",
+      "barrel": "scene.dart",
+      "source": "src/screen_space_reflections.dart",
+      "area": "screen-space-reflections",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/screen_space_reflections.dart"
+    },
+    {
+      "key": "scene.dart|src/screen_space_reflections.dart|SsrDebugView",
+      "symbol": "SsrDebugView",
+      "barrel": "scene.dart",
+      "source": "src/screen_space_reflections.dart",
+      "area": "screen-space-reflections",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/screen_space_reflections.dart"
+    },
+    {
+      "key": "scene.dart|src/shaders.dart|baseShaderLibrary",
+      "symbol": "baseShaderLibrary",
+      "barrel": "scene.dart",
+      "source": "src/shaders.dart",
+      "area": "shaders",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/shaders.dart|loadBaseShaderLibrary",
+      "symbol": "loadBaseShaderLibrary",
+      "barrel": "scene.dart",
+      "source": "src/shaders.dart",
+      "area": "shaders",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/skin.dart|Skin",
+      "symbol": "Skin",
+      "barrel": "scene.dart",
+      "source": "src/skin.dart",
+      "area": "skin",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/skin.dart"
+    },
+    {
+      "key": "scene.dart|src/sky_environment.dart|SkyEnvironment",
+      "symbol": "SkyEnvironment",
+      "barrel": "scene.dart",
+      "source": "src/sky_environment.dart",
+      "area": "sky-environment",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/sky_environment.dart"
+    },
+    {
+      "key": "scene.dart|src/sky_environment.dart|SkyEnvironmentRefresh",
+      "symbol": "SkyEnvironmentRefresh",
+      "barrel": "scene.dart",
+      "source": "src/sky_environment.dart",
+      "area": "sky-environment",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/sky_environment.dart"
+    },
+    {
+      "key": "scene.dart|src/sky_sources.dart|GradientSkySource",
+      "symbol": "GradientSkySource",
+      "barrel": "scene.dart",
+      "source": "src/sky_sources.dart",
+      "area": "sky-sources",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/sky_sources.dart"
+    },
+    {
+      "key": "scene.dart|src/sky_sources.dart|PhysicalSkySource",
+      "symbol": "PhysicalSkySource",
+      "barrel": "scene.dart",
+      "source": "src/sky_sources.dart",
+      "area": "sky-sources",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/sky_sources.dart"
+    },
+    {
+      "key": "scene.dart|src/skybox.dart|EnvironmentSkySource",
+      "symbol": "EnvironmentSkySource",
+      "barrel": "scene.dart",
+      "source": "src/skybox.dart",
+      "area": "skybox",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/skybox.dart"
+    },
+    {
+      "key": "scene.dart|src/skybox.dart|ShaderSkySource",
+      "symbol": "ShaderSkySource",
+      "barrel": "scene.dart",
+      "source": "src/skybox.dart",
+      "area": "skybox",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/skybox.dart"
+    },
+    {
+      "key": "scene.dart|src/skybox.dart|SkySource",
+      "symbol": "SkySource",
+      "barrel": "scene.dart",
+      "source": "src/skybox.dart",
+      "area": "skybox",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/skybox.dart"
+    },
+    {
+      "key": "scene.dart|src/skybox.dart|Skybox",
+      "symbol": "Skybox",
+      "barrel": "scene.dart",
+      "source": "src/skybox.dart",
+      "area": "skybox",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/skybox.dart"
+    },
+    {
+      "key": "scene.dart|src/skybox.dart|SunSky",
+      "symbol": "SunSky",
+      "barrel": "scene.dart",
+      "source": "src/skybox.dart",
+      "area": "skybox",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/skybox.dart"
+    },
+    {
+      "key": "scene.dart|src/splats/gaussian_splats.dart|GaussianSplats",
+      "symbol": "GaussianSplats",
+      "barrel": "scene.dart",
+      "source": "src/splats/gaussian_splats.dart",
+      "area": "splats",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/splats/gaussian_splats.dart"
+    },
+    {
+      "key": "scene.dart|src/splats/splat_codec.dart|SplatFormat",
+      "symbol": "SplatFormat",
+      "barrel": "scene.dart",
+      "source": "src/splats/splat_codec.dart",
+      "area": "splats",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/splats/splat_codec.dart"
+    },
+    {
+      "key": "scene.dart|src/splats/splat_data.dart|SplatColorSpace",
+      "symbol": "SplatColorSpace",
+      "barrel": "scene.dart",
+      "source": "src/splats/splat_data.dart",
+      "area": "splats",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/splats/splat_data.dart"
+    },
+    {
+      "key": "scene.dart|src/splats/splat_data.dart|SplatData",
+      "symbol": "SplatData",
+      "barrel": "scene.dart",
+      "source": "src/splats/splat_data.dart",
+      "area": "splats",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/splats/splat_data.dart"
+    },
+    {
+      "key": "scene.dart|src/sprite.dart|Sprite",
+      "symbol": "Sprite",
+      "barrel": "scene.dart",
+      "source": "src/sprite.dart",
+      "area": "sprite",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/sprite.dart"
+    },
+    {
+      "key": "scene.dart|src/sun_light.dart|SunLight",
+      "symbol": "SunLight",
+      "barrel": "scene.dart",
+      "source": "src/sun_light.dart",
+      "area": "sun-light",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/sun_light.dart"
+    },
+    {
+      "key": "scene.dart|src/surface.dart|Surface",
+      "symbol": "Surface",
+      "barrel": "scene.dart",
+      "source": "src/surface.dart",
+      "area": "surface",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/texture/external_texture.dart|ExternalTexture",
+      "symbol": "ExternalTexture",
+      "barrel": "scene.dart",
+      "source": "src/texture/external_texture.dart",
+      "area": "texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/texture/external_texture.dart|ExternalTextureSampling",
+      "symbol": "ExternalTextureSampling",
+      "barrel": "scene.dart",
+      "source": "src/texture/external_texture.dart",
+      "area": "texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/texture/external_texture.dart|ExternalTextureUpdate",
+      "symbol": "ExternalTextureUpdate",
+      "barrel": "scene.dart",
+      "source": "src/texture/external_texture.dart",
+      "area": "texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/texture/ktx2/ktx2.dart|Ktx2FormatException",
+      "symbol": "Ktx2FormatException",
+      "barrel": "scene.dart",
+      "source": "src/texture/ktx2/ktx2.dart",
+      "area": "texture",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/texture/ktx2/ktx2.dart"
+    },
+    {
+      "key": "scene.dart|src/texture/mipmap.dart|TextureContent",
+      "symbol": "TextureContent",
+      "barrel": "scene.dart",
+      "source": "src/texture/mipmap.dart",
+      "area": "texture",
+      "coverage": "low-level"
+    },
+    {
+      "key": "scene.dart|src/texture/texture2d.dart|GpuTextureSource",
+      "symbol": "GpuTextureSource",
+      "barrel": "scene.dart",
+      "source": "src/texture/texture2d.dart",
+      "area": "texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/texture/texture2d.dart|Texture2D",
+      "symbol": "Texture2D",
+      "barrel": "scene.dart",
+      "source": "src/texture/texture2d.dart",
+      "area": "texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/texture/texture2d.dart|TextureSampling",
+      "symbol": "TextureSampling",
+      "barrel": "scene.dart",
+      "source": "src/texture/texture2d.dart",
+      "area": "texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/texture/texture2d.dart|TextureSource",
+      "symbol": "TextureSource",
+      "barrel": "scene.dart",
+      "source": "src/texture/texture2d.dart",
+      "area": "texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/texture/texture_registry.dart|clearTextureCache",
+      "symbol": "clearTextureCache",
+      "barrel": "scene.dart",
+      "source": "src/texture/texture_registry.dart",
+      "area": "texture",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/texture/texture_registry.dart"
+    },
+    {
+      "key": "scene.dart|src/texture/texture_registry.dart|loadTexture",
+      "symbol": "loadTexture",
+      "barrel": "scene.dart",
+      "source": "src/texture/texture_registry.dart",
+      "area": "texture",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/texture/texture_registry.dart"
+    },
+    {
+      "key": "scene.dart|src/texture/texture_registry.dart|releaseTexture",
+      "symbol": "releaseTexture",
+      "barrel": "scene.dart",
+      "source": "src/texture/texture_registry.dart",
+      "area": "texture",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/texture/texture_registry.dart"
+    },
+    {
+      "key": "scene.dart|src/texture_atlas.dart|TextureAtlas",
+      "symbol": "TextureAtlas",
+      "barrel": "scene.dart",
+      "source": "src/texture_atlas.dart",
+      "area": "texture-atlas",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/texture_atlas.dart"
+    },
+    {
+      "key": "scene.dart|src/texture_atlas.dart|generateSolidColorAtlasPixels",
+      "symbol": "generateSolidColorAtlasPixels",
+      "barrel": "scene.dart",
+      "source": "src/texture_atlas.dart",
+      "area": "texture-atlas",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/texture_atlas.dart"
+    },
+    {
+      "key": "scene.dart|src/tone_mapping.dart|ToneMappingMode",
+      "symbol": "ToneMappingMode",
+      "barrel": "scene.dart",
+      "source": "src/tone_mapping.dart",
+      "area": "tone-mapping",
+      "coverage": "portable",
+      "evidenceRef": "scene.dart|src/tone_mapping.dart"
+    },
+    {
+      "key": "scene.dart|src/widget_texture.dart|WidgetTexture",
+      "symbol": "WidgetTexture",
+      "barrel": "scene.dart",
+      "source": "src/widget_texture.dart",
+      "area": "widget-texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widget_texture.dart|WidgetTextureController",
+      "symbol": "WidgetTextureController",
+      "barrel": "scene.dart",
+      "source": "src/widget_texture.dart",
+      "area": "widget-texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widget_texture.dart|WidgetUpdatePolicy",
+      "symbol": "WidgetUpdatePolicy",
+      "barrel": "scene.dart",
+      "source": "src/widget_texture.dart",
+      "area": "widget-texture",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/camera_controls.dart|CameraControls",
+      "symbol": "CameraControls",
+      "barrel": "scene.dart",
+      "source": "src/widgets/camera_controls.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|AssetModelSource",
+      "symbol": "AssetModelSource",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|MemoryModelSource",
+      "symbol": "MemoryModelSource",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|SceneAnimationSpec",
+      "symbol": "SceneAnimationSpec",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|SceneMesh",
+      "symbol": "SceneMesh",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|SceneModel",
+      "symbol": "SceneModel",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|SceneModelSource",
+      "symbol": "SceneModelSource",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|SceneNode",
+      "symbol": "SceneNode",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|SceneNodeController",
+      "symbol": "SceneNodeController",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|SceneNodeHost",
+      "symbol": "SceneNodeHost",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/declarative.dart|SceneSubtree",
+      "symbol": "SceneSubtree",
+      "barrel": "scene.dart",
+      "source": "src/widgets/declarative.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/render_texture_view.dart|RenderTextureView",
+      "symbol": "RenderTextureView",
+      "barrel": "scene.dart",
+      "source": "src/widgets/render_texture_view.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/scene_view.dart|SceneCameraBuilder",
+      "symbol": "SceneCameraBuilder",
+      "barrel": "scene.dart",
+      "source": "src/widgets/scene_view.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/scene_view.dart|SceneLoadingBuilder",
+      "symbol": "SceneLoadingBuilder",
+      "barrel": "scene.dart",
+      "source": "src/widgets/scene_view.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/scene_view.dart|SceneScope",
+      "symbol": "SceneScope",
+      "barrel": "scene.dart",
+      "source": "src/widgets/scene_view.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/scene_view.dart|SceneTickCallback",
+      "symbol": "SceneTickCallback",
+      "barrel": "scene.dart",
+      "source": "src/widgets/scene_view.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/scene_view.dart|SceneView",
+      "symbol": "SceneView",
+      "barrel": "scene.dart",
+      "source": "src/widgets/scene_view.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
+    },
+    {
+      "key": "scene.dart|src/widgets/scene_view.dart|SceneViewsBuilder",
+      "symbol": "SceneViewsBuilder",
+      "barrel": "scene.dart",
+      "source": "src/widgets/scene_view.dart",
+      "area": "widgets",
+      "coverage": "host-extension"
     }
   ]
 }

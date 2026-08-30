@@ -182,15 +182,19 @@ fvm dart run tool/generate_lua_api_docs.dart --check
 ```
 
 Flutter Scene API coverage is audited in the same way. The committed manifest
-contains every public symbol exported by its rendering, physics, and audio
-barrels, including the coverage boundary chosen by the engine:
+contains a coverage ledger for every public symbol exported by its rendering,
+physics, and audio barrels, including the coverage boundary chosen by the
+engine. A separate explicit symbol-review lock prevents a newly exported
+symbol from inheriting an existing file's classification unnoticed:
 
 ```sh
 fvm dart run tool/audit_flutter_scene_api.dart --check
 ```
 
-After upgrading Flutter Scene, run the command without `--check`, review every
-manifest change against `docs/FLUTTER_SCENE_CAPABILITIES.md`, and commit both.
+After upgrading Flutter Scene, review every reported symbol addition or
+removal, update `tool/flutter_scene_reviewed_symbols.txt`, run the command
+without `--check`, then review the per-symbol ledger against
+`docs/FLUTTER_SCENE_CAPABILITIES.md` and commit both files.
 
 The included `.luarc.json` makes Lua Language Server index `docs/lua`.
 Edit the ASCII maze to build another level: `#` is a wall, `.` a pellet, `o` a

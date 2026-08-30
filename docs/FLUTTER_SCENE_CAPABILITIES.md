@@ -12,7 +12,12 @@ until additions, removals, and coverage classifications have been reviewed.
 The audit uses an exact reviewed-export allowlist rather than treating unknown
 files as portable by default. A new barrel export therefore fails generation
 with an `Unreviewed Flutter Scene export` error until it is deliberately
-classified; removed exports also fail while stale review entries remain.
+classified; removed exports also fail while stale review entries remain. The
+separate [`flutter_scene_reviewed_symbols.txt`](../tool/flutter_scene_reviewed_symbols.txt)
+lock applies the same rule to every symbol inside those exports. The JSON
+`symbolCoverage` ledger records each symbol's source, area, disposition, and
+shared evidence reference. New, removed, or duplicate lock entries fail both
+generation and CI rather than silently inheriting a file-level decision.
 The current `0.23.0` inventory contains 353 symbols. “Portable” includes
 capabilities realized through imported models or assets; it does not imply that
 raw Flutter Scene objects cross into gameplay code.
