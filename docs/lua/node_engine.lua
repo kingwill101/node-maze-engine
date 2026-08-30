@@ -16,6 +16,8 @@
 
 ---@alias RunCondition fun(entity: integer, delta: number): boolean Predicate controlling whether a Lua system or set runs.
 
+---@alias SystemErrorHandler fun(error: string, system: string, schedule: SystemSchedule): boolean Handles one Lua system failure; return true to continue the schedule.
+
 ---@alias PrefabFactory fun(path: string, x: number, y: number, z: number): integer Lua factory used to instantiate a named prefab.
 
 ---@alias FmatParameterValue number|Vec2|Vec3|Vec4|number[]|string Typed FMAT value; hex strings target source-color-aware vec4 parameters and 16-number arrays target mat4.
@@ -215,6 +217,7 @@
 ---@field run_if? RunCondition # Condition evaluated before each scheduled run.
 ---@field events? string|string[] # Named buffered events passed as the handler third argument.
 ---@field local_state? table # Initial state copied for this registration and passed as the handler fourth argument.
+---@field on_error? "continue"|SystemErrorHandler # Continues the schedule after a failed handler, optionally after invoking a callback.
 ---@field reads? string|string[] # Components read directly by this system.
 ---@field writes? string|string[] # Components mutated directly by this system.
 ---@field resource_reads? string|string[] # Named resources read directly by this system.

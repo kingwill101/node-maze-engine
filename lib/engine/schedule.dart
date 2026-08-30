@@ -206,6 +206,7 @@ class SystemConfig {
     this.runIf,
     this.access = const SystemAccess(),
     this.allowAmbiguousWith = const <String>{},
+    this.onError,
   });
 
   final EngineSystem system;
@@ -216,6 +217,7 @@ class SystemConfig {
   final RunCondition? runIf;
   final SystemAccess access;
   final Set<String> allowAmbiguousWith;
+  final SystemErrorHandler? onError;
 
   SystemConfig _snapshot() => SystemConfig(
     system: system,
@@ -226,6 +228,7 @@ class SystemConfig {
     runIf: runIf,
     access: access._snapshot(),
     allowAmbiguousWith: Set.unmodifiable(allowAmbiguousWith),
+    onError: onError,
   );
 }
 
@@ -309,13 +312,29 @@ class EngineSchedule {
       final setsRun = config.inSets.every((set) => setConditions[set] ?? true);
       if (setsRun && (config.runIf?.call(context) ?? true)) {
         final system = config.system;
-        if (system is LocalSystem) {
-          if (_initializedLocals.add(config)) {
-            _localStates[config] = system.createLocalState();
+        try {
+          if (system is LocalSystem) {
+            if (_initializedLocals.add(config)) {
+              _localStates[config] = system.createLocalState();
+            }
+            system.updateWithLocal(context, deltaSeconds, _localStates[config]);
+          } else {
+            system.update(context, deltaSeconds);
           }
-          system.updateWithLocal(context, deltaSeconds, _localStates[config]);
-        } else {
-          system.update(context, deltaSeconds);
+        } catch (error, stackTrace) {
+          final directive = config.onError?.call(
+            SystemFailure(
+              context: context,
+              system: system,
+              name: _systemName(config),
+              deltaSeconds: deltaSeconds,
+              error: error,
+              stackTrace: stackTrace,
+            ),
+          );
+          if (directive != SystemErrorDirective.continueSchedule) {
+            Error.throwWithStackTrace(error, stackTrace);
+          }
         }
       }
     }

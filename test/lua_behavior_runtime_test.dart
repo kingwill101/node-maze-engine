@@ -250,6 +250,11 @@ void main() {
     expect(annotations, contains('function App.schedule_plan(name)'));
     expect(annotations, contains('---@field in_sets? string|string[]'));
     expect(annotations, contains('---@field local_state? table'));
+    expect(
+      annotations,
+      contains('---@field on_error? "continue"|SystemErrorHandler'),
+    );
+    expect(annotations, contains('---@alias SystemErrorHandler'));
     expect(annotations, contains('---@field reads? string|string[]'));
     expect(annotations, contains('---@field writes? string|string[]'));
     expect(annotations, contains('---@field resource_reads? string|string[]'));
@@ -2559,6 +2564,50 @@ void main() {
       expect(properties['second'], 12);
     },
   );
+
+  test('Lua system error boundaries report failures and continue', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      ScriptProperties({'continued': false}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.add_system('fallible', 'update', {
+        on_error = function(message, system, schedule)
+          entity_set_property($root, 'error', message)
+          entity_set_property($root, 'system', system)
+          entity_set_property($root, 'schedule', schedule)
+          return true
+        end,
+      }, function(entity, delta)
+        error('expected failure')
+      end)
+      App.add_system('survivor', 'update', {
+        after = 'fallible',
+      }, function(entity, delta)
+        entity_set_property($root, 'continued', true)
+      end)
+    ''');
+
+    await lua.update(root, .1);
+
+    final properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['continued'], isTrue);
+    expect(properties['error'], contains('expected failure'));
+    expect(properties['system'], 'fallible');
+    expect(properties['schedule'], 'update');
+  });
+
+  test('Lua rejects unsupported system error policies', () async {
+    final lua = LuaBehaviorRuntime(EngineContext());
+    await expectLater(
+      lua.load('''
+        App.add_system('invalid', 'update', { on_error = 'ignore' },
+          function(entity, delta) end)
+      '''),
+      throwsA(anything),
+    );
+  });
 
   test('Lua shutdown systems run before the behavior exit callback', () async {
     final engine = EngineContext();

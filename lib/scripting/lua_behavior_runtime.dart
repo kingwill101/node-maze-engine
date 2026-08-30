@@ -6666,6 +6666,7 @@ function System.add(name, schedule, query, handler)
     options.after ~= nil or options.in_set ~= nil or options.in_sets ~= nil or
     options.run_if ~= nil or
     options.events ~= nil or options.local_state ~= nil or
+    options.on_error ~= nil or
     options.in_state ~= nil or
     options.on_enter ~= nil or options.on_exit ~= nil or
     options.reads ~= nil or options.writes ~= nil or
@@ -6673,6 +6674,10 @@ function System.add(name, schedule, query, handler)
     options.exclusive ~= nil or options.allow_ambiguous_with ~= nil
   local system_query = query
   if has_system_options then system_query = options.query end
+  if options.on_error ~= nil and options.on_error ~= "continue" and
+      type(options.on_error) ~= "function" then
+    error("System on_error must be 'continue' or a function")
+  end
   local reads = __node_names(options.reads)
   if system_query ~= nil then
     __node_append_unique(reads, system_query.fetch)
@@ -6704,6 +6709,7 @@ function System.add(name, schedule, query, handler)
     allow_ambiguous_with = __node_names(options.allow_ambiguous_with),
     event_cursors = {},
     local_state = __node_copy(options.local_state or {}),
+    on_error = options.on_error,
     in_state = options.in_state,
     on_enter = options.on_enter,
     on_exit = options.on_exit,
@@ -6952,8 +6958,22 @@ local function __node_run_systems(schedule, entity, delta)
         system.event_cursors = event_result.cursors
         event_batch = event_result.events
       end
+      local function run_handler(context)
+        local result = table.pack(pcall(
+          system.handler, context, delta, event_batch, system.local_state
+        ))
+        if result[1] then return true end
+        local handled = system.on_error == "continue"
+        if type(system.on_error) == "function" then
+          handled = system.on_error(
+            tostring(result[2]), system.name, schedule
+          ) == true
+        end
+        if not handled then error(result[2]) end
+        return false
+      end
       if system.query == nil then
-        system.handler(entity, delta, event_batch, system.local_state)
+        run_handler(entity)
       else
         local result = World.query_changes(system.query, system.cursor)
         system.cursor = result.cursor
@@ -6963,8 +6983,8 @@ local function __node_run_systems(schedule, entity, delta)
             system.query.write ~= nil then
           context = result.rows
         end
-        system.handler(context, delta, event_batch, system.local_state)
-        if system.query.write ~= nil then
+        local succeeded = run_handler(context)
+        if succeeded and system.query.write ~= nil then
           local write_names = __node_names(system.query.write)
           for _, row in ipairs(context) do
             for _, name in ipairs(write_names) do

@@ -22,6 +22,12 @@ target other sets or individual systems. `in_set` remains a compatibility
 alias. Empty-set cycles are still diagnosed, which keeps plugin ordering errors
 visible before content happens to populate those sets.
 
+System failures propagate by default. A registration may opt into recovery
+with `on_error = "continue"`, or provide a callback receiving
+`(error, system, schedule)` and return `true`. This is not a rollback boundary:
+direct mutations and commands already queued before the error remain applied.
+Copied writable query rows are committed only when their handler succeeds.
+
 Named `Resource` values live in `EngineContext.resources`, not in an individual
 Lua VM. Enemy behaviors, autoloads, and independently scheduled scripts on the
 same world therefore see one Bevy-style resource value:

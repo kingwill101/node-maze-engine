@@ -561,6 +561,38 @@ void main() {
     },
   );
 
+  test('system error boundaries may continue a schedule', () {
+    final log = <String>[];
+    late SystemFailure failure;
+    final app = GameApp()
+      ..addSystem(
+        ScheduleLabel.update,
+        _ClosureSystem((_) => throw StateError('broken system')),
+        label: 'fallible',
+        onError: (value) {
+          failure = value;
+          log.add('handled');
+          return SystemErrorDirective.continueSchedule;
+        },
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        _ClosureSystem((_) => log.add('next')),
+        label: 'next',
+        after: {'fallible'},
+      );
+
+    app.update(.25);
+
+    expect(log, ['handled', 'next']);
+    expect(failure.name, 'fallible');
+    expect(failure.deltaSeconds, .25);
+    expect(failure.system, isA<_ClosureSystem>());
+    expect(failure.error, isA<StateError>());
+    expect(failure.stackTrace, isNot(StackTrace.empty));
+    expect(failure.context, same(app.context));
+  });
+
   test(
     'sub-apps extract into isolated worlds and advance after the parent',
     () {

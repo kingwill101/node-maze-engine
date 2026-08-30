@@ -127,6 +127,7 @@ class GameApp {
     RunCondition? runIf,
     SystemAccess access = const SystemAccess(),
     Set<String> allowAmbiguousWith = const <String>{},
+    SystemErrorHandler? onError,
   }) {
     if (schedule is StateSchedule || schedule is OnTransition) {
       if (!schedules.contains(schedule)) schedules.insert(schedule);
@@ -143,6 +144,7 @@ class GameApp {
             runIf: runIf,
             access: access,
             allowAmbiguousWith: allowAmbiguousWith,
+            onError: onError,
           ),
         );
     return this;
@@ -161,6 +163,7 @@ class GameApp {
     RunCondition? runIf,
     SystemAccess access = const SystemAccess(),
     Set<String> allowAmbiguousWith = const <String>{},
+    SystemErrorHandler? onError,
   }) => addSystem(
     schedule,
     LocalSystem<T>(create: create, update: update, dispose: dispose),
@@ -171,6 +174,7 @@ class GameApp {
     runIf: runIf,
     access: access,
     allowAmbiguousWith: allowAmbiguousWith,
+    onError: onError,
   );
 
   GameApp configureSet(

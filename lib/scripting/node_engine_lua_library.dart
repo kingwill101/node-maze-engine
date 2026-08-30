@@ -1467,6 +1467,11 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Initial state copied for this registration and passed as the handler fourth argument.',
         ),
         FieldDoc(
+          key: 'on_error',
+          type: '"continue"|SystemErrorHandler',
+          description: 'Continues the schedule after a failed handler, optionally after invoking a callback.',
+        ),
+        FieldDoc(
           key: 'reads',
           type: 'string|string[]',
           description: 'Components read directly by this system.',
@@ -6627,6 +6632,11 @@ class NodeEngineLuaLibrary extends Library {
       name: 'RunCondition',
       type: 'fun(entity: integer, delta: number): boolean',
       description: 'Predicate controlling whether a Lua system or set runs.',
+    ),
+    AliasDoc(
+      name: 'SystemErrorHandler',
+      type: 'fun(error: string, system: string, schedule: SystemSchedule): boolean',
+      description: 'Handles one Lua system failure; return true to continue the schedule.',
     ),
     AliasDoc(
       name: 'PrefabFactory',

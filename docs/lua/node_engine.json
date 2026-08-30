@@ -39,6 +39,11 @@
           "description": "Predicate controlling whether a Lua system or set runs."
         },
         {
+          "name": "SystemErrorHandler",
+          "type": "fun(error: string, system: string, schedule: SystemSchedule): boolean",
+          "description": "Handles one Lua system failure; return true to continue the schedule."
+        },
+        {
           "name": "PrefabFactory",
           "type": "fun(path: string, x: number, y: number, z: number): integer",
           "description": "Lua factory used to instantiate a named prefab."
@@ -763,6 +768,12 @@
               "key": "local_state",
               "type": "table",
               "description": "Initial state copied for this registration and passed as the handler fourth argument.",
+              "required": false
+            },
+            {
+              "key": "on_error",
+              "type": "\"continue\"|SystemErrorHandler",
+              "description": "Continues the schedule after a failed handler, optionally after invoking a callback.",
               "required": false
             },
             {

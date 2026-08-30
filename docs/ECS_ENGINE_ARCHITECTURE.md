@@ -74,6 +74,14 @@ does not share its query cursor, event reader, timer, or cache. Initialized
 locals are disposed in reverse registration and schedule order during app
 shutdown, before resources are released.
 
+Native `addSystem` and `addLocalSystem` registrations may install an `onError`
+boundary. It receives a `SystemFailure` containing the system name, engine
+context, frame delta, error, and original stack trace, and must explicitly
+return `continueSchedule` to run later systems. Without a handler—or for any
+other directive—the original error and stack are propagated. This boundary is
+recovery control, not a transaction: immediate mutations and commands already
+queued by the failed system are not rolled back.
+
 `GameApp.addSubApp` attaches independently scheduled ECS applications for
 rendering, editor tooling, telemetry, networking, or other isolated workloads.
 After the parent `last` schedule, an optional extractor copies a deliberately
@@ -488,6 +496,11 @@ system owns independent event cursors, including systems in separate Lua VMs.
 handler as the fourth argument. It persists between runs without becoming a
 global resource, and nested tables cannot alias the initial state or another
 system registration.
+`on_error = "continue"` provides explicit best-effort recovery. A function may
+instead receive `(error, system, schedule)` and return `true` to continue; any
+other return propagates the original failure. Failed writable query handlers
+do not commit their copied rows, but direct mutations and queued commands are
+not transactional and remain the script author's responsibility.
 
 Lua state machines use the same deferred-transition rule as Dart states:
 

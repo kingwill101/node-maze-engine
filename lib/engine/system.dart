@@ -9,6 +9,31 @@ abstract interface class EngineSystem {
   void update(EngineContext context, double deltaSeconds);
 }
 
+enum SystemErrorDirective { propagate, continueSchedule }
+
+/// Failure details supplied to a system-specific recovery boundary.
+class SystemFailure {
+  const SystemFailure({
+    required this.context,
+    required this.system,
+    required this.name,
+    required this.deltaSeconds,
+    required this.error,
+    required this.stackTrace,
+  });
+
+  final EngineContext context;
+  final EngineSystem system;
+  final String name;
+  final double deltaSeconds;
+  final Object error;
+  final StackTrace stackTrace;
+}
+
+typedef SystemErrorHandler = SystemErrorDirective Function(
+  SystemFailure failure,
+);
+
 typedef LocalSystemInitializer<T> = T Function();
 typedef LocalSystemUpdater<T> = void Function(
   EngineContext context,
