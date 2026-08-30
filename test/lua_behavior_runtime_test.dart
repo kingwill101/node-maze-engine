@@ -2757,6 +2757,40 @@ void main() {
     expect(particles['aura']!.pattern, 'orbit');
     expect(particles['flash']!.remainingSeconds, 0.4);
   });
+
+  test('Lua authors and recursively destroys entity hierarchies', () async {
+    final engine = EngineContext();
+    final root = engine.world.create();
+    final child = engine.world.create();
+    final grandchild = engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Node.set_parent($child, $root)
+        Node.set_parent($grandchild, $child)
+      end
+
+      function update(entity)
+        assert(Node.parent($child) == $root)
+        assert(Node.parent($grandchild) == $child)
+        local children = Node.children($root)
+        assert(#children == 1 and children[1] == $child)
+        Commands.despawn_recursive($root)
+      end
+    ''');
+
+    await lua.ready(root);
+    engine.world.flush();
+    expect(engine.world.get<Parent>(child).entity, root);
+    expect(engine.world.get<Parent>(grandchild).entity, child);
+
+    await lua.update(root, 1 / 60);
+    engine.world.flush();
+
+    expect(engine.world.isAlive(root), isFalse);
+    expect(engine.world.isAlive(child), isFalse);
+    expect(engine.world.isAlive(grandchild), isFalse);
+  });
 }
 
 class _FakeRenderDiagnosticsBackend implements SceneRenderDiagnosticsBackend {

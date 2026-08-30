@@ -8498,6 +8498,84 @@
           ]
         },
         {
+          "name": "queue_free_recursive",
+          "qualifiedName": "Node.queue_free_recursive",
+          "kind": "function",
+          "library": "Node",
+          "category": "scripting",
+          "signature": "queue_free_recursive entity",
+          "summary": "Queues an entity and all descendants for destruction.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Root entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "set_parent",
+          "qualifiedName": "Node.set_parent",
+          "kind": "function",
+          "library": "Node",
+          "category": "scripting",
+          "signature": "set_parent entity parent",
+          "summary": "Queues a hierarchy reparent or detaches with nil.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Child entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "parent",
+              "type": "integer|nil",
+              "description": "New parent, or nil to detach.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "parent",
+          "qualifiedName": "Node.parent",
+          "kind": "function",
+          "library": "Node",
+          "category": "scripting",
+          "signature": "parent entity",
+          "summary": "Returns the current parent entity.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Child entity identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "children",
+          "qualifiedName": "Node.children",
+          "kind": "function",
+          "library": "Node",
+          "category": "scripting",
+          "signature": "children entity",
+          "summary": "Returns direct children in stable entity order.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Parent entity identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
           "name": "add_to_group",
           "qualifiedName": "Node.add_to_group",
           "kind": "function",
@@ -11068,6 +11146,23 @@
               "name": "entity",
               "type": "integer",
               "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "despawn_recursive",
+          "qualifiedName": "Commands.despawn_recursive",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "despawn_recursive entity",
+          "summary": "Queues an entity hierarchy for recursive destruction.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Root entity identifier.",
               "optional": false
             }
           ]

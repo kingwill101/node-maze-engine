@@ -915,6 +915,35 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
             ]),
           ),
+          'queue_free_recursive': (
+            callback: native('entity_destroy_recursive'),
+            doc: doc('Queues an entity and all descendants for destruction.', [
+              DocParam('entity', 'integer', 'Root entity identifier.'),
+            ]),
+          ),
+          'set_parent': (
+            callback: native('entity_set_parent'),
+            doc: doc('Queues a hierarchy reparent or detaches with nil.', [
+              DocParam('entity', 'integer', 'Child entity identifier.'),
+              DocParam(
+                'parent',
+                'integer|nil',
+                'New parent, or nil to detach.',
+              ),
+            ]),
+          ),
+          'parent': (
+            callback: native('entity_get_parent'),
+            doc: doc('Returns the current parent entity.', [
+              DocParam('entity', 'integer', 'Child entity identifier.'),
+            ], returnType: 'integer|nil'),
+          ),
+          'children': (
+            callback: native('entity_get_children'),
+            doc: doc('Returns direct children in stable entity order.', [
+              DocParam('entity', 'integer', 'Parent entity identifier.'),
+            ], returnType: 'integer[]'),
+          ),
           'add_to_group': (
             callback: native('entity_add_to_group'),
             doc: doc('Adds an entity to a group.', [
@@ -2070,6 +2099,12 @@ class LuaBehaviorRuntime {
               DocParam('entity', 'integer', 'Entity identifier.'),
             ]),
           ),
+          'despawn_recursive': (
+            callback: placeholder('Commands.despawn_recursive'),
+            doc: doc('Queues an entity hierarchy for recursive destruction.', [
+              DocParam('entity', 'integer', 'Root entity identifier.'),
+            ]),
+          ),
           'add': (
             callback: placeholder('Commands.add'),
             doc: doc('Adds or replaces a Lua-defined component.', [
@@ -2177,6 +2212,27 @@ class LuaBehaviorRuntime {
       (args) => sceneTree?.hasNode(_string(args, 0)) ?? false,
     );
     _expose('get_node_path', (args) => sceneTree?.pathOf(_entity(args)) ?? '');
+    _expose('entity_get_parent', (args) {
+      final parent = engine.world.maybeGet<Parent>(_entity(args))?.entity;
+      return parent?.id;
+    });
+    _expose('entity_get_children', (args) {
+      final parent = _entity(args);
+      final children = <int>[
+        for (final (entity, relationship) in engine.world.query<Parent>())
+          if (relationship.entity == parent) entity.id,
+      ]..sort();
+      return children;
+    });
+    _expose('entity_set_parent', (args) {
+      final child = _entity(args);
+      final rawParent = _argument(args, 1);
+      final parent = rawParent == null
+          ? null
+          : Entity((rawParent as num).toInt());
+      engine.world.defer((world) => setParentInWorld(world, child, parent));
+      return null;
+    });
     _expose('get_scene_paths', (args) => sceneTree?.paths.toList() ?? const []);
     _expose('get_nodes_in_group', (args) {
       final name = _string(args, 0);
@@ -4343,6 +4399,35 @@ class LuaBehaviorRuntime {
       });
       return null;
     });
+    _expose('entity_destroy_recursive', (args) {
+      final root = _entity(args);
+      engine.world.defer((world) {
+        final descendants = <Entity>{root};
+        var changed = true;
+        while (changed) {
+          changed = false;
+          for (final (entity, parent) in world.query<Parent>()) {
+            if (descendants.contains(parent.entity) &&
+                descendants.add(entity)) {
+              changed = true;
+            }
+          }
+        }
+        for (final entity in descendants) {
+          final names = world
+              .maybeGet<ScriptComponents>(entity)
+              ?.values
+              .keys
+              .toList(growable: false);
+          for (final name in names ?? const <String>[]) {
+            _scriptChanges.removed(entity, name);
+          }
+          sceneTree?.unregister(entity);
+        }
+        despawnHierarchy(world, root);
+      });
+      return null;
+    });
     _expose('draw_sphere', (args) {
       final entity = _entity(args);
       final name = _string(args, 1);
@@ -4801,6 +4886,7 @@ end
 
 Commands = {}
 function Commands.despawn(entity) return entity_destroy(entity) end
+function Commands.despawn_recursive(entity) return entity_destroy_recursive(entity) end
 function Commands.add(entity, component, values)
   return add_component(entity, component, Component.new(component, values))
 end

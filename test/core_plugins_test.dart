@@ -105,4 +105,53 @@ void main() {
 
     expect(() => app.update(1 / 60), throwsStateError);
   });
+
+  test('hierarchy maintenance reconciles directly authored parents', () {
+    final app = GameApp()..addPlugin(const TransformPlugin());
+    final first = app.context.world.create([LocalTransform()]);
+    final second = app.context.world.create([LocalTransform()]);
+    final child = app.context.world.create([LocalTransform(), Parent(first)]);
+
+    app.update(1 / 60);
+    expect(app.context.world.get<Children>(first).values, [child]);
+
+    app.context.world.add(child, Parent(second));
+    app.update(1 / 60);
+
+    expect(app.context.world.get<Children>(first).values, isEmpty);
+    expect(app.context.world.get<Children>(second).values, [child]);
+  });
+
+  test('hierarchy maintenance orphans children of destroyed parents', () {
+    final app = GameApp()..addPlugin(const TransformPlugin());
+    final parent = app.context.world.create([LocalTransform()]);
+    final child = app.context.world.create([
+      LocalTransform(translation: Vector3(2, 0, 0)),
+      Parent(parent),
+    ]);
+    app.context.world.destroy(parent);
+
+    app.update(1 / 60);
+
+    expect(app.context.world.has<Parent>(child), isFalse);
+    expect(
+      app.context.world.get<GlobalTransform>(child).matrix.getTranslation().x,
+      closeTo(2, 1e-6),
+    );
+  });
+
+  test('recursive hierarchy despawn removes descendants but not siblings', () {
+    final world = GameApp().context.world;
+    final root = world.create();
+    final child = world.create([Parent(root)]);
+    final grandchild = world.create([Parent(child)]);
+    final sibling = world.create();
+
+    despawnHierarchy(world, root);
+
+    expect(world.isAlive(root), isFalse);
+    expect(world.isAlive(child), isFalse);
+    expect(world.isAlive(grandchild), isFalse);
+    expect(world.isAlive(sibling), isTrue);
+  });
 }

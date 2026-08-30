@@ -1919,6 +1919,25 @@ function Node.path(entity) end
 ---@param entity integer # Entity identifier.
 function Node.queue_free(entity) end
 
+---Queues an entity and all descendants for destruction.
+---@param entity integer # Root entity identifier.
+function Node.queue_free_recursive(entity) end
+
+---Queues a hierarchy reparent or detaches with nil.
+---@param entity integer # Child entity identifier.
+---@param parent integer|nil # New parent, or nil to detach.
+function Node.set_parent(entity, parent) end
+
+---@nodiscard
+---Returns the current parent entity.
+---@param entity integer # Child entity identifier.
+function Node.parent(entity) end
+
+---@nodiscard
+---Returns direct children in stable entity order.
+---@param entity integer # Parent entity identifier.
+function Node.children(entity) end
+
 ---Adds an entity to a group.
 ---@param entity integer # Entity identifier.
 ---@param group string # Group name.
@@ -2591,6 +2610,10 @@ Commands = Commands or {}
 ---Queues an entity and its components for destruction.
 ---@param entity integer # Entity identifier.
 function Commands.despawn(entity) end
+
+---Queues an entity hierarchy for recursive destruction.
+---@param entity integer # Root entity identifier.
+function Commands.despawn_recursive(entity) end
 
 ---@nodiscard
 ---Adds or replaces a Lua-defined component.

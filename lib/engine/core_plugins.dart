@@ -3,11 +3,13 @@ import 'package:vector_math/vector_math.dart';
 import '../assets/assets.dart';
 import '../audio/audio_components.dart';
 import 'app.dart';
+import 'commands.dart';
 import 'entity.dart';
 import 'plugin.dart';
 import 'runtime.dart';
 import 'schedule.dart';
 import 'time.dart';
+import 'world.dart';
 
 /// Per-render-frame timing information.
 class FrameTime {
@@ -222,32 +224,135 @@ class TransformPlugin implements GamePlugin {
 
   @override
   void build(GameApp app) {
-    app.addSystem(
-      ScheduleLabel.postUpdate,
-      const TransformPropagationSystem(),
-      label: 'transform.propagate',
-    );
+    app
+      ..addSystem(
+        ScheduleLabel.postUpdate,
+        const HierarchyMaintenanceSystem(),
+        label: 'hierarchy.maintain',
+        before: const {'transform.propagate'},
+      )
+      ..addSystem(
+        ScheduleLabel.postUpdate,
+        const TransformPropagationSystem(),
+        label: 'transform.propagate',
+      );
   }
 }
 
 /// Maintains the bidirectional hierarchy components used by transform systems.
 void setParent(EngineContext context, Entity child, Entity? parent) {
-  final previous = context.world.maybeGet<Parent>(child)?.entity;
+  setParentInWorld(context.world, child, parent);
+}
+
+/// Low-level hierarchy mutation for commands and host integrations.
+void setParentInWorld(World world, Entity child, Entity? parent) {
+  if (!world.isAlive(child)) throw StateError('Child $child is not alive');
+  if (parent == child) throw StateError('Entity $child cannot parent itself');
+  final previous = world.maybeGet<Parent>(child)?.entity;
   if (previous == parent) return;
-  if (previous != null && context.world.isAlive(previous)) {
-    context.world.maybeGet<Children>(previous)?.values.remove(child);
+  if (previous != null && world.isAlive(previous)) {
+    final previousChildren = world.maybeGet<Children>(previous);
+    if (previousChildren?.values.remove(child) ?? false) {
+      world.markChanged<Children>(previous);
+    }
   }
   if (parent == null) {
-    context.world.remove<Parent>(child);
+    world.remove<Parent>(child);
     return;
   }
-  if (!context.world.isAlive(parent)) {
+  if (!world.isAlive(parent)) {
     throw StateError('Parent $parent is not alive');
   }
-  context.world.add(child, Parent(parent));
-  final children = context.world.maybeGet<Children>(parent) ?? Children();
-  if (!context.world.has<Children>(parent)) context.world.add(parent, children);
-  if (!children.values.contains(child)) children.values.add(child);
+  world.add(child, Parent(parent));
+  final children = world.maybeGet<Children>(parent);
+  if (children == null) {
+    world.add(parent, Children([child]));
+  } else if (!children.values.contains(child)) {
+    children.values.add(child);
+    world.markChanged<Children>(parent);
+  }
+}
+
+/// Destroys [root] and every live descendant, children before parents.
+///
+/// [Parent] is the source of truth so this remains correct before the
+/// hierarchy maintenance system has rebuilt cached [Children] components.
+void despawnHierarchy(World world, Entity root) {
+  if (!world.isAlive(root)) return;
+  final childrenByParent = <Entity, List<Entity>>{};
+  for (final (child, parent) in world.query<Parent>()) {
+    if (!world.isAlive(parent.entity)) continue;
+    (childrenByParent[parent.entity] ??= <Entity>[]).add(child);
+  }
+  for (final children in childrenByParent.values) {
+    children.sort((a, b) => a.id.compareTo(b.id));
+  }
+  final visiting = <Entity>{};
+  final complete = <Entity>{};
+  void destroy(Entity entity) {
+    if (complete.contains(entity)) return;
+    if (!visiting.add(entity)) {
+      throw StateError('Hierarchy contains a cycle at $entity');
+    }
+    for (final child in childrenByParent[entity] ?? const <Entity>[]) {
+      destroy(child);
+    }
+    visiting.remove(entity);
+    complete.add(entity);
+    world.destroy(entity);
+  }
+
+  destroy(root);
+}
+
+extension HierarchyCommands on Commands {
+  /// Queues recursive hierarchy destruction for the next world flush.
+  void despawnRecursive(Entity entity) =>
+      world.defer((world) => despawnHierarchy(world, entity));
+}
+
+/// Repairs cached child lists after direct ECS component authoring.
+///
+/// This makes [Parent] the canonical relationship and permits generic tools,
+/// deserializers, and Lua scripts to author hierarchy components directly.
+class HierarchyMaintenanceSystem implements EngineSystem {
+  const HierarchyMaintenanceSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    final world = context.world;
+    final expected = <Entity, List<Entity>>{};
+    for (final (child, parent) in world.query<Parent>().toList()) {
+      if (!world.isAlive(parent.entity)) {
+        world.remove<Parent>(child);
+        continue;
+      }
+      (expected[parent.entity] ??= <Entity>[]).add(child);
+    }
+    for (final children in expected.values) {
+      children.sort((a, b) => a.id.compareTo(b.id));
+    }
+
+    for (final (parent, cached) in world.query<Children>().toList()) {
+      final desired = expected.remove(parent) ?? const <Entity>[];
+      if (_sameEntities(cached.values, desired)) continue;
+      cached.values
+        ..clear()
+        ..addAll(desired);
+      world.markChanged<Children>(parent);
+    }
+    for (final entry in expected.entries) {
+      world.add(entry.key, Children(entry.value));
+    }
+  }
+
+  static bool _sameEntities(List<Entity> left, List<Entity> right) {
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (left[index] != right[index]) return false;
+    }
+    return true;
+  }
 }
 
 class TransformPropagationSystem implements EngineSystem {

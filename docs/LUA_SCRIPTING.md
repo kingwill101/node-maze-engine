@@ -170,6 +170,28 @@ fvm dart run tool/generate_lua_api_docs.dart
 Use `--check` to detect drift without modifying files. The Pages workflow runs
 this check before building the web game.
 
+## Entity hierarchy
+
+`Parent` is the canonical ECS relationship. The engine rebuilds cached
+`Children` components before transform propagation, so imported scenes, Lua,
+and generic ECS tooling may author parent relationships without manually
+maintaining both sides. Destroying a parent normally orphans surviving children;
+use recursive destruction when the whole subtree is owned by the parent:
+
+```lua
+Node.set_parent(sword, player)
+
+local owner = Node.parent(sword)
+local attachments = Node.children(player)
+
+Node.set_parent(sword, nil)          -- detach on the next world flush
+Commands.despawn_recursive(player)   -- descendants are destroyed first
+```
+
+Hierarchy structural changes are deferred like other command operations. Child
+queries use canonical `Parent` relationships and return stable entity-id order,
+including before the cached `Children` component has been reconciled.
+
 ## Action input
 
 Lua gameplay should bind semantic actions rather than inspect Flutter key
