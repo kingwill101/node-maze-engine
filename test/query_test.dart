@@ -72,6 +72,42 @@ void main() {
     expect(() => other.queryPrepared(plan).toList(), throwsArgumentError);
   });
 
+  test('prepared queries target entity lists without scanning the world', () {
+    final world = World();
+    final first = world.create([_Position(1), const _Flying()]);
+    final second = world.create([_Position(2)]);
+    final excluded = world.create([const _Flying()]);
+    final dead = world.create([_Position(4)]);
+    world.destroy(dead);
+    final plan = world.prepareComponentQuery(withKeys: const [_Position]);
+
+    expect(world.matchesPrepared(plan, first), isTrue);
+    expect(world.matchesPrepared(plan, excluded), isFalse);
+    expect(world.matchesPrepared(plan, dead), isFalse);
+    expect(
+      world.queryManyPrepared(plan, [second, excluded, first, first, dead]),
+      [second, first, first],
+    );
+    expect(plan.archetypeChecks, 0, reason: 'targeted lookup does not scan');
+
+    final rows = world
+        .queryRowsManyPrepared(
+          plan,
+          [second, excluded, first],
+          select: const [_Position],
+          optional: const [_Flying],
+          presence: const [_Flying],
+        )
+        .toList();
+    expect(rows.map((row) => row.entity), [second, first]);
+    expect(rows.first.component<_Position>().x, 2);
+    expect(rows.first.contains(_Flying), isFalse);
+    expect(rows.last.contains(_Flying), isTrue);
+
+    final other = World();
+    expect(() => other.matchesPrepared(plan, first), throwsArgumentError);
+  });
+
   test('query states retain and refresh their prepared plan', () {
     final world = World();
     final first = world.create([_Position(1)]);

@@ -7662,6 +7662,58 @@
           "nodiscard": true
         },
         {
+          "name": "query_many",
+          "qualifiedName": "World.query_many",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_many entities filter",
+          "summary": "Filters a supplied entity list without scanning the world.",
+          "params": [
+            {
+              "name": "entities",
+              "type": "integer[]",
+              "description": "Entity identifiers.",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Component query rules.",
+              "optional": false
+            }
+          ],
+          "returns": "Matching live identifiers in supplied order.",
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "query_rows_many",
+          "qualifiedName": "World.query_rows_many",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_rows_many entities filter",
+          "summary": "Fetches query rows for a supplied entity list without a world scan.",
+          "params": [
+            {
+              "name": "entities",
+              "type": "integer[]",
+              "description": "Entity identifiers.",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Query with fetch names.",
+              "optional": false
+            }
+          ],
+          "returns": "Matching packed rows in supplied order.",
+          "returnType": "QueryRow[]",
+          "nodiscard": true
+        },
+        {
           "name": "query_single",
           "qualifiedName": "World.query_single",
           "kind": "function",

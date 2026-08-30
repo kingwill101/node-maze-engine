@@ -243,6 +243,11 @@ Snapshots also expose lazy `pairs()` traversal and an O(1) `pairCount` for
 unique unordered combinations. Lua's `World.query_pairs` and
 `World.query_row_pairs` return the equivalent pair records and accept an
 optional maximum so scripts can reject accidental quadratic result growth.
+`World.matchesPrepared`, `queryManyPrepared`, and `queryRowsManyPrepared`
+resolve application-owned entity lists through their current packed locations,
+without visiting unrelated archetypes or rows. Lua's `World.query_many` and
+`World.query_rows_many` provide the same ordered, duplicate-preserving path for
+selections, hierarchy members, relationship targets, and network-interest sets.
 
 Component removal history is bounded per component type (1024 entries by
 default), and added/changed indexes retain only live component instances.

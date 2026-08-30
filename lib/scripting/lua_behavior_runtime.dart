@@ -455,6 +455,30 @@ class LuaBehaviorRuntime {
               returnType: 'QueryRow[]',
             ),
           ),
+          'query_many': (
+            callback: (args) => _luaQueryMany(args, rows: false),
+            doc: doc(
+              'Filters a supplied entity list without scanning the world.',
+              [
+                DocParam('entities', 'integer[]', 'Entity identifiers.'),
+                DocParam('filter', 'QueryFilter', 'Component query rules.'),
+              ],
+              returns: 'Matching live identifiers in supplied order.',
+              returnType: 'integer[]',
+            ),
+          ),
+          'query_rows_many': (
+            callback: (args) => _luaQueryMany(args, rows: true),
+            doc: doc(
+              'Fetches query rows for a supplied entity list without a world scan.',
+              [
+                DocParam('entities', 'integer[]', 'Entity identifiers.'),
+                DocParam('filter', 'QueryFilter', 'Query with fetch names.'),
+              ],
+              returns: 'Matching packed rows in supplied order.',
+              returnType: 'QueryRow[]',
+            ),
+          ),
           'query_single': (
             callback: (args) =>
                 _singleLuaQuery(args, rows: false, allowEmpty: false),
@@ -6019,6 +6043,25 @@ class LuaBehaviorRuntime {
     ];
   }
 
+  List<Object?> _luaQueryMany(List<Object?> arguments, {required bool rows}) {
+    final entities = _objectList(_argument(arguments, 0))
+        .map((value) => Entity((value as num).toInt()));
+    final filter = arguments.length > 1
+        ? _stringObjectMap(_argument(arguments, 1))
+        : const <String, Object?>{};
+    if (_filterNames(filter, 'removed').isNotEmpty) {
+      throw ArgumentError(
+        'Targeted queries cannot use removed because removed entities may no longer be live',
+      );
+    }
+    final result = _queryComponentChanges(
+      filter,
+      const <String, Object?>{},
+      candidates: entities,
+    );
+    return (result[rows ? 'rows' : 'entities']! as List).cast<Object?>();
+  }
+
   ButtonInput<String> get _buttonInput =>
       engine.resources.get<ButtonInput<String>>();
 
@@ -7774,8 +7817,9 @@ end
 
   Map<String, Object?> _queryComponentChanges(
     Map<String, Object?> filter,
-    Map<String, Object?> cursor,
-  ) {
+    Map<String, Object?> cursor, {
+    Iterable<Entity>? candidates,
+  }) {
     final withComponents = <String>{
       ..._filterNames(filter, 'with'),
       ..._filterNames(filter, 'all'),
@@ -7809,13 +7853,15 @@ end
     final removalsTruncated = removed.any(
       (name) => _namedRemovalHistoryTruncated(name, worldSince),
     );
-    Iterable<Entity> candidates = _namedQueryCandidates(
-      <String>{...withComponents, ...rowComponents, ...added, ...changed},
-      anyComponents: anyComponents,
-      withoutComponents: withoutComponents,
-      anyOf: anyOf,
-      unordered: filter['unordered'] == true,
-    );
+    Iterable<Entity> resolvedCandidates =
+        candidates ??
+        _namedQueryCandidates(
+          <String>{...withComponents, ...rowComponents, ...added, ...changed},
+          anyComponents: anyComponents,
+          withoutComponents: withoutComponents,
+          anyOf: anyOf,
+          unordered: filter['unordered'] == true,
+        );
     if (removed.isNotEmpty) {
       Set<Entity>? intersection;
       for (final name in removed) {
@@ -7824,7 +7870,7 @@ end
             ? current
             : intersection.intersection(current);
       }
-      candidates = intersection ?? const <Entity>{};
+      resolvedCandidates = intersection ?? const <Entity>{};
     }
     final entities = <int>[];
     final rows = <Map<String, Object?>>[];
@@ -7832,7 +7878,7 @@ end
       ...withComponents,
       ...rowComponents,
     }.toList(growable: false);
-    for (final entity in candidates) {
+    for (final entity in resolvedCandidates) {
       final alive = engine.world.isAlive(entity);
       if (removed.isEmpty && !alive) continue;
       if (alive &&

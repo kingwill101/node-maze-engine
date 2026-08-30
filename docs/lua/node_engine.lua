@@ -1742,6 +1742,20 @@ function World.query_filtered(filter) end
 function World.query_rows(filter) end
 
 ---@nodiscard
+---Filters a supplied entity list without scanning the world.
+---@param entities integer[] # Entity identifiers.
+---@param filter QueryFilter # Component query rules.
+---@return integer[] # Matching live identifiers in supplied order.
+function World.query_many(entities, filter) end
+
+---@nodiscard
+---Fetches query rows for a supplied entity list without a world scan.
+---@param entities integer[] # Entity identifiers.
+---@param filter QueryFilter # Query with fetch names.
+---@return QueryRow[] # Matching packed rows in supplied order.
+function World.query_rows_many(entities, filter) end
+
+---@nodiscard
 ---Returns the unique entity matching a declarative query.
 ---@param filter QueryFilter # Component query rules.
 ---@return integer # The unique matching entity; zero or many matches fail.

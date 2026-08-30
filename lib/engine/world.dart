@@ -1270,12 +1270,7 @@ class World {
       final start = plan._scanned;
       for (var index = plan._scanned; index < _archetypeIndex.length; index++) {
         final archetype = _archetypeIndex[index];
-        final keys = archetype.key.keys;
-        if (plan.all.every(keys.contains) &&
-            (plan.any.isEmpty || plan.any.any(keys.contains)) &&
-            !plan.none.any(keys.contains) &&
-            (plan.anyOf.isEmpty ||
-                plan.anyOf.any((clause) => clause.matches(keys)))) {
+        if (_archetypeMatchesPlan(archetype, plan)) {
           plan._matches.add(archetype);
         }
       }
@@ -1285,6 +1280,79 @@ class World {
       plan._refreshes++;
     }
     yield* plan._matches;
+  }
+
+  bool _archetypeMatchesPlan(
+    _WorldArchetype archetype,
+    ComponentQueryPlan plan,
+  ) {
+    final keys = archetype.key.keys;
+    return plan.all.every(keys.contains) &&
+        (plan.any.isEmpty || plan.any.any(keys.contains)) &&
+        !plan.none.any(keys.contains) &&
+        (plan.anyOf.isEmpty ||
+            plan.anyOf.any((clause) => clause.matches(keys)));
+  }
+
+  /// Tests one entity against a prepared structural query in constant time.
+  bool matchesPrepared(ComponentQueryPlan plan, Entity entity) {
+    if (!identical(plan.world, this)) {
+      throw ArgumentError('A component query plan belongs to another World');
+    }
+    final location = _entityLocations[entity];
+    return location != null && _archetypeMatchesPlan(location.archetype, plan);
+  }
+
+  /// Filters an application-owned entity list without scanning the world.
+  ///
+  /// Input order and duplicates are preserved; dead and non-matching entities
+  /// are omitted. This is useful for selections, relationship targets, and
+  /// network-interest sets that are already represented as entity ids.
+  Iterable<Entity> queryManyPrepared(
+    ComponentQueryPlan plan,
+    Iterable<Entity> entities,
+  ) sync* {
+    for (final entity in entities) {
+      if (matchesPrepared(plan, entity)) yield entity;
+    }
+  }
+
+  /// Fetches packed rows for an application-owned entity list in input order.
+  Iterable<WorldComponentRow> queryRowsManyPrepared(
+    ComponentQueryPlan plan,
+    Iterable<Entity> entities, {
+    required Iterable<Object> select,
+    Iterable<Object> optional = const <Object>[],
+    Iterable<Object> presence = const <Object>[],
+  }) sync* {
+    final selected = <Object>{...select}.toList(growable: false);
+    final optionalSelected = <Object>{...optional}
+        .where((key) => !selected.contains(key))
+        .toList(growable: false);
+    final presenceSelected = <Object>{...presence}.toList(growable: false);
+    for (final entity in entities) {
+      if (!matchesPrepared(plan, entity)) continue;
+      final location = _entityLocations[entity]!;
+      final archetype = location.archetype;
+      final keys = archetype.key.keys;
+      if (!selected.every(keys.contains)) continue;
+      final row = location.row;
+      yield WorldComponentRow(
+        entity: entity,
+        present: <Object>{
+          ...selected,
+          for (final key in optionalSelected)
+            if (keys.contains(key)) key,
+          for (final key in presenceSelected)
+            if (keys.contains(key)) key,
+        },
+        values: {
+          for (final key in selected) key: archetype.columns[key]![row],
+          for (final key in optionalSelected)
+            if (archetype.columns[key] case final column?) key: column[row],
+        },
+      );
+    }
   }
 
   /// Executes a prepared query in deterministic entity-id order.

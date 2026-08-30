@@ -230,6 +230,14 @@ void main() {
     expect(annotations, contains('function World.query_rows(filter)'));
     expect(
       annotations,
+      contains('function World.query_many(entities, filter)'),
+    );
+    expect(
+      annotations,
+      contains('function World.query_rows_many(entities, filter)'),
+    );
+    expect(
+      annotations,
       contains('function World.query_changes(filter, cursor)'),
     );
     expect(annotations, contains('---@alias SystemSchedule'));
@@ -1778,6 +1786,20 @@ void main() {
           row_pairs[1].second.components.velocity.x
       )
       entity_set_property($root, 'pair_limit_rejected', not pairs_ok)
+      local targeted = World.query_many(
+        { $excluded, $actor, $root, $actor },
+        { with = { 'velocity' }, without = { 'disabled' } }
+      )
+      local targeted_rows = World.query_rows_many(
+        { $excluded, $actor, $root, $actor },
+        { fetch = { 'velocity' }, without = { 'disabled' } }
+      )
+      entity_set_property($root, 'targeted_count', #targeted)
+      entity_set_property($root, 'targeted_first', targeted[1])
+      entity_set_property($root, 'targeted_last', targeted[2])
+      entity_set_property(
+        $root, 'targeted_velocity', targeted_rows[2].components.velocity.x
+      )
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
@@ -1889,6 +1911,22 @@ void main() {
       expect(
         engine.world.get<ScriptProperties>(root).values['pair_limit_rejected'],
         isTrue,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['targeted_count'],
+        2,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['targeted_first'],
+        actor.id,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['targeted_last'],
+        actor.id,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['targeted_velocity'],
+        3,
       );
       expect(
         engine.world.queryComponentKeys(
