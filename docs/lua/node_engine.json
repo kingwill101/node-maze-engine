@@ -1000,6 +1000,12 @@
               "required": false
             },
             {
+              "key": "has",
+              "type": "string|string[]",
+              "description": "Component names reported as booleans in QueryRow.has without fetching their values or restricting matches.",
+              "required": false
+            },
+            {
               "key": "write",
               "type": "string|string[]",
               "description": "Writable components copied into system rows and committed after a successful handler.",
@@ -1045,6 +1051,12 @@
               "key": "components",
               "type": "string[]",
               "description": "Sorted reflected, Lua-defined, or Dart type names in the layout.",
+              "required": true
+            },
+            {
+              "key": "has",
+              "type": "table<string, boolean>",
+              "description": "Presence booleans requested through QueryFilter.has.",
               "required": true
             },
             {

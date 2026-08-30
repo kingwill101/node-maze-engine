@@ -207,6 +207,7 @@ void main() {
     expect(annotations, contains('---@class QueryChangeResult'));
     expect(annotations, contains('---@field fetch? string|string[]'));
     expect(annotations, contains('---@field fetch_optional? string|string[]'));
+    expect(annotations, contains('---@field has? string|string[]'));
     expect(annotations, contains('---@field write? string|string[]'));
     expect(annotations, contains('---@field rows? QueryRow[]'));
     expect(annotations, contains('---@field removals_truncated? boolean'));
@@ -1706,6 +1707,15 @@ void main() {
       end
       entity_set_property($root, 'optional_rows', #optional_rows)
       entity_set_property($root, 'disabled_rows', disabled_rows)
+      local presence_rows = World.query_rows({
+        fetch = { 'velocity' },
+        has = { 'disabled' },
+      })
+      local present_rows = 0
+      for _, row in ipairs(presence_rows) do
+        if row.has.disabled then present_rows = present_rows + 1 end
+      end
+      entity_set_property($root, 'presence_rows', present_rows)
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
@@ -1766,6 +1776,10 @@ void main() {
       );
       expect(
         engine.world.get<ScriptProperties>(root).values['disabled_rows'],
+        1,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['presence_rows'],
         1,
       );
       expect(
@@ -2209,6 +2223,32 @@ void main() {
         predicate(
           (error) => error.toString().contains(
             'Unordered Lua system ambiguity between move and camera: '
+            'components transform',
+          ),
+        ),
+      ),
+    );
+  });
+
+  test('Lua systems infer component-presence reads for scheduling', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([Transform3(0, 0, 0)]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      App.add_system('move', 'update', {
+        query = { write = { 'transform' } },
+      }, function(rows, delta) end)
+      App.add_system('visibility', 'update', {
+        query = { has = { 'transform' } },
+      }, function(rows, delta) end)
+    ''');
+
+    await expectLater(
+      lua.update(root, .1),
+      throwsA(
+        predicate(
+          (error) => error.toString().contains(
+            'Unordered Lua system ambiguity between move and visibility: '
             'components transform',
           ),
         ),

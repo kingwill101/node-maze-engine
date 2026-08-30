@@ -168,14 +168,18 @@ final class WorldComponentRow {
   WorldComponentRow({
     required this.entity,
     required Map<Object, Object?> values,
-  }) : values = Map<Object, Object?>.unmodifiable(values);
+    Iterable<Object>? present,
+  }) : values = Map<Object, Object?>.unmodifiable(values),
+       present = Set<Object>.unmodifiable(present ?? values.keys);
 
   final Entity entity;
   final Map<Object, Object?> values;
+  final Set<Object> present;
 
   Object? operator [](Object componentKey) => values[componentKey];
 
-  bool contains(Object componentKey) => values.containsKey(componentKey);
+  /// Whether this entity has [componentKey], even when its value was not read.
+  bool contains(Object componentKey) => present.contains(componentKey);
 
   T component<T extends Object>() => values[T] as T;
 }
@@ -1211,6 +1215,7 @@ class World {
   Iterable<WorldComponentRow> queryRows({
     required Iterable<Object> select,
     Iterable<Object> optional = const <Object>[],
+    Iterable<Object> presence = const <Object>[],
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
@@ -1219,6 +1224,7 @@ class World {
         queryRowsUnordered(
             select: select,
             optional: optional,
+            presence: presence,
             withKeys: withKeys,
             anyKeys: anyKeys,
             withoutKeys: withoutKeys,
@@ -1234,6 +1240,7 @@ class World {
   Iterable<WorldComponentRow> queryRowsUnordered({
     required Iterable<Object> select,
     Iterable<Object> optional = const <Object>[],
+    Iterable<Object> presence = const <Object>[],
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
     Iterable<Object> withoutKeys = const <Object>[],
@@ -1242,6 +1249,7 @@ class World {
     final optionalSelected = <Object>{...optional}
         .where((key) => !selected.contains(key))
         .toList(growable: false);
+    final presenceSelected = <Object>{...presence}.toList(growable: false);
     final required = <Object>{...withKeys, ...selected};
     final any = anyKeys.toList(growable: false);
     final excluded = withoutKeys.toList(growable: false);
@@ -1262,6 +1270,13 @@ class World {
       for (var row = 0; row < archetype.entities.length; row++) {
         yield WorldComponentRow(
           entity: archetype.entities[row],
+          present: <Object>{
+            ...selected,
+            for (final key in optionalSelected)
+              if (keys.contains(key)) key,
+            for (final key in presenceSelected)
+              if (keys.contains(key)) key,
+          },
           values: {
             for (final key in selected) key: archetype.columns[key]![row],
             for (final key in optionalSelected)
@@ -1279,6 +1294,7 @@ class World {
   Iterable<WorldComponentRow> queryRowsMut({
     Iterable<Object> read = const <Object>[],
     Iterable<Object> optionalRead = const <Object>[],
+    Iterable<Object> presence = const <Object>[],
     required Iterable<Object> write,
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
@@ -1292,6 +1308,7 @@ class World {
     for (final row in queryRows(
       select: selected,
       optional: optionalRead,
+      presence: presence,
       withKeys: withKeys,
       anyKeys: anyKeys,
       withoutKeys: withoutKeys,
@@ -1307,6 +1324,7 @@ class World {
   Iterable<WorldComponentRow> queryRowsMutUnordered({
     Iterable<Object> read = const <Object>[],
     Iterable<Object> optionalRead = const <Object>[],
+    Iterable<Object> presence = const <Object>[],
     required Iterable<Object> write,
     Iterable<Object> withKeys = const <Object>[],
     Iterable<Object> anyKeys = const <Object>[],
@@ -1320,6 +1338,7 @@ class World {
     for (final row in queryRowsUnordered(
       select: selected,
       optional: optionalRead,
+      presence: presence,
       withKeys: withKeys,
       anyKeys: anyKeys,
       withoutKeys: withoutKeys,

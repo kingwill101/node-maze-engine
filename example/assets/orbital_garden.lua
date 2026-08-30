@@ -23,6 +23,7 @@ App.add_system('inspect_orbits', 'fixed_update', {
   query = {
     fetch = { 'orbit_motion' },
     fetch_optional = { 'garden_director' },
+    has = { 'garden_director' },
     unordered = true,
   },
   before = 'sample_director',
@@ -30,7 +31,7 @@ App.add_system('inspect_orbits', 'fixed_update', {
 }, function(rows, delta)
   local snapshot = { count = #rows, directors = 0 }
   for _, row in ipairs(rows) do
-    if row.components.garden_director ~= nil then
+    if row.has.garden_director then
       snapshot.directors = snapshot.directors + 1
     end
   end

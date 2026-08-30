@@ -276,6 +276,10 @@ purposes even though Dart component objects may themselves be mutable.
 matching archetypes, and absent keys are omitted from the row. Native rows use
 `row.contains(key)` to distinguish an absent runtime component from one whose
 stored value is explicitly `null`.
+`World.queryRows(presence: ...)`, `QueryRowState.presence`, and Lua's `has`
+provide Bevy-style `Has<T>` data without fetching the component value. Lua
+rows expose the requested booleans through `row.has`; presence reads are also
+included in inferred scheduler access so they cannot race an unordered writer.
 
 Native systems that need both lifecycle filters and packed data retain a
 `QueryRowState`. It combines `QueryFilter` with explicit read/write columns,

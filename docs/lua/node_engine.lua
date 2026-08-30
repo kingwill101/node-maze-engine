@@ -272,6 +272,7 @@
 ---@field groups? string[] # Required scene groups.
 ---@field fetch? string|string[] # Components copied into query rows; fetched components are implicitly required.
 ---@field fetch_optional? string|string[] # Components copied when present without restricting which entities match.
+---@field has? string|string[] # Component names reported as booleans in QueryRow.has without fetching their values or restricting matches.
 ---@field write? string|string[] # Writable components copied into system rows and committed after a successful handler.
 ---@field added? string|string[] # Components added since this system or cursor last ran.
 ---@field changed? string|string[] # Components added or mutated since the previous run.
@@ -283,6 +284,7 @@
 ---
 ---@field id integer # World-local stable archetype identifier.
 ---@field components string[] # Sorted reflected, Lua-defined, or Dart type names in the layout.
+---@field has table<string|boolean> # Presence booleans requested through QueryFilter.has.
 ---@field entities integer # Number of live entities currently in the layout.
 ---@field active boolean # Whether the layout currently contains entities.
 

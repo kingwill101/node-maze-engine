@@ -1655,6 +1655,11 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Components copied when present without restricting which entities match.',
         ),
         FieldDoc(
+          key: 'has',
+          type: 'string|string[]',
+          description: 'Component names reported as booleans in QueryRow.has without fetching their values or restricting matches.',
+        ),
+        FieldDoc(
           key: 'write',
           type: 'string|string[]',
           description: 'Writable components copied into system rows and committed after a successful handler.',
@@ -1695,6 +1700,12 @@ class NodeEngineLuaLibrary extends Library {
           key: 'components',
           type: 'string[]',
           description: 'Sorted reflected, Lua-defined, or Dart type names in the layout.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'has',
+          type: 'table<string, boolean>',
+          description: 'Presence booleans requested through QueryFilter.has.',
           required: true,
         ),
         FieldDoc(

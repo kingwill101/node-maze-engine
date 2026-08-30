@@ -6432,6 +6432,7 @@ function System.add(name, schedule, query, handler)
   if system_query ~= nil then
     __node_append_unique(reads, system_query.fetch)
     __node_append_unique(reads, system_query.fetch_optional)
+    __node_append_unique(reads, system_query.has)
   end
   local writes = __node_names(options.writes)
   if system_query ~= nil then
@@ -6712,6 +6713,7 @@ local function __node_run_systems(schedule, entity, delta)
         system.cursor = result.cursor
         local context = result.entities
         if system.query.fetch ~= nil or system.query.fetch_optional ~= nil or
+            system.query.has ~= nil or
             system.query.write ~= nil then
           context = result.rows
         end
@@ -7546,6 +7548,7 @@ end
     final groups = _filterNames(filter, 'groups');
     final fetch = _filterNames(filter, 'fetch');
     final optionalFetch = _filterNames(filter, 'fetch_optional');
+    final presence = _filterNames(filter, 'has');
     final write = _filterNames(filter, 'write');
     final rowComponents = <String>{...fetch, ...write}.toList(growable: false);
     final allRowComponents = <String>{
@@ -7611,9 +7614,12 @@ end
         continue;
       }
       entities.add(entity.id);
-      if (allRowComponents.isNotEmpty && alive) {
+      if ((allRowComponents.isNotEmpty || presence.isNotEmpty) && alive) {
         rows.add({
           'entity': entity.id,
+          'has': <String, Object?>{
+            for (final name in presence) name: _hasNamedComponent(entity, name),
+          },
           'components': <String, Object?>{
             for (final name in rowComponents)
               name: _portableScriptValue(_getNamedComponent(entity, name)),
