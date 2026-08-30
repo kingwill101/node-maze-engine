@@ -6,6 +6,15 @@ import 'package:node/game/components.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('engine preserves a plugin-configured archive codec registry', () {
+    final registry = SceneArchiveCodecRegistry();
+    final resources = Resources()..insert(registry);
+
+    final engine = EngineContext(resources: resources);
+
+    expect(engine.resources.get<SceneArchiveCodecRegistry>(), same(registry));
+  });
+
   test('portable scene archives round-trip hierarchy and script data', () {
     final source = World();
     final sourceTree = SceneTree();
@@ -109,4 +118,69 @@ void main() {
     expect(world.entityCount, 0);
     expect(tree.paths, isEmpty);
   });
+
+  test('plugins round-trip native components through registered codecs', () {
+    final registry = SceneArchiveCodecRegistry()
+      ..register(
+        PortableComponentCodec<_QuestMarker>(
+          name: 'example.quest_marker',
+          encoder: (component) => {
+            'quest': component.quest,
+            'stage': component.stage,
+          },
+          decoder: (data) {
+            final values = data! as Map<Object?, Object?>;
+            return _QuestMarker(
+              values['quest']! as String,
+              (values['stage']! as num).toInt(),
+            );
+          },
+        ),
+      );
+    final source = World();
+    source.create([const _QuestMarker('moon_gate', 3)]);
+    final archive = SceneArchive(registry).capture(source, SceneTree());
+
+    final destination = World();
+    final restored = SceneArchive(registry)
+        .restore(destination, SceneTree(), archive);
+    final marker = destination.get<_QuestMarker>(restored.entities.single);
+
+    expect(marker.quest, 'moon_gate');
+    expect(marker.stage, 3);
+    expect(
+      ((archive['entities']! as List<Object?>).single
+          as Map<String, Object?>)['native_components'],
+      contains('example.quest_marker'),
+    );
+  });
+
+  test('restore rejects native data when its plugin codec is unavailable', () {
+    const archive = {
+      'format': SceneArchive.format,
+      'version': SceneArchive.version,
+      'entities': [
+        {
+          'id': 1,
+          'native_components': {
+            'missing.plugin': {'value': true},
+          },
+        },
+      ],
+    };
+    final world = World();
+
+    expect(
+      () => const SceneArchive().restore(world, SceneTree(), archive),
+      throwsA(isA<FormatException>()),
+    );
+    expect(world.entityCount, 0);
+  });
+}
+
+class _QuestMarker {
+  const _QuestMarker(this.quest, this.stage);
+
+  final String quest;
+  final int stage;
 }

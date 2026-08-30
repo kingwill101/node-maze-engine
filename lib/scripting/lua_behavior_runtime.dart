@@ -2479,11 +2479,7 @@ class LuaBehaviorRuntime {
       final entities = args.isEmpty || _argument(args, 0) == null
           ? null
           : _archiveEntities(_argument(args, 0));
-      return const SceneArchive().capture(
-        engine.world,
-        tree,
-        entities: entities,
-      );
+      return _sceneArchive.capture(engine.world, tree, entities: entities);
     });
     _expose('scene_archive_restore', (args) {
       final tree = sceneTree;
@@ -2492,7 +2488,7 @@ class LuaBehaviorRuntime {
       final options = args.length > 1
           ? _stringObjectMap(_argument(args, 1))
           : const <String, Object?>{};
-      return const SceneArchive()
+      return _sceneArchive
           .restore(
             engine.world,
             tree,
@@ -2506,7 +2502,7 @@ class LuaBehaviorRuntime {
     _expose('scene_archive_clone', (args) {
       final tree = sceneTree;
       if (tree == null) throw StateError('SceneArchive requires a SceneTree');
-      final codec = const SceneArchive();
+      final codec = _sceneArchive;
       final archive = codec.capture(
         engine.world,
         tree,
@@ -5076,6 +5072,9 @@ class LuaBehaviorRuntime {
       engine.resources.get<ButtonInput<String>>();
 
   ActionInput get _actionInput => engine.resources.get<ActionInput>();
+
+  SceneArchive get _sceneArchive =>
+      SceneArchive(engine.resources.get<SceneArchiveCodecRegistry>());
 
   List<Entity> _archiveEntities(Object? value) {
     final raw = _deepUnwrap(value);

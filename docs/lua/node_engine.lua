@@ -54,6 +54,7 @@
 ---@field properties? table<string|any> # Portable exported properties.
 ---@field groups? string[] # Sorted scene groups.
 ---@field components? table<string|table> # Lua-defined ECS components.
+---@field native_components? table<string|any> # Plugin components encoded by registered native codecs.
 
 ---@class SceneArchiveData
 ---JSON-compatible Node scene archive.

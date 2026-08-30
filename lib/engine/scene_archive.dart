@@ -6,6 +6,75 @@ import 'entity.dart';
 import 'scene_tree.dart';
 import 'world.dart';
 
+typedef SceneArchiveEncoder<T extends Object> = Object? Function(T component);
+typedef SceneArchiveDecoder<T extends Object> = T Function(Object? data);
+
+/// Type-erased serialization contract installed by an engine plugin.
+abstract interface class SceneArchiveComponentCodec {
+  String get name;
+  Type get componentType;
+  Object? encode(Object component);
+  Object decode(Object? data);
+}
+
+/// Typed convenience codec for a native ECS component.
+class PortableComponentCodec<T extends Object>
+    implements SceneArchiveComponentCodec {
+  const PortableComponentCodec({
+    required this.name,
+    required this.encoder,
+    required this.decoder,
+  });
+
+  @override
+  final String name;
+  final SceneArchiveEncoder<T> encoder;
+  final SceneArchiveDecoder<T> decoder;
+
+  @override
+  Type get componentType => T;
+
+  @override
+  Object? encode(Object component) => encoder(component as T);
+
+  @override
+  T decode(Object? data) => decoder(data);
+}
+
+/// Plugin-extensible registry of portable native component codecs.
+class SceneArchiveCodecRegistry {
+  final Map<String, SceneArchiveComponentCodec> _byName = {};
+  final Map<Type, SceneArchiveComponentCodec> _byType = {};
+
+  Iterable<SceneArchiveComponentCodec> get codecs {
+    final values = _byName.values.toList(growable: false)
+      ..sort((a, b) => a.name.compareTo(b.name));
+    return values;
+  }
+
+  void register(SceneArchiveComponentCodec codec) {
+    if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_.-]*$').hasMatch(codec.name)) {
+      throw ArgumentError.value(codec.name, 'codec.name', 'Invalid codec name');
+    }
+    final named = _byName[codec.name];
+    final typed = _byType[codec.componentType];
+    if (named != null && !identical(named, codec)) {
+      throw StateError(
+        'Scene archive codec `${codec.name}` is already registered',
+      );
+    }
+    if (typed != null && !identical(typed, codec)) {
+      throw StateError(
+        'Scene archive component ${codec.componentType} already uses `${typed.name}`',
+      );
+    }
+    _byName[codec.name] = codec;
+    _byType[codec.componentType] = codec;
+  }
+
+  SceneArchiveComponentCodec? byName(String name) => _byName[name];
+}
+
 /// Result of restoring a portable scene archive into an ECS world.
 class SceneArchiveRestoreResult {
   const SceneArchiveRestoreResult(this.entitiesByLocalId);
@@ -17,7 +86,9 @@ class SceneArchiveRestoreResult {
 
 /// Versioned serialization for backend-neutral, script-authored scene data.
 class SceneArchive {
-  const SceneArchive();
+  const SceneArchive([this.registry]);
+
+  final SceneArchiveCodecRegistry? registry;
 
   static const format = 'node.scene';
   static const version = 1;
@@ -156,6 +227,17 @@ class SceneArchive {
     if (world.maybeGet<ScriptComponents>(entity) case final components?) {
       result['components'] = _portable(components.values);
     }
+    final nativeComponents = <String, Object?>{};
+    for (final codec
+        in registry?.codecs ?? const <SceneArchiveComponentCodec>[]) {
+      final component = world.maybeGetType(entity, codec.componentType);
+      if (component != null) {
+        nativeComponents[codec.name] = _portable(codec.encode(component));
+      }
+    }
+    if (nativeComponents.isNotEmpty) {
+      result['native_components'] = nativeComponents;
+    }
     return result;
   }
 
@@ -196,6 +278,17 @@ class SceneArchive {
         values[entry.key] = _stringMap(entry.value);
       }
       yield ScriptComponents(values);
+    }
+    if (record['native_components'] case final raw?) {
+      for (final entry in _map(raw).entries) {
+        final codec = registry?.byName(entry.key);
+        if (codec == null) {
+          throw FormatException(
+            'No scene archive codec is registered for `${entry.key}`',
+          );
+        }
+        yield codec.decode(_portable(entry.value));
+      }
     }
   }
 

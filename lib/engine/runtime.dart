@@ -3,6 +3,7 @@ import 'commands.dart';
 import 'events.dart';
 import 'resources.dart';
 import 'schedule.dart';
+import 'scene_archive.dart';
 import 'world.dart';
 
 abstract interface class EngineSystem {
@@ -10,11 +11,14 @@ abstract interface class EngineSystem {
 }
 
 class EngineContext {
-  EngineContext({World? world, EventBus? events})
+  EngineContext({World? world, EventBus? events, Resources? resources})
     : world = world ?? World(),
       events = events ?? EventBus(),
-      resources = Resources() {
+      resources = resources ?? Resources() {
     commands = Commands(this.world);
+    if (!this.resources.contains<SceneArchiveCodecRegistry>()) {
+      this.resources.insert(SceneArchiveCodecRegistry());
+    }
   }
 
   final World world;

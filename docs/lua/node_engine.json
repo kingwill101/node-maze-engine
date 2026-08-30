@@ -158,6 +158,12 @@
               "type": "table<string, table>",
               "description": "Lua-defined ECS components.",
               "required": false
+            },
+            {
+              "key": "native_components",
+              "type": "table<string, any>",
+              "description": "Plugin components encoded by registered native codecs.",
+              "required": false
             }
           ]
         },

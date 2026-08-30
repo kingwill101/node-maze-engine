@@ -926,6 +926,11 @@ class NodeEngineLuaLibrary extends Library {
           type: 'table<string, table>',
           description: 'Lua-defined ECS components.',
         ),
+        FieldDoc(
+          key: 'native_components',
+          type: 'table<string, any>',
+          description: 'Plugin components encoded by registered native codecs.',
+        ),
       ],
     ),
     TableDoc(
