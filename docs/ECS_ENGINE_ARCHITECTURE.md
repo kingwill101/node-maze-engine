@@ -225,6 +225,11 @@ matching Bevy's cached-query behavior. `World.prepareComponentQuery` plus
 `queryPrepared`/`queryRowsPrepared` exposes the same optimization to custom
 native tooling; plan diagnostics report scanned layouts, matching layouts, and
 refresh passes. Plans reject reuse with a different world.
+Lua runtimes canonicalize named structural filters into the same prepared
+plans, including `any_of` branches. Repeating `World.query_rows` or running a
+system therefore reuses its archetype match cache while newly introduced Lua
+component layouts are discovered incrementally. `World.query_cache()` reports
+per-VM aggregate plan, scan, match, and refresh counts for profilers.
 
 Component removal history is bounded per component type (1024 entries by
 default), and added/changed indexes retain only live component instances.

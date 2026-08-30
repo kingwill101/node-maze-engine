@@ -1242,6 +1242,36 @@
           ]
         },
         {
+          "name": "QueryCacheDiagnostics",
+          "description": "Aggregate prepared-query cache statistics for one Lua VM.",
+          "fields": [
+            {
+              "key": "plans",
+              "type": "integer",
+              "description": "Distinct structural query plans.",
+              "required": true
+            },
+            {
+              "key": "scanned_archetypes",
+              "type": "integer",
+              "description": "Total layouts examined across plans.",
+              "required": true
+            },
+            {
+              "key": "matched_archetypes",
+              "type": "integer",
+              "description": "Total matching layouts retained across plans.",
+              "required": true
+            },
+            {
+              "key": "refreshes",
+              "type": "integer",
+              "description": "Incremental cache refresh passes.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "QueryChangeResult",
           "description": "Incremental query result and its next cursor.",
           "fields": [
@@ -7613,6 +7643,19 @@
           ],
           "returns": "Matching entities and the next cursor.",
           "returnType": "QueryChangeResult",
+          "nodiscard": true
+        },
+        {
+          "name": "query_cache",
+          "qualifiedName": "World.query_cache",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_cache",
+          "summary": "Reports prepared archetype-query cache usage for this Lua VM.",
+          "params": [],
+          "returns": "Plan count and aggregate archetype cache statistics.",
+          "returnType": "QueryCacheDiagnostics",
           "nodiscard": true
         },
         {

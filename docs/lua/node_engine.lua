@@ -331,6 +331,14 @@
 ---
 ---@field world_tick? integer # Unified native and Lua component lifecycle tick.
 
+---@class QueryCacheDiagnostics
+---Aggregate prepared-query cache statistics for one Lua VM.
+---
+---@field plans integer # Distinct structural query plans.
+---@field scanned_archetypes integer # Total layouts examined across plans.
+---@field matched_archetypes integer # Total matching layouts retained across plans.
+---@field refreshes integer # Incremental cache refresh passes.
+
 ---@class QueryChangeResult
 ---Incremental query result and its next cursor.
 ---
@@ -1726,6 +1734,11 @@ function World.query_rows(filter) end
 ---@param cursor? QueryCursor|nil # Previous cursor.
 ---@return QueryChangeResult # Matching entities and the next cursor.
 function World.query_changes(filter, cursor) end
+
+---@nodiscard
+---Reports prepared archetype-query cache usage for this Lua VM.
+---@return QueryCacheDiagnostics # Plan count and aggregate archetype cache statistics.
+function World.query_cache() end
 
 ---@nodiscard
 ---Tests whether an entity identifier currently refers to a live entity.

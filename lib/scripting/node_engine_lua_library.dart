@@ -1882,6 +1882,36 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'QueryCacheDiagnostics',
+      description: 'Aggregate prepared-query cache statistics for one Lua VM.',
+      fields: [
+        FieldDoc(
+          key: 'plans',
+          type: 'integer',
+          description: 'Distinct structural query plans.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'scanned_archetypes',
+          type: 'integer',
+          description: 'Total layouts examined across plans.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'matched_archetypes',
+          type: 'integer',
+          description: 'Total matching layouts retained across plans.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'refreshes',
+          type: 'integer',
+          description: 'Incremental cache refresh passes.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'QueryChangeResult',
       description: 'Incremental query result and its next cursor.',
       fields: [

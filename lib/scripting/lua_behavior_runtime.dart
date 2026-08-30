@@ -83,6 +83,7 @@ class LuaBehaviorRuntime {
   final Map<String, NodeLuaCallback> _bindings = {};
   final Map<String, String> _modulePaths = <String, String>{};
   final Map<String, _ScriptTimer> _timers = {};
+  final Map<String, ComponentQueryPlan> _namedQueryPlans = {};
   final _LuaTimeState _time = _LuaTimeState();
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
   int _physicsContactCursor = 0;
@@ -473,6 +474,15 @@ class LuaBehaviorRuntime {
               ],
               returns: 'Matching entities and the next cursor.',
               returnType: 'QueryChangeResult',
+            ),
+          ),
+          'query_cache': (
+            callback: native('query_cache_diagnostics'),
+            doc: doc(
+              'Reports prepared archetype-query cache usage for this Lua VM.',
+              const [],
+              returns: 'Plan count and aggregate archetype cache statistics.',
+              returnType: 'QueryCacheDiagnostics',
             ),
           ),
           'exists': (
@@ -3400,6 +3410,22 @@ class LuaBehaviorRuntime {
           ? _stringObjectMap(_argument(args, 1))
           : const <String, Object?>{};
       return _queryComponentChanges(filter, cursor);
+    });
+    _expose('query_cache_diagnostics', (args) {
+      var scanned = 0;
+      var matched = 0;
+      var refreshes = 0;
+      for (final plan in _namedQueryPlans.values) {
+        scanned += plan.scannedArchetypes;
+        matched += plan.matchedArchetypes;
+        refreshes += plan.refreshes;
+      }
+      return <String, Object?>{
+        'plans': _namedQueryPlans.length,
+        'scanned_archetypes': scanned,
+        'matched_archetypes': matched,
+        'refreshes': refreshes,
+      };
     });
     _expose('commit_query_rows', (args) {
       final rows = _objectList(_argument(args, 0));
@@ -7467,23 +7493,54 @@ end
     Iterable<String> withComponents, {
     Iterable<String> anyComponents = const <String>[],
     Iterable<String> withoutComponents = const <String>[],
+    Iterable<Map<String, Object?>> anyOf = const <Map<String, Object?>>[],
     bool unordered = false,
   }) {
     _synchronizeScriptRuntimeComponents();
-    final withKeys = withComponents.map(_namedComponentKey);
-    final anyKeys = anyComponents.map(_namedComponentKey);
-    final withoutKeys = withoutComponents.map(_namedComponentKey);
+    final withNames = <String>{...withComponents}.toList()..sort();
+    final anyNames = <String>{...anyComponents}.toList()..sort();
+    final withoutNames = <String>{...withoutComponents}.toList()..sort();
+    final clauses = [
+      for (final clause in anyOf)
+        (
+          all: <String>{
+            ..._filterNames(clause, 'with'),
+            ..._filterNames(clause, 'all'),
+          }.toList()..sort(),
+          any: <String>{..._filterNames(clause, 'any')}.toList()..sort(),
+          none: <String>{
+            ..._filterNames(clause, 'without'),
+            ..._filterNames(clause, 'none'),
+          }.toList()..sort(),
+        ),
+    ];
+    final clauseKeys = [
+      for (final clause in clauses)
+        ComponentQueryClause(
+          all: clause.all.map(_namedComponentKey),
+          any: clause.any.map(_namedComponentKey),
+          none: clause.none.map(_namedComponentKey),
+        ),
+    ];
+    final signature = <String>[
+      'all:${withNames.join(',')}',
+      'any:${anyNames.join(',')}',
+      'none:${withoutNames.join(',')}',
+      for (final clause in clauses)
+        'or(all:${clause.all.join(',')};any:${clause.any.join(',')};none:${clause.none.join(',')})',
+    ].join('|');
+    final plan = _namedQueryPlans.putIfAbsent(
+      signature,
+      () => engine.world.prepareComponentQuery(
+        withKeys: withNames.map(_namedComponentKey),
+        anyKeys: anyNames.map(_namedComponentKey),
+        withoutKeys: withoutNames.map(_namedComponentKey),
+        anyOf: clauseKeys,
+      ),
+    );
     return unordered
-        ? engine.world.queryComponentKeysUnordered(
-            withKeys: withKeys,
-            anyKeys: anyKeys,
-            withoutKeys: withoutKeys,
-          )
-        : engine.world.queryComponentKeys(
-            withKeys: withKeys,
-            anyKeys: anyKeys,
-            withoutKeys: withoutKeys,
-          );
+        ? engine.world.queryPreparedUnordered(plan)
+        : engine.world.queryPrepared(plan);
   }
 
   void _synchronizeScriptRuntimeComponents() {
@@ -7630,6 +7687,7 @@ end
       <String>{...withComponents, ...rowComponents, ...added, ...changed},
       anyComponents: anyComponents,
       withoutComponents: withoutComponents,
+      anyOf: anyOf,
       unordered: filter['unordered'] == true,
     );
     if (removed.isNotEmpty) {

@@ -205,6 +205,8 @@ void main() {
     expect(annotations, contains('---@class QueryCursor'));
     expect(annotations, contains('---@class QueryRow'));
     expect(annotations, contains('---@class StructuralQueryClause'));
+    expect(annotations, contains('---@class QueryCacheDiagnostics'));
+    expect(annotations, contains('function World.query_cache()'));
     expect(annotations, contains('---@class QueryChangeResult'));
     expect(annotations, contains('---@field fetch? string|string[]'));
     expect(annotations, contains('---@field fetch_optional? string|string[]'));
@@ -1726,6 +1728,18 @@ void main() {
         },
       })
       entity_set_property($root, 'alternative_rows', #alternative_rows)
+      local cache_before = World.query_cache()
+      World.query_rows({
+        fetch = { 'velocity' },
+        without = { 'disabled' },
+      })
+      local cache_after = World.query_cache()
+      entity_set_property($root, 'query_cache_plans', cache_after.plans)
+      entity_set_property(
+        $root, 'query_cache_reused',
+        cache_after.plans == cache_before.plans and
+          cache_after.refreshes == cache_before.refreshes
+      )
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
@@ -1795,6 +1809,14 @@ void main() {
       expect(
         engine.world.get<ScriptProperties>(root).values['alternative_rows'],
         2,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['query_cache_plans'],
+        greaterThan(0),
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['query_cache_reused'],
+        isTrue,
       );
       expect(
         engine.world.queryComponentKeys(

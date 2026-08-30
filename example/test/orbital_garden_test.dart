@@ -164,6 +164,14 @@ void main() {
     expect(diagnosticMap['packed_rows'], app.context.world.entityCount);
     expect(diagnosticMap['packed_values'], greaterThan(0));
     expect(diagnosticMap['cached_transitions'], isA<num>());
+    final queryCache = app.context.resources.get<ScriptResources>().get(
+      'lua_query_cache',
+    );
+    expect(queryCache, isA<Map<Object?, Object?>>());
+    final queryCacheMap = queryCache! as Map<Object?, Object?>;
+    expect(queryCacheMap['plans'], greaterThan(0));
+    expect(queryCacheMap['scanned_archetypes'], greaterThan(0));
+    expect(queryCacheMap['matched_archetypes'], greaterThan(0));
     final orbitSnapshot = app.context.resources.get<ScriptResources>().get(
       'lua_orbit_snapshot',
     );
