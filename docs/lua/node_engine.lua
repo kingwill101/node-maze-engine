@@ -282,8 +282,7 @@
 ---@class QueryCursor
 ---Opaque lifecycle position returned by World.query_changes.
 ---
----@field world_tick? integer # Native ECS lifecycle tick.
----@field script_tick? integer # Lua-defined component lifecycle tick.
+---@field world_tick? integer # Unified native and Lua component lifecycle tick.
 
 ---@class QueryChangeResult
 ---Incremental query result and its next cursor.

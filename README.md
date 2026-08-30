@@ -83,7 +83,10 @@ Godot-style behavior lifecycle contracts, and a Lua-first authoring bridge.
 `World.archetypes()` exposes stable layout diagnostics to Lua editors and
 profilers without leaking storage implementation details. Lua-defined
 components have independent runtime keys and values in those layouts, rather
-than collapsing every script component into one structural blob.
+than collapsing every script component into one structural blob. They share
+the native world's change ticks, bounded removal history, observers, and
+profiling statistics, so performance-critical Dart plugins can react to
+game-defined Lua data without introducing matching Dart component classes.
 
 `PhysicsPlugin` binds ECS entities to Flutter Scene's pluggable
 `PhysicsSimulation` contract. `PhysicsBody3d` and `PhysicsCollider3d` support

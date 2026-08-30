@@ -40,9 +40,9 @@ class WorldObserver {
 class _ComponentObservers {
   _ComponentObservers({this.onAdd, this.onReplace, this.onRemove});
 
-  final void Function(World, Entity, Object)? onAdd;
-  final void Function(World, Entity, Object, Object)? onReplace;
-  final void Function(World, Entity, Object)? onRemove;
+  final void Function(World, Entity, Object?)? onAdd;
+  final void Function(World, Entity, Object?, Object?)? onReplace;
+  final void Function(World, Entity, Object?)? onRemove;
 }
 
 class _EntityObservers {
@@ -54,6 +54,16 @@ class _EntityObservers {
 
 /// Per-system cursor for incremental component lifecycle queries.
 class ComponentChangeCursor<T extends Object> {
+  int _tick = 0;
+  int _removalSequence = 0;
+  int _missedRemovals = 0;
+
+  int get tick => _tick;
+  int get missedRemovals => _missedRemovals;
+}
+
+/// Independent lifecycle cursor for a runtime-defined component identity.
+class RuntimeComponentChangeCursor {
   int _tick = 0;
   int _removalSequence = 0;
   int _missedRemovals = 0;
@@ -75,6 +85,23 @@ class ComponentChanges<T extends Object> {
 
   final List<(Entity, T)> added;
   final List<(Entity, T)> changed;
+  final List<Entity> removed;
+  final int missedRemovals;
+  final int throughTick;
+}
+
+/// Runtime component values added, changed, or removed since a cursor read.
+class RuntimeComponentChanges {
+  const RuntimeComponentChanges({
+    required this.added,
+    required this.changed,
+    required this.removed,
+    this.missedRemovals = 0,
+    required this.throughTick,
+  });
+
+  final List<(Entity, Object?)> added;
+  final List<(Entity, Object?)> changed;
   final List<Entity> removed;
   final int missedRemovals;
   final int throughTick;
@@ -223,14 +250,14 @@ class World {
   final Map<Entity, _WorldArchetype> _entityArchetypes = {};
   int _nextComponentKeyId = 0;
   int _nextArchetypeId = 0;
-  final Map<Type, Map<Entity, int>> _addedTicks = {};
-  final Map<Type, Map<Entity, int>> _changedTicks = {};
-  final Map<Type, List<_ComponentRemoval>> _removed = {};
-  final Map<Type, int> _prunedRemovals = {};
-  final Map<Type, int> _removalSequences = {};
-  final Map<Type, int> _prunedRemovalThroughTicks = {};
+  final Map<Object, Map<Entity, int>> _addedTicks = {};
+  final Map<Object, Map<Entity, int>> _changedTicks = {};
+  final Map<Object, List<_ComponentRemoval>> _removed = {};
+  final Map<Object, int> _prunedRemovals = {};
+  final Map<Object, int> _removalSequences = {};
+  final Map<Object, int> _prunedRemovalThroughTicks = {};
   final List<WorldCommand> _commands = <WorldCommand>[];
-  final Map<Type, List<_ComponentObservers>> _componentObservers = {};
+  final Map<Object, List<_ComponentObservers>> _componentObservers = {};
   final List<_EntityObservers> _entityObservers = [];
   int _changeTick = 0;
   int _observerDepth = 0;
@@ -347,7 +374,11 @@ class World {
       }
     }
     for (final entry in _runtimeStores.entries.toList(growable: false)) {
-      entry.value.remove(entity);
+      if (entry.value.containsKey(entity)) {
+        final removed = entry.value.remove(entity);
+        _recordRemoved(entry.key, entity);
+        _notifyRemoved(entry.key, entity, removed);
+      }
       if (entry.value.isEmpty) _runtimeStores.remove(entry.key);
     }
     _entities.remove(entity);
@@ -417,6 +448,27 @@ class World {
   bool removalHistoryTruncatedSince(Type type, int tick) =>
       tick < (_prunedRemovalThroughTicks[type] ?? 0);
 
+  bool wasRuntimeAddedSince(Entity entity, RuntimeComponentKey key, int tick) =>
+      (_addedTicks[key]?[entity] ?? 0) > tick;
+
+  bool wasRuntimeChangedSince(
+    Entity entity,
+    RuntimeComponentKey key,
+    int tick,
+  ) => (_changedTicks[key]?[entity] ?? 0) > tick;
+
+  Iterable<Entity> runtimeRemovedSince(
+    RuntimeComponentKey key,
+    int tick,
+  ) sync* {
+    for (final entry in _removed[key] ?? const <_ComponentRemoval>[]) {
+      if (entry.tick > tick) yield entry.entity;
+    }
+  }
+
+  bool runtimeRemovalHistoryTruncatedSince(RuntimeComponentKey key, int tick) =>
+      tick < (_prunedRemovalThroughTicks[key] ?? 0);
+
   bool has<T extends Object>(Entity entity) =>
       _stores[T]?.containsKey(entity) ?? false;
 
@@ -448,8 +500,25 @@ class World {
     _requireAlive(entity);
     final store = _runtimeStores[key] ??= <Entity, Object?>{};
     final added = !store.containsKey(entity);
+    final previous = store[entity];
     store[entity] = component;
     if (added) _moveArchetype(entity, add: key);
+    final tick = _nextChangeTick();
+    if (added) (_addedTicks[key] ??= {})[entity] = tick;
+    (_changedTicks[key] ??= {})[entity] = tick;
+    if (added) {
+      _notifyAdded(key, entity, component);
+    } else {
+      _notifyReplaced(key, entity, previous, component);
+    }
+  }
+
+  /// Marks an in-place runtime component mutation as changed.
+  void markRuntimeChanged(Entity entity, RuntimeComponentKey key) {
+    if (!hasRuntime(entity, key)) {
+      throw StateError('Entity $entity does not have runtime component $key');
+    }
+    (_changedTicks[key] ??= {})[entity] = _nextChangeTick();
   }
 
   Object? removeRuntime(Entity entity, RuntimeComponentKey key) {
@@ -458,8 +527,33 @@ class World {
     if (store == null || !store.containsKey(entity)) return null;
     final removed = store.remove(entity);
     _moveArchetype(entity, remove: key);
+    _recordRemoved(key, entity);
+    _notifyRemoved(key, entity, removed);
     if (store.isEmpty) _runtimeStores.remove(key);
     return removed;
+  }
+
+  /// Observes immediate lifecycle changes for one runtime component key.
+  WorldObserver observeRuntime(
+    RuntimeComponentKey key, {
+    void Function(World, Entity, Object?)? onAdd,
+    void Function(World, Entity, Object?, Object?)? onReplace,
+    void Function(World, Entity, Object?)? onRemove,
+  }) {
+    if (onAdd == null && onReplace == null && onRemove == null) {
+      throw ArgumentError('At least one component observer is required');
+    }
+    final observer = _ComponentObservers(
+      onAdd: onAdd,
+      onReplace: onReplace,
+      onRemove: onRemove,
+    );
+    final observers = _componentObservers[key] ??= <_ComponentObservers>[];
+    observers.add(observer);
+    return WorldObserver(() {
+      observers.remove(observer);
+      if (observers.isEmpty) _componentObservers.remove(key);
+    });
   }
 
   /// Runtime component types currently attached to [entity].
@@ -600,6 +694,52 @@ class World {
     );
   }
 
+  /// Reads lifecycle changes for [key] and advances an independent cursor.
+  RuntimeComponentChanges readRuntimeChanges(
+    RuntimeComponentKey key,
+    RuntimeComponentChangeCursor cursor,
+  ) {
+    final since = cursor._tick;
+    final through = _changeTick;
+    final store = _runtimeStores[key] ?? const <Entity, Object?>{};
+    final addedTicks = _addedTicks[key] ?? const <Entity, int>{};
+    final changedTicks = _changedTicks[key] ?? const <Entity, int>{};
+    final removals = _removed[key] ?? const <_ComponentRemoval>[];
+    final added = <(Entity, Object?)>[];
+    final changed = <(Entity, Object?)>[];
+    for (final entry in store.entries) {
+      if (!isAlive(entry.key)) continue;
+      if ((addedTicks[entry.key] ?? 0) > since) {
+        added.add((entry.key, entry.value));
+      }
+      if ((changedTicks[entry.key] ?? 0) > since) {
+        changed.add((entry.key, entry.value));
+      }
+    }
+    final removalSequence = _removalSequences[key] ?? 0;
+    final firstAvailableSequence = removals.isEmpty
+        ? removalSequence + 1
+        : removals.first.sequence;
+    final missedRemovals = firstAvailableSequence > cursor._removalSequence + 1
+        ? firstAvailableSequence - cursor._removalSequence - 1
+        : 0;
+    final removed = <Entity>[
+      for (final entry in removals)
+        if (entry.sequence > cursor._removalSequence) entry.entity,
+    ];
+    cursor._tick = through;
+    cursor
+      .._removalSequence = removalSequence
+      .._missedRemovals += missedRemovals;
+    return RuntimeComponentChanges(
+      added: added,
+      changed: changed,
+      removed: removed,
+      missedRemovals: missedRemovals,
+      throughTick: through,
+    );
+  }
+
   Iterable<(Entity, T)> query<T extends Object>() sync* {
     final store = _stores[T];
     if (store == null) return;
@@ -731,22 +871,22 @@ class World {
     }
   }
 
-  void _recordRemoved(Type type, Entity entity) {
-    final removals = _removed[type] ??= <_ComponentRemoval>[];
-    final sequence = (_removalSequences[type] ?? 0) + 1;
-    _removalSequences[type] = sequence;
+  void _recordRemoved(Object key, Entity entity) {
+    final removals = _removed[key] ??= <_ComponentRemoval>[];
+    final sequence = (_removalSequences[key] ?? 0) + 1;
+    _removalSequences[key] = sequence;
     removals.add(_ComponentRemoval(entity, _nextChangeTick(), sequence));
     if (removals.length > maxRetainedRemovalsPerType) {
       final overflow = removals.length - maxRetainedRemovalsPerType;
-      _prunedRemovalThroughTicks[type] = removals[overflow - 1].tick;
+      _prunedRemovalThroughTicks[key] = removals[overflow - 1].tick;
       removals.removeRange(0, overflow);
-      _prunedRemovals[type] = (_prunedRemovals[type] ?? 0) + overflow;
+      _prunedRemovals[key] = (_prunedRemovals[key] ?? 0) + overflow;
     }
-    final added = _addedTicks[type]?..remove(entity);
-    final changed = _changedTicks[type]?..remove(entity);
-    if (added?.isEmpty ?? false) _addedTicks.remove(type);
-    if (changed?.isEmpty ?? false) _changedTicks.remove(type);
-    if (_stores[type]?.isEmpty ?? false) _stores.remove(type);
+    final added = _addedTicks[key]?..remove(entity);
+    final changed = _changedTicks[key]?..remove(entity);
+    if (added?.isEmpty ?? false) _addedTicks.remove(key);
+    if (changed?.isEmpty ?? false) _changedTicks.remove(key);
+    if (key is Type && (_stores[key]?.isEmpty ?? false)) _stores.remove(key);
   }
 
   int _nextChangeTick() => ++_changeTick;
@@ -786,10 +926,10 @@ class World {
     _enterArchetype(entity, keys);
   }
 
-  void _notifyAdded(Type type, Entity entity, Object component) {
+  void _notifyAdded(Object key, Entity entity, Object? component) {
     _withObserverGuard(() {
       for (final observer in List<_ComponentObservers>.of(
-        _componentObservers[type] ?? const [],
+        _componentObservers[key] ?? const [],
       )) {
         observer.onAdd?.call(this, entity, component);
       }
@@ -797,24 +937,24 @@ class World {
   }
 
   void _notifyReplaced(
-    Type type,
+    Object key,
     Entity entity,
-    Object previous,
-    Object component,
+    Object? previous,
+    Object? component,
   ) {
     _withObserverGuard(() {
       for (final observer in List<_ComponentObservers>.of(
-        _componentObservers[type] ?? const [],
+        _componentObservers[key] ?? const [],
       )) {
         observer.onReplace?.call(this, entity, previous, component);
       }
     });
   }
 
-  void _notifyRemoved(Type type, Entity entity, Object component) {
+  void _notifyRemoved(Object key, Entity entity, Object? component) {
     _withObserverGuard(() {
       for (final observer in List<_ComponentObservers>.of(
-        _componentObservers[type] ?? const [],
+        _componentObservers[key] ?? const [],
       )) {
         observer.onRemove?.call(this, entity, component);
       }
@@ -876,6 +1016,9 @@ class EntityMut extends EntityRef {
   T getMut<T extends Object>() => world.getMut<T>(id);
 
   void markChanged<T extends Object>() => world.markChanged<T>(id);
+
+  void markRuntimeChanged(RuntimeComponentKey key) =>
+      world.markRuntimeChanged(id, key);
 
   EntityMut insert<T extends Object>(T component) {
     world.add(id, component);

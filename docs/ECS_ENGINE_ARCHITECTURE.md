@@ -145,7 +145,11 @@ Lua's `World.archetypes()` expose stable layout IDs, component sets, live row
 counts, and inactive historical layouts for diagnostics. Lua-defined component
 names receive stable `RuntimeComponentKey` identities in the same index and
 store their individual values through `World.addRuntime`; native and runtime
-keys can therefore participate in one mixed structural query. The aggregate
+keys can therefore participate in one mixed structural query. Runtime keys use
+the same world tick, bounded removal history, profiling statistics, and
+synchronous observer guard as typed Dart components. Independent
+`RuntimeComponentChangeCursor` readers expose those events to native plugins
+without knowing a Lua component at compile time. The aggregate
 `ScriptComponents` value remains a serialization mirror for existing scene
 archives rather than being the query identity.
 
@@ -180,7 +184,8 @@ default), and added/changed indexes retain only live component instances.
 `missedRemovals` make slow-reader truncation explicit, following the retained
 event-stream contract. `World.changeTrackingStats` exposes live, retained, and
 pruned entry counts for profiling long-running worlds. Lua-defined component
-history has the same bound; `World.query_changes` reports
+history is recorded by this unified world tracker and has the same bound;
+`World.query_changes` reports
 `removals_truncated = true` when its serialized cursor falls behind.
 
 ## Lua-first authoring

@@ -81,6 +81,8 @@ void main() {
     final scripts = LuaBehaviorScheduler();
     final app = createOrbitalGarden(scripts)..update(0);
     final director = app.context.resources.get<GardenScene>().director;
+    const directorKey = RuntimeComponentKey('node.lua', 'garden_director');
+    final directorChanges = RuntimeComponentChangeCursor();
 
     await scripts.attach(
       entity: director,
@@ -91,13 +93,12 @@ void main() {
 
     expect(app.context.world.get<OrbitMotion>(director).radius, 4.7);
     expect(app.context.world.has<LocalTransform>(director), isTrue);
-    expect(
-      app.context.world.hasRuntime(
-        director,
-        const RuntimeComponentKey('node.lua', 'garden_director'),
-      ),
-      isTrue,
-    );
+    expect(app.context.world.hasRuntime(director, directorKey), isTrue);
+    final addedDirector = app.context.world
+        .readRuntimeChanges(directorKey, directorChanges)
+        .added;
+    expect(addedDirector.map((entry) => entry.$1), [director]);
+    expect(addedDirector.single.$2, isA<Map<String, Object?>>());
     expect(app.context.world.query<OrbitMotion>().length, 11);
     expect(
       app.context.resources.get<ScriptResources>().contains('lua_director'),

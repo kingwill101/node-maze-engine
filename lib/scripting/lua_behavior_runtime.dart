@@ -38,7 +38,6 @@ import '../scene/render_components.dart';
 import '../scene/render_diagnostics.dart';
 import '../scene/resource_diagnostics.dart';
 import 'node_engine_lua_library.dart';
-import 'script_component_changes.dart';
 import 'script_resources.dart';
 import 'lua_events.dart';
 
@@ -3310,14 +3309,10 @@ class LuaBehaviorRuntime {
         return null;
       }
       final components = _scriptComponents(entity);
-      final existed = components.values.containsKey(type);
       final data = components.values.putIfAbsent(type, () => {});
       data[_string(args, 2)] = _deepUnwrap(_argument(args, 3));
       engine.world.addRuntime(entity, _scriptComponentKey(type), data);
       engine.world.markChanged<ScriptComponents>(entity);
-      existed
-          ? _scriptChanges.changed(entity, type)
-          : _scriptChanges.added(entity, type);
       return null;
     });
     _expose('get_nodes_with_component', (args) {
@@ -5416,15 +5411,7 @@ class LuaBehaviorRuntime {
     });
     _expose('entity_destroy', (args) {
       final entity = _entity(args);
-      final names = engine.world
-          .maybeGet<ScriptComponents>(entity)
-          ?.values
-          .keys
-          .toList(growable: false);
       engine.world.defer((world) {
-        for (final name in names ?? const <String>[]) {
-          _scriptChanges.removed(entity, name);
-        }
         sceneTree?.unregister(entity);
         world.destroy(entity);
       });
@@ -5435,14 +5422,6 @@ class LuaBehaviorRuntime {
       engine.world.defer((world) {
         final hierarchy = hierarchyPostOrder(world, root);
         for (final entity in hierarchy) {
-          final names = world
-              .maybeGet<ScriptComponents>(entity)
-              ?.values
-              .keys
-              .toList(growable: false);
-          for (final name in names ?? const <String>[]) {
-            _scriptChanges.removed(entity, name);
-          }
           sceneTree?.unregister(entity);
         }
         despawnHierarchy(world, root);
@@ -6349,7 +6328,7 @@ function System.add(name, schedule, query, handler)
     on_enter = options.on_enter,
     on_exit = options.on_exit,
     handler = handler,
-    cursor = { world_tick = 0, script_tick = 0 }
+    cursor = { world_tick = 0 }
   })
 end
 
@@ -7309,11 +7288,11 @@ end
     }
     if (values == null) return;
     for (final entry in values.entries) {
-      engine.world.addRuntime(
-        entity,
-        _scriptComponentKey(entry.key),
-        entry.value,
-      );
+      final key = _scriptComponentKey(entry.key);
+      if (!engine.world.hasRuntime(entity, key) ||
+          !identical(engine.world.getRuntime(entity, key), entry.value)) {
+        engine.world.addRuntime(entity, key, entry.value);
+      }
     }
   }
 
@@ -7405,9 +7384,8 @@ end
     final changed = _filterNames(filter, 'changed');
     final removed = _filterNames(filter, 'removed');
     final worldSince = (cursor['world_tick'] as num?)?.toInt() ?? 0;
-    final scriptSince = (cursor['script_tick'] as num?)?.toInt() ?? 0;
     final removalsTruncated = removed.any(
-      (name) => _namedRemovalHistoryTruncated(name, worldSince, scriptSince),
+      (name) => _namedRemovalHistoryTruncated(name, worldSince),
     );
     Iterable<Entity> candidates = _namedQueryCandidates(
       <String>{...withComponents, ...added, ...changed},
@@ -7417,7 +7395,7 @@ end
     if (removed.isNotEmpty) {
       Set<Entity>? intersection;
       for (final name in removed) {
-        final current = _removedNamed(name, worldSince, scriptSince);
+        final current = _removedNamed(name, worldSince);
         intersection = intersection == null
             ? current
             : intersection.intersection(current);
@@ -7443,11 +7421,10 @@ end
                         false),
               ) ||
               !added.every(
-                (name) => _wasNamedAdded(entity, name, worldSince, scriptSince),
+                (name) => _wasNamedAdded(entity, name, worldSince),
               ) ||
               !changed.every(
-                (name) =>
-                    _wasNamedChanged(entity, name, worldSince, scriptSince),
+                (name) => _wasNamedChanged(entity, name, worldSince),
               ))) {
         continue;
       }
@@ -7455,10 +7432,7 @@ end
     }
     return {
       'entities': entities,
-      'cursor': {
-        'world_tick': engine.world.changeTick,
-        'script_tick': _scriptChanges.tick,
-      },
+      'cursor': {'world_tick': engine.world.changeTick},
       'removals_truncated': removalsTruncated,
     };
   }
@@ -7476,13 +7450,9 @@ end
         ? <String, Object?>{}
         : _stringObjectMap(rawData);
     final components = _scriptComponents(entity);
-    final existed = components.values.containsKey(name);
     components.values[name] = data;
     engine.world.addRuntime(entity, _scriptComponentKey(name), data);
     engine.world.markChanged<ScriptComponents>(entity);
-    existed
-        ? _scriptChanges.changed(entity, name)
-        : _scriptChanges.added(entity, name);
     return entity.id;
   }
 
@@ -7513,7 +7483,6 @@ end
     if (components?.values.remove(name) != null) {
       engine.world.removeRuntime(entity, _scriptComponentKey(name));
       engine.world.markChanged<ScriptComponents>(entity);
-      _scriptChanges.removed(entity, name);
     }
   }
 
@@ -7552,45 +7521,35 @@ end
     return names;
   }
 
-  bool _wasNamedAdded(
-    Entity entity,
-    String name,
-    int worldSince,
-    int scriptSince,
-  ) {
-    if (engine.world
-            .maybeGet<ScriptComponents>(entity)
-            ?.values
-            .containsKey(name) ??
-        false) {
-      return scriptSince == 0 ||
-          _scriptChanges.wasAddedSince(entity, name, scriptSince);
+  bool _wasNamedAdded(Entity entity, String name, int worldSince) {
+    final runtimeKey = _scriptComponentKey(name);
+    if (engine.world.knowsRuntimeComponent(runtimeKey)) {
+      return engine.world.wasRuntimeAddedSince(entity, runtimeKey, worldSince);
     }
     final type = _nativeComponentType(name);
     return type != null && engine.world.wasAddedSince(entity, type, worldSince);
   }
 
-  bool _wasNamedChanged(
-    Entity entity,
-    String name,
-    int worldSince,
-    int scriptSince,
-  ) {
-    if (engine.world
-            .maybeGet<ScriptComponents>(entity)
-            ?.values
-            .containsKey(name) ??
-        false) {
-      return scriptSince == 0 ||
-          _scriptChanges.wasChangedSince(entity, name, scriptSince);
+  bool _wasNamedChanged(Entity entity, String name, int worldSince) {
+    final runtimeKey = _scriptComponentKey(name);
+    if (engine.world.knowsRuntimeComponent(runtimeKey)) {
+      return engine.world.wasRuntimeChangedSince(
+        entity,
+        runtimeKey,
+        worldSince,
+      );
     }
     final type = _nativeComponentType(name);
     return type != null &&
         engine.world.wasChangedSince(entity, type, worldSince);
   }
 
-  Set<Entity> _removedNamed(String name, int worldSince, int scriptSince) {
-    final result = _scriptChanges.removedSince(name, scriptSince).toSet();
+  Set<Entity> _removedNamed(String name, int worldSince) {
+    final result = <Entity>{};
+    final runtimeKey = _scriptComponentKey(name);
+    if (engine.world.knowsRuntimeComponent(runtimeKey)) {
+      result.addAll(engine.world.runtimeRemovedSince(runtimeKey, worldSince));
+    }
     final type = _nativeComponentType(name);
     if (type != null) {
       result.addAll(engine.world.removedSince(type, worldSince));
@@ -7598,12 +7557,13 @@ end
     return result;
   }
 
-  bool _namedRemovalHistoryTruncated(
-    String name,
-    int worldSince,
-    int scriptSince,
-  ) {
-    if (_scriptChanges.removalHistoryTruncatedSince(name, scriptSince)) {
+  bool _namedRemovalHistoryTruncated(String name, int worldSince) {
+    final runtimeKey = _scriptComponentKey(name);
+    if (engine.world.knowsRuntimeComponent(runtimeKey) &&
+        engine.world.runtimeRemovalHistoryTruncatedSince(
+          runtimeKey,
+          worldSince,
+        )) {
       return true;
     }
     final type = _nativeComponentType(name);
@@ -7629,14 +7589,6 @@ end
 
   MoveDirection _moveDirection(Object? value) =>
       MoveDirection.values.firstWhere((direction) => direction.name == value);
-
-  ScriptComponentChangeTracker get _scriptChanges {
-    final existing = engine.resources.maybeGet<ScriptComponentChangeTracker>();
-    if (existing != null) return existing;
-    final created = ScriptComponentChangeTracker();
-    engine.resources.insert(created);
-    return created;
-  }
 
   double _mapNumber(Map<String, Object?> values, String key, double fallback) =>
       switch (values[key]) {

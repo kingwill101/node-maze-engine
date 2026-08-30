@@ -29,7 +29,6 @@ import 'package:node/scene/picking.dart';
 import 'package:node/scene/path_registry.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:node/scripting/lua_events.dart';
-import 'package:node/scripting/script_component_changes.dart';
 import 'package:node/scripting/script_resources.dart';
 import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
@@ -1674,7 +1673,7 @@ void main() {
         with = { 'transform', 'velocity' },
         without = { 'disabled' },
         changed = 'velocity',
-      }, { world_tick = 0, script_tick = 0 })
+      }, { world_tick = 0 })
       entity_set_property($root, 'indexed_count', #indexed.entities)
       Resource.insert('difficulty', { multiplier = 2 })
 
@@ -1780,19 +1779,20 @@ void main() {
   );
 
   test('Lua incremental queries report truncated removal history', () async {
-    final engine = EngineContext();
-    final changes =
-        ScriptComponentChangeTracker(maxRetainedRemovalsPerComponent: 1)
-          ..removed(const Entity(40), 'temporary')
-          ..removed(const Entity(41), 'temporary');
-    engine.resources.insert(changes);
+    final engine = EngineContext(world: World(maxRetainedRemovalsPerType: 1));
+    const temporary = RuntimeComponentKey('node.lua', 'temporary');
+    final first = engine.world.create();
+    engine.world.addRuntime(first, temporary, const <String, Object?>{});
+    engine.world.removeRuntime(first, temporary);
+    final second = engine.world.create();
+    engine.world.addRuntime(second, temporary, const <String, Object?>{});
+    engine.world.removeRuntime(second, temporary);
     final root = engine.world.create([ScriptProperties()]);
     final lua = LuaBehaviorRuntime(engine);
     await lua.load('''
       function ready(entity)
         local result = World.query_changes({ removed = 'temporary' }, {
           world_tick = 0,
-          script_tick = 0,
         })
         entity_set_property(entity, 'truncated', result.removals_truncated)
         entity_set_property(entity, 'retained', #result.entities)
@@ -3442,7 +3442,6 @@ void main() {
         assert(health_entities == 2)
         local additions = World.query_changes({ added = { 'native_health' } }, {
           world_tick = 0,
-          script_tick = 0,
         })
         assert(#additions.entities == 2)
         assert(additions.entities[1] == entity)

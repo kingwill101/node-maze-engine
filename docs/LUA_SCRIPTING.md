@@ -313,6 +313,9 @@ does not grow the world forever. When a saved `World.query_changes` cursor is
 older than the retained history for any requested `removed` component, the
 result sets `removals_truncated = true`. Systems can then rebuild derived state
 from a full query instead of silently assuming the removal list was complete.
+Lua-defined values use the ECS world's unified runtime-key change tracker.
+Native plugins observe the same lifecycle through `World.observeRuntime` or
+consume it independently through `World.readRuntimeChanges`.
 
 The Lua scheduler rejects declared write/read, write/write, resource, and
 exclusive-world conflicts unless an ordering path makes them deterministic.

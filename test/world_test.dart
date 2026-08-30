@@ -244,6 +244,65 @@ void main() {
     expect(deferredRef.hasRuntime(enemy), isFalse);
   });
 
+  test('runtime components share world change tracking and observers', () {
+    final world = World(maxRetainedRemovalsPerType: 1);
+    const status = RuntimeComponentKey('lua', 'status');
+    final cursor = RuntimeComponentChangeCursor();
+    final log = <String>[];
+    world.observeRuntime(
+      status,
+      onAdd: (_, entity, value) => log.add('add:${entity.id}:$value'),
+      onReplace: (_, entity, previous, value) =>
+          log.add('replace:${entity.id}:$previous:$value'),
+      onRemove: (_, entity, value) => log.add('remove:${entity.id}:$value'),
+    );
+
+    final first = world.create();
+    world.addRuntime(first, status, 'idle');
+    var changes = world.readRuntimeChanges(status, cursor);
+    expect(changes.added, [(first, 'idle')]);
+    expect(changes.changed, [(first, 'idle')]);
+
+    world.addRuntime(first, status, 'running');
+    changes = world.readRuntimeChanges(status, cursor);
+    expect(changes.added, isEmpty);
+    expect(changes.changed, [(first, 'running')]);
+
+    world.markRuntimeChanged(first, status);
+    expect(world.wasRuntimeChangedSince(first, status, cursor.tick), isTrue);
+    changes = world.readRuntimeChanges(status, cursor);
+    expect(changes.changed, [(first, 'running')]);
+
+    world.removeRuntime(first, status);
+    changes = world.readRuntimeChanges(status, cursor);
+    expect(changes.removed, [first]);
+
+    final second = world.create();
+    world.addRuntime(second, status, 'temporary');
+    world.destroy(second);
+    final third = world.create();
+    world.addRuntime(third, status, 'temporary');
+    world.destroy(third);
+    expect(world.runtimeRemovalHistoryTruncatedSince(status, 0), isTrue);
+    final stale = world.readRuntimeChanges(
+      status,
+      RuntimeComponentChangeCursor(),
+    );
+    expect(stale.removed, [third]);
+    expect(stale.missedRemovals, 2);
+    expect(world.changeTrackingStats.retainedRemovals, 1);
+    expect(world.changeTrackingStats.prunedRemovals, 2);
+    expect(log, [
+      'add:${first.id}:idle',
+      'replace:${first.id}:idle:running',
+      'remove:${first.id}:running',
+      'add:${second.id}:temporary',
+      'remove:${second.id}:temporary',
+      'add:${third.id}:temporary',
+      'remove:${third.id}:temporary',
+    ]);
+  });
+
   test('typed insertion preserves an explicit supertype storage key', () {
     final world = World();
     final entity = world.create();

@@ -1680,12 +1680,7 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(
           key: 'world_tick',
           type: 'integer',
-          description: 'Native ECS lifecycle tick.',
-        ),
-        FieldDoc(
-          key: 'script_tick',
-          type: 'integer',
-          description: 'Lua-defined component lifecycle tick.',
+          description: 'Unified native and Lua component lifecycle tick.',
         ),
       ],
     ),
