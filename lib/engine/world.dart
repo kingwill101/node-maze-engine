@@ -328,12 +328,33 @@ class World {
 
   Iterable<Entity> queryTypes({
     Iterable<Type> withTypes = const <Type>[],
+    Iterable<Type> anyTypes = const <Type>[],
     Iterable<Type> withoutTypes = const <Type>[],
   }) sync* {
     final required = withTypes.toList(growable: false);
+    final any = anyTypes.toList(growable: false);
     final excluded = withoutTypes.toList(growable: false);
-    for (final entity in List<Entity>.of(_entities)) {
+    Iterable<Entity> candidates;
+    if (required.isNotEmpty) {
+      Map<Entity, Object>? smallest;
+      for (final type in required) {
+        final store = _stores[type];
+        if (store == null) return;
+        if (smallest == null || store.length < smallest.length) {
+          smallest = store;
+        }
+      }
+      candidates = smallest!.keys;
+    } else if (any.isNotEmpty) {
+      candidates = <Entity>{for (final type in any) ...?_stores[type]?.keys};
+    } else {
+      candidates = _entities;
+    }
+    final ordered = candidates.toList(growable: false)
+      ..sort((a, b) => a.id.compareTo(b.id));
+    for (final entity in ordered) {
       if (required.every((type) => hasType(entity, type)) &&
+          (any.isEmpty || any.any((type) => hasType(entity, type))) &&
           excluded.every((type) => !hasType(entity, type))) {
         yield entity;
       }

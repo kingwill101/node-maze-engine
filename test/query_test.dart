@@ -1,0 +1,76 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:node/node_engine.dart';
+
+void main() {
+  test('native query filters compose arbitrary component constraints', () {
+    final world = World();
+    final first = world.create([_Position(1), const _Flying()]);
+    final second = world.create([_Position(2), const _Swimming()]);
+    world.create([_Position(3), const _Flying(), const _Disabled()]);
+    world.create([const _Flying()]);
+    final state = QueryState(
+      QueryFilter(
+        all: const [_Position],
+        any: const [_Flying, _Swimming],
+        none: const [_Disabled],
+      ),
+    );
+
+    expect(state.read(world).entities, [first, second]);
+    expect(state.read(world).entities, [first, second]);
+  });
+
+  test('query states retain independent added and changed cursors', () {
+    final world = World();
+    final first = world.create([_Position(1), const _Flying()]);
+    final second = world.create([_Position(2)]);
+    final added = QueryState(QueryFilter(added: const [_Flying]));
+    final changedA = QueryState(QueryFilter(changed: const [_Position]));
+    final changedB = QueryState(QueryFilter(changed: const [_Position]));
+
+    expect(added.read(world).entities, [first]);
+    expect(added.read(world).isEmpty, isTrue);
+    expect(changedA.read(world).entities, [first, second]);
+    expect(changedB.read(world).entities, [first, second]);
+
+    world.getMut<_Position>(second).x = 7;
+    expect(changedA.peek(world).entities, [second]);
+    expect(changedA.peek(world).entities, [second]);
+    expect(changedA.read(world).entities, [second]);
+    expect(changedA.read(world).isEmpty, isTrue);
+    expect(changedB.read(world).entities, [second]);
+
+    world.add(second, const _Flying());
+    expect(added.read(world).entities, [second]);
+    added.reset();
+    expect(added.read(world).entities, [first, second]);
+  });
+
+  test('query filters reject contradictory structural constraints', () {
+    expect(
+      () => QueryFilter(all: const [_Position], none: const [_Position]),
+      throwsArgumentError,
+    );
+    expect(
+      () => QueryFilter(added: const [_Flying], none: const [_Flying]),
+      throwsArgumentError,
+    );
+  });
+}
+
+class _Position {
+  _Position(this.x);
+  int x;
+}
+
+class _Flying {
+  const _Flying();
+}
+
+class _Swimming {
+  const _Swimming();
+}
+
+class _Disabled {
+  const _Disabled();
+}

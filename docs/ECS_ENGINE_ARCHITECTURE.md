@@ -61,6 +61,31 @@ explicitly removable.
 The current storage is sparse type maps. It is deliberately behind `World` so
 an archetype/table backend can replace it later without changing game scripts.
 
+Native systems that need more than the typed `query`, `query2`, and `query3`
+helpers use a reusable `QueryState`. `QueryFilter` composes any number of
+required (`all`), disjunctive (`any`), excluded (`none`), newly added, and
+changed component types. Added and changed types implicitly become required.
+Each state owns its cursor, matching Bevy's per-system change detection:
+
+```dart
+final movers = QueryState(QueryFilter(
+  all: const [Transform3, Velocity],
+  any: const [Player, Enemy],
+  none: const [Paused],
+  changed: const [Velocity],
+));
+
+for (final entity in movers.read(context.world)) {
+  final velocity = context.world.get<Velocity>(entity);
+  // Performance-critical native update.
+}
+```
+
+`peek` evaluates without consuming changes, `read` advances through the
+captured world tick, and `reset` replays changes from the beginning. Query
+snapshots are eager and immutable, so later structural command flushes cannot
+change the entity list currently being processed.
+
 ## Lua-first authoring
 
 LuaLike hosts receive all Dart functions as `List<Object?>`; the bridge never
