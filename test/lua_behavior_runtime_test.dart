@@ -189,6 +189,14 @@ void main() {
       annotations,
       contains('function World.query_changes(filter, cursor)'),
     );
+    expect(annotations, contains('---@alias SystemSchedule'));
+    expect(annotations, contains('---@alias SystemHandler'));
+    expect(annotations, contains('function App.add_system('));
+    expect(annotations, contains('function System.add('));
+    expect(annotations, contains('function Component.define('));
+    expect(annotations, contains('function Resource.insert('));
+    expect(annotations, contains('function Commands.add('));
+    expect(annotations, contains('function Prefab.instantiate('));
   });
 
   test('Lua authors advanced Flutter Scene lights', () async {

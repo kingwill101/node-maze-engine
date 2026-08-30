@@ -9,6 +9,21 @@
       "functions": [],
       "aliases": [
         {
+          "name": "SystemSchedule",
+          "type": "\"startup\"|\"pre_update\"|\"fixed_update\"|\"update\"|\"post_update\"",
+          "description": "Engine stage in which a Lua ECS system executes."
+        },
+        {
+          "name": "SystemHandler",
+          "type": "fun(context: integer|integer[], delta: number)",
+          "description": "Unfiltered systems receive the host entity; queried systems receive entity identifiers."
+        },
+        {
+          "name": "PrefabFactory",
+          "type": "fun(path: string, x: number, y: number, z: number): integer",
+          "description": "Lua factory used to instantiate a named prefab."
+        },
+        {
           "name": "FmatParameterValue",
           "type": "number|Vec2|Vec3|Vec4|number[]|string",
           "description": "Typed FMAT value; hex strings target source-color-aware vec4 parameters and 16-number arrays target mat4."
@@ -8373,6 +8388,37 @@
           "nodiscard": true
         },
         {
+          "name": "add_component",
+          "qualifiedName": "Node.add_component",
+          "kind": "function",
+          "library": "Node",
+          "category": "scripting",
+          "signature": "add_component entity component [data]",
+          "summary": "Adds or replaces a Lua-defined component.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "component",
+              "type": "string",
+              "description": "Component name.",
+              "optional": false
+            },
+            {
+              "name": "data",
+              "type": "table|nil",
+              "description": "Component fields.",
+              "optional": true
+            }
+          ],
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
           "name": "get_value",
           "qualifiedName": "Node.get_value",
           "kind": "function",
@@ -9808,6 +9854,415 @@
               "optional": false
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Component",
+      "description": "Schemas and values for Lua-defined ECS components.",
+      "functions": [
+        {
+          "name": "define",
+          "qualifiedName": "Component.define",
+          "kind": "function",
+          "library": "Component",
+          "category": "scripting",
+          "signature": "define name [defaults]",
+          "summary": "Defines defaults for a named Lua component.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Component name.",
+              "optional": false
+            },
+            {
+              "name": "defaults",
+              "type": "table|nil",
+              "description": "Default fields.",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "name": "has",
+          "qualifiedName": "Component.has",
+          "kind": "function",
+          "library": "Component",
+          "category": "scripting",
+          "signature": "has name",
+          "summary": "Tests whether a component schema is defined.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Component name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "new",
+          "qualifiedName": "Component.new",
+          "kind": "function",
+          "library": "Component",
+          "category": "scripting",
+          "signature": "new name [values]",
+          "summary": "Creates component data merged with schema defaults.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Component name.",
+              "optional": false
+            },
+            {
+              "name": "values",
+              "type": "table|nil",
+              "description": "Field overrides.",
+              "optional": true
+            }
+          ],
+          "returnType": "table",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "Resource",
+      "description": "Script-local singleton state shared by Lua systems.",
+      "functions": [
+        {
+          "name": "insert",
+          "qualifiedName": "Resource.insert",
+          "kind": "function",
+          "library": "Resource",
+          "category": "scripting",
+          "signature": "insert name value",
+          "summary": "Inserts or replaces a named resource.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Resource name.",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "any",
+              "description": "Resource value.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "has",
+          "qualifiedName": "Resource.has",
+          "kind": "function",
+          "library": "Resource",
+          "category": "scripting",
+          "signature": "has name",
+          "summary": "Tests whether a named resource exists.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Resource name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "get",
+          "qualifiedName": "Resource.get",
+          "kind": "function",
+          "library": "Resource",
+          "category": "scripting",
+          "signature": "get name",
+          "summary": "Returns a named resource.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Resource name.",
+              "optional": false
+            }
+          ],
+          "returnType": "any",
+          "nodiscard": true
+        },
+        {
+          "name": "remove",
+          "qualifiedName": "Resource.remove",
+          "kind": "function",
+          "library": "Resource",
+          "category": "scripting",
+          "signature": "remove name",
+          "summary": "Removes and returns a named resource.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Resource name.",
+              "optional": false
+            }
+          ],
+          "returnType": "any",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "Commands",
+      "description": "Structural ECS operations available to Lua systems.",
+      "functions": [
+        {
+          "name": "despawn",
+          "qualifiedName": "Commands.despawn",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "despawn entity",
+          "summary": "Queues an entity and its components for destruction.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "add",
+          "qualifiedName": "Commands.add",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "add entity component [values]",
+          "summary": "Adds or replaces a Lua-defined component.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "component",
+              "type": "string",
+              "description": "Component name.",
+              "optional": false
+            },
+            {
+              "name": "values",
+              "type": "table|nil",
+              "description": "Field overrides.",
+              "optional": true
+            }
+          ],
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "remove",
+          "qualifiedName": "Commands.remove",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "remove entity component",
+          "summary": "Removes a Lua-defined component.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Entity identifier.",
+              "optional": false
+            },
+            {
+              "name": "component",
+              "type": "string",
+              "description": "Component name.",
+              "optional": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "System",
+      "description": "Named scheduled Lua ECS systems.",
+      "functions": [
+        {
+          "name": "add",
+          "qualifiedName": "System.add",
+          "kind": "function",
+          "library": "System",
+          "category": "scripting",
+          "signature": "add name schedule query [handler]",
+          "summary": "Registers a function in an engine schedule.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Unique system name.",
+              "optional": false
+            },
+            {
+              "name": "schedule",
+              "type": "SystemSchedule",
+              "description": "Execution schedule.",
+              "optional": false
+            },
+            {
+              "name": "query",
+              "type": "QueryFilter|SystemHandler",
+              "description": "Query filter, or the handler when unfiltered.",
+              "optional": false
+            },
+            {
+              "name": "handler",
+              "type": "SystemHandler|nil",
+              "description": "Filtered-system handler.",
+              "optional": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "App",
+      "description": "Application schedules and ECS system registration.",
+      "functions": [
+        {
+          "name": "add_system",
+          "qualifiedName": "App.add_system",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "add_system name schedule query [handler]",
+          "summary": "Registers a function in an engine schedule.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Unique system name.",
+              "optional": false
+            },
+            {
+              "name": "schedule",
+              "type": "SystemSchedule",
+              "description": "Execution schedule.",
+              "optional": false
+            },
+            {
+              "name": "query",
+              "type": "QueryFilter|SystemHandler",
+              "description": "Query filter, or the handler when unfiltered.",
+              "optional": false
+            },
+            {
+              "name": "handler",
+              "type": "SystemHandler|nil",
+              "description": "Filtered-system handler.",
+              "optional": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Prefab",
+      "description": "Reusable Lua factories that instantiate scene entities.",
+      "functions": [
+        {
+          "name": "define",
+          "qualifiedName": "Prefab.define",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "define name factory",
+          "summary": "Registers a named prefab factory.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Prefab name.",
+              "optional": false
+            },
+            {
+              "name": "factory",
+              "type": "PrefabFactory",
+              "description": "Factory function.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "has",
+          "qualifiedName": "Prefab.has",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "has name",
+          "summary": "Tests whether a prefab is registered.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Prefab name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "instantiate",
+          "qualifiedName": "Prefab.instantiate",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "instantiate name path x y z",
+          "summary": "Instantiates a prefab under a scene path.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Prefab name.",
+              "optional": false
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "description": "New entity scene path.",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "description": "World X coordinate.",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "World Y coordinate.",
+              "optional": false
+            },
+            {
+              "name": "z",
+              "type": "number",
+              "description": "World Z coordinate.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer",
+          "nodiscard": true
         }
       ]
     }

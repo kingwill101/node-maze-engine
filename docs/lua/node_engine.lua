@@ -4,6 +4,12 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update" Engine stage in which a Lua ECS system executes.
+
+---@alias SystemHandler fun(context: integer|integer[], delta: number) Unfiltered systems receive the host entity; queried systems receive entity identifiers.
+
+---@alias PrefabFactory fun(path: string, x: number, y: number, z: number): integer Lua factory used to instantiate a named prefab.
+
 ---@alias FmatParameterValue number|Vec2|Vec3|Vec4|number[]|string Typed FMAT value; hex strings target source-color-aware vec4 parameters and 16-number arrays target mat4.
 
 ---@alias PhysicsCombineRule "average"|"min"|"max"|"multiply" How two collider material values combine at contact.
@@ -1876,6 +1882,13 @@ function Node.has_component(entity, component) end
 function Node.get_component(entity, component) end
 
 ---@nodiscard
+---Adds or replaces a Lua-defined component.
+---@param entity integer # Entity identifier.
+---@param component string # Component name.
+---@param data? table|nil # Component fields.
+function Node.add_component(entity, component, data) end
+
+---@nodiscard
 ---Reads a component field.
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.
@@ -2249,4 +2262,107 @@ function Audio.bus_volume(name, volume) end
 ---Removes audio components from an entity.
 ---@param entity integer # Entity identifier.
 function Audio.remove(entity) end
+
+---@type table
+Component = Component or {}
+
+---Defines defaults for a named Lua component.
+---@param name string # Component name.
+---@param defaults? table|nil # Default fields.
+function Component.define(name, defaults) end
+
+---@nodiscard
+---Tests whether a component schema is defined.
+---@param name string # Component name.
+function Component.has(name) end
+
+---@nodiscard
+---Creates component data merged with schema defaults.
+---@param name string # Component name.
+---@param values? table|nil # Field overrides.
+function Component.new(name, values) end
+
+---@type table
+Resource = Resource or {}
+
+---Inserts or replaces a named resource.
+---@param name string # Resource name.
+---@param value any # Resource value.
+function Resource.insert(name, value) end
+
+---@nodiscard
+---Tests whether a named resource exists.
+---@param name string # Resource name.
+function Resource.has(name) end
+
+---@nodiscard
+---Returns a named resource.
+---@param name string # Resource name.
+function Resource.get(name) end
+
+---@nodiscard
+---Removes and returns a named resource.
+---@param name string # Resource name.
+function Resource.remove(name) end
+
+---@type table
+Commands = Commands or {}
+
+---Queues an entity and its components for destruction.
+---@param entity integer # Entity identifier.
+function Commands.despawn(entity) end
+
+---@nodiscard
+---Adds or replaces a Lua-defined component.
+---@param entity integer # Entity identifier.
+---@param component string # Component name.
+---@param values? table|nil # Field overrides.
+function Commands.add(entity, component, values) end
+
+---Removes a Lua-defined component.
+---@param entity integer # Entity identifier.
+---@param component string # Component name.
+function Commands.remove(entity, component) end
+
+---@type table
+System = System or {}
+
+---Registers a function in an engine schedule.
+---@param name string # Unique system name.
+---@param schedule SystemSchedule # Execution schedule.
+---@param query QueryFilter|SystemHandler # Query filter, or the handler when unfiltered.
+---@param handler? SystemHandler|nil # Filtered-system handler.
+function System.add(name, schedule, query, handler) end
+
+---@type table
+App = App or {}
+
+---Registers a function in an engine schedule.
+---@param name string # Unique system name.
+---@param schedule SystemSchedule # Execution schedule.
+---@param query QueryFilter|SystemHandler # Query filter, or the handler when unfiltered.
+---@param handler? SystemHandler|nil # Filtered-system handler.
+function App.add_system(name, schedule, query, handler) end
+
+---@type table
+Prefab = Prefab or {}
+
+---Registers a named prefab factory.
+---@param name string # Prefab name.
+---@param factory PrefabFactory # Factory function.
+function Prefab.define(name, factory) end
+
+---@nodiscard
+---Tests whether a prefab is registered.
+---@param name string # Prefab name.
+function Prefab.has(name) end
+
+---@nodiscard
+---Instantiates a prefab under a scene path.
+---@param name string # Prefab name.
+---@param path string # New entity scene path.
+---@param x number # World X coordinate.
+---@param y number # World Y coordinate.
+---@param z number # World Z coordinate.
+function Prefab.instantiate(name, path, x, y, z) end
 

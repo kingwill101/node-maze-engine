@@ -5550,6 +5550,21 @@ class NodeEngineLuaLibrary extends Library {
 
   static const aliases = <AliasDoc>[
     AliasDoc(
+      name: 'SystemSchedule',
+      type: '"startup"|"pre_update"|"fixed_update"|"update"|"post_update"',
+      description: 'Engine stage in which a Lua ECS system executes.',
+    ),
+    AliasDoc(
+      name: 'SystemHandler',
+      type: 'fun(context: integer|integer[], delta: number)',
+      description: 'Unfiltered systems receive the host entity; queried systems receive entity identifiers.',
+    ),
+    AliasDoc(
+      name: 'PrefabFactory',
+      type: 'fun(path: string, x: number, y: number, z: number): integer',
+      description: 'Lua factory used to instantiate a named prefab.',
+    ),
+    AliasDoc(
       name: 'FmatParameterValue',
       type: 'number|Vec2|Vec3|Vec4|number[]|string',
       description: 'Typed FMAT value; hex strings target source-color-aware vec4 parameters and 16-number arrays target mat4.',

@@ -940,6 +940,19 @@ class LuaBehaviorRuntime {
               DocParam('component', 'string', 'Component name.'),
             ], returnType: 'table|nil'),
           ),
+          'add_component': (
+            callback: native('add_component'),
+            doc: doc('Adds or replaces a Lua-defined component.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('component', 'string', 'Component name.'),
+              DocParam(
+                'data',
+                'table|nil',
+                'Component fields.',
+                optional: true,
+              ),
+            ], returnType: 'integer'),
+          ),
           'get_value': (
             callback: native('get_component_value'),
             doc: doc('Reads a component field.', [
@@ -1601,6 +1614,178 @@ class LuaBehaviorRuntime {
             doc: doc('Removes audio components from an entity.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
             ]),
+          ),
+        },
+      ),
+    );
+    final bootstrapOnly = <String, NodeLuaCallback>{};
+    NodeLuaCallback placeholder(String name) => bootstrapOnly.putIfAbsent(
+      name,
+      () =>
+          (arguments) => null,
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Component',
+        summary: 'Schemas and values for Lua-defined ECS components.',
+        functions: {
+          'define': (
+            callback: placeholder('Component.define'),
+            doc: doc('Defines defaults for a named Lua component.', [
+              DocParam('name', 'string', 'Component name.'),
+              DocParam(
+                'defaults',
+                'table|nil',
+                'Default fields.',
+                optional: true,
+              ),
+            ]),
+          ),
+          'has': (
+            callback: placeholder('Component.has'),
+            doc: doc('Tests whether a component schema is defined.', [
+              DocParam('name', 'string', 'Component name.'),
+            ], returnType: 'boolean'),
+          ),
+          'new': (
+            callback: placeholder('Component.new'),
+            doc: doc('Creates component data merged with schema defaults.', [
+              DocParam('name', 'string', 'Component name.'),
+              DocParam(
+                'values',
+                'table|nil',
+                'Field overrides.',
+                optional: true,
+              ),
+            ], returnType: 'table'),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Resource',
+        summary: 'Script-local singleton state shared by Lua systems.',
+        functions: {
+          'insert': (
+            callback: placeholder('Resource.insert'),
+            doc: doc('Inserts or replaces a named resource.', [
+              DocParam('name', 'string', 'Resource name.'),
+              DocParam('value', 'any', 'Resource value.'),
+            ]),
+          ),
+          'has': (
+            callback: placeholder('Resource.has'),
+            doc: doc('Tests whether a named resource exists.', [
+              DocParam('name', 'string', 'Resource name.'),
+            ], returnType: 'boolean'),
+          ),
+          'get': (
+            callback: placeholder('Resource.get'),
+            doc: doc('Returns a named resource.', [
+              DocParam('name', 'string', 'Resource name.'),
+            ], returnType: 'any'),
+          ),
+          'remove': (
+            callback: placeholder('Resource.remove'),
+            doc: doc('Removes and returns a named resource.', [
+              DocParam('name', 'string', 'Resource name.'),
+            ], returnType: 'any'),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Commands',
+        summary: 'Structural ECS operations available to Lua systems.',
+        functions: {
+          'despawn': (
+            callback: placeholder('Commands.despawn'),
+            doc: doc('Queues an entity and its components for destruction.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+          'add': (
+            callback: placeholder('Commands.add'),
+            doc: doc('Adds or replaces a Lua-defined component.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('component', 'string', 'Component name.'),
+              DocParam(
+                'values',
+                'table|nil',
+                'Field overrides.',
+                optional: true,
+              ),
+            ], returnType: 'integer'),
+          ),
+          'remove': (
+            callback: placeholder('Commands.remove'),
+            doc: doc('Removes a Lua-defined component.', [
+              DocParam('entity', 'integer', 'Entity identifier.'),
+              DocParam('component', 'string', 'Component name.'),
+            ]),
+          ),
+        },
+      ),
+    );
+    for (final namespace in const ['System', 'App']) {
+      _lua.register(
+        NodeEngineFacadeLibrary(
+          namespace: namespace,
+          summary: namespace == 'App'
+              ? 'Application schedules and ECS system registration.'
+              : 'Named scheduled Lua ECS systems.',
+          functions: {
+            namespace == 'App' ? 'add_system' : 'add': (
+              callback: placeholder('$namespace.add_system'),
+              doc: doc('Registers a function in an engine schedule.', [
+                DocParam('name', 'string', 'Unique system name.'),
+                DocParam('schedule', 'SystemSchedule', 'Execution schedule.'),
+                DocParam(
+                  'query',
+                  'QueryFilter|SystemHandler',
+                  'Query filter, or the handler when unfiltered.',
+                ),
+                DocParam(
+                  'handler',
+                  'SystemHandler|nil',
+                  'Filtered-system handler.',
+                  optional: true,
+                ),
+              ]),
+            ),
+          },
+        ),
+      );
+    }
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Prefab',
+        summary: 'Reusable Lua factories that instantiate scene entities.',
+        functions: {
+          'define': (
+            callback: placeholder('Prefab.define'),
+            doc: doc('Registers a named prefab factory.', [
+              DocParam('name', 'string', 'Prefab name.'),
+              DocParam('factory', 'PrefabFactory', 'Factory function.'),
+            ]),
+          ),
+          'has': (
+            callback: placeholder('Prefab.has'),
+            doc: doc('Tests whether a prefab is registered.', [
+              DocParam('name', 'string', 'Prefab name.'),
+            ], returnType: 'boolean'),
+          ),
+          'instantiate': (
+            callback: placeholder('Prefab.instantiate'),
+            doc: doc('Instantiates a prefab under a scene path.', [
+              DocParam('name', 'string', 'Prefab name.'),
+              DocParam('path', 'string', 'New entity scene path.'),
+              DocParam('x', 'number', 'World X coordinate.'),
+              DocParam('y', 'number', 'World Y coordinate.'),
+              DocParam('z', 'number', 'World Z coordinate.'),
+            ], returnType: 'integer'),
           ),
         },
       ),
