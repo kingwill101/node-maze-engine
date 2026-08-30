@@ -29,9 +29,9 @@ conditions and ordering constraints. A system may belong to several sets; all
 set conditions and its own condition must pass. Dependencies may name either a
 system or a whole set, and label/set namespace collisions fail explicitly.
 
-`EngineRuntime` is the compatibility host used by the existing games. Its old
-`fixedSystems` and `frameSystems` lists are adapters installed in `GameApp`, so
-new plugins and old systems execute against the same world and resources.
+`GameApp` is the only application runtime. Games, plugins, and tests register
+their systems directly into named schedules; there is no parallel system-list
+execution path.
 
 `GameApp.addSubApp` attaches independently scheduled ECS applications for
 rendering, editor tooling, telemetry, networking, or other isolated workloads.

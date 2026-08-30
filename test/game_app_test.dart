@@ -5,7 +5,7 @@ import 'package:node/engine/event_binding.dart';
 import 'package:node/engine/plugin.dart';
 import 'package:node/engine/resource_binding.dart';
 import 'package:node/engine/resources.dart';
-import 'package:node/engine/runtime.dart';
+import 'package:node/engine/system.dart';
 import 'package:node/engine/schedule.dart';
 import 'package:node/engine/state.dart';
 import 'package:node/engine/time.dart';

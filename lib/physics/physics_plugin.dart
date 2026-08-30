@@ -8,7 +8,7 @@ import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/plugin.dart';
 import '../engine/resources.dart';
-import '../engine/runtime.dart';
+import '../engine/system.dart';
 import '../engine/schedule.dart';
 
 /// Backend-neutral body configuration. Dynamic bodies require a solver backend.

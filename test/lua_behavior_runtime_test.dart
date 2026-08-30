@@ -10,7 +10,7 @@ import 'package:node/engine/core_plugins.dart';
 import 'package:node/engine/entity.dart';
 import 'package:node/engine/event_binding.dart';
 import 'package:node/engine/events.dart';
-import 'package:node/engine/runtime.dart';
+import 'package:node/engine/system.dart';
 import 'package:node/engine/resource_binding.dart';
 import 'package:node/engine/scene_archive.dart';
 import 'package:node/engine/scene_tree.dart';

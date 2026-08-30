@@ -47,13 +47,13 @@ void main() {
       );
 
       expect(
-        game.runtime.context.world
+        game.app.context.world
             .get<ScriptProperties>(game.session)
             .values['package_id'],
         'signal_garden',
       );
       expect(
-        game.runtime.context.world
+        game.app.context.world
             .get<ScriptHud>(game.session)
             .elements['package']
             ?.text,
@@ -61,7 +61,7 @@ void main() {
       );
       expect(game.sceneTree.getNode('/root/signal_flower')?.id, greaterThan(0));
       expect(
-        game.runtime.context.world
+        game.app.context.world
             .get<ScriptProperties>(game.ghosts.first)
             .values['state'],
         'module_listening',
@@ -78,13 +78,13 @@ void main() {
       game.advance(.02);
       await Future<void>.delayed(Duration.zero);
       expect(
-        game.runtime.context.world
+        game.app.context.world
             .get<ScriptProperties>(game.session)
             .values['module_label'],
         'HOT MODULE',
       );
       expect(
-        game.runtime.context.world
+        game.app.context.world
             .get<ScriptProperties>(game.ghosts.first)
             .values['module_state'],
         'hot_listening',
@@ -115,7 +115,7 @@ void main() {
       prefabSource: await rootBundle.loadString(brasscap.prefabPath),
     );
 
-    final world = game.runtime.context.world;
+    final world = game.app.context.world;
     expect(brasscap.playerRenderer, 'script');
     expect(brasscap.platformEnvironment, 'bright');
     expect(
@@ -207,7 +207,7 @@ void main() {
       ghostSource: '',
       prefabSource: await rootBundle.loadString(brasscap.prefabPath),
     );
-    final world = game.runtime.context.world;
+    final world = game.app.context.world;
     final platform = game.sceneTree.getNode('/root/platforms/12')!;
     final beetle = game.sceneTree.getNode('/root/beetles/12')!;
     final gear = game.sceneTree.getNode('/root/gears/12')!;

@@ -1,5 +1,5 @@
 import '../engine/entity.dart';
-import '../engine/runtime.dart';
+import '../engine/system.dart';
 import '../game/components.dart';
 import 'platformer_components.dart';
 

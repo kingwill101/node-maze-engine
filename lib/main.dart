@@ -59,6 +59,7 @@ IconData _gameIcon(String name) => switch (name) {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Scene.initializeStaticResources();
   await useAssetBundle(rootBundle, assetRoot: 'assets/lua');
   final catalog = await const LuaGamePackageLoader().load(rootBundle);
   final saveStore = SharedPreferencesGameSaveStore();
@@ -897,7 +898,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   void _installSceneBackendResources() {
     sceneModelNodeRegistry.clearAll();
     sceneModelVariantRegistry.clearAll();
-    game.runtime.context.resources.insert(
+    game.app.context.resources.insert(
       ScenePickingRuntime(
         (
           origin,
@@ -915,25 +916,25 @@ class _MazeGameViewState extends State<MazeGameView> {
         ),
       ),
     );
-    game.runtime.context.resources.insert(
+    game.app.context.resources.insert(
       ScenePointerRuntime(ecsSceneAdapter.pointerBackend(renderScene)),
     );
-    game.runtime.context.resources.insert(
+    game.app.context.resources.insert(
       SceneRenderDiagnostics(
         ecsSceneAdapter.renderDiagnosticsBackend(renderScene),
       ),
     );
-    game.runtime.context.resources.insert(
+    game.app.context.resources.insert(
       SceneEnvironmentAssets(sceneEnvironmentRegistry),
     );
-    game.runtime.context.resources.insert(
+    game.app.context.resources.insert(
       SceneResources(ecsSceneAdapter.resourceBackend()),
     );
-    game.runtime.context.resources.insert(
+    game.app.context.resources.insert(
       SceneCustomEffects(sceneCustomEffectsBackend),
     );
-    game.runtime.context.resources.insert(sceneModelNodeRegistry);
-    game.runtime.context.resources.insert(sceneModelVariantRegistry);
+    game.app.context.resources.insert(sceneModelNodeRegistry);
+    game.app.context.resources.insert(sceneModelVariantRegistry);
   }
 
   void _onSceneTextureReady() {
@@ -1189,7 +1190,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   @override
   Widget build(BuildContext context) {
     final camera = _camera();
-    final environment = game.runtime.context.world.maybeGet<SceneEnvironment3d>(
+    final environment = game.app.context.world.maybeGet<SceneEnvironment3d>(
       game.session,
     );
     if (environment != null) {
@@ -1213,7 +1214,7 @@ class _MazeGameViewState extends State<MazeGameView> {
                         : 45 * math.pi / 180,
                     fovNear: .06,
                   );
-                  final pointerRuntime = game.runtime.context.resources
+                  final pointerRuntime = game.app.context.resources
                       .get<ScenePointerRuntime>();
                   void point(PointerEvent event) {
                     final ray = sceneCamera.screenPointToRay(
@@ -1401,7 +1402,7 @@ class _MazeGameViewState extends State<MazeGameView> {
 
   List<Widget> _scriptHudWidgets() {
     final widgets = <Widget>[];
-    for (final (_, hud) in game.runtime.context.world.query<ScriptHud>()) {
+    for (final (_, hud) in game.app.context.world.query<ScriptHud>()) {
       for (final element in hud.elements.values) {
         final color = _scriptColor(element.color);
         final child = element.type == ScriptHudElementType.label
@@ -1456,7 +1457,7 @@ class _MazeGameViewState extends State<MazeGameView> {
     if (widget.game.id != 'moonfall_courier') return;
     if (game.score > observedScore) audio.play(GameAudioCue.collect);
     if (game.lives < observedLives) audio.play(GameAudioCue.hurt);
-    final checkpoints = game.runtime.context.world
+    final checkpoints = game.app.context.world
         .query<ScriptComponents>()
         .where((entry) => entry.$2.values['checkpoint']?['active'] == true)
         .length;
@@ -1469,10 +1470,10 @@ class _MazeGameViewState extends State<MazeGameView> {
   }
 
   (vm.Vector3, vm.Vector3) _camera() {
-    final transform = game.runtime.context.world.get<Transform3>(game.player);
+    final transform = game.app.context.world.get<Transform3>(game.player);
     final player = _scenePosition(transform);
     if (activeCameraMode == CameraMode.firstPerson) {
-      final mover = game.runtime.context.world.get<GridMover>(game.player);
+      final mover = game.app.context.world.get<GridMover>(game.player);
       final moving = mover.direction != MoveDirection.none;
       final bob = moving ? math.sin(animationSeconds * 11) * .035 : 0.0;
       final forward = vm.Vector3(math.sin(cameraYaw), 0, math.cos(cameraYaw));
@@ -1498,9 +1499,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   }
 
   List<Widget> _sceneEntities() {
-    final playerTransform = game.runtime.context.world.get<Transform3>(
-      game.player,
-    );
+    final playerTransform = game.app.context.world.get<Transform3>(game.player);
     final renderDistance = game.level.renderDistance;
     final widgets = <Widget>[
       if (_isPlatformerLevel)
@@ -1535,15 +1534,13 @@ class _MazeGameViewState extends State<MazeGameView> {
       if (game.state.spellPulseSeconds > 0) _spellPulse(playerTransform),
     ];
     for (final (entity, transform)
-        in game.runtime.context.world.query<Transform3>()) {
+        in game.app.context.world.query<Transform3>()) {
       if (!_isVisible(transform, playerTransform, renderDistance)) continue;
-      final ecsLight = game.runtime.context.world.maybeGet<SceneLight3d>(
-        entity,
-      );
+      final ecsLight = game.app.context.world.maybeGet<SceneLight3d>(entity);
       if (ecsLight != null) {
         widgets.add(_ecsSceneLight(entity, transform, ecsLight));
       }
-      final ecsMesh = game.runtime.context.world.maybeGet<SceneMesh3d>(entity);
+      final ecsMesh = game.app.context.world.maybeGet<SceneMesh3d>(entity);
       if (ecsMesh != null && ecsMesh.visible) {
         widgets.add(_ecsSceneMesh(entity, transform, ecsMesh));
         if (ecsMesh.replacesDefault) {
@@ -1551,7 +1548,7 @@ class _MazeGameViewState extends State<MazeGameView> {
           continue;
         }
       }
-      if (game.runtime.context.world.has<PlayerTag>(entity)) {
+      if (game.app.context.world.has<PlayerTag>(entity)) {
         if (activeCameraMode == CameraMode.firstPerson) continue;
         if (widget.game.playerRenderer != 'script') {
           widgets.add(_heroine(entity, transform));
@@ -1559,29 +1556,29 @@ class _MazeGameViewState extends State<MazeGameView> {
         _appendScriptDrawings(widgets, entity, transform);
         continue;
       }
-      if (game.runtime.context.world.has<GhostTag>(entity)) {
+      if (game.app.context.world.has<GhostTag>(entity)) {
         widgets.add(_ghostCharacter(entity, transform));
         _appendScriptDrawings(widgets, entity, transform);
         continue;
       }
-      if (game.runtime.context.world.has<BonusFruitTag>(entity)) {
+      if (game.app.context.world.has<BonusFruitTag>(entity)) {
         widgets.add(_bonusFruit(entity, transform));
         _appendScriptDrawings(widgets, entity, transform);
         continue;
       }
-      if (game.runtime.context.world.has<PortalTag>(entity)) {
+      if (game.app.context.world.has<PortalTag>(entity)) {
         widgets.add(_portal(entity, transform));
         continue;
       }
-      if (game.runtime.context.world.has<SpellPickupTag>(entity)) {
+      if (game.app.context.world.has<SpellPickupTag>(entity)) {
         widgets.add(_spellPickup(entity, transform));
         continue;
       }
-      if (game.runtime.context.world.has<KeyPickupTag>(entity)) {
+      if (game.app.context.world.has<KeyPickupTag>(entity)) {
         widgets.add(_keyPickup(entity, transform));
         continue;
       }
-      final scriptComponents = game.runtime.context.world
+      final scriptComponents = game.app.context.world
           .maybeGet<ScriptComponents>(entity);
       final platformEnemy = scriptComponents?.values['platform_enemy'];
       if (platformEnemy != null) {
@@ -1594,17 +1591,17 @@ class _MazeGameViewState extends State<MazeGameView> {
         );
         continue;
       }
-      final door = game.runtime.context.world.maybeGet<DoorTag>(entity);
+      final door = game.app.context.world.maybeGet<DoorTag>(entity);
       if (door != null) {
         if (!door.open) widgets.add(_door(entity, transform));
         continue;
       }
-      final trap = game.runtime.context.world.maybeGet<TrapTag>(entity);
+      final trap = game.app.context.world.maybeGet<TrapTag>(entity);
       if (trap != null) {
         widgets.add(_trap(entity, transform, trap));
         continue;
       }
-      final wallRun = game.runtime.context.world.maybeGet<WallRun>(entity);
+      final wallRun = game.app.context.world.maybeGet<WallRun>(entity);
       if (wallRun != null) {
         widgets.add(_wallRun(entity, transform, wallRun));
         continue;
@@ -1628,9 +1625,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   }
 
   Widget _ecsSceneMesh(Entity entity, Transform3 transform, SceneMesh3d mesh) {
-    final material = game.runtime.context.world.maybeGet<SceneMaterial3d>(
-      entity,
-    );
+    final material = game.app.context.world.maybeGet<SceneMaterial3d>(entity);
     return ecsSceneAdapter.mesh(
       entity: entity,
       mesh: mesh,
@@ -1792,7 +1787,7 @@ class _MazeGameViewState extends State<MazeGameView> {
     Transform3 transform, {
     bool includeDrawings = true,
   }) {
-    final world = game.runtime.context.world;
+    final world = game.app.context.world;
     final drawings = world.maybeGet<ScriptDrawings>(entity);
     final emitters = world.maybeGet<ScriptParticleEmitters>(entity);
     if ((drawings == null || drawings.values.isEmpty) &&
@@ -1883,7 +1878,7 @@ class _MazeGameViewState extends State<MazeGameView> {
         y = .35 + math.sin(seed * 1.7) * distance * .55;
       case 'trail':
         final distance = emitter.radius * cycle;
-        final velocity = game.runtime.context.world.maybeGet<ScriptVelocity>(
+        final velocity = game.app.context.world.maybeGet<ScriptVelocity>(
           entity,
         );
         final length = velocity == null
@@ -1950,7 +1945,7 @@ class _MazeGameViewState extends State<MazeGameView> {
     if (_isPlatformerLevel) {
       return _nixCharacter(entity, transform);
     }
-    final mover = game.runtime.context.world.get<GridMover>(entity);
+    final mover = game.app.context.world.get<GridMover>(entity);
     final moving = mover.direction != MoveDirection.none;
     final stride = moving ? math.sin(animationSeconds * 12) : 0.0;
     final mouthScale = .3 + (math.sin(animationSeconds * 14).abs() * .75);
@@ -2063,7 +2058,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   }
 
   Widget _nixCharacter(Entity entity, Transform3 transform) {
-    final animation = game.runtime.context.world
+    final animation = game.app.context.world
         .maybeGet<ScriptComponents>(entity)
         ?.values['character_animation'];
     final state = animation?['state']?.toString() ?? 'idle';
@@ -2278,7 +2273,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   }
 
   Widget _ghostCharacter(Entity entity, Transform3 transform) {
-    final world = game.runtime.context.world;
+    final world = game.app.context.world;
     final profile = world.get<GhostProfile>(entity);
     final bodyMaterial = _ghostMaterial(profile.personality);
     final phase = animationSeconds * 7 + entity.id * .8;
@@ -2403,7 +2398,7 @@ class _MazeGameViewState extends State<MazeGameView> {
   }
 
   (Geometry, Material)? _visualFor(Entity entity) {
-    final world = game.runtime.context.world;
+    final world = game.app.context.world;
     final pellet = world.maybeGet<PelletTag>(entity);
     if (pellet != null) {
       return pellet.power
@@ -2420,7 +2415,7 @@ class _RuntimeInspector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final world = game.runtime.context.world;
+    final world = game.app.context.world;
     final paths = game.sceneTree.paths.toList()..sort();
     return Positioned(
       top: 96,
@@ -2920,7 +2915,7 @@ class _MazeMapPainter extends CustomPainter {
       }
     }
 
-    final world = game.runtime.context.world;
+    final world = game.app.context.world;
     final sparkPaint = Paint()..color = const Color(0xffffd45c);
     for (final (_, transform, pellet)
         in world.query2<Transform3, PelletTag>()) {
@@ -3004,7 +2999,7 @@ class _MazeMapPainter extends CustomPainter {
   }
 
   void _paintPlatformer(Canvas canvas, Size size) {
-    final world = game.runtime.context.world;
+    final world = game.app.context.world;
     const padding = 9.0;
     final width = math.max(1, game.maze.width - 1);
     Offset point(Transform3 transform) => Offset(

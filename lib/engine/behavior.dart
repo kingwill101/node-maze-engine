@@ -1,5 +1,5 @@
 import 'entity.dart';
-import 'runtime.dart';
+import 'system.dart';
 
 /// Godot-like lifecycle surface shared by Dart and future Lua behaviors.
 abstract class Behavior {

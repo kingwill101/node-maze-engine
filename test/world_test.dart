@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:node/engine/runtime.dart';
+import 'package:node/engine/app.dart';
+import 'package:node/engine/system.dart';
+import 'package:node/engine/schedule.dart';
 import 'package:node/engine/world.dart';
 
 class Position {
@@ -141,11 +143,11 @@ void main() {
   });
 
   test('fixed timestep is deterministic', () {
-    final runtime = EngineRuntime(fixedDelta: .1, maxFrameDelta: .5);
-    final entity = runtime.context.world.create([Position(0), Velocity(10)]);
-    runtime.fixedSystems.add(MovementSystem());
-    runtime.advance(.35);
-    expect(runtime.context.world.get<Position>(entity).x, closeTo(3, 1e-9));
-    expect(runtime.interpolationAlpha, closeTo(.5, 1e-9));
+    final app = GameApp(fixedDelta: .1, maxFrameDelta: .5)
+      ..addSystem(ScheduleLabel.fixedUpdate, MovementSystem());
+    final entity = app.context.world.create([Position(0), Velocity(10)]);
+    app.update(.35);
+    expect(app.context.world.get<Position>(entity).x, closeTo(3, 1e-9));
+    expect(app.interpolationAlpha, closeTo(.5, 1e-9));
   });
 }

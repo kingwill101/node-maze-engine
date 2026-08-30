@@ -39,6 +39,31 @@ typedef SceneSemanticActionHandler = void Function(
 
 typedef SceneWidgetFactory = Widget Function();
 
+typedef FlutterSceneNodeTransform = ({
+  Vector3? position,
+  Matrix4? transform,
+  Vector3? scale,
+});
+
+/// Resolves portable mesh dimensions into Flutter Scene's exclusive transform
+/// inputs. A matrix receives local primitive scaling directly; a positioned
+/// node keeps dimensions in the decomposed scale field.
+FlutterSceneNodeTransform sceneMeshNodeTransform({
+  required SceneMesh3d mesh,
+  Vector3? position,
+  Matrix4? transform,
+}) {
+  final dimensions = Vector3(mesh.width, mesh.height, mesh.depth);
+  if (transform == null) {
+    return (position: position, transform: null, scale: dimensions);
+  }
+  return (
+    position: null,
+    transform: transform.clone()..multiply(Matrix4.diagonal3(dimensions)),
+    scale: null,
+  );
+}
+
 /// Applies backend-neutral values to a reflected Flutter Scene FMAT block.
 ///
 /// Lua arrays become vectors/matrices, hex strings become source-color-aware
@@ -1317,17 +1342,24 @@ class FlutterSceneAdapter {
     Vector3? position,
     Matrix4? transform,
     List<Component> components = const [],
-  }) => SceneMesh(
-    key: ValueKey<String>('ecs-scene-mesh-${entity.id}'),
-    name: 'ecs-scene-mesh-${entity.id}',
-    geometry: geometry(mesh.primitive),
-    material: _resolveMaterial(material, mesh),
-    position: position,
-    transform: transform,
-    scale: Vector3(mesh.width, mesh.height, mesh.depth),
-    visible: mesh.visible,
-    components: components,
-  );
+  }) {
+    final nodeTransform = sceneMeshNodeTransform(
+      mesh: mesh,
+      position: position,
+      transform: transform,
+    );
+    return SceneMesh(
+      key: ValueKey<String>('ecs-scene-mesh-${entity.id}'),
+      name: 'ecs-scene-mesh-${entity.id}',
+      geometry: geometry(mesh.primitive),
+      material: _resolveMaterial(material, mesh),
+      position: nodeTransform.position,
+      transform: nodeTransform.transform,
+      scale: nodeTransform.scale,
+      visible: mesh.visible,
+      components: components,
+    );
+  }
 
   /// Casts against realized render geometry and resolves the hit back to ECS.
   ScenePickHit3d? raycast(

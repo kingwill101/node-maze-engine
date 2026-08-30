@@ -8,8 +8,9 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'orbital_garden.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Scene.initializeStaticResources();
   runApp(const OrbitalGardenApp());
 }
 

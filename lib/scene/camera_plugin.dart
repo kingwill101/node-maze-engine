@@ -6,7 +6,7 @@ import '../engine/app.dart';
 import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/plugin.dart';
-import '../engine/runtime.dart';
+import '../engine/system.dart';
 import '../engine/schedule.dart';
 
 enum SceneCameraControllerKind { orbit, fly, follow }

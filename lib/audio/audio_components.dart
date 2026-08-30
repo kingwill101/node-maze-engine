@@ -1,7 +1,7 @@
 import '../engine/app.dart';
 import '../engine/entity.dart';
 import '../engine/plugin.dart';
-import '../engine/runtime.dart';
+import '../engine/system.dart';
 import '../scene/render_plugin.dart';
 
 enum AudioPlayback { stopped, playing, paused }

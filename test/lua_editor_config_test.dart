@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:node/engine/runtime.dart';
+import 'package:node/engine/system.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 
 void main() {

@@ -11,6 +11,30 @@ import 'package:node/scene/render_components.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('mesh transform uses either a matrix or decomposed fields', () {
+    final mesh = SceneMesh3d(
+      primitive: ScenePrimitive.box,
+      width: 2,
+      height: 3,
+      depth: 4,
+    );
+    final positioned = sceneMeshNodeTransform(
+      mesh: mesh,
+      position: Vector3(5, 6, 7),
+    );
+    expect(positioned.position, Vector3(5, 6, 7));
+    expect(positioned.transform, isNull);
+    expect(positioned.scale, Vector3(2, 3, 4));
+
+    final matrix = Matrix4.translationValues(5, 6, 7);
+    final transformed = sceneMeshNodeTransform(mesh: mesh, transform: matrix);
+    expect(transformed.position, isNull);
+    expect(transformed.scale, isNull);
+    expect(transformed.transform!.getTranslation(), Vector3(5, 6, 7));
+    expect(transformed.transform!.getMaxScaleOnAxis(), 4);
+    expect(matrix.getMaxScaleOnAxis(), 1, reason: 'input is not mutated');
+  });
+
   test('portable FMAT values honor reflected scalar and aggregate types', () {
     final parameters = MaterialParameters.withLayout(
       blockName: 'MaterialParams',

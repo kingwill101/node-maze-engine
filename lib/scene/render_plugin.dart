@@ -5,7 +5,7 @@ import '../engine/app.dart';
 import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/plugin.dart';
-import '../engine/runtime.dart';
+import '../engine/system.dart';
 import 'render_components.dart';
 
 /// Immutable render-side view of one ECS entity.

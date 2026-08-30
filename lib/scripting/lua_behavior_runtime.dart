@@ -21,7 +21,7 @@ import '../engine/resource_binding.dart';
 import '../engine/entity.dart';
 import '../engine/events.dart';
 import '../engine/event_binding.dart';
-import '../engine/runtime.dart';
+import '../engine/system.dart';
 import '../engine/scene_archive.dart';
 import '../engine/scene_tree.dart';
 import '../game/components.dart';

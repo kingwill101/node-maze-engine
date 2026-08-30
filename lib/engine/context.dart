@@ -1,0 +1,42 @@
+import 'commands.dart';
+import 'component_binding.dart';
+import 'events.dart';
+import 'event_binding.dart';
+import 'resources.dart';
+import 'resource_binding.dart';
+import 'scene_archive.dart';
+import 'world.dart';
+
+/// The world, resources, events, and deferred commands owned by one app.
+class EngineContext {
+  EngineContext({World? world, EventBus? events, Resources? resources})
+    : world = world ?? World(),
+      events = events ?? EventBus(),
+      resources = resources ?? Resources() {
+    commands = Commands(this.world);
+    final archiveCodecs =
+        this.resources.maybeGet<SceneArchiveCodecRegistry>() ??
+        SceneArchiveCodecRegistry();
+    if (!this.resources.contains<SceneArchiveCodecRegistry>()) {
+      this.resources.insert(archiveCodecs);
+    }
+    final nativeBindings =
+        this.resources.maybeGet<NativeComponentBindingRegistry>() ??
+        NativeComponentBindingRegistry();
+    if (!this.resources.contains<NativeComponentBindingRegistry>()) {
+      this.resources.insert(nativeBindings);
+    }
+    if (!this.resources.contains<NativeResourceBindingRegistry>()) {
+      this.resources.insert(NativeResourceBindingRegistry());
+    }
+    if (!this.resources.contains<NativeEventBindingRegistry>()) {
+      this.resources.insert(NativeEventBindingRegistry());
+    }
+    nativeBindings.attachArchiveRegistry(archiveCodecs);
+  }
+
+  final World world;
+  final EventBus events;
+  final Resources resources;
+  late final Commands commands;
+}

@@ -23,7 +23,7 @@ void main() {
       pattern: 'burst',
       remainingSeconds: .1,
     );
-    game.runtime.context.world.add(game.player, particles);
+    game.app.context.world.add(game.player, particles);
 
     game.advance(.15);
 
@@ -32,8 +32,8 @@ void main() {
 
   test('Lua projectile simulation damages the player and expires', () {
     final game = MazeGame();
-    final player = game.runtime.context.world.get<Transform3>(game.player);
-    final bolt = game.runtime.context.world.create([
+    final player = game.app.context.world.get<Transform3>(game.player);
+    final bolt = game.app.context.world.create([
       Transform3(player.x, .25, player.z),
       ScriptVelocity(0, 0, 0, remainingSeconds: 1),
       const ScriptProjectileTag(),
@@ -43,7 +43,7 @@ void main() {
 
     expect(game.lives, 2);
     expect(game.state.announcement, contains('WARDEN'));
-    expect(game.runtime.context.world.isAlive(bolt), isFalse);
+    expect(game.app.context.world.isAlive(bolt), isFalse);
   });
 
   test('Dreamseed autoload spawns a phased boss and aimed bolts', () async {
@@ -65,13 +65,13 @@ void main() {
       prefabSource: await File('assets/lua/prefabs.lua').readAsString(),
     );
 
-    final bosses = game.runtime.context.world
+    final bosses = game.app.context.world
         .query<ScriptComponents>()
         .where((entry) => entry.$2.values.containsKey('boss'))
         .toList();
     expect(bosses, hasLength(1));
     expect(
-      game.runtime.context.world
+      game.app.context.world
           .get<ScriptProperties>(bosses.single.$1)
           .values['state'],
       'awakening',
@@ -83,7 +83,7 @@ void main() {
     }
 
     expect(
-      game.runtime.context.world.query<ScriptComponents>().where(
+      game.app.context.world.query<ScriptComponents>().where(
         (entry) => entry.$2.values.containsKey('projectile'),
       ),
       isNotEmpty,
@@ -105,30 +105,30 @@ void main() {
 
       expect(game.level.cameraMode, CameraMode.platformer);
       expect(
-        game.runtime.context.world
+        game.app.context.world
             .get<SceneEnvironment3d>(game.session)
             .skySettings
             .kind,
         SceneSkyKind.physical,
       );
       expect(
-        game.runtime.context.world.query<ScriptComponents>().where(
+        game.app.context.world.query<ScriptComponents>().where(
           (entry) => entry.$2.values.containsKey('platform'),
         ),
         hasLength(14),
       );
       expect(
-        game.runtime.context.world.get<ScriptComponents>(game.player).values,
+        game.app.context.world.get<ScriptComponents>(game.player).values,
         contains('platformer_player'),
       );
       expect(
-        game.runtime.context.world.get<ScriptComponents>(game.player).values,
+        game.app.context.world.get<ScriptComponents>(game.player).values,
         contains('character_animation'),
       );
-      final startingTransform = game.runtime.context.world.get<Transform3>(
+      final startingTransform = game.app.context.world.get<Transform3>(
         game.player,
       );
-      final startingBody = game.runtime.context.world.get<PlatformerBody>(
+      final startingBody = game.app.context.world.get<PlatformerBody>(
         game.player,
       );
       expect(startingTransform.x, 4);
@@ -139,7 +139,7 @@ void main() {
         game.advance(.05);
         await Future<void>.delayed(Duration.zero);
       }
-      final player = game.runtime.context.world.get<Transform3>(game.player);
+      final player = game.app.context.world.get<Transform3>(game.player);
       final groundedY = player.y;
       game.setPlatformerAxis(1);
       game.requestPlatformerJump();
@@ -150,9 +150,9 @@ void main() {
 
       expect(player.x, greaterThan(2));
       expect(player.y, greaterThan(groundedY));
-      expect(game.runtime.context.world.query<BonusFruitTag>(), isEmpty);
+      expect(game.app.context.world.query<BonusFruitTag>(), isEmpty);
       expect(
-        game.runtime.context.world
+        game.app.context.world
             .get<ScriptComponents>(game.player)
             .values['character_animation']?['state'],
         isIn(['run', 'jump', 'fall']),
@@ -183,7 +183,7 @@ void main() {
           prefabSource: await File('assets/lua/prefabs.lua').readAsString(),
         );
         final platforms =
-            game.runtime.context.world
+            game.app.context.world
                 .query2<Transform3, ScriptComponents>()
                 .where((entry) => entry.$3.values.containsKey('platform'))
                 .toList()
@@ -221,7 +221,7 @@ void main() {
       ghostSource: '',
       prefabSource: await File('assets/lua/prefabs.lua').readAsString(),
     );
-    final door = game.runtime.context.world.query<DoorTag>().single.$2;
+    final door = game.app.context.world.query<DoorTag>().single.$2;
     expect(door.open, isFalse);
 
     game.requestMove(MoveDirection.right);
@@ -236,13 +236,13 @@ void main() {
 
   test('rift traps damage the player and enter cooldown', () {
     final game = MazeGame(maze: Maze(const ['#######', '#P^..A#', '#######']));
-    game.runtime.context.world.get<Transform3>(game.player).x = 2;
+    game.app.context.world.get<Transform3>(game.player).x = 2;
 
     game.advance(1 / 60);
 
     expect(game.lives, 2);
     expect(
-      game.runtime.context.world.query<TrapTag>().single.$2.cooldown,
+      game.app.context.world.query<TrapTag>().single.$2.cooldown,
       greaterThan(0),
     );
   });
@@ -257,35 +257,35 @@ void main() {
     }
 
     expect(game.score, 150);
-    expect(game.runtime.context.world.query<ScriptProjectileTag>(), isEmpty);
+    expect(game.app.context.world.query<ScriptProjectileTag>(), isEmpty);
   });
 
   test('player moves through open maze tiles', () {
     final game = MazeGame();
-    final start = game.runtime.context.world.get<Transform3>(game.player).x;
+    final start = game.app.context.world.get<Transform3>(game.player).x;
     game.requestMove(MoveDirection.left);
     for (var i = 0; i < 15; i++) {
       game.advance(1 / 60);
     }
     expect(
-      game.runtime.context.world.get<Transform3>(game.player).x,
+      game.app.context.world.get<Transform3>(game.player).x,
       lessThan(start),
     );
   });
 
   test('player cannot move into a wall', () {
     final game = MazeGame();
-    final start = game.runtime.context.world.get<Transform3>(game.player).z;
+    final start = game.app.context.world.get<Transform3>(game.player).z;
     game.requestMove(MoveDirection.down);
     for (var i = 0; i < 15; i++) {
       game.advance(1 / 60);
     }
-    expect(game.runtime.context.world.get<Transform3>(game.player).z, start);
+    expect(game.app.context.world.get<Transform3>(game.player).z, start);
   });
 
   test('Lua ghost behavior requests maze-safe movement', () async {
     final game = MazeGame();
-    final start = game.runtime.context.world.get<Transform3>(game.ghost).x;
+    final start = game.app.context.world.get<Transform3>(game.ghost).x;
     await game.loadGhostBehavior('''
       function fixed_update(entity, delta)
         entity_request_move(entity, 'right')
@@ -298,15 +298,15 @@ void main() {
     }
 
     expect(
-      game.runtime.context.world.get<Transform3>(game.ghost).x,
+      game.app.context.world.get<Transform3>(game.ghost).x,
       greaterThan(start),
     );
   });
 
   test('ghost contact costs a life and respawns both actors', () {
     final game = MazeGame();
-    final player = game.runtime.context.world.get<Transform3>(game.player);
-    final ghost = game.runtime.context.world.get<Transform3>(game.ghost)
+    final player = game.app.context.world.get<Transform3>(game.player);
+    final ghost = game.app.context.world.get<Transform3>(game.ghost)
       ..x = player.x
       ..z = player.z;
 
@@ -322,7 +322,7 @@ void main() {
   test('power pellet starts frightened mode and awards bonus points', () {
     final game = MazeGame();
     final pelletsBefore = game.state.pelletsRemaining;
-    final player = game.runtime.context.world.get<Transform3>(game.player)
+    final player = game.app.context.world.get<Transform3>(game.player)
       ..x = 1
       ..z = 1;
 
@@ -336,8 +336,8 @@ void main() {
 
   test('frightened ghost awards points instead of costing a life', () {
     final game = MazeGame();
-    final player = game.runtime.context.world.get<Transform3>(game.player);
-    final ghost = game.runtime.context.world.get<Transform3>(game.ghost)
+    final player = game.app.context.world.get<Transform3>(game.player);
+    final ghost = game.app.context.world.get<Transform3>(game.ghost)
       ..x = player.x
       ..z = player.z;
     game.state.powerSeconds = 2;
@@ -353,7 +353,7 @@ void main() {
   test('collecting the final pellet completes the maze', () {
     final game = MazeGame();
     game.state.pelletsRemaining = 1;
-    game.runtime.context.world.get<Transform3>(game.player)
+    game.app.context.world.get<Transform3>(game.player)
       ..x = 1
       ..z = 1;
 
@@ -365,7 +365,7 @@ void main() {
 
   test('world spawns four data-driven ghost personalities', () {
     final game = MazeGame();
-    final profiles = game.runtime.context.world
+    final profiles = game.app.context.world
         .query<GhostProfile>()
         .map((entry) => entry.$2.personality)
         .toSet();
@@ -386,7 +386,7 @@ void main() {
 
     for (final ghost in game.ghosts) {
       expect(
-        game.runtime.context.world.get<GridMover>(ghost).requested,
+        game.app.context.world.get<GridMover>(ghost).requested,
         isNot(MoveDirection.none),
       );
     }
@@ -408,26 +408,26 @@ void main() {
     expect(game.sceneTree.getNode('/root/enemies/Ruby'), game.ghosts.first);
     expect(game.scripts.length, 5);
     expect(
-      game.runtime.context.world
+      game.app.context.world
           .get<SceneEnvironment3d>(game.session)
           .skySettings
           .kind,
       SceneSkyKind.gradient,
     );
     expect(
-      game.runtime.context.world
+      game.app.context.world
           .get<ScriptProperties>(game.session)
           .values['bootstrapped'],
       isTrue,
     );
     expect(
-      game.runtime.context.world
+      game.app.context.world
           .get<ScriptProperties>(game.player)
           .values['scene_ready'],
       isTrue,
     );
     expect(
-      game.runtime.context.world
+      game.app.context.world
           .get<ScriptHud>(game.session)
           .elements['status']!
           .text,
@@ -438,7 +438,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     await Future<void>.delayed(Duration.zero);
     expect(
-      game.runtime.context.world
+      game.app.context.world
           .get<ScriptHud>(game.session)
           .elements['status']!
           .text,
@@ -454,25 +454,25 @@ void main() {
 
     expect(game.state.bonusSpawned, isTrue);
     expect(game.state.bonusSeconds, 10);
-    expect(game.runtime.context.world.query<BonusFruitTag>(), hasLength(1));
+    expect(game.app.context.world.query<BonusFruitTag>(), hasLength(1));
 
     for (var i = 0; i < 41; i++) {
       game.advance(.25);
     }
 
     expect(game.state.bonusSeconds, 0);
-    expect(game.runtime.context.world.query<BonusFruitTag>(), isEmpty);
+    expect(game.app.context.world.query<BonusFruitTag>(), isEmpty);
   });
 
   test('collecting the bonus fruit awards its score', () {
     final game = MazeGame();
     game.state.pelletsRemaining = game.state.pelletsTotal ~/ 2;
     game.advance(1 / 60);
-    final fruit = game.runtime.context.world
+    final fruit = game.app.context.world
         .query2<Transform3, BonusFruitTag>()
         .first
         .$2;
-    game.runtime.context.world.get<Transform3>(game.player)
+    game.app.context.world.get<Transform3>(game.player)
       ..x = fruit.x
       ..z = fruit.z;
 
@@ -480,13 +480,13 @@ void main() {
 
     expect(game.score, greaterThanOrEqualTo(1000));
     expect(game.state.bonusSeconds, 0);
-    expect(game.runtime.context.world.query<BonusFruitTag>(), isEmpty);
+    expect(game.app.context.world.query<BonusFruitTag>(), isEmpty);
   });
 
   test('frightened ghost captures escalate the combo score', () {
     final game = MazeGame();
-    final player = game.runtime.context.world.get<Transform3>(game.player);
-    final first = game.runtime.context.world.get<Transform3>(game.ghosts[0])
+    final player = game.app.context.world.get<Transform3>(game.player);
+    final first = game.app.context.world.get<Transform3>(game.ghosts[0])
       ..x = player.x
       ..z = player.z;
     game.state.powerSeconds = 5;
@@ -495,7 +495,7 @@ void main() {
 
     game.advance(.25);
     game.advance(.25);
-    game.runtime.context.world.get<Transform3>(game.ghosts[1])
+    game.app.context.world.get<Transform3>(game.ghosts[1])
       ..x = player.x
       ..z = player.z;
     game.advance(1 / 60);
@@ -534,7 +534,7 @@ void main() {
         '####################',
       ]),
     );
-    final runs = game.runtime.context.world.query<WallRun>().map(
+    final runs = game.app.context.world.query<WallRun>().map(
       (entry) => entry.$2.length,
     );
 
@@ -549,7 +549,7 @@ void main() {
     expect(game.firstPersonFacing, MoveDirection.right);
     game.moveFirstPerson();
     expect(
-      game.runtime.context.world.get<GridMover>(game.player).requested,
+      game.app.context.world.get<GridMover>(game.player).requested,
       MoveDirection.right,
     );
 
@@ -557,7 +557,7 @@ void main() {
     expect(game.firstPersonFacing, MoveDirection.up);
     game.moveFirstPerson(backward: true);
     expect(
-      game.runtime.context.world.get<GridMover>(game.player).requested,
+      game.app.context.world.get<GridMover>(game.player).requested,
       MoveDirection.down,
     );
   });
@@ -571,13 +571,13 @@ void main() {
         maze: Maze(const ['#####', '#P.A#', '#####']),
       ),
     );
-    final start = game.runtime.context.world.get<Transform3>(game.player).x;
+    final start = game.app.context.world.get<Transform3>(game.player).x;
 
     expect(game.firstPersonFacing, MoveDirection.right);
     game.advance(.2);
 
     expect(
-      game.runtime.context.world.get<Transform3>(game.player).x,
+      game.app.context.world.get<Transform3>(game.player).x,
       greaterThan(start),
     );
   });
@@ -588,7 +588,7 @@ void main() {
       final game = MazeGame(
         maze: Maze(const ['#######', '#PT..A#', '#..sT.#', '#######']),
       );
-      final player = game.runtime.context.world.get<Transform3>(game.player)
+      final player = game.app.context.world.get<Transform3>(game.player)
         ..x = 2
         ..z = 1;
       await game.loadGameScripts(
@@ -609,7 +609,7 @@ void main() {
     final game = MazeGame(
       maze: Maze(const ['#######', '#P...A#', '#..s..#', '#######']),
     );
-    game.runtime.context.world.get<Transform3>(game.player)
+    game.app.context.world.get<Transform3>(game.player)
       ..x = 3
       ..z = 2;
 

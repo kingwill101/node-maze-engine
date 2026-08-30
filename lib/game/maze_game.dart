@@ -1,5 +1,7 @@
 import '../engine/entity.dart';
-import '../engine/runtime.dart';
+import '../engine/app.dart';
+import '../engine/system.dart';
+import '../engine/schedule.dart';
 import '../engine/scene_tree.dart';
 import '../scripting/lua_behavior_scheduler.dart';
 import '../scripting/lua_behavior_runtime.dart';
@@ -12,26 +14,37 @@ import 'maze.dart';
 class MazeGame {
   MazeGame({Maze? maze, LevelDefinition? level})
     : level = level ?? LevelDefinition.defaultFor(maze ?? Maze.demo) {
-    runtime.context.events.on<LuaSignal>(scripts.emitSignal);
-    runtime.fixedSystems.add(_MovementSystem(this.maze));
+    app.context.events.on<LuaSignal>(scripts.emitSignal);
+    app.addSystem(ScheduleLabel.fixedUpdate, _MovementSystem(this.maze));
     if (this.level.cameraMode == CameraMode.platformer) {
-      runtime.fixedSystems.add(
+      app.addSystem(
+        ScheduleLabel.fixedUpdate,
         PlatformerPhysicsSystem(
           minimumX: 1.2,
           maximumX: this.level.maze.width - 2.8,
         ),
       );
     }
-    runtime.fixedSystems.add(_DungeonInteractionSystem(sceneTree));
-    runtime.fixedSystems.add(_PortalSystem());
-    runtime.fixedSystems.add(_PelletSystem(this.level.tuning));
-    runtime.fixedSystems.add(_SpellSystem());
-    runtime.fixedSystems.add(_ScriptProjectileSystem(this.maze, sceneTree));
-    runtime.fixedSystems.add(_BonusFruitSystem(this.level));
-    runtime.fixedSystems.add(_LevelEventSystem(this.level));
-    runtime.fixedSystems.add(_ScriptSceneStateSystem(this.level));
-    runtime.fixedSystems.add(_ParticleLifetimeSystem());
-    runtime.fixedSystems.add(_GhostCollisionSystem());
+    app
+      ..addSystem(
+        ScheduleLabel.fixedUpdate,
+        _DungeonInteractionSystem(sceneTree),
+      )
+      ..addSystem(ScheduleLabel.fixedUpdate, _PortalSystem())
+      ..addSystem(ScheduleLabel.fixedUpdate, _PelletSystem(this.level.tuning))
+      ..addSystem(ScheduleLabel.fixedUpdate, _SpellSystem())
+      ..addSystem(
+        ScheduleLabel.fixedUpdate,
+        _ScriptProjectileSystem(this.maze, sceneTree),
+      )
+      ..addSystem(ScheduleLabel.fixedUpdate, _BonusFruitSystem(this.level))
+      ..addSystem(ScheduleLabel.fixedUpdate, _LevelEventSystem(this.level))
+      ..addSystem(
+        ScheduleLabel.fixedUpdate,
+        _ScriptSceneStateSystem(this.level),
+      )
+      ..addSystem(ScheduleLabel.fixedUpdate, _ParticleLifetimeSystem())
+      ..addSystem(ScheduleLabel.fixedUpdate, _GhostCollisionSystem());
     _buildWorld();
     if (this.level.cameraMode == CameraMode.firstPerson) {
       _initializeFirstPersonFacing();
@@ -40,7 +53,7 @@ class MazeGame {
 
   final LevelDefinition level;
   Maze get maze => level.maze;
-  final EngineRuntime runtime = EngineRuntime();
+  final GameApp app = GameApp();
   final SceneTree sceneTree = SceneTree();
   late final Entity session;
   late final Entity player;
@@ -48,7 +61,7 @@ class MazeGame {
   final LuaBehaviorScheduler scripts = LuaBehaviorScheduler();
   MoveDirection firstPersonFacing = MoveDirection.up;
 
-  GameState get state => runtime.context.world.get<GameState>(session);
+  GameState get state => app.context.world.get<GameState>(session);
   int get score => state.score;
   int get lives => state.lives;
   GamePhase get phase => state.phase;
@@ -56,7 +69,7 @@ class MazeGame {
 
   void _buildWorld() {
     final portalPositions = <(double, double)>[];
-    session = runtime.context.world.create([
+    session = app.context.world.create([
       GameState(),
       ScriptProperties({'scene_name': level.name}),
       ScriptGroups(['autoload', 'scene']),
@@ -68,31 +81,31 @@ class MazeGame {
           case '#':
             break;
           case '.':
-            runtime.context.world.create([
+            app.context.world.create([
               Transform3(x.toDouble(), .35, y.toDouble()),
               const PelletTag(),
             ]);
             state.pelletsRemaining++;
           case 'o':
-            runtime.context.world.create([
+            app.context.world.create([
               Transform3(x.toDouble(), .35, y.toDouble()),
               const PelletTag(power: true),
             ]);
             state.pelletsRemaining++;
           case 's':
-            runtime.context.world.create([
+            app.context.world.create([
               Transform3(x.toDouble(), .4, y.toDouble()),
               const SpellPickupTag(),
             ]);
           case 'K':
-            final key = runtime.context.world.create([
+            final key = app.context.world.create([
               Transform3(x.toDouble(), .35, y.toDouble()),
               const KeyPickupTag(),
               ScriptGroups(['keys', 'interactables']),
             ]);
             sceneTree.register('/root/keys/${key.id}', key);
           case '|':
-            final door = runtime.context.world.create([
+            final door = app.context.world.create([
               Transform3(x.toDouble(), 0, y.toDouble()),
               DoorTag(),
               ScriptProperties({'open': false}),
@@ -100,7 +113,7 @@ class MazeGame {
             ]);
             sceneTree.register('/root/doors/${door.id}', door);
           case '^':
-            final trap = runtime.context.world.create([
+            final trap = app.context.world.create([
               Transform3(x.toDouble(), .01, y.toDouble()),
               TrapTag(),
               ScriptProperties({'active': true}),
@@ -123,7 +136,7 @@ class MazeGame {
                 PlatformerBody(checkpointX: x.toDouble(), checkpointY: .9),
               );
             }
-            player = runtime.context.world.create(playerComponents);
+            player = app.context.world.create(playerComponents);
             sceneTree.register('/root/player', player);
           case 'A' || 'B' || 'C' || 'D':
             final profiles = <String, (String, String)>{
@@ -134,7 +147,7 @@ class MazeGame {
             };
             final profile = profiles[maze.rows[y][x]]!;
             ghosts.add(
-              runtime.context.world.create([
+              app.context.world.create([
                 Transform3(x.toDouble(), .45, y.toDouble()),
                 SpawnPoint(x.toDouble(), y.toDouble()),
                 GridMover(speed: level.tuning.ghostSpeed),
@@ -162,7 +175,7 @@ class MazeGame {
       for (var index = 0; index < 2; index++) {
         final source = portalPositions[index];
         final destination = portalPositions[1 - index];
-        final portal = runtime.context.world.create([
+        final portal = app.context.world.create([
           Transform3(source.$1, .02, source.$2),
           PortalTag(destination.$1, destination.$2),
         ]);
@@ -189,7 +202,7 @@ class MazeGame {
           x++;
         }
         final length = x - start + 1;
-        runtime.context.world.create([
+        app.context.world.create([
           Transform3(start + (length - 1) / 2, 0, y.toDouble()),
           WallRun(length),
         ]);
@@ -200,18 +213,16 @@ class MazeGame {
 
   void requestMove(MoveDirection direction) {
     if (phase != GamePhase.playing) return;
-    runtime.context.world.get<GridMover>(player).requested = direction;
+    app.context.world.get<GridMover>(player).requested = direction;
   }
 
   void setPlatformerAxis(double axis) {
-    runtime.context.world.get<ScriptProperties>(session).values['move_axis'] =
-        axis.clamp(-1, 1);
+    app.context.world.get<ScriptProperties>(session).values['move_axis'] = axis
+        .clamp(-1, 1);
   }
 
   void requestPlatformerJump() {
-    runtime.context.world
-            .get<ScriptProperties>(session)
-            .values['jump_requested'] =
+    app.context.world.get<ScriptProperties>(session).values['jump_requested'] =
         true;
   }
 
@@ -235,7 +246,7 @@ class MazeGame {
   }
 
   void enterFirstPerson() {
-    final mover = runtime.context.world.get<GridMover>(player);
+    final mover = app.context.world.get<GridMover>(player);
     if (mover.direction != MoveDirection.none &&
         canEntityMove(player, mover.direction)) {
       firstPersonFacing = mover.direction;
@@ -246,7 +257,7 @@ class MazeGame {
 
   void stopPlayer() {
     if (level.autoRun) return;
-    final mover = runtime.context.world.get<GridMover>(player);
+    final mover = app.context.world.get<GridMover>(player);
     mover
       ..direction = MoveDirection.none
       ..requested = MoveDirection.none;
@@ -261,7 +272,7 @@ class MazeGame {
       ..ghostCombo = 0
       ..announcement = 'STAR PULSE — THE HUNTERS RECOIL'
       ..announcementSeconds = 2.5;
-    runtime.context.events.emit(const SpellCast());
+    app.context.events.emit(const SpellCast());
     scripts.emitSignal(
       LuaSignal(name: 'player_cast_spell', source: player.id, payload: 'pulse'),
     );
@@ -269,10 +280,10 @@ class MazeGame {
 
   void firePlayerBolt({bool useFirstPersonFacing = false}) {
     if (phase != GamePhase.playing) return;
-    final transform = runtime.context.world.get<Transform3>(player);
-    final mover = runtime.context.world.get<GridMover>(player);
+    final transform = app.context.world.get<Transform3>(player);
+    final mover = app.context.world.get<GridMover>(player);
     final direction = level.cameraMode == CameraMode.platformer
-        ? ((runtime.context.world
+        ? ((app.context.world
                                   .maybeGet<ScriptComponents>(player)
                                   ?.values['character_animation']?['facing']
                               as num?)
@@ -286,7 +297,7 @@ class MazeGame {
         : (mover.direction == MoveDirection.none
               ? firstPersonFacing
               : mover.direction);
-    final bolt = runtime.context.world.create([
+    final bolt = app.context.world.create([
       Transform3(
         transform.x,
         level.cameraMode == CameraMode.platformer ? transform.y : .3,
@@ -303,7 +314,7 @@ class MazeGame {
       ScriptDrawings(),
       ScriptParticleEmitters(),
     ]);
-    runtime.context.world.get<ScriptDrawings>(bolt).values['bolt'] =
+    app.context.world.get<ScriptDrawings>(bolt).values['bolt'] =
         ScriptDrawing(
             name: 'bolt',
             shape: ScriptPrimitiveShape.sphere,
@@ -318,7 +329,7 @@ class MazeGame {
           ..animation = 'pulse'
           ..animationSpeed = 12
           ..animationAmount = .3;
-    runtime.context.world
+    app.context.world
         .get<ScriptParticleEmitters>(bolt)
         .values['trail'] = ScriptParticleEmitter(
       name: 'trail',
@@ -428,7 +439,7 @@ $autoloadSource
       scripts.replaceModuleSource(name, source);
 
   LuaBehaviorRuntime _createScriptRuntime() => LuaBehaviorRuntime(
-    runtime.context,
+    app.context,
     canMove: canEntityMove,
     player: player,
     isPowerActive: () => state.powerSeconds > 0,
@@ -448,11 +459,11 @@ $autoloadSource
   }
 
   LuaBehaviorRuntime _createGhostRuntime() => LuaBehaviorRuntime(
-    runtime.context,
+    app.context,
     canMove: canEntityMove,
     player: player,
     personality: (entity) =>
-        runtime.context.world.get<GhostProfile>(entity).personality,
+        app.context.world.get<GhostProfile>(entity).personality,
     chooseDirection: chooseDirection,
     isPowerActive: () => state.powerSeconds > 0,
     emitSignal: scripts.emitSignal,
@@ -460,11 +471,11 @@ $autoloadSource
   );
 
   bool canEntityMove(Entity entity, MoveDirection direction) {
-    final transform = runtime.context.world.get<Transform3>(entity);
+    final transform = app.context.world.get<Transform3>(entity);
     final x = transform.x.round() + direction.dx;
     final z = transform.z.round() + direction.dy;
     if (maze.isWall(x, z)) return false;
-    return !runtime.context.world.query2<Transform3, DoorTag>().any(
+    return !app.context.world.query2<Transform3, DoorTag>().any(
       (entry) =>
           !entry.$3.open && entry.$2.x.round() == x && entry.$2.z.round() == z,
     );
@@ -476,8 +487,8 @@ $autoloadSource
     double targetZ,
     bool flee,
   ) {
-    final transform = runtime.context.world.get<Transform3>(entity);
-    final mover = runtime.context.world.get<GridMover>(entity);
+    final transform = app.context.world.get<Transform3>(entity);
+    final mover = app.context.world.get<GridMover>(entity);
     var valid = MoveDirection.values
         .where(
           (direction) =>
@@ -509,7 +520,7 @@ $autoloadSource
   };
 
   void advance(double deltaSeconds) {
-    runtime.advance(deltaSeconds);
+    app.update(deltaSeconds);
     scripts.fixedUpdate(deltaSeconds);
   }
 }

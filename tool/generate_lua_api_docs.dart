@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:node/engine/runtime.dart';
+import 'package:node/engine/context.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 
 void main(List<String> arguments) {
