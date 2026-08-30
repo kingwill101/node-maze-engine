@@ -1,6 +1,28 @@
 local M = {}
 
 function M.register()
+  Component.define('platform', { width = 4, height = 0.385 }, {
+    fields = {
+      width = { type = 'number', min = 0.1, step = 0.1, description = 'Collision and drawing width.' },
+      height = { type = 'number', min = 0, step = 0.01, description = 'Top surface above the entity origin.' },
+    },
+    allow_extra = false,
+  })
+  Component.define('gear_coin', { points = 100 }, {
+    fields = { points = { type = 'integer', min = 0 } },
+    allow_extra = false,
+  })
+  Component.define('walker', {
+    origin = 0, range = 1.4, direction = 1, speed = 1.25,
+  }, {
+    fields = {
+      origin = 'number',
+      range = { type = 'number', min = 0 },
+      direction = { type = 'integer', one_of = { -1, 1 } },
+      speed = { type = 'number', min = 0 },
+    },
+    allow_extra = false,
+  })
   Prefab.define('grass_platform', function(entity)
     -- draw_box sizes are full extents. The grass top is its centre plus half
     -- its 0.09 height: 0.34 + 0.045 = 0.385.

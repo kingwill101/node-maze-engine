@@ -131,6 +131,16 @@ class LuaBehaviorRuntime {
     return _lua.call('__node_reload_module', [name]);
   }
 
+  /// Returns VM-defined component schemas for inspectors and editor tooling.
+  Future<Map<String, Object?>> reflectedComponentSchemas() async {
+    if (!_modulesSealed) return const {};
+    final result = await _lua.call(
+      '__node_component_schema_snapshot',
+      const [],
+    );
+    return _stringObjectMap(result);
+  }
+
   static String _modulePath(String name, String? requestedPath) {
     final normalized = (requestedPath ?? '${name.replaceAll('.', '/')}.lua')
         .replaceAll('\\', '/');
@@ -2095,15 +2105,24 @@ class LuaBehaviorRuntime {
         functions: {
           'define': (
             callback: placeholder('Component.define'),
-            doc: doc('Defines defaults for a named Lua component.', [
-              DocParam('name', 'string', 'Component name.'),
-              DocParam(
-                'defaults',
-                'table|nil',
-                'Default fields.',
-                optional: true,
-              ),
-            ]),
+            doc: doc(
+              'Defines defaults and optional reflected field metadata.',
+              [
+                DocParam('name', 'string', 'Component name.'),
+                DocParam(
+                  'defaults',
+                  'table|nil',
+                  'Default fields.',
+                  optional: true,
+                ),
+                DocParam(
+                  'schema',
+                  'ComponentSchemaOptions|nil',
+                  'Editor and validation metadata.',
+                  optional: true,
+                ),
+              ],
+            ),
           ),
           'has': (
             callback: placeholder('Component.has'),
@@ -2122,6 +2141,32 @@ class LuaBehaviorRuntime {
                 optional: true,
               ),
             ], returnType: 'table'),
+          ),
+          'schema': (
+            callback: placeholder('Component.schema'),
+            doc: doc('Returns a copy of reflected component metadata.', [
+              DocParam('name', 'string', 'Component name.'),
+            ], returnType: 'ReflectedComponentSchema|nil'),
+          ),
+          'names': (
+            callback: placeholder('Component.names'),
+            doc: doc(
+              'Returns defined component schema names in stable order.',
+              const [],
+              returnType: 'string[]',
+            ),
+          ),
+          'validate': (
+            callback: placeholder('Component.validate'),
+            doc: doc(
+              'Validates component data without adding it to an entity.',
+              [
+                DocParam('name', 'string', 'Component name.'),
+                DocParam('values', 'table|nil', 'Candidate component fields.'),
+              ],
+              returns: 'Validity followed by an optional error.',
+              returnType: 'boolean, string|nil',
+            ),
           ),
         },
       ),
@@ -5054,12 +5099,105 @@ local function __node_merge(defaults, values)
 end
 
 Component = {}
-function Component.define(name, defaults)
-  __node_component_schemas[name] = __node_copy(defaults or {})
+local __node_component_types = {
+  any = true, boolean = true, entity = true, integer = true,
+  number = true, string = true, table = true
+}
+local function __node_field_type(value)
+  local kind = type(value)
+  if kind == 'number' and math.type(value) == 'integer' then return 'integer' end
+  return kind
+end
+local function __node_validate_component(name, values, allow_missing)
+  local schema = __node_component_schemas[name]
+  if schema == nil then return true end
+  values = values or {}
+  if type(values) ~= 'table' then return false, 'Component ' .. name .. ' must be a table' end
+  for field, descriptor in pairs(schema.fields) do
+    local value = values[field]
+    if descriptor.required and value == nil and not allow_missing then
+      return false, 'Component ' .. name .. ' requires field ' .. field
+    end
+    if value ~= nil and descriptor.type ~= 'any' then
+      local actual = __node_field_type(value)
+      local matches = actual == descriptor.type or
+        (descriptor.type == 'number' and actual == 'integer') or
+        (descriptor.type == 'entity' and actual == 'integer' and value >= 0)
+      if not matches then
+        return false, 'Component ' .. name .. '.' .. field .. ' expected ' ..
+          descriptor.type .. ', got ' .. actual
+      end
+      if descriptor.min ~= nil and value < descriptor.min then
+        return false, 'Component ' .. name .. '.' .. field .. ' is below min'
+      end
+      if descriptor.max ~= nil and value > descriptor.max then
+        return false, 'Component ' .. name .. '.' .. field .. ' is above max'
+      end
+      if descriptor.one_of ~= nil then
+        local found = false
+        for _, candidate in ipairs(descriptor.one_of) do
+          if candidate == value then found = true break end
+        end
+        if not found then return false, 'Component ' .. name .. '.' .. field .. ' is not an allowed value' end
+      end
+    end
+  end
+  if not schema.allow_extra then
+    for field in pairs(values) do
+      if schema.fields[field] == nil then
+        return false, 'Component ' .. name .. ' has unknown field ' .. tostring(field)
+      end
+    end
+  end
+  return true
+end
+function Component.define(name, defaults, options)
+  defaults, options = __node_copy(defaults or {}), __node_copy(options or {})
+  local fields = options.fields or {}
+  for field, value in pairs(defaults) do
+    if fields[field] == nil then fields[field] = { type = __node_field_type(value) } end
+  end
+  for field, descriptor in pairs(fields) do
+    if type(descriptor) == 'string' then descriptor = { type = descriptor } fields[field] = descriptor end
+    descriptor.type = descriptor.type or 'any'
+    if not __node_component_types[descriptor.type] then
+      error('Unknown component field type: ' .. tostring(descriptor.type))
+    end
+    if defaults[field] == nil and descriptor.default ~= nil then
+      defaults[field] = __node_copy(descriptor.default)
+    end
+  end
+  __node_component_schemas[name] = {
+    defaults = defaults,
+    fields = fields,
+    allow_extra = options.allow_extra ~= false,
+  }
+  local valid, message = __node_validate_component(name, defaults, true)
+  if not valid then error(message) end
 end
 function Component.has(name) return __node_component_schemas[name] ~= nil end
+function Component.schema(name) return __node_copy(__node_component_schemas[name]) end
+function Component.names()
+  local names = {}
+  for name in pairs(__node_component_schemas) do table.insert(names, name) end
+  table.sort(names)
+  return names
+end
+function Component.validate(name, values)
+  return __node_validate_component(name, __node_merge(
+    __node_component_schemas[name] and __node_component_schemas[name].defaults,
+    values
+  ))
+end
 function Component.new(name, values)
-  return __node_merge(__node_component_schemas[name], values)
+  local schema = __node_component_schemas[name]
+  local result = __node_merge(schema and schema.defaults, values)
+  local valid, message = __node_validate_component(name, result)
+  if not valid then error(message) end
+  return result
+end
+function __node_component_schema_snapshot()
+  return __node_copy(__node_component_schemas)
 end
 
 Resource = {}
@@ -5329,6 +5467,11 @@ function App.configure_set(name, schedule, options)
 end
 
 function Node.add_component(entity, component, data)
+  return add_component(entity, component, Component.new(component, data))
+end
+function Node.set_value(entity, component, key, value)
+  local data = __node_copy(get_component(entity, component) or {})
+  data[key] = value
   return add_component(entity, component, Component.new(component, data))
 end
 

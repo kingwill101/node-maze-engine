@@ -38,6 +38,32 @@
 
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
 
+---@class ComponentFieldSchema
+---Reflected validation and editor metadata for one Lua component field.
+---
+---@field type? "any"|"boolean"|"entity"|"integer"|"number"|"string"|"table" # Expected Lua value type.
+---@field default? any # Default used when the defaults table omits this field.
+---@field required? boolean # Rejects nil values when true.
+---@field description? string # Inspector tooltip and generated documentation.
+---@field min? number # Inclusive numeric lower bound.
+---@field max? number # Inclusive numeric upper bound.
+---@field one_of? any[] # Finite set of permitted values.
+---@field step? number # Suggested numeric inspector increment.
+---@field editor? "default"|"slider"|"color"|"entity"|"asset" # Preferred editor control.
+
+---@class ComponentSchemaOptions
+---Optional reflection settings passed to Component.define.
+---
+---@field fields? table<string|ComponentFieldSchema|string> # Field descriptors or shorthand type strings.
+---@field allow_extra? boolean # Whether undeclared fields are accepted; defaults to true.
+
+---@class ReflectedComponentSchema
+---Normalized schema returned by Component.schema.
+---
+---@field defaults table # Merged component defaults.
+---@field fields table<string|ComponentFieldSchema> # Normalized field descriptors.
+---@field allow_extra boolean # Whether undeclared fields are accepted.
+
 ---@class LuaModuleAsset
 ---Named Lua source module preloaded from a game package asset.
 ---
@@ -2603,10 +2629,11 @@ function Observer.add(name, component, lifecycle, schedule, handler) end
 ---@type table
 Component = Component or {}
 
----Defines defaults for a named Lua component.
+---Defines defaults and optional reflected field metadata.
 ---@param name string # Component name.
 ---@param defaults? table|nil # Default fields.
-function Component.define(name, defaults) end
+---@param schema? ComponentSchemaOptions|nil # Editor and validation metadata.
+function Component.define(name, defaults, schema) end
 
 ---@nodiscard
 ---Tests whether a component schema is defined.
@@ -2618,6 +2645,23 @@ function Component.has(name) end
 ---@param name string # Component name.
 ---@param values? table|nil # Field overrides.
 function Component.new(name, values) end
+
+---@nodiscard
+---Returns a copy of reflected component metadata.
+---@param name string # Component name.
+function Component.schema(name) end
+
+---@nodiscard
+---Returns defined component schema names in stable order.
+function Component.names() end
+
+---@nodiscard
+---Validates component data without adding it to an entity.
+---@param name string # Component name.
+---@param values table|nil # Candidate component fields.
+---@return boolean # Validity followed by an optional error.
+---@return string|nil
+function Component.validate(name, values) end
 
 ---@type table
 Resource = Resource or {}

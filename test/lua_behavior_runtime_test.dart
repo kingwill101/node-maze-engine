@@ -1607,7 +1607,26 @@ void main() {
       ]);
       final lua = LuaBehaviorRuntime(engine);
       await lua.load('''
-      Component.define('velocity', { x = 1, y = 0 })
+      Component.define('velocity', { x = 1, y = 0 }, {
+        fields = {
+          x = { type = 'number', min = -10, max = 10 },
+          y = 'number',
+        },
+        allow_extra = false,
+      })
+      Component.define('quest', {}, {
+        fields = { id = { type = 'string', required = true } },
+        allow_extra = false,
+      })
+      local velocity_schema = Component.schema('velocity')
+      local valid, validation_error = Component.validate('velocity', { x = 20 })
+      local missing_required, required_error = Component.validate('quest', {})
+      entity_set_property($root, 'schema_type', velocity_schema.fields.x.type)
+      entity_set_property($root, 'schema_name', Component.names()[2])
+      entity_set_property($root, 'invalid_velocity', not valid)
+      entity_set_property($root, 'validation_error', validation_error)
+      entity_set_property($root, 'missing_required', not missing_required)
+      entity_set_property($root, 'required_error', required_error)
       Node.add_component($actor, 'velocity', { x = 3 })
       Node.add_component($excluded, 'velocity', { x = 8 })
       Resource.insert('difficulty', { multiplier = 2 })
@@ -1650,11 +1669,27 @@ void main() {
       end)
     ''');
 
+      final schemas = await lua.reflectedComponentSchemas();
+      final velocitySchema = schemas['velocity'] as Map<Object?, Object?>;
+      expect(velocitySchema['allow_extra'], isFalse);
+      expect(
+        ((velocitySchema['fields'] as Map<Object?, Object?>)['x']
+            as Map<Object?, Object?>)['max'],
+        10,
+      );
+
       await lua.ready(root);
       await lua.fixedUpdate(root, .5);
 
       expect(engine.world.get<Transform3>(actor).x, 5);
       expect(engine.world.get<Transform3>(excluded).x, 3);
+      final reflection = engine.world.get<ScriptProperties>(root).values;
+      expect(reflection['schema_type'], 'number');
+      expect(reflection['schema_name'], 'velocity');
+      expect(reflection['invalid_velocity'], isTrue);
+      expect(reflection['validation_error'], contains('above max'));
+      expect(reflection['missing_required'], isTrue);
+      expect(reflection['required_error'], contains('requires field id'));
       await lua.fixedUpdate(root, .5);
       expect(
         engine.world.get<Transform3>(actor).x,
@@ -1680,6 +1715,30 @@ void main() {
       );
     },
   );
+
+  test('reflected Lua components reject invalid public writes', () async {
+    final engine = EngineContext();
+    final entity = engine.world.create([ScriptComponents()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Component.define('health', { current = 10 }, {
+        fields = { current = { type = 'number', min = 0, max = 10 } },
+        allow_extra = false,
+      })
+      function ready(entity)
+        Node.add_component(entity, 'health', { current = 11 })
+      end
+    ''');
+
+    await expectLater(
+      lua.ready(entity),
+      throwsA(predicate((error) => error.toString().contains('above max'))),
+    );
+    expect(
+      engine.world.get<ScriptComponents>(entity).values,
+      isNot(contains('health')),
+    );
+  });
 
   test(
     'Lua resources are shared safely across isolated behavior VMs',

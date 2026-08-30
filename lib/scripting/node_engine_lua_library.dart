@@ -871,6 +871,98 @@ class NodeEngineLuaLibrary extends Library {
 
   static const tables = <TableDoc>[
     TableDoc(
+      name: 'ComponentFieldSchema',
+      description: 'Reflected validation and editor metadata for one Lua component field.',
+      fields: [
+        FieldDoc(
+          key: 'type',
+          type: '"any"|"boolean"|"entity"|"integer"|"number"|"string"|"table"',
+          description: 'Expected Lua value type.',
+        ),
+        FieldDoc(
+          key: 'default',
+          type: 'any',
+          description: 'Default used when the defaults table omits this field.',
+        ),
+        FieldDoc(
+          key: 'required',
+          type: 'boolean',
+          description: 'Rejects nil values when true.',
+        ),
+        FieldDoc(
+          key: 'description',
+          type: 'string',
+          description: 'Inspector tooltip and generated documentation.',
+        ),
+        FieldDoc(
+          key: 'min',
+          type: 'number',
+          description: 'Inclusive numeric lower bound.',
+        ),
+        FieldDoc(
+          key: 'max',
+          type: 'number',
+          description: 'Inclusive numeric upper bound.',
+        ),
+        FieldDoc(
+          key: 'one_of',
+          type: 'any[]',
+          description: 'Finite set of permitted values.',
+        ),
+        FieldDoc(
+          key: 'step',
+          type: 'number',
+          description: 'Suggested numeric inspector increment.',
+        ),
+        FieldDoc(
+          key: 'editor',
+          type: '"default"|"slider"|"color"|"entity"|"asset"',
+          description: 'Preferred editor control.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ComponentSchemaOptions',
+      description: 'Optional reflection settings passed to Component.define.',
+      fields: [
+        FieldDoc(
+          key: 'fields',
+          type: 'table<string, ComponentFieldSchema|string>',
+          description: 'Field descriptors or shorthand type strings.',
+        ),
+        FieldDoc(
+          key: 'allow_extra',
+          type: 'boolean',
+          description:
+              'Whether undeclared fields are accepted; defaults to true.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ReflectedComponentSchema',
+      description: 'Normalized schema returned by Component.schema.',
+      fields: [
+        FieldDoc(
+          key: 'defaults',
+          type: 'table',
+          description: 'Merged component defaults.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'fields',
+          type: 'table<string, ComponentFieldSchema>',
+          description: 'Normalized field descriptors.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'allow_extra',
+          type: 'boolean',
+          description: 'Whether undeclared fields are accepted.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'LuaModuleAsset',
       description:
           'Named Lua source module preloaded from a game package asset.',

@@ -96,6 +96,108 @@
       ],
       "tables": [
         {
+          "name": "ComponentFieldSchema",
+          "description": "Reflected validation and editor metadata for one Lua component field.",
+          "fields": [
+            {
+              "key": "type",
+              "type": "\"any\"|\"boolean\"|\"entity\"|\"integer\"|\"number\"|\"string\"|\"table\"",
+              "description": "Expected Lua value type.",
+              "required": false
+            },
+            {
+              "key": "default",
+              "type": "any",
+              "description": "Default used when the defaults table omits this field.",
+              "required": false
+            },
+            {
+              "key": "required",
+              "type": "boolean",
+              "description": "Rejects nil values when true.",
+              "required": false
+            },
+            {
+              "key": "description",
+              "type": "string",
+              "description": "Inspector tooltip and generated documentation.",
+              "required": false
+            },
+            {
+              "key": "min",
+              "type": "number",
+              "description": "Inclusive numeric lower bound.",
+              "required": false
+            },
+            {
+              "key": "max",
+              "type": "number",
+              "description": "Inclusive numeric upper bound.",
+              "required": false
+            },
+            {
+              "key": "one_of",
+              "type": "any[]",
+              "description": "Finite set of permitted values.",
+              "required": false
+            },
+            {
+              "key": "step",
+              "type": "number",
+              "description": "Suggested numeric inspector increment.",
+              "required": false
+            },
+            {
+              "key": "editor",
+              "type": "\"default\"|\"slider\"|\"color\"|\"entity\"|\"asset\"",
+              "description": "Preferred editor control.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ComponentSchemaOptions",
+          "description": "Optional reflection settings passed to Component.define.",
+          "fields": [
+            {
+              "key": "fields",
+              "type": "table<string, ComponentFieldSchema|string>",
+              "description": "Field descriptors or shorthand type strings.",
+              "required": false
+            },
+            {
+              "key": "allow_extra",
+              "type": "boolean",
+              "description": "Whether undeclared fields are accepted; defaults to true.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ReflectedComponentSchema",
+          "description": "Normalized schema returned by Component.schema.",
+          "fields": [
+            {
+              "key": "defaults",
+              "type": "table",
+              "description": "Merged component defaults.",
+              "required": true
+            },
+            {
+              "key": "fields",
+              "type": "table<string, ComponentFieldSchema>",
+              "description": "Normalized field descriptors.",
+              "required": true
+            },
+            {
+              "key": "allow_extra",
+              "type": "boolean",
+              "description": "Whether undeclared fields are accepted.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "LuaModuleAsset",
           "description": "Named Lua source module preloaded from a game package asset.",
           "fields": [
@@ -11136,8 +11238,8 @@
           "kind": "function",
           "library": "Component",
           "category": "scripting",
-          "signature": "define name [defaults]",
-          "summary": "Defines defaults for a named Lua component.",
+          "signature": "define name [defaults] [schema]",
+          "summary": "Defines defaults and optional reflected field metadata.",
           "params": [
             {
               "name": "name",
@@ -11149,6 +11251,12 @@
               "name": "defaults",
               "type": "table|nil",
               "description": "Default fields.",
+              "optional": true
+            },
+            {
+              "name": "schema",
+              "type": "ComponentSchemaOptions|nil",
+              "description": "Editor and validation metadata.",
               "optional": true
             }
           ]
@@ -11195,6 +11303,63 @@
             }
           ],
           "returnType": "table",
+          "nodiscard": true
+        },
+        {
+          "name": "schema",
+          "qualifiedName": "Component.schema",
+          "kind": "function",
+          "library": "Component",
+          "category": "scripting",
+          "signature": "schema name",
+          "summary": "Returns a copy of reflected component metadata.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Component name.",
+              "optional": false
+            }
+          ],
+          "returnType": "ReflectedComponentSchema|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "names",
+          "qualifiedName": "Component.names",
+          "kind": "function",
+          "library": "Component",
+          "category": "scripting",
+          "signature": "names",
+          "summary": "Returns defined component schema names in stable order.",
+          "params": [],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "validate",
+          "qualifiedName": "Component.validate",
+          "kind": "function",
+          "library": "Component",
+          "category": "scripting",
+          "signature": "validate name values",
+          "summary": "Validates component data without adding it to an entity.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Component name.",
+              "optional": false
+            },
+            {
+              "name": "values",
+              "type": "table|nil",
+              "description": "Candidate component fields.",
+              "optional": false
+            }
+          ],
+          "returns": "Validity followed by an optional error.",
+          "returnType": "boolean, string|nil",
           "nodiscard": true
         }
       ]
