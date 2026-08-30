@@ -9,6 +9,11 @@
       "functions": [],
       "aliases": [
         {
+          "name": "StateValue",
+          "type": "string|number|boolean",
+          "description": "Comparable scalar value stored by a Lua state machine."
+        },
+        {
           "name": "SystemSchedule",
           "type": "\"startup\"|\"pre_update\"|\"fixed_update\"|\"update\"|\"post_update\"",
           "description": "Engine stage in which a Lua ECS system executes."
@@ -119,6 +124,24 @@
               "type": "string|string[]",
               "description": "Named buffered events passed as the handler third argument.",
               "required": false
+            },
+            {
+              "key": "in_state",
+              "type": "StateCondition",
+              "description": "Runs only while the named state has this value.",
+              "required": false
+            },
+            {
+              "key": "on_enter",
+              "type": "StateCondition",
+              "description": "Runs once on entry to the specified state.",
+              "required": false
+            },
+            {
+              "key": "on_exit",
+              "type": "StateCondition",
+              "description": "Runs once on exit from the specified state.",
+              "required": false
             }
           ]
         },
@@ -142,6 +165,48 @@
               "key": "run_if",
               "type": "RunCondition",
               "description": "Condition shared by every member of the set.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "StateCondition",
+          "description": "A named Lua state machine and one matching value.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "State-machine name.",
+              "required": false
+            },
+            {
+              "key": "value",
+              "type": "StateValue",
+              "description": "State value to match.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ScriptStateTransition",
+          "description": "Payload emitted when a deferred Lua state change applies.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "State-machine name.",
+              "required": false
+            },
+            {
+              "key": "from",
+              "type": "StateValue",
+              "description": "Previous state.",
+              "required": false
+            },
+            {
+              "key": "to",
+              "type": "StateValue",
+              "description": "New state.",
               "required": false
             }
           ]
@@ -10088,6 +10153,115 @@
           ],
           "returnType": "EventReadAllResult",
           "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "State",
+      "description": "Deferred script-local application state machines.",
+      "functions": [
+        {
+          "name": "define",
+          "qualifiedName": "State.define",
+          "kind": "function",
+          "library": "State",
+          "category": "scripting",
+          "signature": "define name initial",
+          "summary": "Defines a named state machine and its initial value.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "State-machine name.",
+              "optional": false
+            },
+            {
+              "name": "initial",
+              "type": "StateValue",
+              "description": "Initial state.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "has",
+          "qualifiedName": "State.has",
+          "kind": "function",
+          "library": "State",
+          "category": "scripting",
+          "signature": "has name",
+          "summary": "Tests whether a state machine is defined.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "State-machine name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "get",
+          "qualifiedName": "State.get",
+          "kind": "function",
+          "library": "State",
+          "category": "scripting",
+          "signature": "get name",
+          "summary": "Returns the current state.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "State-machine name.",
+              "optional": false
+            }
+          ],
+          "returnType": "StateValue",
+          "nodiscard": true
+        },
+        {
+          "name": "next",
+          "qualifiedName": "State.next",
+          "kind": "function",
+          "library": "State",
+          "category": "scripting",
+          "signature": "next name",
+          "summary": "Returns the pending state, or nil.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "State-machine name.",
+              "optional": false
+            }
+          ],
+          "returnType": "StateValue|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "set",
+          "qualifiedName": "State.set",
+          "kind": "function",
+          "library": "State",
+          "category": "scripting",
+          "signature": "set name value",
+          "summary": "Queues a state transition for the schedule boundary.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "State-machine name.",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "StateValue",
+              "description": "Next state.",
+              "optional": false
+            }
+          ]
         }
       ]
     },

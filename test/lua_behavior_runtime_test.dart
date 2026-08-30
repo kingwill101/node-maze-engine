@@ -206,6 +206,10 @@ void main() {
     expect(annotations, contains('---@class EventReadResult'));
     expect(annotations, contains('function Event.send('));
     expect(annotations, contains('function Event.read_all('));
+    expect(annotations, contains('---@alias StateValue'));
+    expect(annotations, contains('---@class StateCondition'));
+    expect(annotations, contains('function State.define('));
+    expect(annotations, contains('function State.set('));
   });
 
   test('Lua authors advanced Flutter Scene lights', () async {
@@ -1729,6 +1733,85 @@ void main() {
     expect(properties['first'], 2);
     expect(properties['second'], 2);
     expect(properties['amount'], 7);
+  });
+
+  test('Lua states defer transitions and drive system conditions', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      Transform3(0, 0, 0),
+      ScriptProperties({
+        'menu': 0,
+        'playing': 0,
+        'entered': 0,
+        'exited': 0,
+        'transitions': 0,
+      }),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      State.define('flow', 'menu')
+      local requested = false
+      App.add_system('menu', 'update', {
+        in_state = { name = 'flow', value = 'menu' },
+      }, function(entity, delta)
+        entity_set_property(entity, 'menu', entity_get_property(entity, 'menu') + 1)
+      end)
+      App.add_system('request_playing', 'update', {
+        after = 'menu',
+      }, function(entity, delta)
+        if not requested then
+          requested = true
+          State.set('flow', 'playing')
+        end
+      end)
+      App.add_system('playing', 'update', {
+        after = 'request_playing',
+        in_state = { name = 'flow', value = 'playing' },
+      }, function(entity, delta)
+        entity_set_property(entity, 'playing', entity_get_property(entity, 'playing') + 1)
+      end)
+      App.add_system('entered', 'update', {
+        on_enter = { name = 'flow', value = 'playing' },
+      }, function(entity, delta)
+        entity_set_property(entity, 'entered', entity_get_property(entity, 'entered') + 1)
+      end)
+      App.add_system('exited', 'update', {
+        on_exit = { name = 'flow', value = 'menu' },
+      }, function(entity, delta)
+        entity_set_property(entity, 'exited', entity_get_property(entity, 'exited') + 1)
+      end)
+      App.add_system('state_events', 'update', {
+        events = 'state_changed',
+      }, function(entity, delta, events)
+        entity_set_property(
+          entity,
+          'transitions',
+          entity_get_property(entity, 'transitions') + #events
+        )
+      end)
+    ''');
+
+    await lua.update(root, .1);
+    var properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['menu'], 1);
+    expect(properties['playing'], 0, reason: 'State.set is deferred');
+    expect(properties['entered'], 0);
+    expect(properties['exited'], 0);
+
+    await lua.update(root, .1);
+    properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['menu'], 1);
+    expect(properties['playing'], 1);
+    expect(properties['entered'], 1);
+    expect(properties['exited'], 1);
+    expect(properties['transitions'], 1);
+
+    await lua.update(root, .1);
+    properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['playing'], 2);
+    expect(properties['entered'], 1);
+    expect(properties['exited'], 1);
+    expect(properties['transitions'], 1);
   });
 
   test('Lua authors backend-neutral scene meshes and materials', () async {

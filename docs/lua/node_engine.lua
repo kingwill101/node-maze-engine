@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias StateValue string|number|boolean Comparable scalar value stored by a Lua state machine.
+
 ---@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update" Engine stage in which a Lua ECS system executes.
 
 ---@alias SystemHandler fun(context: integer|integer[], delta: number, events: ScriptEvent[]) Unfiltered systems receive the host entity; queried systems receive entity identifiers.
@@ -41,6 +43,9 @@
 ---@field in_set? string # Named set this system belongs to.
 ---@field run_if? RunCondition # Condition evaluated before each scheduled run.
 ---@field events? string|string[] # Named buffered events passed as the handler third argument.
+---@field in_state? StateCondition # Runs only while the named state has this value.
+---@field on_enter? StateCondition # Runs once on entry to the specified state.
+---@field on_exit? StateCondition # Runs once on exit from the specified state.
 
 ---@class SystemSetOptions
 ---Shared ordering and condition applied to a named system set.
@@ -48,6 +53,19 @@
 ---@field before? string|string[] # Systems or sets that must execute later.
 ---@field after? string|string[] # Systems or sets that must execute earlier.
 ---@field run_if? RunCondition # Condition shared by every member of the set.
+
+---@class StateCondition
+---A named Lua state machine and one matching value.
+---
+---@field name? string # State-machine name.
+---@field value? StateValue # State value to match.
+
+---@class ScriptStateTransition
+---Payload emitted when a deferred Lua state change applies.
+---
+---@field name? string # State-machine name.
+---@field from? StateValue # Previous state.
+---@field to? StateValue # New state.
 
 ---@class ScriptEvent
 ---One named Lua event retained by the shared engine event bus.
@@ -2324,6 +2342,34 @@ function Event.read(name, cursor) end
 ---@param names string|string[] # Event names.
 ---@param cursors? {[string]:integer}|nil # Per-name cursors.
 function Event.read_all(names, cursors) end
+
+---@type table
+State = State or {}
+
+---Defines a named state machine and its initial value.
+---@param name string # State-machine name.
+---@param initial StateValue # Initial state.
+function State.define(name, initial) end
+
+---@nodiscard
+---Tests whether a state machine is defined.
+---@param name string # State-machine name.
+function State.has(name) end
+
+---@nodiscard
+---Returns the current state.
+---@param name string # State-machine name.
+function State.get(name) end
+
+---@nodiscard
+---Returns the pending state, or nil.
+---@param name string # State-machine name.
+function State.next(name) end
+
+---Queues a state transition for the schedule boundary.
+---@param name string # State-machine name.
+---@param value StateValue # Next state.
+function State.set(name, value) end
 
 ---@type table
 Component = Component or {}

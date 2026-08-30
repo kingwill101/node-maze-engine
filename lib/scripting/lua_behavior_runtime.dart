@@ -1673,6 +1673,46 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'State',
+        summary: 'Deferred script-local application state machines.',
+        functions: {
+          'define': (
+            callback: placeholder('State.define'),
+            doc: doc('Defines a named state machine and its initial value.', [
+              DocParam('name', 'string', 'State-machine name.'),
+              DocParam('initial', 'StateValue', 'Initial state.'),
+            ]),
+          ),
+          'has': (
+            callback: placeholder('State.has'),
+            doc: doc('Tests whether a state machine is defined.', [
+              DocParam('name', 'string', 'State-machine name.'),
+            ], returnType: 'boolean'),
+          ),
+          'get': (
+            callback: placeholder('State.get'),
+            doc: doc('Returns the current state.', [
+              DocParam('name', 'string', 'State-machine name.'),
+            ], returnType: 'StateValue'),
+          ),
+          'next': (
+            callback: placeholder('State.next'),
+            doc: doc('Returns the pending state, or nil.', [
+              DocParam('name', 'string', 'State-machine name.'),
+            ], returnType: 'StateValue|nil'),
+          ),
+          'set': (
+            callback: placeholder('State.set'),
+            doc: doc('Queues a state transition for the schedule boundary.', [
+              DocParam('name', 'string', 'State-machine name.'),
+              DocParam('value', 'StateValue', 'Next state.'),
+            ]),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Component',
         summary: 'Schemas and values for Lua-defined ECS components.',
         functions: {
@@ -4306,6 +4346,7 @@ class LuaBehaviorRuntime {
 local __node_prefabs = {}
 local __node_component_schemas = {}
 local __node_resources = {}
+local __node_states = {}
 local __node_systems = {
   startup = {}, pre_update = {}, fixed_update = {}, update = {}, post_update = {}
 }
@@ -4345,6 +4386,37 @@ function Resource.remove(name)
   return value
 end
 
+State = {}
+local function __node_state_value(value)
+  local kind = type(value)
+  if kind ~= "string" and kind ~= "number" and kind ~= "boolean" then
+    error("State values must be strings, numbers, or booleans")
+  end
+  return value
+end
+function State.define(name, initial)
+  if __node_states[name] ~= nil then
+    error("Duplicate state machine: " .. tostring(name))
+  end
+  __node_states[name] = { current = __node_state_value(initial) }
+end
+function State.has(name) return __node_states[name] ~= nil end
+function State.get(name)
+  local state = __node_states[name]
+  if state == nil then error("Unknown state machine: " .. tostring(name)) end
+  return state.current
+end
+function State.next(name)
+  local state = __node_states[name]
+  if state == nil then error("Unknown state machine: " .. tostring(name)) end
+  return state.next
+end
+function State.set(name, value)
+  local state = __node_states[name]
+  if state == nil then error("Unknown state machine: " .. tostring(name)) end
+  state.next = __node_state_value(value)
+end
+
 Commands = {}
 function Commands.despawn(entity) return entity_destroy(entity) end
 function Commands.add(entity, component, values)
@@ -4363,7 +4435,8 @@ function System.add(name, schedule, query, handler)
   local options = query or {}
   local has_system_options = options.query ~= nil or options.before ~= nil or
     options.after ~= nil or options.in_set ~= nil or options.run_if ~= nil or
-    options.events ~= nil
+    options.events ~= nil or options.in_state ~= nil or
+    options.on_enter ~= nil or options.on_exit ~= nil
   local system_query = query
   if has_system_options then system_query = options.query end
   table.insert(systems, {
@@ -4375,6 +4448,9 @@ function System.add(name, schedule, query, handler)
     run_if = options.run_if,
     events = options.events,
     event_cursors = {},
+    in_state = options.in_state,
+    on_enter = options.on_enter,
+    on_exit = options.on_exit,
     handler = handler,
     cursor = { world_tick = 0, script_tick = 0 }
   })
@@ -4465,6 +4541,19 @@ local function __node_run_systems(schedule, entity, delta)
     if should_run and set ~= nil and set.run_if ~= nil then
       should_run = set.run_if(entity, delta)
     end
+    local function state_matches(condition, transition_key)
+      if condition == nil then return true end
+      local state = __node_states[condition.name]
+      if state == nil then
+        error("Unknown state machine: " .. tostring(condition.name))
+      end
+      if transition_key == nil then return state.current == condition.value end
+      return state.transition ~= nil and
+        state.transition[transition_key] == condition.value
+    end
+    if should_run then should_run = state_matches(system.in_state, nil) end
+    if should_run then should_run = state_matches(system.on_enter, "to") end
+    if should_run then should_run = state_matches(system.on_exit, "from") end
     if should_run then
       local event_batch = {}
       if system.events ~= nil then
@@ -4479,6 +4568,21 @@ local function __node_run_systems(schedule, entity, delta)
         system.cursor = result.cursor
         system.handler(result.entities, delta, event_batch)
       end
+    end
+  end
+end
+
+local function __node_apply_states()
+  for _, state in pairs(__node_states) do state.transition = nil end
+  for name, state in pairs(__node_states) do
+    local target = state.next
+    state.next = nil
+    if target ~= nil and target ~= state.current then
+      local previous = state.current
+      state.current = target
+      state.transition = { name = name, from = previous, to = target }
+      Event.send("state_changed", state.transition)
+      Event.send("state_changed:" .. name, state.transition)
     end
   end
 end
@@ -4520,7 +4624,9 @@ end
 
 function __node_ready(entity)
   __node_run_systems("startup", entity, 0)
-  return __node_dispatch("ready", entity, 0)
+  local result = __node_dispatch("ready", entity, 0)
+  __node_apply_states()
+  return result
 end
 
 function __node_tick(schedule, entity, delta)
@@ -4528,6 +4634,7 @@ function __node_tick(schedule, entity, delta)
   __node_run_systems(schedule, entity, delta)
   local result = __node_dispatch(schedule, entity, delta)
   if schedule == "update" then __node_run_systems("post_update", entity, delta) end
+  __node_apply_states()
   return result
 end
 

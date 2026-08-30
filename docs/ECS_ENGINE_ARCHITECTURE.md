@@ -103,8 +103,30 @@ Lua can send and manually read retained events through `Event.send`,
 receives a sequence-ordered `ScriptEvent[]` as its third argument. Every
 system owns independent event cursors, including systems in separate Lua VMs.
 
+Lua state machines use the same deferred-transition rule as Dart states:
+
+```lua
+State.define("flow", "menu")
+
+App.add_system("gameplay", "update", {
+  in_state = { name = "flow", value = "playing" },
+}, update_gameplay)
+
+App.add_system("open_level", "update", {
+  on_enter = { name = "flow", value = "playing" },
+}, build_level)
+
+State.set("flow", "playing")
+```
+
+`State.set` queues rather than immediately applies a value, preventing systems
+later in the same schedule from observing a partially transitioned world.
+`in_state` runs continuously, while `on_enter` and `on_exit` run once for the
+committed transition. Each transition also emits `state_changed` and
+`state_changed:<name>` buffered events with `name`, `from`, and `to` fields.
+
 The Lua surface includes `App`, `System`, `World`, `Commands`, `Component`,
-`Resource`, `Node`, `SceneTree` and `Prefab`. Existing `ready`, `update` and
+`Resource`, `State`, `Event`, `Node`, `SceneTree` and `Prefab`. Existing `ready`, `update` and
 `fixed_update` callbacks remain compatible and run alongside registered
 systems.
 

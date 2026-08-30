@@ -906,6 +906,21 @@ class NodeEngineLuaLibrary extends Library {
           description:
               'Named buffered events passed as the handler third argument.',
         ),
+        FieldDoc(
+          key: 'in_state',
+          type: 'StateCondition',
+          description: 'Runs only while the named state has this value.',
+        ),
+        FieldDoc(
+          key: 'on_enter',
+          type: 'StateCondition',
+          description: 'Runs once on entry to the specified state.',
+        ),
+        FieldDoc(
+          key: 'on_exit',
+          type: 'StateCondition',
+          description: 'Runs once on exit from the specified state.',
+        ),
       ],
     ),
     TableDoc(
@@ -928,6 +943,39 @@ class NodeEngineLuaLibrary extends Library {
           type: 'RunCondition',
           description: 'Condition shared by every member of the set.',
         ),
+      ],
+    ),
+    TableDoc(
+      name: 'StateCondition',
+      description: 'A named Lua state machine and one matching value.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'State-machine name.',
+        ),
+        FieldDoc(
+          key: 'value',
+          type: 'StateValue',
+          description: 'State value to match.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScriptStateTransition',
+      description: 'Payload emitted when a deferred Lua state change applies.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'State-machine name.',
+        ),
+        FieldDoc(
+          key: 'from',
+          type: 'StateValue',
+          description: 'Previous state.',
+        ),
+        FieldDoc(key: 'to', type: 'StateValue', description: 'New state.'),
       ],
     ),
     TableDoc(
@@ -5670,6 +5718,11 @@ class NodeEngineLuaLibrary extends Library {
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'StateValue',
+      type: 'string|number|boolean',
+      description: 'Comparable scalar value stored by a Lua state machine.',
+    ),
     AliasDoc(
       name: 'SystemSchedule',
       type: '"startup"|"pre_update"|"fixed_update"|"update"|"post_update"',
