@@ -78,6 +78,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
         .context
         .resources
         .get<GardenTelemetry>();
+    final fixedPlan = GardenExecutionPlan.from(game, ScheduleLabel.fixedUpdate);
     adapter.configureEnvironment(
       scene,
       game.context.resources.get<GardenEnvironment>().value,
@@ -117,6 +118,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                     stats: stats,
                     telemetry: telemetry,
                     luaReady: luaReady,
+                    fixedPlan: fixedPlan,
                   ),
                 ],
               ),
@@ -171,11 +173,13 @@ class _StatsCard extends StatelessWidget {
     required this.stats,
     required this.telemetry,
     required this.luaReady,
+    required this.fixedPlan,
   });
 
   final GardenStats stats;
   final GardenTelemetry telemetry;
   final bool luaReady;
+  final GardenExecutionPlan fixedPlan;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -211,6 +215,15 @@ class _StatsCard extends StatelessWidget {
           'SUB-APP  ${telemetry.entityCount} ENTITIES  ·  ${telemetry.framesObserved} FRAMES',
           style: const TextStyle(
             color: Color(0xff91a5cf),
+            fontSize: 9,
+            letterSpacing: 1.1,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          'FIXED PLAN  ${fixedPlan.systems} SYSTEMS  ·  ${fixedPlan.batches} SAFE BATCHES',
+          style: const TextStyle(
+            color: Color(0xff70d7ff),
             fontSize: 9,
             letterSpacing: 1.1,
           ),

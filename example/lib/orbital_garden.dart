@@ -8,7 +8,15 @@ const gardenPulseSchedule = CustomScheduleLabel('garden_pulse');
 GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) {
   final telemetry = GameApp()
     ..insertResource(GardenTelemetry())
-    ..addSystem(ScheduleLabel.update, const GardenTelemetrySystem());
+    ..addSystem(
+      ScheduleLabel.update,
+      const GardenTelemetrySystem(),
+      label: 'garden.telemetry',
+      access: const SystemAccess(
+        resourceReads: {'garden_telemetry_input'},
+        resourceWrites: {'garden_telemetry'},
+      ),
+    );
   return GameApp()
     ..addPlugin(DefaultPlugins().disable('node.input'))
     ..insertResource(scripts)
@@ -106,35 +114,65 @@ class OrbitalGardenPlugin implements GamePlugin {
         gardenPulseSchedule,
         const GardenPulseSystem(),
         label: 'garden.pulse.advance',
+        access: const SystemAccess(resourceWrites: {'garden_pulse'}),
       )
       ..addSystem(
         ScheduleLabel.startup,
         const SeedGardenSystem(),
         label: 'garden.seed',
+        access: const SystemAccess(resourceWrites: {'garden_scene'}),
       )
       ..addSystem(
         ScheduleLabel.fixedUpdate,
         OrbitSystem(),
         label: 'garden.orbit',
+        access: const SystemAccess(
+          writes: {'orbit_motion', 'local_transform'},
+          resourceWrites: {'event:orbit_completed'},
+        ),
       )
       ..addSystem(
         ScheduleLabel.fixedUpdate,
         const LuaGardenSystem(),
         label: 'garden.lua',
         after: const {'garden.orbit'},
+        access: const SystemAccess(exclusive: true),
       )
       ..addSystem(
         ScheduleLabel.update,
         OrbitEventSystem(),
         label: 'garden.events',
+        access: const SystemAccess(
+          resourceReads: {'event:orbit_completed'},
+          resourceWrites: {'garden_stats'},
+        ),
       )
       ..addSystem(
         ScheduleLabel.update,
         const RunGardenPulseScheduleSystem(),
         label: 'garden.run_pulse_schedule',
         after: const {'garden.events'},
+        access: const SystemAccess(
+          resourceReads: {'schedules'},
+          resourceWrites: {'garden_pulse'},
+        ),
       );
   }
+}
+
+class GardenExecutionPlan {
+  const GardenExecutionPlan({required this.batches, required this.systems});
+
+  factory GardenExecutionPlan.from(GameApp app, ScheduleKey schedule) {
+    final plan = app.executionPlan(schedule);
+    return GardenExecutionPlan(
+      batches: plan.length,
+      systems: plan.fold(0, (total, batch) => total + batch.length),
+    );
+  }
+
+  final int batches;
+  final int systems;
 }
 
 class OrbitMotion {

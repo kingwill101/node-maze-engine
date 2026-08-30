@@ -26,6 +26,19 @@ void main() {
     expect(app.subApps.keys, contains('render'));
     expect(app.subApps.keys, contains('telemetry'));
     expect(app.plugins, isNot(contains('node.input')));
+    final fixedPlan = app.executionPlan(ScheduleLabel.fixedUpdate);
+    final orbitBatch = fixedPlan.indexWhere(
+      (batch) => batch.any((system) => system.label == 'garden.orbit'),
+    );
+    final luaBatch = fixedPlan.indexWhere(
+      (batch) => batch.any((system) => system.label == 'garden.lua'),
+    );
+    expect(orbitBatch, greaterThanOrEqualTo(0));
+    expect(luaBatch, greaterThan(orbitBatch));
+    expect(
+      GardenExecutionPlan.from(app, ScheduleLabel.fixedUpdate).batches,
+      fixedPlan.length,
+    );
     expect(
       app
           .subApp('telemetry')
@@ -68,6 +81,16 @@ void main() {
       app.context.resources.get<ScriptResources>().contains('lua_director'),
       isTrue,
     );
+    final luaPlan = app.context.resources.get<ScriptResources>().get(
+      'lua_schedule_plan',
+    );
+    expect(luaPlan, isA<Map<Object?, Object?>>());
+    final luaBatches = luaPlan! as Map<Object?, Object?>;
+    expect(luaBatches, hasLength(1));
+    expect(
+      (luaBatches[1]! as Map<Object?, Object?>).values,
+      containsAll(['advance_ritual', 'observe_signal']),
+    );
     scripts.fixedUpdate(1 / 60);
     await scripts.clear();
     final ritual = app.context.resources.get<ScriptResources>().get(
@@ -75,6 +98,11 @@ void main() {
     );
     expect(ritual, isA<Map<Object?, Object?>>());
     expect((ritual! as Map<Object?, Object?>)['ticks'], 1);
+    expect(
+      (app.context.resources.get<ScriptResources>().get('lua_director')!
+          as Map<Object?, Object?>)['observed'],
+      isTrue,
+    );
     await app.dispose();
   });
 }

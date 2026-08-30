@@ -11,6 +11,8 @@ It demonstrates:
 - an immutable `DefaultPlugins` customization that removes unused input;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
+- declared component/resource access, ambiguity validation, and visible
+  conflict-free execution plans for native and Lua systems;
 - fluent deferred `EntityCommands` used to seed the startup world;
 - `QueryState` for a performance-critical native movement system;
 - independent `EventReader` state and explicitly mutable resources;

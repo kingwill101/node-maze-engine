@@ -1,11 +1,22 @@
 -- Lua supplies behavior while Dart owns the hot orbit simulation.
 -- `orbit_motion` requires `local_transform`; adding it here installs both.
 App.add_schedule('garden_ritual')
-App.add_system('advance_ritual', 'garden_ritual', function(entity, delta)
+App.add_system('advance_ritual', 'garden_ritual', {
+  resource_writes = 'lua_ritual',
+}, function(entity, delta)
   local ritual = Resource.init('lua_ritual', { elapsed = 0, ticks = 0 })
   ritual.elapsed = ritual.elapsed + delta
   ritual.ticks = ritual.ticks + 1
   Resource.insert('lua_ritual', ritual)
+end)
+App.add_system('observe_signal', 'garden_ritual', {
+  resource_writes = 'lua_director',
+}, function(entity, delta)
+  local director = Resource.get('lua_director')
+  if director ~= nil then
+    director.observed = true
+    Resource.insert('lua_director', director)
+  end
 end)
 
 function ready(entity)
@@ -18,6 +29,7 @@ function ready(entity)
     name = 'verdant signal',
     online = true,
   })
+  Resource.insert('lua_schedule_plan', App.schedule_plan('garden_ritual'))
 end
 
 function fixed_update(entity, delta)
