@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -18,6 +19,7 @@ import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/events.dart';
 import '../engine/runtime.dart';
+import '../engine/scene_archive.dart';
 import '../engine/scene_tree.dart';
 import '../game/components.dart';
 import '../platformer/platformer_components.dart';
@@ -2269,6 +2271,60 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'SceneArchive',
+        summary: 'Portable save states, editor copies, and scene restoration.',
+        functions: {
+          'capture': (
+            callback: native('scene_archive_capture'),
+            doc: doc('Captures portable data for selected or all entities.', [
+              DocParam(
+                'entities',
+                'integer[]|nil',
+                'Entity ids; nil captures the whole world.',
+                optional: true,
+              ),
+            ], returnType: 'SceneArchiveData'),
+          ),
+          'restore': (
+            callback: native('scene_archive_restore'),
+            doc: doc(
+              'Restores a portable scene archive into the current world.',
+              [
+                DocParam('archive', 'SceneArchiveData', 'Captured scene data.'),
+                DocParam(
+                  'options',
+                  'SceneArchiveRestoreOptions|nil',
+                  'Path remapping options.',
+                  optional: true,
+                ),
+              ],
+              returnType: 'integer[]',
+            ),
+          ),
+          'clone': (
+            callback: native('scene_archive_clone'),
+            doc: doc('Clones selected entities below a new path prefix.', [
+              DocParam('entities', 'integer[]', 'Entities to clone.'),
+              DocParam('path_prefix', 'string', 'Destination scene path.'),
+            ], returnType: 'integer[]'),
+          ),
+          'encode': (
+            callback: native('scene_archive_encode'),
+            doc: doc('Encodes an archive as portable JSON.', [
+              DocParam('archive', 'SceneArchiveData', 'Captured scene data.'),
+            ], returnType: 'string'),
+          ),
+          'decode': (
+            callback: native('scene_archive_decode'),
+            doc: doc('Decodes a JSON scene archive table.', [
+              DocParam('source', 'string', 'JSON archive source.'),
+            ], returnType: 'SceneArchiveData'),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Commands',
         summary: 'Structural ECS operations available to Lua systems.',
         functions: {
@@ -2417,6 +2473,64 @@ class LuaBehaviorRuntime {
     _expose('resource_names', (_) => _scriptResources.names);
     _expose('module_available', (_) => moduleNames);
     _expose('module_path', (args) => modulePath(_string(args, 0)));
+    _expose('scene_archive_capture', (args) {
+      final tree = sceneTree;
+      if (tree == null) throw StateError('SceneArchive requires a SceneTree');
+      final entities = args.isEmpty || _argument(args, 0) == null
+          ? null
+          : _archiveEntities(_argument(args, 0));
+      return const SceneArchive().capture(
+        engine.world,
+        tree,
+        entities: entities,
+      );
+    });
+    _expose('scene_archive_restore', (args) {
+      final tree = sceneTree;
+      if (tree == null) throw StateError('SceneArchive requires a SceneTree');
+      final archive = _stringObjectMap(_argument(args, 0));
+      final options = args.length > 1
+          ? _stringObjectMap(_argument(args, 1))
+          : const <String, Object?>{};
+      return const SceneArchive()
+          .restore(
+            engine.world,
+            tree,
+            archive,
+            pathPrefix: options['path_prefix']?.toString(),
+          )
+          .entities
+          .map((entity) => entity.id)
+          .toList(growable: false);
+    });
+    _expose('scene_archive_clone', (args) {
+      final tree = sceneTree;
+      if (tree == null) throw StateError('SceneArchive requires a SceneTree');
+      final codec = const SceneArchive();
+      final archive = codec.capture(
+        engine.world,
+        tree,
+        entities: _archiveEntities(_argument(args, 0)),
+      );
+      return codec
+          .restore(engine.world, tree, archive, pathPrefix: _string(args, 1))
+          .entities
+          .map((entity) => entity.id)
+          .toList(growable: false);
+    });
+    _expose(
+      'scene_archive_encode',
+      (args) => jsonEncode(_deepUnwrap(_argument(args, 0))),
+    );
+    _expose('scene_archive_decode', (args) {
+      final decoded = jsonDecode(_string(args, 0));
+      if (decoded is! Map) {
+        throw const FormatException(
+          'Scene archive JSON must contain an object',
+        );
+      }
+      return decoded;
+    });
     _expose('entity_get_parent', (args) {
       final parent = engine.world.maybeGet<Parent>(_entity(args))?.entity;
       return parent?.id;
@@ -4962,6 +5076,26 @@ class LuaBehaviorRuntime {
       engine.resources.get<ButtonInput<String>>();
 
   ActionInput get _actionInput => engine.resources.get<ActionInput>();
+
+  List<Entity> _archiveEntities(Object? value) {
+    final raw = _deepUnwrap(value);
+    final values = switch (raw) {
+      final List list => list,
+      final Map map => map.values.toList(),
+      _ => throw ArgumentError.value(
+        value,
+        'entities',
+        'Expected entity array',
+      ),
+    };
+    return [
+      for (final item in values)
+        if (item case final num id)
+          Entity(id.toInt())
+        else
+          throw ArgumentError.value(item, 'entities', 'Expected entity id'),
+    ];
+  }
 
   /// LuaLS annotations for the exact API installed in this runtime.
   String renderLuaLanguageServerAnnotations() =>

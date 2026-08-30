@@ -96,6 +96,96 @@
       ],
       "tables": [
         {
+          "name": "SceneArchiveRestoreOptions",
+          "description": "Controls path remapping while restoring portable scenes.",
+          "fields": [
+            {
+              "key": "path_prefix",
+              "type": "string",
+              "description": "Destination root prepended to archived /root paths.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneArchiveEntity",
+          "description": "One backend-neutral entity in a versioned scene archive.",
+          "fields": [
+            {
+              "key": "id",
+              "type": "integer",
+              "description": "Archive-local id.",
+              "required": true
+            },
+            {
+              "key": "parent",
+              "type": "integer",
+              "description": "Archive-local parent id.",
+              "required": false
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "description": "Stable scene-tree path.",
+              "required": false
+            },
+            {
+              "key": "transform",
+              "type": "Vec3",
+              "description": "Legacy gameplay position.",
+              "required": false
+            },
+            {
+              "key": "local_transform",
+              "type": "table",
+              "description": "Translation, quaternion rotation, and scale.",
+              "required": false
+            },
+            {
+              "key": "properties",
+              "type": "table<string, any>",
+              "description": "Portable exported properties.",
+              "required": false
+            },
+            {
+              "key": "groups",
+              "type": "string[]",
+              "description": "Sorted scene groups.",
+              "required": false
+            },
+            {
+              "key": "components",
+              "type": "table<string, table>",
+              "description": "Lua-defined ECS components.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "SceneArchiveData",
+          "description": "JSON-compatible Node scene archive.",
+          "fields": [
+            {
+              "key": "format",
+              "type": "\"node.scene\"",
+              "description": "Archive format identifier.",
+              "required": true
+            },
+            {
+              "key": "version",
+              "type": "integer",
+              "description": "Archive schema version.",
+              "required": true
+            },
+            {
+              "key": "entities",
+              "type": "SceneArchiveEntity[]",
+              "description": "Portable entity records.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "ComponentFieldSchema",
           "description": "Reflected validation and editor metadata for one Lua component field.",
           "fields": [
@@ -11578,6 +11668,119 @@
           ],
           "returns": "The refreshed module value.",
           "returnType": "any",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "SceneArchive",
+      "description": "Portable save states, editor copies, and scene restoration.",
+      "functions": [
+        {
+          "name": "capture",
+          "qualifiedName": "SceneArchive.capture",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "capture [entities]",
+          "summary": "Captures portable data for selected or all entities.",
+          "params": [
+            {
+              "name": "entities",
+              "type": "integer[]|nil",
+              "description": "Entity ids; nil captures the whole world.",
+              "optional": true
+            }
+          ],
+          "returnType": "SceneArchiveData",
+          "nodiscard": true
+        },
+        {
+          "name": "restore",
+          "qualifiedName": "SceneArchive.restore",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "restore archive [options]",
+          "summary": "Restores a portable scene archive into the current world.",
+          "params": [
+            {
+              "name": "archive",
+              "type": "SceneArchiveData",
+              "description": "Captured scene data.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneArchiveRestoreOptions|nil",
+              "description": "Path remapping options.",
+              "optional": true
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "clone",
+          "qualifiedName": "SceneArchive.clone",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "clone entities path_prefix",
+          "summary": "Clones selected entities below a new path prefix.",
+          "params": [
+            {
+              "name": "entities",
+              "type": "integer[]",
+              "description": "Entities to clone.",
+              "optional": false
+            },
+            {
+              "name": "path_prefix",
+              "type": "string",
+              "description": "Destination scene path.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "encode",
+          "qualifiedName": "SceneArchive.encode",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "encode archive",
+          "summary": "Encodes an archive as portable JSON.",
+          "params": [
+            {
+              "name": "archive",
+              "type": "SceneArchiveData",
+              "description": "Captured scene data.",
+              "optional": false
+            }
+          ],
+          "returnType": "string",
+          "nodiscard": true
+        },
+        {
+          "name": "decode",
+          "qualifiedName": "SceneArchive.decode",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "decode source",
+          "summary": "Decodes a JSON scene archive table.",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "description": "JSON archive source.",
+              "optional": false
+            }
+          ],
+          "returnType": "SceneArchiveData",
           "nodiscard": true
         }
       ]

@@ -38,6 +38,30 @@
 
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
 
+---@class SceneArchiveRestoreOptions
+---Controls path remapping while restoring portable scenes.
+---
+---@field path_prefix? string # Destination root prepended to archived /root paths.
+
+---@class SceneArchiveEntity
+---One backend-neutral entity in a versioned scene archive.
+---
+---@field id integer # Archive-local id.
+---@field parent? integer # Archive-local parent id.
+---@field path? string # Stable scene-tree path.
+---@field transform? Vec3 # Legacy gameplay position.
+---@field local_transform? table # Translation, quaternion rotation, and scale.
+---@field properties? table<string|any> # Portable exported properties.
+---@field groups? string[] # Sorted scene groups.
+---@field components? table<string|table> # Lua-defined ECS components.
+
+---@class SceneArchiveData
+---JSON-compatible Node scene archive.
+---
+---@field format "node.scene" # Archive format identifier.
+---@field version integer # Archive schema version.
+---@field entities SceneArchiveEntity[] # Portable entity records.
+
 ---@class ComponentFieldSchema
 ---Reflected validation and editor metadata for one Lua component field.
 ---
@@ -2723,6 +2747,36 @@ function Module.unload(name) end
 ---@param name string # Dotted module name.
 ---@return any # The refreshed module value.
 function Module.reload(name) end
+
+---@type table
+SceneArchive = SceneArchive or {}
+
+---@nodiscard
+---Captures portable data for selected or all entities.
+---@param entities? integer[]|nil # Entity ids; nil captures the whole world.
+function SceneArchive.capture(entities) end
+
+---@nodiscard
+---Restores a portable scene archive into the current world.
+---@param archive SceneArchiveData # Captured scene data.
+---@param options? SceneArchiveRestoreOptions|nil # Path remapping options.
+function SceneArchive.restore(archive, options) end
+
+---@nodiscard
+---Clones selected entities below a new path prefix.
+---@param entities integer[] # Entities to clone.
+---@param path_prefix string # Destination scene path.
+function SceneArchive.clone(entities, path_prefix) end
+
+---@nodiscard
+---Encodes an archive as portable JSON.
+---@param archive SceneArchiveData # Captured scene data.
+function SceneArchive.encode(archive) end
+
+---@nodiscard
+---Decodes a JSON scene archive table.
+---@param source string # JSON archive source.
+function SceneArchive.decode(source) end
 
 ---@type table
 Commands = Commands or {}

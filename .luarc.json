@@ -23,6 +23,7 @@
     "RenderEffects",
     "Resource",
     "Scene",
+    "SceneArchive",
     "SceneTree",
     "State",
     "System",

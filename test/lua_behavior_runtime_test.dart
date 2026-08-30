@@ -2973,6 +2973,56 @@ void main() {
     expect(engine.world.isAlive(child), isFalse);
     expect(engine.world.isAlive(grandchild), isFalse);
   });
+
+  test('Lua archives and clones portable entity hierarchies', () async {
+    final engine = EngineContext();
+    final tree = SceneTree();
+    final root = engine.world.create([
+      Transform3(1, 2, 3),
+      ScriptProperties({'name': 'source'}),
+      ScriptGroups(['saveable']),
+      ScriptComponents({
+        'health': {'current': 7},
+      }),
+    ]);
+    final child = engine.world.create([
+      Transform3(4, 5, 6),
+      ScriptComponents({
+        'loot': {'kind': 'moon'},
+      }),
+    ]);
+    tree
+      ..register('/root/source', root)
+      ..register('/root/source/child', child);
+    setParentInWorld(engine.world, child, root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      function ready(entity)
+        local archive = SceneArchive.decode(SceneArchive.encode(
+          SceneArchive.capture({ $root, $child })
+        ))
+        local clones = SceneArchive.restore(archive, {
+          path_prefix = '/root/copy',
+        })
+        entity_set_property(entity, 'clone_root', clones[1])
+        entity_set_property(entity, 'clone_child', clones[2])
+      end
+    ''');
+
+    await lua.ready(root);
+
+    final properties = engine.world.get<ScriptProperties>(root).values;
+    final cloneRoot = Entity((properties['clone_root'] as num).toInt());
+    final cloneChild = Entity((properties['clone_child'] as num).toInt());
+    expect(tree.getNode('/root/copy/source'), cloneRoot);
+    expect(tree.getNode('/root/copy/source/child'), cloneChild);
+    expect(engine.world.get<Parent>(cloneChild).entity, cloneRoot);
+    expect(engine.world.get<Transform3>(cloneChild).z, 6);
+    expect(
+      engine.world.get<ScriptComponents>(cloneChild).values['loot']?['kind'],
+      'moon',
+    );
+  });
 }
 
 class _FakeRenderDiagnosticsBackend implements SceneRenderDiagnosticsBackend {

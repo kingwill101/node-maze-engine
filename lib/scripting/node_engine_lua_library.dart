@@ -871,6 +871,88 @@ class NodeEngineLuaLibrary extends Library {
 
   static const tables = <TableDoc>[
     TableDoc(
+      name: 'SceneArchiveRestoreOptions',
+      description: 'Controls path remapping while restoring portable scenes.',
+      fields: [
+        FieldDoc(
+          key: 'path_prefix',
+          type: 'string',
+          description: 'Destination root prepended to archived /root paths.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneArchiveEntity',
+      description: 'One backend-neutral entity in a versioned scene archive.',
+      fields: [
+        FieldDoc(
+          key: 'id',
+          type: 'integer',
+          description: 'Archive-local id.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'parent',
+          type: 'integer',
+          description: 'Archive-local parent id.',
+        ),
+        FieldDoc(
+          key: 'path',
+          type: 'string',
+          description: 'Stable scene-tree path.',
+        ),
+        FieldDoc(
+          key: 'transform',
+          type: 'Vec3',
+          description: 'Legacy gameplay position.',
+        ),
+        FieldDoc(
+          key: 'local_transform',
+          type: 'table',
+          description: 'Translation, quaternion rotation, and scale.',
+        ),
+        FieldDoc(
+          key: 'properties',
+          type: 'table<string, any>',
+          description: 'Portable exported properties.',
+        ),
+        FieldDoc(
+          key: 'groups',
+          type: 'string[]',
+          description: 'Sorted scene groups.',
+        ),
+        FieldDoc(
+          key: 'components',
+          type: 'table<string, table>',
+          description: 'Lua-defined ECS components.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SceneArchiveData',
+      description: 'JSON-compatible Node scene archive.',
+      fields: [
+        FieldDoc(
+          key: 'format',
+          type: '"node.scene"',
+          description: 'Archive format identifier.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'version',
+          type: 'integer',
+          description: 'Archive schema version.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'entities',
+          type: 'SceneArchiveEntity[]',
+          description: 'Portable entity records.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'ComponentFieldSchema',
       description: 'Reflected validation and editor metadata for one Lua component field.',
       fields: [
