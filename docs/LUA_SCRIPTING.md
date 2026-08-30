@@ -10,6 +10,12 @@ detach, hot replacement, and clear operations wait for any in-flight fixed
 tick before invoking this lifecycle, so save data and script-owned effects are
 not abandoned midway through a callback.
 
+`Observer.add(name, component, lifecycle, schedule, handler)` is the compact
+form for Lua component reactions. Lifecycles are `added`, `changed`, and
+`removed`; each observer has its own cursor, so one system never consumes
+another observer's changes. These reactions run at the selected deterministic
+schedule boundary and therefore remain safe for structural commands.
+
 ## Scene tree and autoload
 
 `assets/lua/autoload.lua` is attached to `/root` before enemy scripts for every

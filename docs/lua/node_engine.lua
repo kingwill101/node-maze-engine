@@ -8,6 +8,8 @@
 
 ---@alias StateValue string|number|boolean Comparable scalar value stored by a Lua state machine.
 
+---@alias ComponentLifecycle "added"|"changed"|"removed" Component transition observed by a Lua observer system.
+
 ---@alias SystemSchedule "startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown" Engine stage in which a Lua ECS system executes.
 
 ---@alias SystemHandler fun(context: integer|integer[], delta: number, events: ScriptEvent[]) Unfiltered systems receive the host entity; queried systems receive entity identifiers.
@@ -2528,6 +2530,17 @@ function State.next(name) end
 ---@param name string # State-machine name.
 ---@param value StateValue # Next state.
 function State.set(name, value) end
+
+---@type table
+Observer = Observer or {}
+
+---Registers a component lifecycle observer system.
+---@param name string # Unique system name.
+---@param component string # Component name.
+---@param lifecycle ComponentLifecycle # Lifecycle filter.
+---@param schedule SystemSchedule # Execution schedule.
+---@param handler SystemHandler # Observer callback.
+function Observer.add(name, component, lifecycle, schedule, handler) end
 
 ---@type table
 Component = Component or {}

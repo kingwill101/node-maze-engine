@@ -5750,6 +5750,11 @@ class NodeEngineLuaLibrary extends Library {
       description: 'Comparable scalar value stored by a Lua state machine.',
     ),
     AliasDoc(
+      name: 'ComponentLifecycle',
+      type: '"added"|"changed"|"removed"',
+      description: 'Component transition observed by a Lua observer system.',
+    ),
+    AliasDoc(
       name: 'SystemSchedule',
       type: '"startup"|"pre_update"|"fixed_update"|"update"|"post_update"|"shutdown"',
       description: 'Engine stage in which a Lua ECS system executes.',

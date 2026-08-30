@@ -19,6 +19,11 @@
           "description": "Comparable scalar value stored by a Lua state machine."
         },
         {
+          "name": "ComponentLifecycle",
+          "type": "\"added\"|\"changed\"|\"removed\"",
+          "description": "Component transition observed by a Lua observer system."
+        },
+        {
           "name": "SystemSchedule",
           "type": "\"startup\"|\"pre_update\"|\"fixed_update\"|\"update\"|\"post_update\"|\"shutdown\"",
           "description": "Engine stage in which a Lua ECS system executes."
@@ -10828,6 +10833,53 @@
               "name": "value",
               "type": "StateValue",
               "description": "Next state.",
+              "optional": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Observer",
+      "description": "Change-filtered reactions to Lua component lifecycles.",
+      "functions": [
+        {
+          "name": "add",
+          "qualifiedName": "Observer.add",
+          "kind": "function",
+          "library": "Observer",
+          "category": "scripting",
+          "signature": "add name component lifecycle schedule handler",
+          "summary": "Registers a component lifecycle observer system.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Unique system name.",
+              "optional": false
+            },
+            {
+              "name": "component",
+              "type": "string",
+              "description": "Component name.",
+              "optional": false
+            },
+            {
+              "name": "lifecycle",
+              "type": "ComponentLifecycle",
+              "description": "Lifecycle filter.",
+              "optional": false
+            },
+            {
+              "name": "schedule",
+              "type": "SystemSchedule",
+              "description": "Execution schedule.",
+              "optional": false
+            },
+            {
+              "name": "handler",
+              "type": "SystemHandler",
+              "description": "Observer callback.",
               "optional": false
             }
           ]

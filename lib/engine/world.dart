@@ -2,6 +2,55 @@ import 'entity.dart';
 
 typedef WorldCommand = void Function(World world);
 
+typedef ComponentAddedObserver<T extends Object> = void Function(
+  World world,
+  Entity entity,
+  T component,
+);
+typedef ComponentReplacedObserver<T extends Object> = void Function(
+  World world,
+  Entity entity,
+  T previous,
+  T component,
+);
+typedef ComponentRemovedObserver<T extends Object> = void Function(
+  World world,
+  Entity entity,
+  T component,
+);
+typedef EntityObserver = void Function(World world, Entity entity);
+
+/// Cancel handle for a synchronous world lifecycle observer.
+class WorldObserver {
+  WorldObserver(this._cancel);
+
+  final void Function() _cancel;
+  bool _active = true;
+
+  bool get isActive => _active;
+
+  void cancel() {
+    if (!_active) return;
+    _active = false;
+    _cancel();
+  }
+}
+
+class _ComponentObservers {
+  _ComponentObservers({this.onAdd, this.onReplace, this.onRemove});
+
+  final void Function(World, Entity, Object)? onAdd;
+  final void Function(World, Entity, Object, Object)? onReplace;
+  final void Function(World, Entity, Object)? onRemove;
+}
+
+class _EntityObservers {
+  _EntityObservers({this.onSpawn, this.onDespawn});
+
+  final EntityObserver? onSpawn;
+  final EntityObserver? onDespawn;
+}
+
 /// Per-system cursor for incremental component lifecycle queries.
 class ComponentChangeCursor<T extends Object> {
   int _tick = 0;
@@ -34,7 +83,10 @@ class World {
   final Map<Type, Map<Entity, int>> _changedTicks = {};
   final Map<Type, Map<Entity, int>> _removedTicks = {};
   final List<WorldCommand> _commands = <WorldCommand>[];
+  final Map<Type, List<_ComponentObservers>> _componentObservers = {};
+  final List<_EntityObservers> _entityObservers = [];
   int _changeTick = 0;
+  int _observerDepth = 0;
 
   Iterable<Entity> get entities => _entities;
   int get entityCount => _entities.length;
@@ -49,30 +101,44 @@ class World {
   Entity reserve() => Entity(_nextEntity++);
 
   void materialize(Entity entity, [Iterable<Object> components = const []]) {
+    _requireStructuralMutationAllowed();
     if (isAlive(entity)) throw StateError('Entity $entity is already alive');
     _entities.add(entity);
+    final added = <Type, Object>{};
     for (final component in components) {
-      addObject(entity, component);
+      _insert(component.runtimeType, entity, component, notify: false);
+      added[component.runtimeType] = component;
     }
+    for (final entry in added.entries) {
+      _notifyAdded(entry.key, entity, entry.value);
+    }
+    _notifyEntity(entity, spawned: true);
   }
 
   bool isAlive(Entity entity) => _entities.contains(entity);
 
   void destroy(Entity entity) {
-    if (!_entities.remove(entity)) return;
-    for (final entry in _stores.entries) {
-      if (entry.value.remove(entity) != null) {
+    _requireStructuralMutationAllowed();
+    if (!isAlive(entity)) return;
+    for (final entry in _stores.entries.toList(growable: false)) {
+      final removed = entry.value.remove(entity);
+      if (removed != null) {
         _recordRemoved(entry.key, entity);
+        _notifyRemoved(entry.key, entity, removed);
       }
     }
+    _entities.remove(entity);
+    _notifyEntity(entity, spawned: false);
   }
 
   void add<T extends Object>(Entity entity, T component) {
+    _requireStructuralMutationAllowed();
     _requireAlive(entity);
     _insert(T, entity, component);
   }
 
   void addObject(Entity entity, Object component) {
+    _requireStructuralMutationAllowed();
     _requireAlive(entity);
     _insert(component.runtimeType, entity, component);
   }
@@ -127,9 +193,59 @@ class World {
   Object? maybeGetType(Entity entity, Type type) => _stores[type]?[entity];
 
   T? remove<T extends Object>(Entity entity) {
+    _requireStructuralMutationAllowed();
     final removed = _stores[T]?.remove(entity) as T?;
-    if (removed != null) _recordRemoved(T, entity);
+    if (removed != null) {
+      _recordRemoved(T, entity);
+      _notifyRemoved(T, entity, removed);
+    }
     return removed;
+  }
+
+  /// Observes immediate lifecycle changes for one typed component.
+  ///
+  /// Observer callbacks may inspect the world and queue [defer] commands, but
+  /// direct structural mutation is rejected until the notification completes.
+  WorldObserver observe<T extends Object>({
+    ComponentAddedObserver<T>? onAdd,
+    ComponentReplacedObserver<T>? onReplace,
+    ComponentRemovedObserver<T>? onRemove,
+  }) {
+    if (onAdd == null && onReplace == null && onRemove == null) {
+      throw ArgumentError('At least one component observer is required');
+    }
+    final observer = _ComponentObservers(
+      onAdd: onAdd == null
+          ? null
+          : (world, entity, component) => onAdd(world, entity, component as T),
+      onReplace: onReplace == null
+          ? null
+          : (world, entity, previous, component) =>
+                onReplace(world, entity, previous as T, component as T),
+      onRemove: onRemove == null
+          ? null
+          : (world, entity, component) =>
+                onRemove(world, entity, component as T),
+    );
+    final observers = _componentObservers[T] ??= <_ComponentObservers>[];
+    observers.add(observer);
+    return WorldObserver(() {
+      observers.remove(observer);
+      if (observers.isEmpty) _componentObservers.remove(T);
+    });
+  }
+
+  /// Observes fully materialized spawns and completed despawns.
+  WorldObserver observeEntities({
+    EntityObserver? onSpawn,
+    EntityObserver? onDespawn,
+  }) {
+    if (onSpawn == null && onDespawn == null) {
+      throw ArgumentError('At least one entity observer is required');
+    }
+    final observer = _EntityObservers(onSpawn: onSpawn, onDespawn: onDespawn);
+    _entityObservers.add(observer);
+    return WorldObserver(() => _entityObservers.remove(observer));
   }
 
   /// Reads component lifecycle changes since [cursor]'s previous call.
@@ -230,13 +346,26 @@ class World {
     if (!isAlive(entity)) throw StateError('Entity $entity is not alive');
   }
 
-  void _insert(Type type, Entity entity, Object component) {
+  void _insert(
+    Type type,
+    Entity entity,
+    Object component, {
+    bool notify = true,
+  }) {
     final store = _stores[type] ??= <Entity, Object>{};
     final added = !store.containsKey(entity);
+    final previous = store[entity];
     store[entity] = component;
     final tick = _nextChangeTick();
     if (added) (_addedTicks[type] ??= {})[entity] = tick;
     (_changedTicks[type] ??= {})[entity] = tick;
+    if (notify) {
+      if (added) {
+        _notifyAdded(type, entity, component);
+      } else {
+        _notifyReplaced(type, entity, previous!, component);
+      }
+    }
   }
 
   void _recordRemoved(Type type, Entity entity) {
@@ -246,4 +375,64 @@ class World {
   }
 
   int _nextChangeTick() => ++_changeTick;
+
+  void _notifyAdded(Type type, Entity entity, Object component) {
+    _withObserverGuard(() {
+      for (final observer in List<_ComponentObservers>.of(
+        _componentObservers[type] ?? const [],
+      )) {
+        observer.onAdd?.call(this, entity, component);
+      }
+    });
+  }
+
+  void _notifyReplaced(
+    Type type,
+    Entity entity,
+    Object previous,
+    Object component,
+  ) {
+    _withObserverGuard(() {
+      for (final observer in List<_ComponentObservers>.of(
+        _componentObservers[type] ?? const [],
+      )) {
+        observer.onReplace?.call(this, entity, previous, component);
+      }
+    });
+  }
+
+  void _notifyRemoved(Type type, Entity entity, Object component) {
+    _withObserverGuard(() {
+      for (final observer in List<_ComponentObservers>.of(
+        _componentObservers[type] ?? const [],
+      )) {
+        observer.onRemove?.call(this, entity, component);
+      }
+    });
+  }
+
+  void _notifyEntity(Entity entity, {required bool spawned}) {
+    _withObserverGuard(() {
+      for (final observer in List<_EntityObservers>.of(_entityObservers)) {
+        (spawned ? observer.onSpawn : observer.onDespawn)?.call(this, entity);
+      }
+    });
+  }
+
+  void _withObserverGuard(void Function() callback) {
+    _observerDepth++;
+    try {
+      callback();
+    } finally {
+      _observerDepth--;
+    }
+  }
+
+  void _requireStructuralMutationAllowed() {
+    if (_observerDepth > 0) {
+      throw StateError(
+        'World structure cannot change inside an observer; use World.defer',
+      );
+    }
+  }
 }

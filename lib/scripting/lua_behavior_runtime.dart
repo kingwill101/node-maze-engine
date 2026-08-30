@@ -1972,6 +1972,24 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'Observer',
+        summary: 'Change-filtered reactions to Lua component lifecycles.',
+        functions: {
+          'add': (
+            callback: placeholder('Observer.add'),
+            doc: doc('Registers a component lifecycle observer system.', [
+              DocParam('name', 'string', 'Unique system name.'),
+              DocParam('component', 'string', 'Component name.'),
+              DocParam('lifecycle', 'ComponentLifecycle', 'Lifecycle filter.'),
+              DocParam('schedule', 'SystemSchedule', 'Execution schedule.'),
+              DocParam('handler', 'SystemHandler', 'Observer callback.'),
+            ]),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Component',
         summary: 'Schemas and values for Lua-defined ECS components.',
         functions: {
@@ -4825,6 +4843,16 @@ function System.configure_set(name, schedule, options)
   if sets == nil then error("Unknown schedule: " .. tostring(schedule)) end
   if sets[name] ~= nil then error("Duplicate system set: " .. tostring(name)) end
   sets[name] = options or {}
+end
+
+Observer = {}
+function Observer.add(name, component, lifecycle, schedule, handler)
+  if lifecycle ~= "added" and lifecycle ~= "changed" and lifecycle ~= "removed" then
+    error("Unknown component lifecycle: " .. tostring(lifecycle))
+  end
+  local query = {}
+  query[lifecycle] = { component }
+  return System.add(name, schedule, { query = query }, handler)
 end
 
 local function __node_names(value)

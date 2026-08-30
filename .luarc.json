@@ -14,6 +14,7 @@
     "HUD",
     "Input",
     "Node",
+    "Observer",
     "Physics",
     "Pointer",
     "Prefab",

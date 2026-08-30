@@ -45,6 +45,15 @@ new plugins and old systems execute against the same world and resources.
 - `StateMachine<T>`: deferred typed state changes with transition events.
 - `SceneTree`: optional stable paths over flat ECS entities for Lua and tools.
 
+`World.observe<T>` provides immediate typed add, replace, and remove hooks.
+Replacement hooks retain both values, while removal hooks receive the removed
+component before a despawn completes. `observeEntities` runs spawn hooks after
+the complete component bundle is installed and despawn hooks after the entity
+is dead. Observer callbacks may inspect data and enqueue `World.defer`
+commands; direct structural re-entry is rejected to keep store iteration and
+lifecycle ordering deterministic. Cancel handles make plugin-owned observers
+explicitly removable.
+
 The current storage is sparse type maps. It is deliberately behind `World` so
 an archetype/table backend can replace it later without changing game scripts.
 
@@ -73,6 +82,18 @@ App.add_system("movement", "fixed_update", {
     )
   end
 end)
+```
+
+For concise lifecycle reactions, `Observer.add` builds a change-filtered system
+without repeating the query envelope:
+
+```lua
+Observer.add('velocity_cleanup', 'velocity', 'removed', 'post_update',
+  function(entities, delta)
+    for _, entity in ipairs(entities) do
+      Event.send('velocity_removed', nil, entity)
+    end
+  end)
 ```
 
 Lua schedules have the same deterministic dependency model as native Dart

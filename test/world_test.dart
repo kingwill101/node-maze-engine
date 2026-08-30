@@ -78,6 +78,68 @@ void main() {
     expect(world.readChanges(firstCursor).added, isEmpty);
   });
 
+  test('typed observers retain values and see complete entity lifecycles', () {
+    final world = World();
+    final log = <String>[];
+    world.observe<Position>(
+      onAdd: (world, observed, component) {
+        expect(world.has<Velocity>(observed), isTrue);
+        log.add('add:${component.x}');
+      },
+      onReplace: (world, observed, previous, component) {
+        log.add('replace:${previous.x}:${component.x}');
+      },
+      onRemove: (world, observed, component) {
+        expect(world.isAlive(observed), isTrue);
+        log.add('remove:${component.x}');
+      },
+    );
+    world.observeEntities(
+      onSpawn: (world, observed) {
+        expect(world.has<Position>(observed), isTrue);
+        log.add('spawn');
+      },
+      onDespawn: (world, observed) {
+        expect(world.isAlive(observed), isFalse);
+        log.add('despawn');
+      },
+    );
+
+    final entity = world.create([Position(1), Velocity(2)]);
+    world.add(entity, Position(3));
+    world.destroy(entity);
+
+    expect(log, [
+      'add:1.0',
+      'spawn',
+      'replace:1.0:3.0',
+      'remove:3.0',
+      'despawn',
+    ]);
+  });
+
+  test('observers cancel and defer structural reactions safely', () {
+    final world = World();
+    late final WorldObserver observer;
+    observer = world.observe<Position>(
+      onAdd: (world, entity, component) {
+        expect(() => world.add(entity, Velocity(1)), throwsStateError);
+        world.defer((world) => world.add(entity, Velocity(2)));
+      },
+    );
+
+    final first = world.create([Position(1)]);
+    world.flush();
+    expect(world.get<Velocity>(first).x, 2);
+
+    observer.cancel();
+    observer.cancel();
+    expect(observer.isActive, isFalse);
+    final second = world.create([Position(2)]);
+    world.flush();
+    expect(world.has<Velocity>(second), isFalse);
+  });
+
   test('fixed timestep is deterministic', () {
     final runtime = EngineRuntime(fixedDelta: .1, maxFrameDelta: .5);
     final entity = runtime.context.world.create([Position(0), Velocity(10)]);

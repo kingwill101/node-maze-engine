@@ -216,6 +216,8 @@ void main() {
     expect(annotations, contains('function Timer.start('));
     expect(annotations, contains('function Input.bind(action, buttons)'));
     expect(annotations, contains('function Input.axis2d('));
+    expect(annotations, contains('---@alias ComponentLifecycle'));
+    expect(annotations, contains('function Observer.add('));
   });
 
   test('Lua binds and consumes device-independent gameplay actions', () async {
@@ -1800,6 +1802,38 @@ void main() {
       engine.world.get<ScriptProperties>(root).values['order'],
       'system:exit',
     );
+  });
+
+  test('Lua observers react to component lifecycle changes', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      ScriptProperties({'added': 0, 'removed': 0}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Component.define('velocity', {x = 0})
+      Node.add_component($root, 'velocity', {x = 3})
+      Observer.add('velocity_added', 'velocity', 'added', 'update',
+        function(entities, delta)
+          entity_set_property($root, 'added', #entities)
+        end)
+      Observer.add('velocity_removed', 'velocity', 'removed', 'update',
+        function(entities, delta)
+          entity_set_property($root, 'removed', #entities)
+        end)
+      local removed = false
+      function update(entity, delta)
+        if not removed then
+          removed = true
+          Node.remove_component($root, 'velocity')
+        end
+      end
+    ''');
+
+    await lua.update(root, .1);
+    expect(engine.world.get<ScriptProperties>(root).values['added'], 1);
+    await lua.update(root, .1);
+    expect(engine.world.get<ScriptProperties>(root).values['removed'], 1);
   });
 
   test('Lua states defer transitions and drive system conditions', () async {
