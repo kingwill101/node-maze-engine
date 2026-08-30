@@ -134,6 +134,11 @@ Schema names such as `SceneMeshOptions` are types for editors, not accidental
 Lua globals. Registration rejects duplicate schema names and undocumented
 public functions rather than publishing ambiguous editor metadata.
 
+The repository's `.luarc.json` indexes the generated stub and declares every
+public library namespace. A test derives that namespace list from LuaLike's
+generated JSON metadata, so adding a `Library` without exposing it to LuaLS
+fails the test suite instead of silently degrading completion.
+
 Every native callback has the LuaLike callback shape
 `Object? Function(List<Object?> arguments)`. Add the callback to the runtime,
 add its `FunctionDoc` to `NodeEngineLuaLibrary`, and add its higher-level
