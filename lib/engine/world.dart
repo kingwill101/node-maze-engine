@@ -277,8 +277,6 @@ class World {
   final Map<int, int> _entityGenerations = <int, int>{};
   final Set<Entity> _reservedEntities = <Entity>{};
   final Set<Entity> _entities = <Entity>{};
-  final Map<Type, Map<Entity, Object>> _stores = <Type, Map<Entity, Object>>{};
-  final Map<RuntimeComponentKey, Map<Entity, Object?>> _runtimeStores = {};
   final Map<Object, int> _componentKeyIds = <Object, int>{};
   final Map<_ArchetypeKey, _WorldArchetype> _archetypes = {};
   final Map<Entity, _EntityArchetypeLocation> _entityLocations = {};
@@ -410,21 +408,15 @@ class World {
   void destroy(Entity entity) {
     _requireStructuralMutationAllowed();
     if (!isAlive(entity)) return;
+    final location = _entityLocations[entity]!;
+    final removedComponents = <(Object, Object?)>[
+      for (final key in location.archetype.key.keys)
+        (key, location.archetype.columns[key]![location.row]),
+    ];
     _leaveArchetype(entity);
-    for (final entry in _stores.entries.toList(growable: false)) {
-      final removed = entry.value.remove(entity);
-      if (removed != null) {
-        _recordRemoved(entry.key, entity);
-        _notifyRemoved(entry.key, entity, removed);
-      }
-    }
-    for (final entry in _runtimeStores.entries.toList(growable: false)) {
-      if (entry.value.containsKey(entity)) {
-        final removed = entry.value.remove(entity);
-        _recordRemoved(entry.key, entity);
-        _notifyRemoved(entry.key, entity, removed);
-      }
-      if (entry.value.isEmpty) _runtimeStores.remove(entry.key);
+    for (final (key, component) in removedComponents) {
+      _recordRemoved(key, entity);
+      _notifyRemoved(key, entity, component);
     }
     _entities.remove(entity);
     _notifyEntity(entity, spawned: false);
@@ -563,12 +555,10 @@ class World {
   void addRuntime(Entity entity, RuntimeComponentKey key, Object? component) {
     _requireStructuralMutationAllowed();
     _requireAlive(entity);
-    final store = _runtimeStores[key] ??= <Entity, Object?>{};
-    final added = !store.containsKey(entity);
-    final previous = store[entity];
-    store[entity] = component;
+    final added = !hasRuntime(entity, key);
+    final previous = getRuntime(entity, key);
     if (added) {
-      _moveArchetype(entity, add: key);
+      _moveArchetype(entity, add: key, addedValue: component);
     } else {
       _writeArchetypeValue(entity, key, component);
     }
@@ -592,13 +582,11 @@ class World {
 
   Object? removeRuntime(Entity entity, RuntimeComponentKey key) {
     _requireStructuralMutationAllowed();
-    final store = _runtimeStores[key];
-    if (store == null || !store.containsKey(entity)) return null;
-    final removed = store.remove(entity);
+    if (!hasRuntime(entity, key)) return null;
+    final removed = getRuntime(entity, key);
     _moveArchetype(entity, remove: key);
     _recordRemoved(key, entity);
     _notifyRemoved(key, entity, removed);
-    if (store.isEmpty) _runtimeStores.remove(key);
     return removed;
   }
 
@@ -648,24 +636,22 @@ class World {
   T? remove<T extends Object>(Entity entity) {
     _requireStructuralMutationAllowed();
     _requireRemovalAllowed(entity, T);
-    final removed = _stores[T]?.remove(entity) as T?;
-    if (removed != null) {
-      _moveArchetype(entity, remove: T);
-      _recordRemoved(T, entity);
-      _notifyRemoved(T, entity, removed);
-    }
+    final removed = maybeGet<T>(entity);
+    if (removed == null) return null;
+    _moveArchetype(entity, remove: T);
+    _recordRemoved(T, entity);
+    _notifyRemoved(T, entity, removed);
     return removed;
   }
 
   Object? removeType(Entity entity, Type type) {
     _requireStructuralMutationAllowed();
     _requireRemovalAllowed(entity, type);
-    final removed = _stores[type]?.remove(entity);
-    if (removed != null) {
-      _moveArchetype(entity, remove: type);
-      _recordRemoved(type, entity);
-      _notifyRemoved(type, entity, removed);
-    }
+    if (!hasType(entity, type)) return null;
+    final removed = maybeGetType(entity, type)!;
+    _moveArchetype(entity, remove: type);
+    _recordRemoved(type, entity);
+    _notifyRemoved(type, entity, removed);
     return removed;
   }
 
@@ -725,21 +711,21 @@ class World {
   ) {
     final since = cursor._tick;
     final through = _changeTick;
-    final store = _stores[T] ?? const <Entity, Object>{};
     final addedTicks = _addedTicks[T] ?? const <Entity, int>{};
     final changedTicks = _changedTicks[T] ?? const <Entity, int>{};
     final removals = _removed[T] ?? const <_ComponentRemoval>[];
     final added = <(Entity, T)>[];
     final changed = <(Entity, T)>[];
-    for (final entry in store.entries) {
-      if (!isAlive(entry.key)) continue;
-      if ((addedTicks[entry.key] ?? 0) > since) {
-        added.add((entry.key, entry.value as T));
-      }
-      if ((changedTicks[entry.key] ?? 0) > since) {
-        changed.add((entry.key, entry.value as T));
-      }
+    for (final entry in addedTicks.entries) {
+      if (entry.value <= since || !has<T>(entry.key)) continue;
+      added.add((entry.key, get<T>(entry.key)));
     }
+    for (final entry in changedTicks.entries) {
+      if (entry.value <= since || !has<T>(entry.key)) continue;
+      changed.add((entry.key, get<T>(entry.key)));
+    }
+    added.sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    changed.sort((a, b) => a.$1.id.compareTo(b.$1.id));
     final removalSequence = _removalSequences[T] ?? 0;
     final firstAvailableSequence = removals.isEmpty
         ? removalSequence + 1
@@ -771,21 +757,21 @@ class World {
   ) {
     final since = cursor._tick;
     final through = _changeTick;
-    final store = _runtimeStores[key] ?? const <Entity, Object?>{};
     final addedTicks = _addedTicks[key] ?? const <Entity, int>{};
     final changedTicks = _changedTicks[key] ?? const <Entity, int>{};
     final removals = _removed[key] ?? const <_ComponentRemoval>[];
     final added = <(Entity, Object?)>[];
     final changed = <(Entity, Object?)>[];
-    for (final entry in store.entries) {
-      if (!isAlive(entry.key)) continue;
-      if ((addedTicks[entry.key] ?? 0) > since) {
-        added.add((entry.key, entry.value));
-      }
-      if ((changedTicks[entry.key] ?? 0) > since) {
-        changed.add((entry.key, entry.value));
-      }
+    for (final entry in addedTicks.entries) {
+      if (entry.value <= since || !hasRuntime(entry.key, key)) continue;
+      added.add((entry.key, getRuntime(entry.key, key)));
     }
+    for (final entry in changedTicks.entries) {
+      if (entry.value <= since || !hasRuntime(entry.key, key)) continue;
+      changed.add((entry.key, getRuntime(entry.key, key)));
+    }
+    added.sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    changed.sort((a, b) => a.$1.id.compareTo(b.$1.id));
     final removalSequence = _removalSequences[key] ?? 0;
     final firstAvailableSequence = removals.isEmpty
         ? removalSequence + 1
@@ -918,12 +904,10 @@ class World {
     Object component, {
     bool notify = true,
   }) {
-    final store = _stores[type] ??= <Entity, Object>{};
-    final added = !store.containsKey(entity);
-    final previous = store[entity];
-    store[entity] = component;
+    final added = !hasType(entity, type);
+    final previous = maybeGetType(entity, type);
     if (added) {
-      _moveArchetype(entity, add: type);
+      _moveArchetype(entity, add: type, addedValue: component);
     } else {
       _writeArchetypeValue(entity, type, component);
     }
@@ -934,7 +918,7 @@ class World {
       if (added) {
         _notifyAdded(type, entity, component);
       } else {
-        _notifyReplaced(type, entity, previous!, component);
+        _notifyReplaced(type, entity, previous, component);
       }
     }
   }
@@ -982,7 +966,6 @@ class World {
     final changed = _changedTicks[key]?..remove(entity);
     if (added?.isEmpty ?? false) _addedTicks.remove(key);
     if (changed?.isEmpty ?? false) _changedTicks.remove(key);
-    if (key is Type && (_stores[key]?.isEmpty ?? false)) _stores.remove(key);
   }
 
   int _nextChangeTick() => ++_changeTick;
@@ -998,7 +981,11 @@ class World {
     return _ArchetypeKey(ordered);
   }
 
-  void _enterArchetype(Entity entity, Iterable<Object> keys) {
+  void _enterArchetype(
+    Entity entity,
+    Iterable<Object> keys, {
+    Map<Object, Object?> values = const <Object, Object?>{},
+  }) {
     if (_entityLocations.containsKey(entity)) {
       throw StateError('Entity $entity already has an archetype location');
     }
@@ -1007,12 +994,15 @@ class World {
       key,
       () => _WorldArchetype(_nextArchetypeId++, key),
     );
+    for (final componentKey in archetype.key.keys) {
+      if (!values.containsKey(componentKey)) {
+        throw StateError('Missing component value for $componentKey');
+      }
+    }
     final row = archetype.entities.length;
     archetype.entities.add(entity);
     for (final componentKey in archetype.key.keys) {
-      archetype.columns[componentKey]!.add(
-        _storedComponentValue(entity, componentKey),
-      );
+      archetype.columns[componentKey]!.add(values[componentKey]);
     }
     _entityLocations[entity] = _EntityArchetypeLocation(archetype, row);
   }
@@ -1037,21 +1027,27 @@ class World {
     }
   }
 
-  void _moveArchetype(Entity entity, {Object? add, Object? remove}) {
-    final current = _entityLocations[entity]?.archetype;
-    if (current == null) return;
+  void _moveArchetype(
+    Entity entity, {
+    Object? add,
+    Object? addedValue,
+    Object? remove,
+  }) {
+    final location = _entityLocations[entity];
+    if (location == null) return;
+    final current = location.archetype;
     final keys = <Object>{...current.key.keys};
     if (add != null && !keys.add(add)) return;
     if (remove != null && !keys.remove(remove)) return;
+    final values = <Object, Object?>{
+      for (final key in current.key.keys)
+        key: current.columns[key]![location.row],
+    };
+    if (add != null) values[add] = addedValue;
+    if (remove != null) values.remove(remove);
     _leaveArchetype(entity);
-    _enterArchetype(entity, keys);
+    _enterArchetype(entity, keys, values: values);
   }
-
-  Object? _storedComponentValue(Entity entity, Object key) => switch (key) {
-    final Type type => _stores[type]![entity],
-    final RuntimeComponentKey runtimeKey => _runtimeStores[runtimeKey]![entity],
-    _ => throw StateError('Unsupported component key $key'),
-  };
 
   Object? _archetypeValue(Entity entity, Object key) {
     final location = _entityLocations[entity];

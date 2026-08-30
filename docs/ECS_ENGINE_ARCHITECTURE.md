@@ -139,11 +139,12 @@ native or Lua-defined component in its layout. Typed `query`, `query2`, and
 `query3` traversals read those columns directly. Structural
 add/remove/despawn operations move an entity and its values between layouts
 using constant-time swap removal, repairing the swapped entity's row location.
-Sparse type indexes remain internal lifecycle/change-tracking indexes rather
-than the system query path. `World.locationOf` exposes an ephemeral
-`(archetypeId, row)` snapshot for diagnostics; Lua provides the same data
-through `World.location(entity)`. Arbitrary `QueryFilter`/Lua queries select
-matching layouts before visiting their packed entity rows. `World.archetypes` and
+These packed columns are the sole component-value storage; change detection
+retains only entity ticks and bounded removal records rather than duplicating
+values in sparse maps. `World.locationOf` exposes an ephemeral `(archetypeId,
+row)` snapshot for diagnostics; Lua provides the same data through
+`World.location(entity)`. Arbitrary `QueryFilter`/Lua queries select matching
+layouts before visiting their packed entity rows. `World.archetypes` and
 Lua's `World.archetypes()` expose stable layout IDs, component sets, live row
 counts, and inactive historical layouts for diagnostics. Lua-defined component
 names receive stable `RuntimeComponentKey` identities in the same index and
