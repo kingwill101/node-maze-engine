@@ -14,6 +14,15 @@ class ResourceChangeCursor<T extends Object> {
   void reset() => _tick = 0;
 }
 
+/// Independent lifecycle cursor for reflected resource types.
+class TypeErasedResourceChangeCursor {
+  int _tick = 0;
+
+  int get tick => _tick;
+
+  void reset() => _tick = 0;
+}
+
 /// Resource lifecycle observed since one cursor's previous read.
 class ResourceChanges<T extends Object> {
   const ResourceChanges({
@@ -25,6 +34,25 @@ class ResourceChanges<T extends Object> {
   });
 
   final T? value;
+  final bool added;
+  final bool changed;
+  final bool removed;
+  final int throughTick;
+}
+
+/// Resource lifecycle result when the concrete Dart type is known at runtime.
+class TypeErasedResourceChanges {
+  const TypeErasedResourceChanges({
+    required this.type,
+    required this.value,
+    required this.added,
+    required this.changed,
+    required this.removed,
+    required this.throughTick,
+  });
+
+  final Type type;
+  final Object? value;
   final bool added;
   final bool changed;
   final bool removed;
@@ -61,6 +89,10 @@ class Resources {
 
   Object? maybeGetType(Type type) => _values[type];
 
+  Object getType(Type type) =>
+      maybeGetType(type) ??
+      (throw StateError('Resource $type is not installed'));
+
   T get<T extends Object>() =>
       maybeGet<T>() ?? (throw StateError('Resource $T is not installed'));
 
@@ -68,6 +100,13 @@ class Resources {
   T getMut<T extends Object>() {
     final value = get<T>();
     markChanged<T>();
+    return value;
+  }
+
+  /// Returns a reflected resource for mutation and marks it changed.
+  Object getMutType(Type type) {
+    final value = getType(type);
+    markTypeChanged(type);
     return value;
   }
 
@@ -110,6 +149,25 @@ class Resources {
       added: wasAddedSince(T, since),
       changed: wasChangedSince(T, since),
       removed: wasRemovedSince(T, since),
+      throughTick: through,
+    );
+    cursor._tick = through;
+    return changes;
+  }
+
+  /// Reads lifecycle state for a resource whose type is discovered at runtime.
+  TypeErasedResourceChanges readTypeChanges(
+    Type type,
+    TypeErasedResourceChangeCursor cursor,
+  ) {
+    final since = cursor._tick;
+    final through = _changeTick;
+    final changes = TypeErasedResourceChanges(
+      type: type,
+      value: maybeGetType(type),
+      added: wasAddedSince(type, since),
+      changed: wasChangedSince(type, since),
+      removed: wasRemovedSince(type, since),
       throughTick: through,
     );
     cursor._tick = through;

@@ -27,6 +27,36 @@ void main() {
     expect(resources.readChanges(first).removed, isFalse);
   });
 
+  test(
+    'reflected resources expose mutation and independent lifecycle cursors',
+    () {
+      final resources = Resources();
+      final first = TypeErasedResourceChangeCursor();
+      final second = TypeErasedResourceChangeCursor();
+
+      resources.insertType(_Settings, _Settings(1));
+      expect(resources.getType(_Settings), isA<_Settings>());
+      expect(resources.readTypeChanges(_Settings, first).added, isTrue);
+      expect(resources.readTypeChanges(_Settings, second).added, isTrue);
+
+      (resources.getMutType(_Settings) as _Settings).difficulty = 4;
+      final changed = resources.readTypeChanges(_Settings, first);
+      expect(changed.type, _Settings);
+      expect(changed.changed, isTrue);
+      expect((changed.value as _Settings).difficulty, 4);
+      expect(resources.readTypeChanges(_Settings, second).changed, isTrue);
+
+      resources.removeType(_Settings);
+      final removed = resources.readTypeChanges(_Settings, first);
+      expect(removed.removed, isTrue);
+      expect(removed.value, isNull);
+      final beforeMissing = resources.changeTick;
+      expect(() => resources.getType(_Settings), throwsStateError);
+      expect(() => resources.getMutType(_Settings), throwsStateError);
+      expect(resources.changeTick, beforeMissing);
+    },
+  );
+
   test('system-set conditions are evaluated once per schedule run', () {
     final context = EngineContext();
     var conditionCalls = 0;

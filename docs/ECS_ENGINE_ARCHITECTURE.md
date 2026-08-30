@@ -110,6 +110,10 @@ The `resourceExists`, `resourceAdded`, `resourceChanged`, and `resourceRemoved`
 helpers create stateful schedule run conditions with private cursors. System-set
 conditions are evaluated exactly once per schedule run, so every member sees
 the same stateful-condition result.
+Generic plugins and inspectors use `getType`/`getMutType` without a compile-time
+type argument. `TypeErasedResourceChangeCursor` and `readTypeChanges` retain the
+same independent added/changed/removed semantics for reflected resource types;
+failed access does not advance the resource clock.
 `RunConditions.all`, `any`, and `not` compose reusable predicates with normal
 short-circuit semantics. `once` and `every` provide independent stateful
 condition instances for initialization and evaluation-rate control. Composite
