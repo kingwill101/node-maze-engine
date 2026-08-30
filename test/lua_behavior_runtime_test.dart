@@ -8,6 +8,8 @@ import 'package:node/engine/app.dart';
 import 'package:node/engine/component_binding.dart';
 import 'package:node/engine/core_plugins.dart';
 import 'package:node/engine/entity.dart';
+import 'package:node/engine/event_binding.dart';
+import 'package:node/engine/events.dart';
 import 'package:node/engine/runtime.dart';
 import 'package:node/engine/resource_binding.dart';
 import 'package:node/engine/scene_archive.dart';
@@ -218,6 +220,8 @@ void main() {
     expect(annotations, contains('---@class EventReadResult'));
     expect(annotations, contains('function Event.send('));
     expect(annotations, contains('function Event.read_all('));
+    expect(annotations, contains('function Event.schema('));
+    expect(annotations, contains('function Event.registered('));
     expect(annotations, contains('---@alias StateValue'));
     expect(annotations, contains('---@class StateCondition'));
     expect(annotations, contains('function State.define('));
@@ -3381,12 +3385,75 @@ void main() {
     );
     expect(engine.resources.get<_NativeSettings>().difficulty, 3);
   });
+
+  test(
+    'plugins expose typed events through ordered generic Lua APIs',
+    () async {
+      final engine = EngineContext();
+      engine.resources.get<NativeEventBindingRegistry>().register(
+        ReflectedNativeEvent<_NativeDamage>(
+          name: 'native_damage',
+          schema: const {
+            'defaults': {'amount': 1},
+            'fields': {
+              'amount': {'type': 'integer', 'min': 1},
+            },
+            'allow_extra': false,
+          },
+          encoder: (event) => ReflectedEventValue(
+            payload: {'amount': event.amount},
+            source: event.source,
+          ),
+          decoder: (payload, source) {
+            final data = payload as Map;
+            return _NativeDamage(data['amount'] as int, source);
+          },
+        ),
+      );
+      final reader = EventReader<_NativeDamage>();
+      final root = engine.world.create([ScriptProperties()]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(root)
+        assert(Event.schema('native_damage').allow_extra == false)
+        assert(Event.registered()[1] == 'native_damage')
+        Event.send('before', { step = 1 }, root)
+        Event.send('native_damage', {}, root)
+        Event.send('after', { step = 3 }, root)
+        local result = Event.read_all({
+          'native_damage', 'after', 'before'
+        }, {})
+        entity_set_property(root, 'event_1', result.events[1].name)
+        entity_set_property(root, 'event_2', result.events[2].name)
+        entity_set_property(root, 'event_3', result.events[3].name)
+        entity_set_property(root, 'damage_amount', result.events[2].payload.amount)
+      end
+    ''');
+
+      await lua.ready(root);
+      final damage = engine.events.read(reader).single;
+      expect(damage.amount, 1);
+      expect(damage.source, root.id);
+      final properties = engine.world.get<ScriptProperties>(root).values;
+      expect(
+        [properties['event_1'], properties['event_2'], properties['event_3']],
+        ['before', 'native_damage', 'after'],
+      );
+      expect(properties['damage_amount'], 1);
+    },
+  );
 }
 
 class _NativeSettings {
   const _NativeSettings(this.difficulty, this.title);
   final double difficulty;
   final String title;
+}
+
+class _NativeDamage {
+  const _NativeDamage(this.amount, this.source);
+  final int amount;
+  final int? source;
 }
 
 class _NativeHealth {

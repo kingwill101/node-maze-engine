@@ -11,6 +11,7 @@ export 'engine/resource_binding.dart';
 export 'engine/reflection_schema.dart';
 export 'engine/core_plugins.dart';
 export 'engine/entity.dart';
+export 'engine/event_binding.dart';
 export 'engine/events.dart';
 export 'engine/plugin.dart';
 export 'engine/resources.dart';

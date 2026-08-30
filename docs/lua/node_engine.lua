@@ -2650,6 +2650,15 @@ function Event.read(name, cursor) end
 ---@param cursors? {[string]:integer}|nil # Per-name cursors.
 function Event.read_all(names, cursors) end
 
+---@nodiscard
+---Returns reflected metadata for a native event.
+---@param name string # Registered event name.
+function Event.schema(name) end
+
+---@nodiscard
+---Returns registered native event names in stable order.
+function Event.registered() end
+
 ---@type table
 State = State or {}
 

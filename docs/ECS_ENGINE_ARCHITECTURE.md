@@ -268,3 +268,11 @@ and `ReflectedNativeResource<T>` contract. Once registered, the existing Lua
 Dart singleton. `Resource.schema(name)` exposes its reflected fields and
 `Resource.registered()` lists available native resource types for tools and
 editors. Names without a native binding remain Lua-owned resources.
+
+Typed event plugins use `NativeEventBindingRegistry` and
+`ReflectedNativeEvent<T>`. Lua's existing `Event.send/read/read_all` methods
+then decode and retain the actual Dart event type, while `Event.schema` and
+`Event.registered` expose tool metadata. `EventBus` assigns both a per-type
+cursor sequence and a global send order, so a system can merge native and
+script event streams deterministically without making readers consume one
+another's events.

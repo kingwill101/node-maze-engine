@@ -46,6 +46,13 @@ Plugins may bind a name to a native Dart singleton with
 typed resource. `Resource.schema(name)` returns its editor metadata, while
 `Resource.registered()` lists every available native resource name.
 
+Plugins can similarly expose typed Dart events with
+`ReflectedNativeEvent<T>`. `Event.send`, `Event.read`, and `Event.read_all`
+continue to use names and serializable cursors, but bound names carry real Dart
+events through the shared bus. `Event.schema(name)` provides their payload
+schema and `Event.registered()` lists the native event names. Mixed native and
+Lua event reads retain global send order.
+
 ## Lua modules
 
 Hosts register source modules before attaching a behavior. Scripts load them

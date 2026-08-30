@@ -11280,6 +11280,37 @@
           ],
           "returnType": "EventReadAllResult",
           "nodiscard": true
+        },
+        {
+          "name": "schema",
+          "qualifiedName": "Event.schema",
+          "kind": "function",
+          "library": "Event",
+          "category": "scripting",
+          "signature": "schema name",
+          "summary": "Returns reflected metadata for a native event.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Registered event name.",
+              "optional": false
+            }
+          ],
+          "returnType": "ReflectedComponentSchema|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "registered",
+          "qualifiedName": "Event.registered",
+          "kind": "function",
+          "library": "Event",
+          "category": "scripting",
+          "signature": "registered",
+          "summary": "Returns registered native event names in stable order.",
+          "params": [],
+          "returnType": "string[]",
+          "nodiscard": true
         }
       ]
     },

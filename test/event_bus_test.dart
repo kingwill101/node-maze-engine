@@ -55,4 +55,17 @@ void main() {
     expect(observed, [3]);
     expect(events.read(reader).single.amount, 3);
   });
+
+  test('type-erased streams retain global cross-type send order', () {
+    final events = EventBus();
+    events.emit(const _Damage(1));
+    events.emit(const _Sound('middle'));
+    events.emit(const _Damage(2));
+
+    final damage = events.readSinceType(_Damage, 0);
+    final sound = events.readSinceType(_Sound, 0);
+
+    expect(damage.records.map((record) => record.order), [1, 3]);
+    expect(sound.records.single.order, 2);
+  });
 }

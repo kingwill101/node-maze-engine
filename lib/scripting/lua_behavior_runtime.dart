@@ -20,6 +20,7 @@ import '../engine/component_binding.dart';
 import '../engine/resource_binding.dart';
 import '../engine/entity.dart';
 import '../engine/events.dart';
+import '../engine/event_binding.dart';
 import '../engine/runtime.dart';
 import '../engine/scene_archive.dart';
 import '../engine/scene_tree.dart';
@@ -151,6 +152,9 @@ class LuaBehaviorRuntime {
 
   NativeResourceBindingRegistry get _nativeResourceBindings =>
       engine.resources.get<NativeResourceBindingRegistry>();
+
+  NativeEventBindingRegistry get _nativeEventBindings =>
+      engine.resources.get<NativeEventBindingRegistry>();
 
   static String _modulePath(String name, String? requestedPath) {
     final normalized = (requestedPath ?? '${name.replaceAll('.', '/')}.lua')
@@ -2248,6 +2252,20 @@ class LuaBehaviorRuntime {
               ),
             ], returnType: 'EventReadAllResult'),
           ),
+          'schema': (
+            callback: native('native_event_schema'),
+            doc: doc('Returns reflected metadata for a native event.', [
+              DocParam('name', 'string', 'Registered event name.'),
+            ], returnType: 'ReflectedComponentSchema|nil'),
+          ),
+          'registered': (
+            callback: native('native_event_names'),
+            doc: doc(
+              'Returns registered native event names in stable order.',
+              const [],
+              returnType: 'string[]',
+            ),
+          ),
         },
       ),
     );
@@ -3029,12 +3047,25 @@ class LuaBehaviorRuntime {
       return _queryComponentChanges(filter, cursor);
     });
     _expose('script_event_send', (args) {
+      final name = _string(args, 0);
       final source = _argument(args, 2);
+      final sourceId = source is num ? source.toInt() : null;
+      final native = _nativeEventBindings.byName(name);
+      if (native != null) {
+        engine.events.emitType(
+          native.eventType,
+          native.decode(
+            args.length > 1 ? _deepUnwrap(_argument(args, 1)) : null,
+            sourceId,
+          ),
+        );
+        return null;
+      }
       engine.events.emit(
         LuaScriptEvent(
-          name: _string(args, 0),
+          name: name,
           payload: args.length > 1 ? _deepUnwrap(_argument(args, 1)) : null,
-          source: source is num ? source.toInt() : null,
+          source: sourceId,
         ),
       );
       return null;
@@ -3042,6 +3073,18 @@ class LuaBehaviorRuntime {
     _expose('script_event_read', (args) {
       final name = _string(args, 0);
       final cursor = (_argument(args, 1) as num?)?.toInt() ?? 0;
+      final native = _nativeEventBindings.byName(name);
+      if (native != null) {
+        final batch = engine.events.readSinceType(native.eventType, cursor);
+        return {
+          'events': [
+            for (final record in batch.records)
+              _nativeEventMap(name, native, record),
+          ],
+          'cursor': batch.throughSequence,
+          'missed': batch.missedEvents,
+        };
+      }
       final batch = engine.events.readSince<LuaScriptEvent>(cursor);
       return {
         'events': [
@@ -3057,25 +3100,55 @@ class LuaBehaviorRuntime {
       final cursors = args.length > 1
           ? _stringObjectMap(_argument(args, 1))
           : const <String, Object?>{};
-      final records = <EventRecord<LuaScriptEvent>>[];
+      final records = <({int order, Map<String, Object?> value})>[];
       final next = <String, Object?>{};
       final missed = <String, Object?>{};
       for (final name in names) {
         final cursor = (cursors[name] as num?)?.toInt() ?? 0;
+        final native = _nativeEventBindings.byName(name);
+        if (native != null) {
+          final batch = engine.events.readSinceType(native.eventType, cursor);
+          records.addAll(
+            batch.records.map(
+              (record) => (
+                order: record.order,
+                value: _nativeEventMap(name, native, record),
+              ),
+            ),
+          );
+          next[name] = batch.throughSequence;
+          missed[name] = batch.missedEvents;
+          continue;
+        }
         final batch = engine.events.readSince<LuaScriptEvent>(cursor);
         records.addAll(
-          batch.records.where((record) => record.event.name == name),
+          batch.records
+              .where((record) => record.event.name == name)
+              .map(
+                (record) =>
+                    (order: record.order, value: _scriptEventMap(record)),
+              ),
         );
         next[name] = batch.throughSequence;
         missed[name] = batch.missedEvents;
       }
-      records.sort((a, b) => a.sequence.compareTo(b.sequence));
+      records.sort((a, b) => a.order.compareTo(b.order));
       return {
-        'events': records.map(_scriptEventMap).toList(growable: false),
+        'events': records.map((record) => record.value).toList(growable: false),
         'cursors': next,
         'missed': missed,
       };
     });
+    _expose('native_event_schema', (args) {
+      final binding = _nativeEventBindings.byName(_string(args, 0));
+      return binding == null ? null : _deepUnwrap(binding.schema);
+    });
+    _expose(
+      'native_event_names',
+      (_) => [
+        for (final binding in _nativeEventBindings.bindings) binding.name,
+      ],
+    );
     _expose('scene_set_mesh', (args) {
       final entity = _entity(args);
       final data = _stringObjectMap(_argument(args, 1));
@@ -5729,6 +5802,21 @@ function Resource.names() return resource_names() end
 function Resource.schema(name) return native_resource_schema(name) end
 function Resource.registered() return native_resource_names() end
 
+local __node_event_send = Event.send
+function Event.send(name, payload, source)
+  local schema = native_event_schema(name)
+  if schema ~= nil then
+    local value = __node_merge(schema.defaults, payload)
+    local previous = __node_component_schemas[name]
+    __node_component_schemas[name] = schema
+    local valid, message = __node_validate_component(name, value)
+    __node_component_schemas[name] = previous
+    if not valid then error((message:gsub('^Component ', 'Event '))) end
+    payload = value
+  end
+  return __node_event_send(name, payload, source)
+end
+
 State = {}
 local function __node_state_value(value)
   local kind = type(value)
@@ -6563,6 +6651,20 @@ end
     'payload': record.event.payload,
     'sequence': record.sequence,
   };
+
+  Map<String, Object?> _nativeEventMap(
+    String name,
+    NativeEventBinding binding,
+    EventRecord<Object> record,
+  ) {
+    final value = binding.encode(record.event);
+    return {
+      'name': name,
+      'source': value.source,
+      'payload': _deepUnwrap(value.payload),
+      'sequence': record.sequence,
+    };
+  }
 
   Map<String, Object?> _queryComponentChanges(
     Map<String, Object?> filter,
