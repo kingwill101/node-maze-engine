@@ -30,4 +30,48 @@ void main() {
           'Server. Add new LibraryBuilder namespaces to .luarc.json.',
     );
   });
+
+  test('every public LibraryBuilder function has editor metadata', () {
+    final runtime = LuaBehaviorRuntime(EngineContext());
+    final metadata =
+        jsonDecode(runtime.renderLuaApiJson()) as Map<String, Object?>;
+    final libraries = (metadata['libraries'] as List<Object?>)
+        .cast<Map<String, Object?>>();
+
+    for (final library in libraries.where(
+      (library) => library['name'] != 'base',
+    )) {
+      final functions = (library['functions'] as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect(
+        functions,
+        isNotEmpty,
+        reason: '${library['name']} must expose documented Lua functions.',
+      );
+      for (final function in functions) {
+        final qualifiedName = function['qualifiedName'];
+        expect(
+          (function['summary'] as String?)?.trim(),
+          isNotEmpty,
+          reason: '$qualifiedName needs a FunctionDoc summary.',
+        );
+        for (final parameter
+            in (function['params'] as List<Object?>)
+                .cast<Map<String, Object?>>()) {
+          expect(
+            (parameter['type'] as String?)?.trim(),
+            isNotEmpty,
+            reason:
+                '$qualifiedName parameter ${parameter['name']} needs a type.',
+          );
+          expect(
+            (parameter['description'] as String?)?.trim(),
+            isNotEmpty,
+            reason:
+                '$qualifiedName parameter ${parameter['name']} needs editor help.',
+          );
+        }
+      }
+    }
+  });
 }
