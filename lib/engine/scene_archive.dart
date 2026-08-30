@@ -154,6 +154,7 @@ class SceneArchive {
           path,
           record,
           _components(record).toList(),
+          _runtimeComponents(record),
         ),
       );
     }
@@ -171,6 +172,9 @@ class SceneArchive {
     for (final item in pending) {
       final entity = byLocalId[item.localId]!;
       world.materialize(entity, item.components);
+      if (item.runtimeComponents.isNotEmpty) {
+        world.patchRuntime(entity, upsert: item.runtimeComponents);
+      }
       if (item.path != null) tree.register(item.path!, entity);
     }
     for (final item in pending) {
@@ -226,6 +230,21 @@ class SceneArchive {
     }
     if (world.maybeGet<ScriptComponents>(entity) case final components?) {
       result['components'] = _portable(components.values);
+    }
+    final runtimeComponents = world.runtimeComponentKeys(entity).toList()
+      ..sort((a, b) {
+        final namespace = a.namespace.compareTo(b.namespace);
+        return namespace != 0 ? namespace : a.name.compareTo(b.name);
+      });
+    if (runtimeComponents.isNotEmpty) {
+      result['runtime_components'] = [
+        for (final key in runtimeComponents)
+          {
+            'namespace': key.namespace,
+            'name': key.name,
+            'value': _portable(world.getRuntime(entity, key)),
+          },
+      ];
     }
     final nativeComponents = <String, Object?>{};
     for (final codec
@@ -290,6 +309,35 @@ class SceneArchive {
         yield codec.decode(_portable(entry.value));
       }
     }
+  }
+
+  static Map<RuntimeComponentKey, Object?> _runtimeComponents(
+    Map<String, Object?> record,
+  ) {
+    final raw = record['runtime_components'];
+    if (raw == null) return const {};
+    final result = <RuntimeComponentKey, Object?>{};
+    for (final item in _list(raw)) {
+      final value = _map(item);
+      final namespace = value['namespace'];
+      final name = value['name'];
+      if (namespace is! String || namespace.isEmpty) {
+        throw const FormatException(
+          'Runtime component namespace must be a non-empty string',
+        );
+      }
+      if (name is! String || name.isEmpty) {
+        throw const FormatException(
+          'Runtime component name must be a non-empty string',
+        );
+      }
+      final key = RuntimeComponentKey(namespace, name);
+      if (result.containsKey(key)) {
+        throw FormatException('Duplicate runtime component `$key`');
+      }
+      result[key] = _portable(value['value']);
+    }
+    return result;
   }
 
   static List<double> _vector(Vector3 value) => [value.x, value.y, value.z];
@@ -403,10 +451,12 @@ class _PendingArchiveEntity {
     this.path,
     this.record,
     this.components,
+    this.runtimeComponents,
   );
 
   final int localId;
   final String? path;
   final Map<String, Object?> record;
   final List<Object> components;
+  final Map<RuntimeComponentKey, Object?> runtimeComponents;
 }

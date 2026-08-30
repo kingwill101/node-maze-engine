@@ -347,6 +347,10 @@ Gameplay hot-path components are reflected too: `mover` uses
 `MoverComponent`, `door` uses `DoorComponent`, `trap` uses `TrapComponent`, and
 `player`, `ghost`, and `key` are empty marker tables. These values
 round-trip through portable scene archives without game-specific callbacks.
+Components declared with `Component.define` round-trip as independent runtime
+component records as well. Archives preserve their structural namespace and
+name, nested portable values, and explicit `nil`; restoring or cloning rebuilds
+the same runtime archetype columns instead of flattening them into one table.
 `Node.add_component` and `Node.set_value` are immediate operations intended for
 prefab construction, startup scripts, and deliberate in-place updates.
 They let games introduce dialogue, quests, health, loot, or AI state without

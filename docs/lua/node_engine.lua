@@ -88,20 +88,25 @@
 ---
 ---@field path_prefix? string # Destination root prepended to archived /root paths.
 
+---@class SceneArchiveRuntimeComponent
+---One independently stored Lua/runtime ECS component.
+---
+---@field namespace string # Stable component namespace.
+---@field name string # Component name within the namespace.
+---@field value? any # JSON-compatible component value, including nil.
+
 ---@class SceneArchiveEntity
 ---One backend-neutral entity in a versioned scene archive.
 ---
 ---@field id integer # Archive-local id.
----@field cached_add_transitions integer # Cached outgoing single-component insertion edges.
----@field cached_remove_transitions integer # Cached outgoing single-component removal edges.
----@field cached_transitions integer # Total cached structural transition edges.
 ---@field parent? integer # Archive-local parent id.
 ---@field path? string # Stable scene-tree path.
 ---@field transform? Vec3 # Legacy gameplay position.
 ---@field local_transform? table # Translation, quaternion rotation, and scale.
 ---@field properties? table<string|any> # Portable exported properties.
 ---@field groups? string[] # Sorted scene groups.
----@field components? table<string|table> # Lua-defined ECS components.
+---@field components? table<string|table> # Compatibility aggregate script components.
+---@field runtime_components? SceneArchiveRuntimeComponent[] # Independent Lua/runtime components with structural identities.
 ---@field native_components? table<string|any> # Plugin components encoded by registered native codecs.
 
 ---@class SceneArchiveData

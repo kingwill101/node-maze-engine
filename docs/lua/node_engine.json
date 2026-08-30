@@ -252,6 +252,30 @@
           ]
         },
         {
+          "name": "SceneArchiveRuntimeComponent",
+          "description": "One independently stored Lua/runtime ECS component.",
+          "fields": [
+            {
+              "key": "namespace",
+              "type": "string",
+              "description": "Stable component namespace.",
+              "required": true
+            },
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Component name within the namespace.",
+              "required": true
+            },
+            {
+              "key": "value",
+              "type": "any",
+              "description": "JSON-compatible component value, including nil.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneArchiveEntity",
           "description": "One backend-neutral entity in a versioned scene archive.",
           "fields": [
@@ -259,24 +283,6 @@
               "key": "id",
               "type": "integer",
               "description": "Archive-local id.",
-              "required": true
-            },
-            {
-              "key": "cached_add_transitions",
-              "type": "integer",
-              "description": "Cached outgoing single-component insertion edges.",
-              "required": true
-            },
-            {
-              "key": "cached_remove_transitions",
-              "type": "integer",
-              "description": "Cached outgoing single-component removal edges.",
-              "required": true
-            },
-            {
-              "key": "cached_transitions",
-              "type": "integer",
-              "description": "Total cached structural transition edges.",
               "required": true
             },
             {
@@ -318,7 +324,13 @@
             {
               "key": "components",
               "type": "table<string, table>",
-              "description": "Lua-defined ECS components.",
+              "description": "Compatibility aggregate script components.",
+              "required": false
+            },
+            {
+              "key": "runtime_components",
+              "type": "SceneArchiveRuntimeComponent[]",
+              "description": "Independent Lua/runtime components with structural identities.",
               "required": false
             },
             {

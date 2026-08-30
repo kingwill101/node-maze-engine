@@ -3616,6 +3616,11 @@ void main() {
     final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
     await lua.load('''
       function ready(entity)
+        Component.define('quest_state', { stage = 1, active = true })
+        Node.add_component($child, 'quest_state', {
+          stage = 4,
+          active = false,
+        })
         local archive = SceneArchive.decode(SceneArchive.encode(
           SceneArchive.capture({ $root, $child })
         ))
@@ -3639,6 +3644,13 @@ void main() {
     expect(
       engine.world.get<ScriptComponents>(cloneChild).values['loot']?['kind'],
       'moon',
+    );
+    expect(
+      engine.world.getRuntime(
+        cloneChild,
+        const RuntimeComponentKey('node.lua', 'quest_state'),
+      ),
+      {'stage': 4, 'active': false},
     );
   });
 

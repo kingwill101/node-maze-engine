@@ -18,6 +18,8 @@ void main() {
   test('portable scene archives round-trip hierarchy and script data', () {
     final source = World();
     final sourceTree = SceneTree();
+    const health = RuntimeComponentKey('lua:campaign', 'health');
+    const target = RuntimeComponentKey('lua:campaign', 'target');
     final parent = source.create([
       Transform3(1, 2, 3),
       ScriptProperties({
@@ -42,6 +44,12 @@ void main() {
     sourceTree
       ..register('/root/gate', parent)
       ..register('/root/gate/reward', child);
+    source
+      ..addRuntime(parent, health, {
+        'current': 8,
+        'effects': ['shielded'],
+      })
+      ..addRuntime(parent, target, null);
     setParentInWorld(source, child, parent);
 
     const codec = SceneArchive();
@@ -79,6 +87,21 @@ void main() {
       'saveable',
       'door',
     });
+    expect(destination.getRuntime(restoredParent, health), {
+      'current': 8,
+      'effects': ['shielded'],
+    });
+    expect(destination.hasRuntime(restoredParent, target), isTrue);
+    expect(destination.getRuntime(restoredParent, target), isNull);
+    final parentRecord =
+        (snapshot['entities']! as List<Object?>).first as Map<String, Object?>;
+    expect(
+      (parentRecord['runtime_components']! as List<Object?>).map(
+        (value) => (value! as Map<String, Object?>)['name'],
+      ),
+      ['health', 'target'],
+      reason: 'runtime components have deterministic archive ordering',
+    );
   });
 
   test('scene restore rejects path collisions before creating entities', () {
@@ -165,6 +188,28 @@ void main() {
           'native_components': {
             'missing.plugin': {'value': true},
           },
+        },
+      ],
+    };
+    final world = World();
+
+    expect(
+      () => const SceneArchive().restore(world, SceneTree(), archive),
+      throwsA(isA<FormatException>()),
+    );
+    expect(world.entityCount, 0);
+  });
+
+  test('restore validates runtime component identities before mutation', () {
+    const archive = {
+      'format': SceneArchive.format,
+      'version': SceneArchive.version,
+      'entities': [
+        {
+          'id': 1,
+          'runtime_components': [
+            {'namespace': 'lua:test', 'name': '', 'value': 1},
+          ],
         },
       ],
     };

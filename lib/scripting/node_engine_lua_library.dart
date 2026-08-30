@@ -998,6 +998,29 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'SceneArchiveRuntimeComponent',
+      description: 'One independently stored Lua/runtime ECS component.',
+      fields: [
+        FieldDoc(
+          key: 'namespace',
+          type: 'string',
+          description: 'Stable component namespace.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Component name within the namespace.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'value',
+          type: 'any',
+          description: 'JSON-compatible component value, including nil.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneArchiveEntity',
       description: 'One backend-neutral entity in a versioned scene archive.',
       fields: [
@@ -1005,24 +1028,6 @@ class NodeEngineLuaLibrary extends Library {
           key: 'id',
           type: 'integer',
           description: 'Archive-local id.',
-          required: true,
-        ),
-        FieldDoc(
-          key: 'cached_add_transitions',
-          type: 'integer',
-          description: 'Cached outgoing single-component insertion edges.',
-          required: true,
-        ),
-        FieldDoc(
-          key: 'cached_remove_transitions',
-          type: 'integer',
-          description: 'Cached outgoing single-component removal edges.',
-          required: true,
-        ),
-        FieldDoc(
-          key: 'cached_transitions',
-          type: 'integer',
-          description: 'Total cached structural transition edges.',
           required: true,
         ),
         FieldDoc(
@@ -1058,7 +1063,13 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(
           key: 'components',
           type: 'table<string, table>',
-          description: 'Lua-defined ECS components.',
+          description: 'Compatibility aggregate script components.',
+        ),
+        FieldDoc(
+          key: 'runtime_components',
+          type: 'SceneArchiveRuntimeComponent[]',
+          description:
+              'Independent Lua/runtime components with structural identities.',
         ),
         FieldDoc(
           key: 'native_components',

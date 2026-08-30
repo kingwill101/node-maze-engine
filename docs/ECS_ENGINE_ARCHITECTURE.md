@@ -380,6 +380,14 @@ an incremented generation in the packed integer, while initial allocations
 remain the familiar `1, 2, 3...` sequence. Exhausted generations retire their
 slot instead of wrapping into an old identity.
 
+Portable scene archives enumerate independent `RuntimeComponentKey` columns
+directly, preserving each namespace, name, JSON-compatible value, and explicit
+null value. Capture order is deterministic and restore batches all runtime
+values into the entity's final archetype. Consequently `SceneArchive.capture`,
+JSON encode/decode, restore, and clone retain components created with
+`Component.define` as true structural ECS components rather than flattening
+them into an aggregate container.
+
 Components may declare Bevy-style requirements. Spawning or adding the root
 component recursively installs missing dependencies with their declared
 defaults; explicit bundle values win. Native reflected bindings promote every
