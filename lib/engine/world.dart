@@ -969,7 +969,27 @@ class World {
     void Function(World, Entity, Object?)? onAdd,
     void Function(World, Entity, Object?, Object?)? onReplace,
     void Function(World, Entity, Object?)? onRemove,
+  }) => observeComponentKey(
+    key,
+    onAdd: onAdd,
+    onReplace: onReplace,
+    onRemove: onRemove,
+  );
+
+  /// Observes a native [Type] or runtime component key discovered at runtime.
+  WorldObserver observeComponentKey(
+    Object key, {
+    void Function(World, Entity, Object?)? onAdd,
+    void Function(World, Entity, Object?, Object?)? onReplace,
+    void Function(World, Entity, Object?)? onRemove,
   }) {
+    if (key is! Type && key is! RuntimeComponentKey) {
+      throw ArgumentError.value(
+        key,
+        'key',
+        'Expected a native Type or RuntimeComponentKey',
+      );
+    }
     if (onAdd == null && onReplace == null && onRemove == null) {
       throw ArgumentError('At least one component observer is required');
     }
@@ -1036,30 +1056,19 @@ class World {
     ComponentAddedObserver<T>? onAdd,
     ComponentReplacedObserver<T>? onReplace,
     ComponentRemovedObserver<T>? onRemove,
-  }) {
-    if (onAdd == null && onReplace == null && onRemove == null) {
-      throw ArgumentError('At least one component observer is required');
-    }
-    final observer = _ComponentObservers(
-      onAdd: onAdd == null
-          ? null
-          : (world, entity, component) => onAdd(world, entity, component as T),
-      onReplace: onReplace == null
-          ? null
-          : (world, entity, previous, component) =>
-                onReplace(world, entity, previous as T, component as T),
-      onRemove: onRemove == null
-          ? null
-          : (world, entity, component) =>
-                onRemove(world, entity, component as T),
-    );
-    final observers = _componentObservers[T] ??= <_ComponentObservers>[];
-    observers.add(observer);
-    return WorldObserver(() {
-      observers.remove(observer);
-      if (observers.isEmpty) _componentObservers.remove(T);
-    });
-  }
+  }) => observeComponentKey(
+    T,
+    onAdd: onAdd == null
+        ? null
+        : (world, entity, component) => onAdd(world, entity, component as T),
+    onReplace: onReplace == null
+        ? null
+        : (world, entity, previous, component) =>
+              onReplace(world, entity, previous as T, component as T),
+    onRemove: onRemove == null
+        ? null
+        : (world, entity, component) => onRemove(world, entity, component as T),
+  );
 
   /// Observes fully materialized spawns and completed despawns.
   WorldObserver observeEntities({

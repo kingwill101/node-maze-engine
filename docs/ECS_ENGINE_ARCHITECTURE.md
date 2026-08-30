@@ -137,6 +137,11 @@ is dead. Observer callbacks may inspect data and enqueue `World.defer`
 commands; direct structural re-entry is rejected to keep store iteration and
 lifecycle ordering deterministic. Cancel handles make plugin-owned observers
 explicitly removable.
+`observeComponentKey` extends the same guarded lifecycle hooks to a native
+`Type` or `RuntimeComponentKey` discovered through reflection, including
+nullable runtime values. Typed `observe<T>` and `observeRuntime` are adapters
+over this one implementation, so observer ordering and cancellation cannot
+diverge between authoring surfaces.
 
 Each archetype owns dense entity rows and a packed value column for every
 native or Lua-defined component in its layout. Typed `query`, `query2`, and

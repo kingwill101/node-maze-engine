@@ -748,6 +748,53 @@ void main() {
     expect(world.has<Velocity>(second), isFalse);
   });
 
+  test('reflected observers cover native and nullable runtime components', () {
+    final world = World();
+    const state = RuntimeComponentKey('test', 'state');
+    final events = <String>[];
+    final nativeObserver = world.observeComponentKey(
+      Position,
+      onAdd: (_, _, value) =>
+          events.add('native-add:${(value as Position).x.toStringAsFixed(1)}'),
+      onReplace: (_, _, previous, value) => events.add(
+        'native-replace:${(previous as Position).x.toStringAsFixed(1)}:'
+        '${(value as Position).x.toStringAsFixed(1)}',
+      ),
+      onRemove: (_, _, value) => events.add(
+        'native-remove:${(value as Position).x.toStringAsFixed(1)}',
+      ),
+    );
+    final runtimeObserver = world.observeComponentKey(
+      state,
+      onAdd: (_, _, value) => events.add('runtime-add:$value'),
+      onReplace: (_, _, previous, value) =>
+          events.add('runtime-replace:$previous:$value'),
+      onRemove: (_, _, value) => events.add('runtime-remove:$value'),
+    );
+
+    final entity = world.create([Position(1)]);
+    world.add(entity, Position(2));
+    world.addRuntime(entity, state, null);
+    world.addRuntime(entity, state, 'ready');
+    world.removeRuntime(entity, state);
+    world.removeType(entity, Position);
+
+    expect(events, [
+      'native-add:1.0',
+      'native-replace:1.0:2.0',
+      'runtime-add:null',
+      'runtime-replace:null:ready',
+      'runtime-remove:ready',
+      'native-remove:2.0',
+    ]);
+    nativeObserver.cancel();
+    runtimeObserver.cancel();
+    expect(
+      () => world.observeComponentKey('position', onAdd: (_, _, _) {}),
+      throwsArgumentError,
+    );
+  });
+
   test('fixed timestep is deterministic', () {
     final app = GameApp(fixedDelta: .1, maxFrameDelta: .5)
       ..addSystem(ScheduleLabel.fixedUpdate, MovementSystem());
