@@ -81,7 +81,9 @@ The ECS core includes typed components, generational entities, archetype-indexed
 structural queries, change detection, fixed and frame schedules, an event bus,
 Godot-style behavior lifecycle contracts, and a Lua-first authoring bridge.
 `World.archetypes()` exposes stable layout diagnostics to Lua editors and
-profilers without leaking storage implementation details.
+profilers without leaking storage implementation details. Lua-defined
+components have independent runtime keys and values in those layouts, rather
+than collapsing every script component into one structural blob.
 
 `PhysicsPlugin` binds ECS entities to Flutter Scene's pluggable
 `PhysicsSimulation` contract. `PhysicsBody3d` and `PhysicsCollider3d` support

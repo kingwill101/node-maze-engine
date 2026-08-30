@@ -1645,7 +1645,7 @@ class NodeEngineLuaLibrary extends Library {
     ),
     TableDoc(
       name: 'WorldArchetypeInfo',
-      description: 'Stable native ECS component layout retained by one world.',
+      description: 'Stable native and runtime ECS component layout retained by one world.',
       fields: [
         FieldDoc(
           key: 'id',
@@ -1656,8 +1656,7 @@ class NodeEngineLuaLibrary extends Library {
         FieldDoc(
           key: 'components',
           type: 'string[]',
-          description:
-              'Sorted reflected names or Dart type names in the layout.',
+          description: 'Sorted reflected, Lua-defined, or Dart type names in the layout.',
           required: true,
         ),
         FieldDoc(

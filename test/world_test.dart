@@ -195,6 +195,55 @@ void main() {
     expect(() => layouts.last.componentTypes.clear(), throwsUnsupportedError);
   });
 
+  test('runtime component keys share archetypes with native types', () {
+    final world = World();
+    const enemy = RuntimeComponentKey('lua', 'enemy');
+    const flying = RuntimeComponentKey('lua', 'flying');
+    final ground = world.create([Position(1)]);
+    final air = world.create([Position(2)]);
+
+    world.addRuntime(ground, enemy, {'health': 10});
+    world.addRuntime(air, enemy, {'health': 20});
+    world.addRuntime(air, flying, true);
+
+    expect(world.hasRuntime(ground, enemy), isTrue);
+    expect(world.getRuntime(ground, enemy), {'health': 10});
+    expect(world.queryComponentKeys(withKeys: [Position, enemy]), [
+      ground,
+      air,
+    ]);
+    expect(world.queryComponentKeys(withKeys: [enemy], withoutKeys: [flying]), [
+      ground,
+    ]);
+    expect(world.queryComponentKeys(anyKeys: [flying]), [air]);
+
+    world.addRuntime(ground, enemy, {'health': 8});
+    expect(world.getRuntime(ground, enemy), {'health': 8});
+    expect(world.removeRuntime(ground, enemy), {'health': 8});
+    expect(world.hasRuntime(ground, enemy), isFalse);
+
+    world.destroy(air);
+    expect(world.hasRuntime(air, enemy), isFalse);
+    expect(world.queryComponentKeys(withKeys: [enemy]), isEmpty);
+    expect(
+      world.archetypes.any((layout) => layout.componentKeys.contains(enemy)),
+      isTrue,
+      reason: 'historical runtime layouts retain stable identities',
+    );
+
+    final deferred = Commands(world)
+        .spawnEntity([Position(4)])
+        .insertRuntime(enemy, {'health': 30});
+    world.flush();
+    final deferredRef = world.entity(deferred.id);
+    expect(deferredRef.hasRuntime(enemy), isTrue);
+    expect(deferredRef.getRuntime(enemy), {'health': 30});
+    expect(deferredRef.runtimeComponentKeys, {enemy});
+    deferred.removeRuntime(enemy);
+    world.flush();
+    expect(deferredRef.hasRuntime(enemy), isFalse);
+  });
+
   test('typed insertion preserves an explicit supertype storage key', () {
     final world = World();
     final entity = world.create();

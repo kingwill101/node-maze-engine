@@ -272,10 +272,10 @@
 ---@field removed? string|string[] # Components removed since the previous run.
 
 ---@class WorldArchetypeInfo
----Stable native ECS component layout retained by one world.
+---Stable native and runtime ECS component layout retained by one world.
 ---
 ---@field id integer # World-local stable archetype identifier.
----@field components string[] # Sorted reflected names or Dart type names in the layout.
+---@field components string[] # Sorted reflected, Lua-defined, or Dart type names in the layout.
 ---@field entities integer # Number of live entities currently in the layout.
 ---@field active boolean # Whether the layout currently contains entities.
 
@@ -1693,7 +1693,7 @@ function World.components(entity) end
 function World.inspect(entity) end
 
 ---@nodiscard
----Returns stable native ECS layouts and their live entity counts.
+---Returns stable native and Lua ECS layouts with live entity counts.
 ---@return WorldArchetypeInfo[] # Every archetype encountered by this world.
 function World.archetypes() end
 

@@ -991,7 +991,7 @@
         },
         {
           "name": "WorldArchetypeInfo",
-          "description": "Stable native ECS component layout retained by one world.",
+          "description": "Stable native and runtime ECS component layout retained by one world.",
           "fields": [
             {
               "key": "id",
@@ -1002,7 +1002,7 @@
             {
               "key": "components",
               "type": "string[]",
-              "description": "Sorted reflected names or Dart type names in the layout.",
+              "description": "Sorted reflected, Lua-defined, or Dart type names in the layout.",
               "required": true
             },
             {
@@ -7452,7 +7452,7 @@
           "library": "World",
           "category": "scripting",
           "signature": "archetypes",
-          "summary": "Returns stable native ECS layouts and their live entity counts.",
+          "summary": "Returns stable native and Lua ECS layouts with live entity counts.",
           "params": [],
           "returns": "Every archetype encountered by this world.",
           "returnType": "WorldArchetypeInfo[]",

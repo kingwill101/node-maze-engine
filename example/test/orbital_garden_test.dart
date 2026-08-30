@@ -91,6 +91,13 @@ void main() {
 
     expect(app.context.world.get<OrbitMotion>(director).radius, 4.7);
     expect(app.context.world.has<LocalTransform>(director), isTrue);
+    expect(
+      app.context.world.hasRuntime(
+        director,
+        const RuntimeComponentKey('node.lua', 'garden_director'),
+      ),
+      isTrue,
+    );
     expect(app.context.world.query<OrbitMotion>().length, 11);
     expect(
       app.context.resources.get<ScriptResources>().contains('lua_director'),
@@ -120,6 +127,16 @@ void main() {
             layout['active'] == true &&
             (layout['components']! as Map<Object?, Object?>).values.contains(
               'orbit_motion',
+            ),
+      ),
+      isTrue,
+    );
+    expect(
+      archetypeMap.values.whereType<Map<Object?, Object?>>().any(
+        (layout) =>
+            layout['active'] == true &&
+            (layout['components']! as Map<Object?, Object?>).values.contains(
+              'garden_director',
             ),
       ),
       isTrue,

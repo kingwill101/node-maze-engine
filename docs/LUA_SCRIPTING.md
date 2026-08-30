@@ -102,8 +102,11 @@ end
 
 Archetype IDs remain stable for the lifetime of the world. Empty layouts are
 retained with `active = false`, which lets tooling correlate structural churn
-across frames. Reflected native types use their Lua names; engine-internal
-types use their Dart names.
+across frames. Every Lua-defined component has its own runtime component key,
+so `Component.define('enemy', ...)` and `Component.define('flying', ...)`
+produce distinct layouts and mixed native/Lua filters use the same archetype
+index. Reflected native types and runtime keys use their Lua names;
+engine-internal types use their Dart names.
 
 ## Required components
 

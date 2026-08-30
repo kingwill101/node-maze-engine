@@ -29,11 +29,17 @@ class Commands {
   void addObject(Entity entity, Object component) =>
       world.defer((world) => world.addObject(entity, component));
 
+  void addRuntime(Entity entity, RuntimeComponentKey key, Object? component) =>
+      world.defer((world) => world.addRuntime(entity, key, component));
+
   void remove<T extends Object>(Entity entity) =>
       world.defer((world) => world.remove<T>(entity));
 
   void removeType(Entity entity, Type type) =>
       world.defer((world) => world.removeType(entity, type));
+
+  void removeRuntime(Entity entity, RuntimeComponentKey key) =>
+      world.defer((world) => world.removeRuntime(entity, key));
 }
 
 /// Fluent deferred operations for one existing or reserved entity.
@@ -53,6 +59,11 @@ class EntityCommands {
     return this;
   }
 
+  EntityCommands insertRuntime(RuntimeComponentKey key, Object? component) {
+    _commands.addRuntime(id, key, component);
+    return this;
+  }
+
   EntityCommands insertAll(Iterable<Object> components) {
     for (final component in components) {
       insertObject(component);
@@ -67,6 +78,11 @@ class EntityCommands {
 
   EntityCommands removeType(Type type) {
     _commands.removeType(id, type);
+    return this;
+  }
+
+  EntityCommands removeRuntime(RuntimeComponentKey key) {
+    _commands.removeRuntime(id, key);
     return this;
   }
 

@@ -112,21 +112,44 @@ final class WorldChangeTrackingStats {
 final class WorldArchetypeInfo {
   const WorldArchetypeInfo({
     required this.id,
-    required this.componentTypes,
+    required this.componentKeys,
     required this.entityCount,
   });
 
   final int id;
-  final Set<Type> componentTypes;
+  final Set<Object> componentKeys;
+  Set<Type> get componentTypes =>
+      Set<Type>.unmodifiable(componentKeys.whereType<Type>());
   final int entityCount;
 }
 
-final class _ArchetypeKey {
-  _ArchetypeKey(Iterable<Type> types)
-    : types = List<Type>.unmodifiable(types),
-      _hashCode = Object.hashAll(types);
+/// Stable world-level identity for a component whose type is defined at
+/// runtime, such as a Lua `Component.define` declaration.
+final class RuntimeComponentKey {
+  const RuntimeComponentKey(this.namespace, this.name);
 
-  final List<Type> types;
+  final String namespace;
+  final String name;
+
+  @override
+  int get hashCode => Object.hash(namespace, name);
+
+  @override
+  bool operator ==(Object other) =>
+      other is RuntimeComponentKey &&
+      other.namespace == namespace &&
+      other.name == name;
+
+  @override
+  String toString() => '$namespace:$name';
+}
+
+final class _ArchetypeKey {
+  _ArchetypeKey(Iterable<Object> keys)
+    : keys = List<Object>.unmodifiable(keys),
+      _hashCode = Object.hashAll(keys);
+
+  final List<Object> keys;
   final int _hashCode;
 
   @override
@@ -134,11 +157,11 @@ final class _ArchetypeKey {
 
   @override
   bool operator ==(Object other) {
-    if (other is! _ArchetypeKey || types.length != other.types.length) {
+    if (other is! _ArchetypeKey || keys.length != other.keys.length) {
       return false;
     }
-    for (var index = 0; index < types.length; index++) {
-      if (types[index] != other.types[index]) return false;
+    for (var index = 0; index < keys.length; index++) {
+      if (keys[index] != other.keys[index]) return false;
     }
     return true;
   }
@@ -194,10 +217,11 @@ class World {
   final Set<Entity> _reservedEntities = <Entity>{};
   final Set<Entity> _entities = <Entity>{};
   final Map<Type, Map<Entity, Object>> _stores = <Type, Map<Entity, Object>>{};
-  final Map<Type, int> _componentTypeIds = <Type, int>{};
+  final Map<RuntimeComponentKey, Map<Entity, Object?>> _runtimeStores = {};
+  final Map<Object, int> _componentKeyIds = <Object, int>{};
   final Map<_ArchetypeKey, _WorldArchetype> _archetypes = {};
   final Map<Entity, _WorldArchetype> _entityArchetypes = {};
-  int _nextComponentTypeId = 0;
+  int _nextComponentKeyId = 0;
   int _nextArchetypeId = 0;
   final Map<Type, Map<Entity, int>> _addedTicks = {};
   final Map<Type, Map<Entity, int>> _changedTicks = {};
@@ -223,7 +247,7 @@ class World {
         )..sort((a, b) => a.id.compareTo(b.id))).map(
           (archetype) => WorldArchetypeInfo(
             id: archetype.id,
-            componentTypes: Set<Type>.unmodifiable(archetype.key.types),
+            componentKeys: Set<Object>.unmodifiable(archetype.key.keys),
             entityCount: archetype.entities.length,
           ),
         ),
@@ -322,6 +346,10 @@ class World {
         _notifyRemoved(entry.key, entity, removed);
       }
     }
+    for (final entry in _runtimeStores.entries.toList(growable: false)) {
+      entry.value.remove(entity);
+      if (entry.value.isEmpty) _runtimeStores.remove(entry.key);
+    }
     _entities.remove(entity);
     _notifyEntity(entity, spawned: false);
     final nextGeneration = entity.generation + 1;
@@ -396,6 +424,43 @@ class World {
       _stores[type]?.containsKey(entity) ?? false;
 
   Object? maybeGetType(Entity entity, Type type) => _stores[type]?[entity];
+
+  bool hasRuntime(Entity entity, RuntimeComponentKey key) =>
+      _runtimeStores[key]?.containsKey(entity) ?? false;
+
+  bool knowsRuntimeComponent(RuntimeComponentKey key) =>
+      _componentKeyIds.containsKey(key);
+
+  Object? getRuntime(Entity entity, RuntimeComponentKey key) =>
+      _runtimeStores[key]?[entity];
+
+  Set<RuntimeComponentKey> runtimeComponentKeys(Entity entity) {
+    _requireAlive(entity);
+    return Set<RuntimeComponentKey>.unmodifiable({
+      for (final key in _entityArchetypes[entity]?.key.keys ?? const <Object>[])
+        if (key is RuntimeComponentKey) key,
+    });
+  }
+
+  /// Adds or replaces a runtime-defined component value.
+  void addRuntime(Entity entity, RuntimeComponentKey key, Object? component) {
+    _requireStructuralMutationAllowed();
+    _requireAlive(entity);
+    final store = _runtimeStores[key] ??= <Entity, Object?>{};
+    final added = !store.containsKey(entity);
+    store[entity] = component;
+    if (added) _moveArchetype(entity, add: key);
+  }
+
+  Object? removeRuntime(Entity entity, RuntimeComponentKey key) {
+    _requireStructuralMutationAllowed();
+    final store = _runtimeStores[key];
+    if (store == null || !store.containsKey(entity)) return null;
+    final removed = store.remove(entity);
+    _moveArchetype(entity, remove: key);
+    if (store.isEmpty) _runtimeStores.remove(key);
+    return removed;
+  }
 
   /// Runtime component types currently attached to [entity].
   Set<Type> componentTypes(Entity entity) {
@@ -569,17 +634,28 @@ class World {
     Iterable<Type> withTypes = const <Type>[],
     Iterable<Type> anyTypes = const <Type>[],
     Iterable<Type> withoutTypes = const <Type>[],
+  }) => queryComponentKeys(
+    withKeys: withTypes,
+    anyKeys: anyTypes,
+    withoutKeys: withoutTypes,
+  );
+
+  /// Queries native [Type] and [RuntimeComponentKey] identities together.
+  Iterable<Entity> queryComponentKeys({
+    Iterable<Object> withKeys = const <Object>[],
+    Iterable<Object> anyKeys = const <Object>[],
+    Iterable<Object> withoutKeys = const <Object>[],
   }) sync* {
-    final required = withTypes.toList(growable: false);
-    final any = anyTypes.toList(growable: false);
-    final excluded = withoutTypes.toList(growable: false);
+    final required = withKeys.toList(growable: false);
+    final any = anyKeys.toList(growable: false);
+    final excluded = withoutKeys.toList(growable: false);
     final candidates = <Entity>[];
     for (final archetype in _archetypes.values) {
       if (archetype.entities.isEmpty) continue;
-      final types = archetype.key.types;
-      if (!required.every(types.contains) ||
-          (any.isNotEmpty && !any.any(types.contains)) ||
-          excluded.any(types.contains)) {
+      final keys = archetype.key.keys;
+      if (!required.every(keys.contains) ||
+          (any.isNotEmpty && !any.any(keys.contains)) ||
+          excluded.any(keys.contains)) {
         continue;
       }
       candidates.addAll(archetype.entities);
@@ -675,19 +751,19 @@ class World {
 
   int _nextChangeTick() => ++_changeTick;
 
-  _ArchetypeKey _archetypeKey(Iterable<Type> types) {
-    final ordered = types.toList(growable: false);
-    for (final type in ordered) {
-      _componentTypeIds.putIfAbsent(type, () => _nextComponentTypeId++);
+  _ArchetypeKey _archetypeKey(Iterable<Object> keys) {
+    final ordered = keys.toList(growable: false);
+    for (final key in ordered) {
+      _componentKeyIds.putIfAbsent(key, () => _nextComponentKeyId++);
     }
     ordered.sort(
-      (a, b) => _componentTypeIds[a]!.compareTo(_componentTypeIds[b]!),
+      (a, b) => _componentKeyIds[a]!.compareTo(_componentKeyIds[b]!),
     );
     return _ArchetypeKey(ordered);
   }
 
-  void _enterArchetype(Entity entity, Iterable<Type> types) {
-    final key = _archetypeKey(types);
+  void _enterArchetype(Entity entity, Iterable<Object> keys) {
+    final key = _archetypeKey(keys);
     final archetype = _archetypes.putIfAbsent(
       key,
       () => _WorldArchetype(_nextArchetypeId++, key),
@@ -700,14 +776,14 @@ class World {
     _entityArchetypes.remove(entity)?.entities.remove(entity);
   }
 
-  void _moveArchetype(Entity entity, {Type? add, Type? remove}) {
+  void _moveArchetype(Entity entity, {Object? add, Object? remove}) {
     final current = _entityArchetypes[entity];
     if (current == null) return;
-    final types = <Type>{...current.key.types};
-    if (add != null && !types.add(add)) return;
-    if (remove != null && !types.remove(remove)) return;
+    final keys = <Object>{...current.key.keys};
+    if (add != null && !keys.add(add)) return;
+    if (remove != null && !keys.remove(remove)) return;
     current.entities.remove(entity);
-    _enterArchetype(entity, types);
+    _enterArchetype(entity, keys);
   }
 
   void _notifyAdded(Type type, Entity entity, Object component) {
@@ -781,12 +857,16 @@ class EntityRef {
   bool get isAlive => world.isAlive(id);
   Set<Type> get componentTypes => world.componentTypes(id);
   Map<Type, Object> get components => world.components(id);
+  Set<RuntimeComponentKey> get runtimeComponentKeys =>
+      world.runtimeComponentKeys(id);
 
   bool has<T extends Object>() => world.has<T>(id);
   bool hasType(Type type) => world.hasType(id, type);
   T? maybeGet<T extends Object>() => world.maybeGet<T>(id);
   T get<T extends Object>() => world.get<T>(id);
   Object? maybeGetType(Type type) => world.maybeGetType(id, type);
+  bool hasRuntime(RuntimeComponentKey key) => world.hasRuntime(id, key);
+  Object? getRuntime(RuntimeComponentKey key) => world.getRuntime(id, key);
 }
 
 /// Immediate structural access to one entity outside active queries.
@@ -807,6 +887,11 @@ class EntityMut extends EntityRef {
     return this;
   }
 
+  EntityMut insertRuntime(RuntimeComponentKey key, Object? component) {
+    world.addRuntime(id, key, component);
+    return this;
+  }
+
   EntityMut insertAll(Iterable<Object> components) {
     for (final component in components) {
       insertObject(component);
@@ -817,6 +902,9 @@ class EntityMut extends EntityRef {
   T? remove<T extends Object>() => world.remove<T>(id);
 
   Object? removeType(Type type) => world.removeType(id, type);
+
+  Object? removeRuntime(RuntimeComponentKey key) =>
+      world.removeRuntime(id, key);
 
   void despawn() => world.destroy(id);
 }

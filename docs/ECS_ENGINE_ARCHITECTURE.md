@@ -142,7 +142,12 @@ This provides Bevy-style structural query scaling now while keeping the value
 storage behind `World`, where packed archetype tables can replace the sparse
 columns later without changing systems or scripts. `World.archetypes` and
 Lua's `World.archetypes()` expose stable layout IDs, component sets, live row
-counts, and inactive historical layouts for diagnostics.
+counts, and inactive historical layouts for diagnostics. Lua-defined component
+names receive stable `RuntimeComponentKey` identities in the same index and
+store their individual values through `World.addRuntime`; native and runtime
+keys can therefore participate in one mixed structural query. The aggregate
+`ScriptComponents` value remains a serialization mirror for existing scene
+archives rather than being the query identity.
 
 Native systems that need more than the typed `query`, `query2`, and `query3`
 helpers use a reusable `QueryState`. `QueryFilter` composes any number of

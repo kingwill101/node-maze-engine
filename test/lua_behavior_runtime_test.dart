@@ -11,6 +11,7 @@ import 'package:node/engine/entity.dart';
 import 'package:node/engine/event_binding.dart';
 import 'package:node/engine/events.dart';
 import 'package:node/engine/system.dart';
+import 'package:node/engine/world.dart';
 import 'package:node/engine/resource_binding.dart';
 import 'package:node/engine/scene_archive.dart';
 import 'package:node/engine/scene_tree.dart';
@@ -1669,6 +1670,12 @@ void main() {
       entity_set_property($root, 'required_error', required_error)
       Node.add_component($actor, 'velocity', { x = 3 })
       Node.add_component($excluded, 'velocity', { x = 8 })
+      local indexed = World.query_changes({
+        with = { 'transform', 'velocity' },
+        without = { 'disabled' },
+        changed = 'velocity',
+      }, { world_tick = 0, script_tick = 0 })
+      entity_set_property($root, 'indexed_count', #indexed.entities)
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
@@ -1708,6 +1715,21 @@ void main() {
         end
       end)
     ''');
+
+      const velocityKey = RuntimeComponentKey('node.lua', 'velocity');
+      const disabledKey = RuntimeComponentKey('node.lua', 'disabled');
+      expect(engine.world.hasRuntime(actor, velocityKey), isTrue);
+      expect(
+        engine.world.get<ScriptProperties>(root).values['indexed_count'],
+        1,
+      );
+      expect(
+        engine.world.queryComponentKeys(
+          withKeys: [Transform3, velocityKey],
+          withoutKeys: [disabledKey],
+        ),
+        [actor],
+      );
 
       final schemas = await lua.reflectedComponentSchemas();
       final velocitySchema = schemas['velocity'] as Map<Object?, Object?>;

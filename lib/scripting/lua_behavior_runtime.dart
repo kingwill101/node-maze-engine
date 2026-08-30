@@ -22,6 +22,7 @@ import '../engine/entity.dart';
 import '../engine/events.dart';
 import '../engine/event_binding.dart';
 import '../engine/system.dart';
+import '../engine/world.dart';
 import '../engine/scene_archive.dart';
 import '../engine/scene_tree.dart';
 import '../game/components.dart';
@@ -58,6 +59,7 @@ class LuaBehaviorRuntime {
   }) {
     _installInputResources();
     _installNativeComponentBindings();
+    _synchronizeScriptRuntimeComponents();
     _registerApi();
     _lua.register(NodeEngineLuaLibrary(_bindings));
     _lua.register(NodeEngineLuaSchemaLibrary());
@@ -489,7 +491,7 @@ class LuaBehaviorRuntime {
           'archetypes': (
             callback: native('world_archetypes'),
             doc: doc(
-              'Returns stable native ECS layouts and their live entity counts.',
+              'Returns stable native and Lua ECS layouts with live entity counts.',
               const [],
               returns: 'Every archetype encountered by this world.',
               returnType: 'WorldArchetypeInfo[]',
@@ -3184,8 +3186,15 @@ class LuaBehaviorRuntime {
           {
             'id': archetype.id,
             'components': [
-              for (final type in archetype.componentTypes)
-                _nativeBindings.byType(type)?.name ?? type.toString(),
+              for (final key in archetype.componentKeys)
+                switch (key) {
+                  RuntimeComponentKey(:final namespace, :final name)
+                      when namespace == _scriptComponentNamespace =>
+                    name,
+                  Type type =>
+                    _nativeBindings.byType(type)?.name ?? type.toString(),
+                  _ => key.toString(),
+                },
             ]..sort(),
             'entities': archetype.entityCount,
             'active': archetype.entityCount > 0,
@@ -3230,7 +3239,9 @@ class LuaBehaviorRuntime {
           ? const <String, Object?>{}
           : _stringObjectMap(_portableScriptValue(_argument(args, 0)));
       final components = _decodeNamedComponentBundle(bundle);
-      return engine.commands.spawn(components).id;
+      final entity = engine.commands.spawn(components);
+      engine.world.defer((_) => _synchronizeScriptRuntimeEntity(entity));
+      return entity.id;
     });
     _expose('remove_component', (args) {
       final entity = _entity(args);
@@ -3260,15 +3271,7 @@ class LuaBehaviorRuntime {
     _expose('has_component', (args) {
       final entity = _entity(args);
       final name = _string(args, 1);
-      final native = _nativeBindings.byName(name);
-      if (native != null) {
-        return engine.world.hasType(entity, native.componentType);
-      }
-      return engine.world
-              .maybeGet<ScriptComponents>(_entity(args))
-              ?.values
-              .containsKey(name) ??
-          false;
+      return _hasNamedComponent(entity, name);
     });
     _expose('get_component', (args) {
       final entity = _entity(args);
@@ -3310,6 +3313,7 @@ class LuaBehaviorRuntime {
       final existed = components.values.containsKey(type);
       final data = components.values.putIfAbsent(type, () => {});
       data[_string(args, 2)] = _deepUnwrap(_argument(args, 3));
+      engine.world.addRuntime(entity, _scriptComponentKey(type), data);
       engine.world.markChanged<ScriptComponents>(entity);
       existed
           ? _scriptChanges.changed(entity, type)
@@ -3319,8 +3323,7 @@ class LuaBehaviorRuntime {
     _expose('get_nodes_with_component', (args) {
       final type = _string(args, 0);
       return [
-        for (final entity in engine.world.entities)
-          if (_hasNamedComponent(entity, type)) entity.id,
+        for (final entity in _namedQueryCandidates([type])) entity.id,
       ];
     });
     _expose('query_components', (args) {
@@ -3329,7 +3332,10 @@ class LuaBehaviorRuntime {
           ? _stringList(_argument(args, 1))
           : const <String>[];
       return [
-        for (final entity in engine.world.entities)
+        for (final entity in _namedQueryCandidates(
+          withComponents,
+          withoutComponents: withoutComponents,
+        ))
           if (_matchesScriptQuery(entity, withComponents, withoutComponents))
             entity.id,
       ];
@@ -7256,6 +7262,61 @@ end
         !withoutComponents.any((name) => _hasNamedComponent(entity, name));
   }
 
+  static const _scriptComponentNamespace = 'node.lua';
+
+  RuntimeComponentKey _scriptComponentKey(String name) =>
+      RuntimeComponentKey(_scriptComponentNamespace, name);
+
+  Object _namedComponentKey(String name) {
+    final native = _nativeBindings.byName(name);
+    if (native != null) return native.componentType;
+    final runtime = _scriptComponentKey(name);
+    if (engine.world.knowsRuntimeComponent(runtime)) return runtime;
+    return _nativeComponentType(name) ?? runtime;
+  }
+
+  Iterable<Entity> _namedQueryCandidates(
+    Iterable<String> withComponents, {
+    Iterable<String> anyComponents = const <String>[],
+    Iterable<String> withoutComponents = const <String>[],
+  }) {
+    _synchronizeScriptRuntimeComponents();
+    return engine.world.queryComponentKeys(
+      withKeys: withComponents.map(_namedComponentKey),
+      anyKeys: anyComponents.map(_namedComponentKey),
+      withoutKeys: withoutComponents.map(_namedComponentKey),
+    );
+  }
+
+  void _synchronizeScriptRuntimeComponents() {
+    for (final (entity, _) in engine.world.query<ScriptComponents>()) {
+      _synchronizeScriptRuntimeEntity(entity);
+    }
+  }
+
+  void _synchronizeScriptRuntimeEntity(Entity entity) {
+    if (!engine.world.isAlive(entity)) return;
+    final values = engine.world.maybeGet<ScriptComponents>(entity)?.values;
+    final expected = <RuntimeComponentKey>{
+      for (final name in values?.keys ?? const <String>[])
+        _scriptComponentKey(name),
+    };
+    for (final key in engine.world.runtimeComponentKeys(entity)) {
+      if (key.namespace == _scriptComponentNamespace &&
+          !expected.contains(key)) {
+        engine.world.removeRuntime(entity, key);
+      }
+    }
+    if (values == null) return;
+    for (final entry in values.entries) {
+      engine.world.addRuntime(
+        entity,
+        _scriptComponentKey(entry.key),
+        entry.value,
+      );
+    }
+  }
+
   Map<String, Object?> _scriptEventMap(EventRecord<LuaScriptEvent> record) => {
     'name': record.event.name,
     'source': record.event.source,
@@ -7348,7 +7409,11 @@ end
     final removalsTruncated = removed.any(
       (name) => _namedRemovalHistoryTruncated(name, worldSince, scriptSince),
     );
-    Iterable<Entity> candidates = engine.world.entities;
+    Iterable<Entity> candidates = _namedQueryCandidates(
+      <String>{...withComponents, ...added, ...changed},
+      anyComponents: anyComponents,
+      withoutComponents: withoutComponents,
+    );
     if (removed.isNotEmpty) {
       Set<Entity>? intersection;
       for (final name in removed) {
@@ -7413,6 +7478,7 @@ end
     final components = _scriptComponents(entity);
     final existed = components.values.containsKey(name);
     components.values[name] = data;
+    engine.world.addRuntime(entity, _scriptComponentKey(name), data);
     engine.world.markChanged<ScriptComponents>(entity);
     existed
         ? _scriptChanges.changed(entity, name)
@@ -7445,21 +7511,24 @@ end
     }
     final components = engine.world.maybeGet<ScriptComponents>(entity);
     if (components?.values.remove(name) != null) {
+      engine.world.removeRuntime(entity, _scriptComponentKey(name));
       engine.world.markChanged<ScriptComponents>(entity);
       _scriptChanges.removed(entity, name);
     }
   }
 
   bool _hasNamedComponent(Entity entity, String name) {
-    if (engine.world
-            .maybeGet<ScriptComponents>(entity)
-            ?.values
-            .containsKey(name) ??
-        false) {
+    final native = _nativeBindings.byName(name);
+    if (native != null) {
+      return engine.world.hasType(entity, native.componentType);
+    }
+    _synchronizeScriptRuntimeEntity(entity);
+    if (engine.world.hasRuntime(entity, _scriptComponentKey(name))) {
       return true;
     }
-    final type = _nativeComponentType(name);
-    return type != null && engine.world.hasType(entity, type);
+    final compatibilityType = _nativeComponentType(name);
+    return compatibilityType != null &&
+        engine.world.hasType(entity, compatibilityType);
   }
 
   Object? _getNamedComponent(Entity entity, String name) {
@@ -7468,11 +7537,13 @@ end
       final value = engine.world.maybeGetType(entity, native.componentType);
       return value == null ? null : native.encode(value);
     }
-    return engine.world.maybeGet<ScriptComponents>(entity)?.values[name];
+    _synchronizeScriptRuntimeEntity(entity);
+    return engine.world.getRuntime(entity, _scriptComponentKey(name));
   }
 
   List<String> _namedComponentNames(Entity entity) {
     if (!engine.world.isAlive(entity)) return const [];
+    _synchronizeScriptRuntimeEntity(entity);
     final names = <String>{
       ...?engine.world.maybeGet<ScriptComponents>(entity)?.values.keys,
       for (final binding in _nativeBindings.bindings)
