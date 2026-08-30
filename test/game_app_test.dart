@@ -448,6 +448,58 @@ void main() {
     expect(schedule.compile(), same(afterSet));
   });
 
+  test('schedule registration snapshots externally mutable declarations', () {
+    final before = <String>{'reader'};
+    final writes = <String>{'position'};
+    final memberships = <String>{'simulation'};
+    final setBefore = <String>{'presentation'};
+    final schedule = EngineSchedule()
+      ..add(
+        SystemConfig(
+          system: const _LogSystem('writer'),
+          label: 'writer',
+          before: before,
+          inSets: memberships,
+          access: SystemAccess(writes: writes),
+        ),
+      )
+      ..configureSet(SystemSetConfig(name: 'simulation', before: setBefore))
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('reader'),
+          label: 'reader',
+          access: SystemAccess(reads: {'position'}),
+        ),
+      )
+      ..add(
+        const SystemConfig(
+          system: _LogSystem('presentation'),
+          label: 'presentation',
+        ),
+      );
+
+    before.clear();
+    writes
+      ..clear()
+      ..add('velocity');
+    memberships.clear();
+    setBefore.clear();
+
+    final registered = schedule.systems.first;
+    expect(registered.before, {'reader'});
+    expect(registered.inSets, {'simulation'});
+    expect(registered.access.writes, {'position'});
+    expect(schedule.sets.single.before, {'presentation'});
+    expect(() => registered.before.add('other'), throwsUnsupportedError);
+    expect(() => registered.access.writes.clear(), throwsUnsupportedError);
+    expect(schedule.ambiguities(), isEmpty, reason: 'writer remains ordered');
+    expect(schedule.compile().ordered.map((system) => system.label), [
+      'writer',
+      'reader',
+      'presentation',
+    ]);
+  });
+
   test('custom schedules reject recursive execution', () {
     const recursive = CustomScheduleLabel('recursive');
     final app = GameApp()

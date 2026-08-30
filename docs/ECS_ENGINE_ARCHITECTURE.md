@@ -45,7 +45,11 @@ deterministic conflict-free layers. Lua provides the same diagnostic through
 `App.schedule_plan`, returning arrays of system names for editor tooling.
 Native ordering, batches, and ambiguity results are produced together as an
 immutable `CompiledSchedulePlan`. The schedule reuses that plan for execution
-and per-frame diagnostics, invalidating it only when a system or set is added.
+and per-frame diagnostics, invalidating it only when a system is added or a set
+is configured.
+Registration snapshots every ordering set, membership, access declaration,
+and ambiguity exception into unmodifiable collections. Mutating a caller-owned
+set later therefore cannot corrupt or silently stale the compiled plan.
 
 `GameApp.addSubApp` attaches independently scheduled ECS applications for
 rendering, editor tooling, telemetry, networking, or other isolated workloads.

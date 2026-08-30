@@ -72,6 +72,14 @@ class SystemAccess {
   final Set<String> resourceWrites;
   final bool exclusive;
 
+  SystemAccess _snapshot() => SystemAccess(
+    reads: Set.unmodifiable(reads),
+    writes: Set.unmodifiable(writes),
+    resourceReads: Set.unmodifiable(resourceReads),
+    resourceWrites: Set.unmodifiable(resourceWrites),
+    exclusive: exclusive,
+  );
+
   String? conflictWith(SystemAccess other) {
     if (exclusive || other.exclusive) return 'exclusive world access';
     final componentConflict = <String>{
@@ -160,6 +168,17 @@ class SystemConfig {
   final RunCondition? runIf;
   final SystemAccess access;
   final Set<String> allowAmbiguousWith;
+
+  SystemConfig _snapshot() => SystemConfig(
+    system: system,
+    label: label,
+    before: Set.unmodifiable(before),
+    after: Set.unmodifiable(after),
+    inSets: Set.unmodifiable(inSets),
+    runIf: runIf,
+    access: access._snapshot(),
+    allowAmbiguousWith: Set.unmodifiable(allowAmbiguousWith),
+  );
 }
 
 class SystemSetConfig {
@@ -174,6 +193,13 @@ class SystemSetConfig {
   final Set<String> before;
   final Set<String> after;
   final RunCondition? runIf;
+
+  SystemSetConfig _snapshot() => SystemSetConfig(
+    name: name,
+    before: Set.unmodifiable(before),
+    after: Set.unmodifiable(after),
+    runIf: runIf,
+  );
 }
 
 /// Ordered collection of systems with stable before/after constraints.
@@ -190,23 +216,25 @@ class EngineSchedule {
   Iterable<SystemSetConfig> get sets => List.unmodifiable(_sets.values);
 
   void add(SystemConfig config) {
-    if (config.label != null &&
-        _systems.any((system) => system.label == config.label)) {
-      throw StateError('System label ${config.label} is already registered');
+    final snapshot = config._snapshot();
+    if (snapshot.label != null &&
+        _systems.any((system) => system.label == snapshot.label)) {
+      throw StateError('System label ${snapshot.label} is already registered');
     }
-    _systems.add(config);
-    for (final set in config.inSets) {
+    _systems.add(snapshot);
+    for (final set in snapshot.inSets) {
       _sets.putIfAbsent(set, () => SystemSetConfig(name: set));
     }
     _compiled = null;
   }
 
   void configureSet(SystemSetConfig config) {
-    if (config.name.isEmpty) throw ArgumentError('System set name is empty');
-    if (!_configuredSets.add(config.name)) {
-      throw StateError('System set ${config.name} is already configured');
+    final snapshot = config._snapshot();
+    if (snapshot.name.isEmpty) throw ArgumentError('System set name is empty');
+    if (!_configuredSets.add(snapshot.name)) {
+      throw StateError('System set ${snapshot.name} is already configured');
     }
-    _sets[config.name] = config;
+    _sets[snapshot.name] = snapshot;
     _compiled = null;
   }
 
