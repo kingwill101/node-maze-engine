@@ -248,6 +248,10 @@ resolve application-owned entity lists through their current packed locations,
 without visiting unrelated archetypes or rows. Lua's `World.query_many` and
 `World.query_rows_many` provide the same ordered, duplicate-preserving path for
 selections, hierarchy members, relationship targets, and network-interest sets.
+Native `QueryState.readMany`/`peekMany` and
+`QueryRowState.readRowsMany`/`peekRowsMany` layer independent lifecycle cursors,
+optional/presence columns, and conservative write tracking over that targeted
+lookup, so hot systems do not need a separate filtering implementation.
 
 Component removal history is bounded per component type (1024 entries by
 default), and added/changed indexes retain only live component instances.

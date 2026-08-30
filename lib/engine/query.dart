@@ -168,19 +168,33 @@ class QueryState {
 
   QuerySnapshot peek(World world) => _evaluate(world, advance: false);
 
+  /// Reads matches from a caller-owned entity list without scanning the world.
+  QuerySnapshot readMany(World world, Iterable<Entity> entities) =>
+      _evaluate(world, advance: true, entities: entities);
+
+  /// Peeks at a caller-owned entity list without advancing this query cursor.
+  QuerySnapshot peekMany(World world, Iterable<Entity> entities) =>
+      _evaluate(world, advance: false, entities: entities);
+
   void reset() => _tick = 0;
 
-  QuerySnapshot _evaluate(World world, {required bool advance}) {
+  QuerySnapshot _evaluate(
+    World world, {
+    required bool advance,
+    Iterable<Entity>? entities,
+  }) {
     final since = _tick;
     final through = world.changeTick;
-    final entities = <Entity>[];
+    final matches = <Entity>[];
     final plan = _plan ??= world.prepareComponentQuery(
       withKeys: filter.all,
       anyKeys: filter.any,
       withoutKeys: filter.none,
       anyOf: filter.anyOf,
     );
-    final candidates = unordered
+    final candidates = entities != null
+        ? world.queryManyPrepared(plan, entities)
+        : unordered
         ? world.queryPreparedUnordered(plan)
         : world.queryPrepared(plan);
     for (final entity in candidates) {
@@ -194,11 +208,11 @@ class QueryState {
       )) {
         continue;
       }
-      entities.add(entity);
+      matches.add(entity);
     }
     if (advance) _tick = through;
     return QuerySnapshot(
-      entities: List<Entity>.unmodifiable(entities),
+      entities: List<Entity>.unmodifiable(matches),
       throughTick: through,
     );
   }
@@ -256,9 +270,21 @@ class QueryRowState {
 
   QueryRowSnapshot peekRows(World world) => _evaluate(world, advance: false);
 
+  /// Reads packed matches from a caller-owned list without a world scan.
+  QueryRowSnapshot readRowsMany(World world, Iterable<Entity> entities) =>
+      _evaluate(world, advance: true, entities: entities);
+
+  /// Peeks packed matches from a caller-owned list without advancing changes.
+  QueryRowSnapshot peekRowsMany(World world, Iterable<Entity> entities) =>
+      _evaluate(world, advance: false, entities: entities);
+
   void reset() => _tick = 0;
 
-  QueryRowSnapshot _evaluate(World world, {required bool advance}) {
+  QueryRowSnapshot _evaluate(
+    World world, {
+    required bool advance,
+    Iterable<Entity>? entities,
+  }) {
     final since = _tick;
     final through = world.changeTick;
     final rows = <WorldComponentRow>[];
@@ -268,7 +294,15 @@ class QueryRowState {
       withoutKeys: filter.none,
       anyOf: filter.anyOf,
     );
-    final candidates = unordered
+    final candidates = entities != null
+        ? world.queryRowsManyPrepared(
+            plan,
+            entities,
+            select: _selected,
+            optional: optionalRead,
+            presence: presence,
+          )
+        : unordered
         ? world.queryRowsPreparedUnordered(
             plan,
             select: _selected,

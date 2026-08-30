@@ -124,6 +124,56 @@ void main() {
     expect(plan.refreshes, 2);
   });
 
+  test('query states apply lifecycle filters to targeted entity lists', () {
+    final world = World();
+    final first = world.create([_Position(1)]);
+    final second = world.create([_Position(2)]);
+    final excluded = world.create([const _Flying()]);
+    final state = QueryState(QueryFilter(changed: const [_Position]));
+
+    expect(state.peekMany(world, [second, excluded, first, second]).entities, [
+      second,
+      first,
+      second,
+    ]);
+    expect(state.tick, 0);
+    expect(state.readMany(world, [second, excluded, first]).entities, [
+      second,
+      first,
+    ]);
+    expect(state.preparedPlan!.archetypeChecks, 0);
+    expect(state.readMany(world, [first, second]), isEmpty);
+
+    world.get<_Position>(second).x = 7;
+    world.markChanged<_Position>(second);
+    expect(state.readMany(world, [first, second]).entities, [second]);
+  });
+
+  test('targeted row state preserves optional data and write tracking', () {
+    final world = World();
+    final first = world.create([_Position(1), const _Flying()]);
+    final second = world.create([_Position(2)]);
+    final rows = QueryRowState(
+      QueryFilter(),
+      write: const [_Position],
+      optionalRead: const [_Flying],
+      presence: const [_Flying],
+    );
+    final changes = QueryState(QueryFilter(changed: const [_Position]));
+    changes.read(world);
+
+    final peeked = rows.peekRowsMany(world, [second, first]);
+    expect(peeked.map((row) => row.entity), [second, first]);
+    expect(peeked.first.contains(_Flying), isFalse);
+    expect(peeked.last.contains(_Flying), isTrue);
+    expect(changes.read(world), isEmpty);
+
+    final written = rows.readRowsMany(world, [second]);
+    expect(written.single.entity, second);
+    expect(changes.read(world).entities, [second]);
+    expect(rows.preparedPlan!.archetypeChecks, 0);
+  });
+
   test('query snapshots enforce explicit single-result cardinality', () {
     final world = World();
     final state = QueryState(QueryFilter(all: const [_Position]));
