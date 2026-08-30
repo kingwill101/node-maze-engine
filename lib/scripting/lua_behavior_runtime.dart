@@ -3062,6 +3062,29 @@ class LuaBehaviorRuntime {
       'native_component_names',
       (args) => [for (final binding in _nativeBindings.bindings) binding.name],
     );
+    _expose('runtime_component_define', (args) {
+      final name = _string(args, 0);
+      final schema = _stringObjectMap(_argument(args, 1));
+      final requires = <RuntimeComponentKey, Object?>{};
+      final rawRequires = schema['requires'];
+      if (rawRequires is Map) {
+        for (final entry in rawRequires.entries) {
+          final requiredName = entry.key.toString();
+          if (_nativeBindings.byName(requiredName) == null) {
+            requires[_scriptComponentKey(requiredName)] = _portableScriptValue(
+              entry.value,
+            );
+          }
+        }
+      }
+      engine.world.runtimeComponentRegistry.register(
+        _scriptComponentKey(name),
+        defaults: _portableScriptValue(schema['defaults']),
+        requires: requires,
+        replace: true,
+      );
+      return null;
+    });
     _expose('get_node', (args) {
       final entity = sceneTree?.getNode(_string(args, 0));
       return entity?.id ?? 0;
@@ -6321,6 +6344,7 @@ function Component.define(name, defaults, options)
   }
   local valid, message = __node_validate_component(name, defaults, true)
   if not valid then error(message) end
+  runtime_component_define(name, __node_component_schemas[name])
 end
 function Component.has(name)
   return __node_component_schemas[name] ~= nil or native_component_has(name)

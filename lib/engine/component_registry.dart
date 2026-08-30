@@ -1,5 +1,165 @@
 typedef RequiredComponentFactory = Object Function();
 
+Object? _copyRuntimeComponentValue(Object? value) {
+  if (value is Map) {
+    return <Object?, Object?>{
+      for (final entry in value.entries)
+        entry.key: _copyRuntimeComponentValue(entry.value),
+    };
+  }
+  if (value is List) {
+    return <Object?>[
+      for (final item in value) _copyRuntimeComponentValue(item),
+    ];
+  }
+  if (value is Set) {
+    return <Object?>{
+      for (final item in value) _copyRuntimeComponentValue(item),
+    };
+  }
+  return value;
+}
+
+/// Stable world-level identity for a component whose type is defined at
+/// runtime, such as a Lua `Component.define` declaration.
+final class RuntimeComponentKey {
+  const RuntimeComponentKey(this.namespace, this.name);
+
+  final String namespace;
+  final String name;
+
+  @override
+  int get hashCode => Object.hash(namespace, name);
+
+  @override
+  bool operator ==(Object other) =>
+      other is RuntimeComponentKey &&
+      other.namespace == namespace &&
+      other.name == name;
+
+  @override
+  String toString() => '$namespace:$name';
+}
+
+/// Runtime component metadata shared by every authoring VM and mutation path.
+final class RuntimeComponentDescriptor {
+  RuntimeComponentDescriptor(
+    this.key, {
+    Object? defaults,
+    Map<RuntimeComponentKey, Object?> requires = const {},
+  }) : defaults = _copyRuntimeComponentValue(defaults),
+       requires = Map.unmodifiable({
+         for (final entry in requires.entries)
+           entry.key: _copyRuntimeComponentValue(entry.value),
+       });
+
+  final RuntimeComponentKey key;
+  final Object? defaults;
+  final Map<RuntimeComponentKey, Object?> requires;
+}
+
+/// Bevy-style dependency graph for structurally independent runtime components.
+class RuntimeComponentRegistry {
+  final Map<RuntimeComponentKey, RuntimeComponentDescriptor> _descriptors = {};
+
+  Iterable<RuntimeComponentDescriptor> get descriptors {
+    final result = _descriptors.values.toList(growable: false)
+      ..sort((a, b) => a.key.toString().compareTo(b.key.toString()));
+    return result;
+  }
+
+  RuntimeComponentDescriptor? descriptor(RuntimeComponentKey key) =>
+      _descriptors[key];
+
+  void register(
+    RuntimeComponentKey key, {
+    Object? defaults,
+    Map<RuntimeComponentKey, Object?> requires = const {},
+    bool replace = false,
+  }) {
+    if (key.namespace.isEmpty || key.name.isEmpty) {
+      throw ArgumentError.value(key, 'key', 'Runtime component key is empty');
+    }
+    if (requires.containsKey(key)) {
+      throw StateError('Runtime component $key cannot require itself');
+    }
+    if (!replace && _descriptors.containsKey(key)) {
+      throw StateError('Runtime component $key is already registered');
+    }
+    _descriptors[key] = RuntimeComponentDescriptor(
+      key,
+      defaults: defaults,
+      requires: requires,
+    );
+  }
+
+  /// Expands explicit values dependency-first and preserves explicit roots.
+  List<(RuntimeComponentKey, Object?)> expand(
+    Map<RuntimeComponentKey, Object?> explicit,
+  ) {
+    final roots = explicit.keys.toList(growable: false)
+      ..sort((a, b) => a.toString().compareTo(b.toString()));
+    final values = Map<RuntimeComponentKey, Object?>.of(explicit);
+    final expanded = <RuntimeComponentKey>{};
+    final visiting = <RuntimeComponentKey>{};
+    final result = <(RuntimeComponentKey, Object?)>[];
+
+    void visit(RuntimeComponentKey key) {
+      if (expanded.contains(key)) return;
+      if (!visiting.add(key)) {
+        throw StateError('Required runtime component cycle contains $key');
+      }
+      final descriptor = _descriptors[key];
+      final requirements =
+          descriptor?.requires.entries.toList() ??
+          <MapEntry<RuntimeComponentKey, Object?>>[];
+      requirements.sort((a, b) => a.key.toString().compareTo(b.key.toString()));
+      for (final requirement in requirements) {
+        final target = _descriptors[requirement.key];
+        if (target == null) {
+          throw StateError(
+            'Runtime component $key requires unknown component ${requirement.key}',
+          );
+        }
+        values.putIfAbsent(
+          requirement.key,
+          () => _mergeDefaults(target.defaults, requirement.value),
+        );
+        visit(requirement.key);
+      }
+      visiting.remove(key);
+      expanded.add(key);
+      result.add((key, values[key]));
+    }
+
+    for (final root in roots) {
+      visit(root);
+    }
+    return result;
+  }
+
+  List<RuntimeComponentKey> removalBlockers(
+    Iterable<RuntimeComponentKey> present,
+    RuntimeComponentKey removed,
+  ) {
+    final blockers = <RuntimeComponentKey>[
+      for (final key in present)
+        if (_descriptors[key]?.requires.containsKey(removed) ?? false) key,
+    ]..sort((a, b) => a.toString().compareTo(b.toString()));
+    return blockers;
+  }
+
+  static Object? _mergeDefaults(Object? defaults, Object? overrides) {
+    if (defaults is Map || overrides is Map) {
+      return <Object?, Object?>{
+        ...?(_copyRuntimeComponentValue(defaults) as Map?),
+        ...?(_copyRuntimeComponentValue(overrides) as Map?),
+      };
+    }
+    return _copyRuntimeComponentValue(overrides ?? defaults);
+  }
+}
+
 /// Runtime metadata for one native Dart component type.
 final class ComponentDescriptor {
   ComponentDescriptor(

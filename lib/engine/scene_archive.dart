@@ -148,13 +148,20 @@ class SceneArchive {
           throw StateError('Scene path already exists: $path');
         }
       }
+      final runtime = _runtimeComponents(record);
+      final expandedRuntime = <RuntimeComponentKey, Object?>{
+        for (final (key, value) in world.runtimeComponentRegistry.expand(
+          runtime,
+        ))
+          key: value,
+      };
       pending.add(
         _PendingArchiveEntity(
           localId,
           path,
           record,
           _components(record).toList(),
-          _runtimeComponents(record),
+          expandedRuntime,
         ),
       );
     }

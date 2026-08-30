@@ -399,6 +399,16 @@ Dependency cycles fail before application startup or bundle mutation. Removing
 a component while a present component requires it fails, so the invariant also
 holds when additions and removals share a frame:
 
+Lua declarations additionally register their defaults and Lua-to-Lua
+requirement edges in the world's `RuntimeComponentRegistry`. Consequently
+direct `World.addRuntime`, batched `patchRuntime`, deferred runtime commands,
+scene archive restore, and every Lua VM use one dependency graph. Expansion is
+dependency-first, snapshots default data for each entity, preserves existing
+implicit dependencies, permits atomic removal of a dependent and its
+requirements, and rejects unknown targets or cycles before changing an
+archetype. Cross-boundary Lua/native edges continue through the reflected
+binding expansion described above.
+
 ```lua
 Component.define('velocity', { x = 0, y = 0 }, {
   requires = { transform = { x = 0, y = 0, z = 0 } },

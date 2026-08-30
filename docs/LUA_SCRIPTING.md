@@ -351,6 +351,10 @@ Components declared with `Component.define` round-trip as independent runtime
 component records as well. Archives preserve their structural namespace and
 name, nested portable values, and explicit `nil`; restoring or cloning rebuilds
 the same runtime archetype columns instead of flattening them into one table.
+`Component.define` also publishes Lua-to-Lua requirement metadata into the
+world-owned runtime registry. The dependency invariant therefore remains true
+for archive restoration, Dart plugins, command buffers, and other Lua VMs—not
+only for calls made through the VM that declared the component.
 `Node.add_component` and `Node.set_value` are immediate operations intended for
 prefab construction, startup scripts, and deliberate in-place updates.
 They let games introduce dialogue, quests, health, loot, or AI state without

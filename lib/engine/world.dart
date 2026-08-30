@@ -1,6 +1,12 @@
 import 'entity.dart';
 import 'component_registry.dart';
 
+export 'component_registry.dart'
+    show
+        RuntimeComponentKey,
+        RuntimeComponentDescriptor,
+        RuntimeComponentRegistry;
+
 typedef WorldCommand = void Function(World world);
 
 typedef ComponentAddedObserver<T extends Object> = void Function(
@@ -340,27 +346,6 @@ final class WorldEntityLocation {
   String toString() => 'WorldEntityLocation($archetypeId, $row)';
 }
 
-/// Stable world-level identity for a component whose type is defined at
-/// runtime, such as a Lua `Component.define` declaration.
-final class RuntimeComponentKey {
-  const RuntimeComponentKey(this.namespace, this.name);
-
-  final String namespace;
-  final String name;
-
-  @override
-  int get hashCode => Object.hash(namespace, name);
-
-  @override
-  bool operator ==(Object other) =>
-      other is RuntimeComponentKey &&
-      other.namespace == namespace &&
-      other.name == name;
-
-  @override
-  String toString() => '$namespace:$name';
-}
-
 final class _ArchetypeKey {
   _ArchetypeKey(Iterable<Object> keys)
     : keys = List<Object>.unmodifiable(keys),
@@ -417,7 +402,10 @@ class World {
     this.maxEntityIndex = Entity.maxSafeIndex,
     this.maxEntityGeneration = Entity.maxSafeGeneration,
     ComponentRegistry? componentRegistry,
-  }) : componentRegistry = componentRegistry ?? ComponentRegistry() {
+    RuntimeComponentRegistry? runtimeComponentRegistry,
+  }) : componentRegistry = componentRegistry ?? ComponentRegistry(),
+       runtimeComponentRegistry =
+           runtimeComponentRegistry ?? RuntimeComponentRegistry() {
     if (maxRetainedRemovalsPerType < 1) {
       throw ArgumentError.value(
         maxRetainedRemovalsPerType,
@@ -446,6 +434,7 @@ class World {
   final int maxEntityIndex;
   final int maxEntityGeneration;
   final ComponentRegistry componentRegistry;
+  final RuntimeComponentRegistry runtimeComponentRegistry;
   int _nextEntityIndex = 1;
   final List<int> _freeEntityIndices = <int>[];
   final Map<int, int> _entityGenerations = <int, int>{};
@@ -915,23 +904,7 @@ class World {
 
   /// Adds or replaces a runtime-defined component value.
   void addRuntime(Entity entity, RuntimeComponentKey key, Object? component) {
-    _requireStructuralMutationAllowed();
-    _requireAlive(entity);
-    final added = !hasRuntime(entity, key);
-    final previous = getRuntime(entity, key);
-    if (added) {
-      _moveArchetype(entity, add: key, addedValue: component);
-    } else {
-      _writeArchetypeValue(entity, key, component);
-    }
-    final tick = _nextChangeTick();
-    if (added) (_addedTicks[key] ??= {})[entity] = tick;
-    (_changedTicks[key] ??= {})[entity] = tick;
-    if (added) {
-      _notifyAdded(key, entity, component);
-    } else {
-      _notifyReplaced(key, entity, previous, component);
-    }
+    patchRuntime(entity, upsert: {key: component});
   }
 
   /// Marks an in-place runtime component mutation as changed.
@@ -945,6 +918,7 @@ class World {
   Object? removeRuntime(Entity entity, RuntimeComponentKey key) {
     _requireStructuralMutationAllowed();
     if (!hasRuntime(entity, key)) return null;
+    _requireRuntimeRemovalAllowed(entity, key);
     final removed = getRuntime(entity, key);
     _moveArchetype(entity, remove: key);
     _recordRemoved(key, entity);
@@ -974,16 +948,31 @@ class World {
       for (final key in location.archetype.key.keys)
         key: location.archetype.columns[key]![location.row],
     };
+    final remainingRuntime = runtimeComponentKeys(entity)
+        .difference(removals.toSet());
+    for (final key in removals) {
+      final blockers = runtimeComponentRegistry.removalBlockers(
+        remainingRuntime,
+        key,
+      );
+      if (blockers.isNotEmpty) {
+        throw StateError(
+          'Cannot remove runtime component $key; required by ${blockers.join(', ')}',
+        );
+      }
+    }
     final removed = <(RuntimeComponentKey, Object?)>[];
     for (final key in removals) {
       if (!values.containsKey(key)) continue;
       removed.add((key, values.remove(key)));
     }
     final updated = <(RuntimeComponentKey, Object?, Object?, bool)>[];
-    for (final entry in upsert.entries) {
-      final added = !values.containsKey(entry.key);
-      updated.add((entry.key, values[entry.key], entry.value, added));
-      values[entry.key] = entry.value;
+    for (final (key, value) in runtimeComponentRegistry.expand(upsert)) {
+      final explicit = upsert.containsKey(key);
+      if (!explicit && values.containsKey(key)) continue;
+      final added = !values.containsKey(key);
+      updated.add((key, values[key], value, added));
+      values[key] = value;
     }
     if (removed.isEmpty && updated.isEmpty) return;
     final structural = removed.isNotEmpty || updated.any((value) => value.$4);
@@ -1821,6 +1810,18 @@ class World {
     if (blockers.isNotEmpty) {
       throw StateError(
         'Cannot remove component $type; required by ${blockers.join(', ')}',
+      );
+    }
+  }
+
+  void _requireRuntimeRemovalAllowed(Entity entity, RuntimeComponentKey key) {
+    final blockers = runtimeComponentRegistry.removalBlockers(
+      runtimeComponentKeys(entity),
+      key,
+    );
+    if (blockers.isNotEmpty) {
+      throw StateError(
+        'Cannot remove runtime component $key; required by ${blockers.join(', ')}',
       );
     }
   }

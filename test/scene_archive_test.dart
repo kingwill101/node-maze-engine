@@ -221,6 +221,70 @@ void main() {
     );
     expect(world.entityCount, 0);
   });
+
+  test('scene restore honors world-owned runtime requirements', () {
+    const transform = RuntimeComponentKey('lua:scene', 'transform');
+    const controller = RuntimeComponentKey('lua:scene', 'controller');
+    final registry = RuntimeComponentRegistry()
+      ..register(transform, defaults: {'x': 0, 'y': 0})
+      ..register(
+        controller,
+        requires: {
+          transform: {'x': 6},
+        },
+      );
+    final world = World(runtimeComponentRegistry: registry);
+    const archive = {
+      'format': SceneArchive.format,
+      'version': SceneArchive.version,
+      'entities': [
+        {
+          'id': 1,
+          'runtime_components': [
+            {
+              'namespace': 'lua:scene',
+              'name': 'controller',
+              'value': {'speed': 3},
+            },
+          ],
+        },
+      ],
+    };
+
+    final entity = const SceneArchive()
+        .restore(world, SceneTree(), archive)
+        .entities
+        .single;
+
+    expect(world.getRuntime(entity, controller), {'speed': 3});
+    expect(world.getRuntime(entity, transform), {'x': 6, 'y': 0});
+  });
+
+  test('runtime requirement expansion fails before archive mutation', () {
+    const controller = RuntimeComponentKey('lua:scene', 'controller');
+    const missing = RuntimeComponentKey('lua:scene', 'missing');
+    final registry = RuntimeComponentRegistry()
+      ..register(controller, requires: {missing: const {}});
+    final world = World(runtimeComponentRegistry: registry);
+    const archive = {
+      'format': SceneArchive.format,
+      'version': SceneArchive.version,
+      'entities': [
+        {
+          'id': 1,
+          'runtime_components': [
+            {'namespace': 'lua:scene', 'name': 'controller', 'value': {}},
+          ],
+        },
+      ],
+    };
+
+    expect(
+      () => const SceneArchive().restore(world, SceneTree(), archive),
+      throwsStateError,
+    );
+    expect(world.entityCount, 0);
+  });
 }
 
 class _QuestMarker {

@@ -528,6 +528,65 @@ void main() {
     );
   });
 
+  test(
+    'runtime component requirements are enforced by every world mutation',
+    () {
+      const transform = RuntimeComponentKey('game', 'transform');
+      const velocity = RuntimeComponentKey('game', 'velocity');
+      final registry = RuntimeComponentRegistry()
+        ..register(transform, defaults: {'x': 0, 'y': 0})
+        ..register(
+          velocity,
+          defaults: {'x': 0, 'y': 0},
+          requires: {
+            transform: {'x': 2},
+          },
+        );
+      final world = World(runtimeComponentRegistry: registry);
+      final entity = world.create();
+
+      world.addRuntime(entity, velocity, {'x': 4, 'y': 1});
+
+      expect(world.getRuntime(entity, velocity), {'x': 4, 'y': 1});
+      expect(world.getRuntime(entity, transform), {'x': 2, 'y': 0});
+      expect(() => world.removeRuntime(entity, transform), throwsStateError);
+
+      world.patchRuntime(entity, remove: [velocity, transform]);
+      expect(world.runtimeComponentKeys(entity), isEmpty);
+
+      world.addRuntime(entity, transform, {'x': 9, 'y': 8});
+      world.addRuntime(entity, velocity, {'x': 1, 'y': 2});
+      expect(world.getRuntime(entity, transform), {
+        'x': 9,
+        'y': 8,
+      }, reason: 'implicit requirements never replace an existing value');
+
+      final another = world.create();
+      world.addRuntime(another, velocity, {'x': 5, 'y': 5});
+      expect(world.getRuntime(another, transform), {
+        'x': 2,
+        'y': 0,
+      }, reason: 'requirement defaults are copied for every insertion');
+      final third = world.create();
+      world.addRuntime(third, velocity, {'x': 6, 'y': 6});
+      (world.getRuntime(another, transform)! as Map<Object?, Object?>)['x'] =
+          77;
+      expect(world.getRuntime(third, transform), {'x': 2, 'y': 0});
+    },
+  );
+
+  test('runtime requirement errors leave archetypes unchanged', () {
+    const root = RuntimeComponentKey('game', 'root');
+    const missing = RuntimeComponentKey('game', 'missing');
+    final registry = RuntimeComponentRegistry()
+      ..register(root, requires: {missing: const {}});
+    final world = World(runtimeComponentRegistry: registry);
+    final entity = world.create();
+
+    expect(() => world.addRuntime(entity, root, const {}), throwsStateError);
+    expect(world.runtimeComponentKeys(entity), isEmpty);
+  });
+
   test('runtime components share world change tracking and observers', () {
     final world = World(maxRetainedRemovalsPerType: 1);
     const status = RuntimeComponentKey('lua', 'status');

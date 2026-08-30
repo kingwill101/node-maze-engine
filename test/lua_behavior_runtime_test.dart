@@ -3883,6 +3883,20 @@ void main() {
       expect(rootComponents['position2d'], containsPair('x', 99));
       expect(rootComponents['position2d'], containsPair('y', 88));
       expect(engine.world.get<Transform3>(root).x, 9);
+      final controllerDescriptor = engine.world.runtimeComponentRegistry
+          .descriptor(const RuntimeComponentKey('node.lua', 'controller'));
+      expect(
+        controllerDescriptor?.requires,
+        contains(const RuntimeComponentKey('node.lua', 'velocity2d')),
+      );
+      expect(
+        () => engine.world.removeRuntime(
+          root,
+          const RuntimeComponentKey('node.lua', 'position2d'),
+        ),
+        throwsStateError,
+        reason: 'the invariant is owned by World rather than only this VM',
+      );
 
       final spawned = Entity(
         (engine.world.get<ScriptProperties>(root).values['required_spawn']!
