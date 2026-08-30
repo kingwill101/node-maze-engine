@@ -719,6 +719,96 @@
           ]
         },
         {
+          "name": "SystemExecutionDiagnostic",
+          "description": "Retained execution measurements for one Lua system.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "System name.",
+              "required": true
+            },
+            {
+              "key": "runs",
+              "type": "integer",
+              "description": "Executed handler count.",
+              "required": true
+            },
+            {
+              "key": "skips",
+              "type": "integer",
+              "description": "Condition-skipped count.",
+              "required": true
+            },
+            {
+              "key": "failures",
+              "type": "integer",
+              "description": "Caught handler failure count.",
+              "required": true
+            },
+            {
+              "key": "last_microseconds",
+              "type": "integer",
+              "description": "Most recent handler duration.",
+              "required": true
+            },
+            {
+              "key": "total_microseconds",
+              "type": "integer",
+              "description": "Accumulated handler duration.",
+              "required": true
+            },
+            {
+              "key": "max_microseconds",
+              "type": "integer",
+              "description": "Longest handler duration.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "ScheduleDiagnostic",
+          "description": "Retained schedule and per-system execution measurements.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Schedule name.",
+              "required": true
+            },
+            {
+              "key": "runs",
+              "type": "integer",
+              "description": "Completed schedule count.",
+              "required": true
+            },
+            {
+              "key": "last_microseconds",
+              "type": "integer",
+              "description": "Most recent schedule duration.",
+              "required": true
+            },
+            {
+              "key": "total_microseconds",
+              "type": "integer",
+              "description": "Accumulated schedule duration.",
+              "required": true
+            },
+            {
+              "key": "max_microseconds",
+              "type": "integer",
+              "description": "Longest schedule duration.",
+              "required": true
+            },
+            {
+              "key": "systems",
+              "type": "SystemExecutionDiagnostic[]",
+              "description": "Systems in registration order.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "SystemOptions",
           "description": "Query, ordering, set membership, and condition for a Lua system.",
           "fields": [
@@ -13383,6 +13473,43 @@
           "returns": "Parallel-ready batches of system names.",
           "returnType": "string[][]",
           "nodiscard": true
+        },
+        {
+          "name": "schedule_diagnostics",
+          "qualifiedName": "App.schedule_diagnostics",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "schedule_diagnostics name",
+          "summary": "Returns retained schedule and per-system execution measurements.",
+          "params": [
+            {
+              "name": "name",
+              "type": "SystemSchedule",
+              "description": "Registered schedule.",
+              "optional": false
+            }
+          ],
+          "returns": "Run, skip, failure, and microsecond timing counters.",
+          "returnType": "ScheduleDiagnostic",
+          "nodiscard": true
+        },
+        {
+          "name": "clear_schedule_diagnostics",
+          "qualifiedName": "App.clear_schedule_diagnostics",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "clear_schedule_diagnostics [name]",
+          "summary": "Clears retained execution measurements.",
+          "params": [
+            {
+              "name": "name",
+              "type": "SystemSchedule|nil",
+              "description": "One schedule, or nil for every schedule.",
+              "optional": true
+            }
+          ]
         }
       ]
     },

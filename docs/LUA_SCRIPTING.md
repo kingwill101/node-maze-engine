@@ -30,6 +30,21 @@ Copied writable query rows are committed only when their handler succeeds.
 `App.set_error_handler(handler)` installs the fallback for systems without an
 override; pass `nil` to return the VM to fail-fast behavior.
 
+Schedule measurements are available from Lua without host-specific Dart:
+
+```lua
+local profile = App.schedule_diagnostics('update')
+for _, system in ipairs(profile.systems) do
+  print(system.name, system.runs, system.skips, system.failures,
+        system.max_microseconds)
+end
+App.clear_schedule_diagnostics('update') -- nil clears every schedule
+```
+
+The monotonic timings include Lua handler execution. Together with the run,
+skip, and failure counters they identify scripted systems worth promoting to
+reflected native Dart systems without changing their components or labels.
+
 Deferred structural commands also fail fast by default. Calling
 `Commands.set_error_handler("continue")` installs a world-level recovery
 policy and emits a buffered `command_error` event for each handled failure.

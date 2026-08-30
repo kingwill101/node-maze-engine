@@ -23,6 +23,7 @@ It demonstrates:
 - independent `EventReader` state and explicitly mutable resources;
 - an isolated telemetry sub-app with an explicit parent-world extraction step;
 - Bevy-style render extraction into a separate Flutter Scene sub-app world;
+- retained Lua schedule diagnostics used to profile the custom garden ritual;
 - native and Lua-authored custom schedules that run only at explicit phase
   boundaries;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and

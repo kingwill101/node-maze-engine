@@ -173,6 +173,68 @@ class CompiledSchedulePlan {
   final List<SystemAmbiguity> ambiguities;
 }
 
+/// Retained execution measurements for one registered system.
+class SystemExecutionDiagnostic {
+  const SystemExecutionDiagnostic({
+    required this.name,
+    required this.runs,
+    required this.skips,
+    required this.failures,
+    required this.lastElapsed,
+    required this.totalElapsed,
+    required this.maxElapsed,
+  });
+
+  final String name;
+  final int runs;
+  final int skips;
+  final int failures;
+  final Duration lastElapsed;
+  final Duration totalElapsed;
+  final Duration maxElapsed;
+}
+
+/// Retained execution measurements for one schedule.
+class ScheduleExecutionDiagnostic {
+  const ScheduleExecutionDiagnostic({
+    required this.name,
+    required this.runs,
+    required this.lastElapsed,
+    required this.totalElapsed,
+    required this.maxElapsed,
+    required this.systems,
+  });
+
+  final String name;
+  final int runs;
+  final Duration lastElapsed;
+  final Duration totalElapsed;
+  final Duration maxElapsed;
+  final List<SystemExecutionDiagnostic> systems;
+}
+
+class _MutableSystemDiagnostic {
+  _MutableSystemDiagnostic(this.name);
+
+  final String name;
+  int runs = 0;
+  int skips = 0;
+  int failures = 0;
+  Duration lastElapsed = Duration.zero;
+  Duration totalElapsed = Duration.zero;
+  Duration maxElapsed = Duration.zero;
+
+  SystemExecutionDiagnostic snapshot() => SystemExecutionDiagnostic(
+    name: name,
+    runs: runs,
+    skips: skips,
+    failures: failures,
+    lastElapsed: lastElapsed,
+    totalElapsed: totalElapsed,
+    maxElapsed: maxElapsed,
+  );
+}
+
 typedef _ScheduleGraph = ({
   Map<SystemConfig, Set<SystemConfig>> outgoing,
   Map<SystemConfig, int> indegree,
@@ -263,6 +325,12 @@ class EngineSchedule {
   final Set<String> _configuredSets = <String>{};
   final Map<SystemConfig, Object?> _localStates = <SystemConfig, Object?>{};
   final Set<SystemConfig> _initializedLocals = <SystemConfig>{};
+  final Map<SystemConfig, _MutableSystemDiagnostic> _diagnostics = {};
+  String _diagnosticName = 'schedule';
+  int _runs = 0;
+  Duration _lastElapsed = Duration.zero;
+  Duration _totalElapsed = Duration.zero;
+  Duration _maxElapsed = Duration.zero;
   CompiledSchedulePlan? _compiled;
 
   Iterable<SystemConfig> get systems => List.unmodifiable(_systems);
@@ -291,7 +359,27 @@ class EngineSchedule {
     _compiled = null;
   }
 
-  void run(EngineContext context, double deltaSeconds) {
+  void run(
+    EngineContext context,
+    double deltaSeconds, {
+    String diagnosticName = 'schedule',
+  }) {
+    _diagnosticName = diagnosticName;
+    final scheduleWatch = Stopwatch()..start();
+    try {
+      _run(context, deltaSeconds);
+    } finally {
+      scheduleWatch.stop();
+      _runs++;
+      _lastElapsed = scheduleWatch.elapsed;
+      _totalElapsed += scheduleWatch.elapsed;
+      if (scheduleWatch.elapsed > _maxElapsed) {
+        _maxElapsed = scheduleWatch.elapsed;
+      }
+    }
+  }
+
+  void _run(EngineContext context, double deltaSeconds) {
     final plan = compile();
     if (ambiguityDetection == ScheduleAmbiguityDetection.error) {
       final conflicts = plan.ambiguities;
@@ -309,9 +397,14 @@ class EngineSchedule {
         entry.key: entry.value.runIf?.call(context) ?? true,
     };
     for (final config in plan.ordered) {
+      final diagnostic = _diagnostics.putIfAbsent(
+        config,
+        () => _MutableSystemDiagnostic(_systemName(config)),
+      );
       final setsRun = config.inSets.every((set) => setConditions[set] ?? true);
       if (setsRun && (config.runIf?.call(context) ?? true)) {
         final system = config.system;
+        final watch = Stopwatch()..start();
         try {
           if (system is LocalSystem) {
             if (_initializedLocals.add(config)) {
@@ -322,6 +415,7 @@ class EngineSchedule {
             system.update(context, deltaSeconds);
           }
         } catch (error, stackTrace) {
+          diagnostic.failures++;
           final handler =
               config.onError ??
               context.resources.maybeGet<FallbackSystemErrorHandler>()?.handler;
@@ -338,9 +432,45 @@ class EngineSchedule {
           if (directive != SystemErrorDirective.continueSchedule) {
             Error.throwWithStackTrace(error, stackTrace);
           }
+        } finally {
+          watch.stop();
+          diagnostic.runs++;
+          diagnostic.lastElapsed = watch.elapsed;
+          diagnostic.totalElapsed += watch.elapsed;
+          if (watch.elapsed > diagnostic.maxElapsed) {
+            diagnostic.maxElapsed = watch.elapsed;
+          }
         }
+      } else {
+        diagnostic.skips++;
       }
     }
+  }
+
+  /// Returns a stable snapshot of retained schedule and per-system timings.
+  ScheduleExecutionDiagnostic diagnostics() => ScheduleExecutionDiagnostic(
+    name: _diagnosticName,
+    runs: _runs,
+    lastElapsed: _lastElapsed,
+    totalElapsed: _totalElapsed,
+    maxElapsed: _maxElapsed,
+    systems: List.unmodifiable(
+      _systems.map(
+        (config) =>
+            (_diagnostics[config] ??
+                    _MutableSystemDiagnostic(_systemName(config)))
+                .snapshot(),
+      ),
+    ),
+  );
+
+  /// Clears measurements without changing systems or the compiled plan.
+  void clearDiagnostics() {
+    _diagnostics.clear();
+    _runs = 0;
+    _lastElapsed = Duration.zero;
+    _totalElapsed = Duration.zero;
+    _maxElapsed = Duration.zero;
   }
 
   /// Releases initialized local values in reverse registration order.
@@ -625,9 +755,22 @@ class Schedules {
       throw StateError('Recursive schedule execution: ${label.name}');
     }
     try {
-      schedule.run(context, deltaSeconds);
+      schedule.run(context, deltaSeconds, diagnosticName: label.name);
     } finally {
       _active.remove(label);
+    }
+  }
+
+  ScheduleExecutionDiagnostic diagnostics(ScheduleKey label) =>
+      get(label).diagnostics();
+
+  void clearDiagnostics([ScheduleKey? label]) {
+    if (label != null) {
+      get(label).clearDiagnostics();
+      return;
+    }
+    for (final schedule in _values.values) {
+      schedule.clearDiagnostics();
     }
   }
 

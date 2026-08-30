@@ -64,6 +64,12 @@ Native ordering, batches, and ambiguity results are produced together as an
 immutable `CompiledSchedulePlan`. The schedule reuses that plan for execution
 and per-frame diagnostics, invalidating it only when a system is added or a set
 is configured.
+Every schedule also retains measured execution diagnostics. `GameApp`
+exposes completed schedule runs and last/total/maximum elapsed time, while each
+registered system reports runs, condition skips, failures, and the same timing
+values. Measurements use a monotonic clock, survive across frames, and can be
+cleared independently from the compiled plan. This makes the Lua-to-Dart
+optimization boundary evidence-driven rather than speculative.
 Registration snapshots every ordering set, membership, access declaration,
 and ambiguity exception into unmodifiable collections. Mutating a caller-owned
 set later therefore cannot corrupt or silently stale the compiled plan.

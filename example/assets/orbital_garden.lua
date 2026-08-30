@@ -80,6 +80,10 @@ function fixed_update(entity, delta)
     with = { 'orbit_motion' },
   }, 100))
   App.run_schedule('garden_ritual', entity, delta)
+  Resource.insert(
+    'lua_schedule_diagnostic',
+    App.schedule_diagnostics('garden_ritual')
+  )
   if not World.has(entity, 'orbit_motion') then return end
   local orbit = World.get(entity, 'orbit_motion')
   if math.sin(orbit.phase * 2) > 0.995 then

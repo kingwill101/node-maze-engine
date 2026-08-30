@@ -248,6 +248,10 @@ void main() {
     expect(annotations, contains('function App.run_schedule('));
     expect(annotations, contains('function App.schedules('));
     expect(annotations, contains('function App.schedule_plan(name)'));
+    expect(annotations, contains('---@class ScheduleDiagnostic'));
+    expect(annotations, contains('---@class SystemExecutionDiagnostic'));
+    expect(annotations, contains('function App.schedule_diagnostics(name)'));
+    expect(annotations, contains('function App.clear_schedule_diagnostics('));
     expect(annotations, contains('---@field in_sets? string|string[]'));
     expect(annotations, contains('---@field local_state? table'));
     expect(
@@ -2458,6 +2462,46 @@ void main() {
 
     await expectLater(lua.runSchedule('recursive', root, 0), throwsA(anything));
   });
+
+  test(
+    'Lua schedule diagnostics retain runs skips failures and timings',
+    () async {
+      final engine = EngineContext();
+      final root = engine.world.create([ScriptProperties()]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      App.add_system('run', 'update', function(entity, delta) end)
+      App.add_system('skip', 'update', {
+        run_if = function(entity, delta) return false end,
+      }, function(entity, delta) end)
+      App.add_system('fail', 'update', {
+        on_error = 'continue',
+      }, function(entity, delta) error('measured failure') end)
+
+      function update(entity, delta)
+        Resource.insert('schedule_diagnostic', App.schedule_diagnostics('update'))
+        App.clear_schedule_diagnostics('update')
+        Resource.insert('cleared_diagnostic', App.schedule_diagnostics('update'))
+      end
+    ''');
+
+      await lua.update(root, .1);
+      final resources = engine.resources.get<ScriptResources>();
+      final diagnostic = resources.get('schedule_diagnostic')! as Map;
+      expect(diagnostic['name'], 'update');
+      expect(diagnostic['runs'], 1);
+      expect(diagnostic['last_microseconds'], isA<int>());
+      final systems = (diagnostic['systems']! as Map).values
+          .cast<Map>()
+          .toList();
+      expect(systems.map((system) => system['name']), ['run', 'skip', 'fail']);
+      expect(systems[0]['runs'], 1);
+      expect(systems[1]['skips'], 1);
+      expect(systems[2]['runs'], 1);
+      expect(systems[2]['failures'], 1);
+      expect((resources.get('cleared_diagnostic')! as Map)['runs'], 0);
+    },
+  );
 
   test('Lua system dependency cycles fail before handlers run', () async {
     final engine = EngineContext();

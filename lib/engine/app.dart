@@ -202,6 +202,16 @@ class GameApp {
   List<List<SystemConfig>> executionPlan(ScheduleKey schedule) =>
       schedules.get(schedule).executionBatches();
 
+  /// Returns retained timing and run-count diagnostics for [schedule].
+  ScheduleExecutionDiagnostic scheduleDiagnostics(ScheduleKey schedule) =>
+      schedules.diagnostics(schedule);
+
+  /// Clears one schedule's measurements, or every schedule when omitted.
+  GameApp clearScheduleDiagnostics([ScheduleKey? schedule]) {
+    schedules.clearDiagnostics(schedule);
+    return this;
+  }
+
   /// Registers a schedule that is run explicitly rather than by [update].
   GameApp addSchedule(ScheduleKey label, [EngineSchedule? schedule]) {
     _ensureConfigurable('add schedule ${label.name}');

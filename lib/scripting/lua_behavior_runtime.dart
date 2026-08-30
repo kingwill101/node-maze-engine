@@ -80,6 +80,7 @@ class LuaBehaviorRuntime {
   final void Function(LuaSignal signal)? emitSignal;
   final SceneTree? sceneTree;
   final LuaLike _lua = LuaLike();
+  final Stopwatch _diagnosticClock = Stopwatch()..start();
   final Map<String, NodeLuaCallback> _bindings = {};
   final Map<String, String> _modulePaths = <String, String>{};
   final Map<String, _ScriptTimer> _timers = {};
@@ -3043,6 +3044,29 @@ class LuaBehaviorRuntime {
                   returnType: 'string[][]',
                 ),
               ),
+            if (namespace == 'App')
+              'schedule_diagnostics': (
+                callback: placeholder('App.schedule_diagnostics'),
+                doc: doc(
+                  'Returns retained schedule and per-system execution measurements.',
+                  [DocParam('name', 'SystemSchedule', 'Registered schedule.')],
+                  returns:
+                      'Run, skip, failure, and microsecond timing counters.',
+                  returnType: 'ScheduleDiagnostic',
+                ),
+              ),
+            if (namespace == 'App')
+              'clear_schedule_diagnostics': (
+                callback: placeholder('App.clear_schedule_diagnostics'),
+                doc: doc('Clears retained execution measurements.', [
+                  DocParam(
+                    'name',
+                    'SystemSchedule|nil',
+                    'One schedule, or nil for every schedule.',
+                    optional: true,
+                  ),
+                ]),
+              ),
           },
         ),
       );
@@ -3081,6 +3105,7 @@ class LuaBehaviorRuntime {
   }
 
   void _registerApi() {
+    _expose('diagnostic_now', (_) => _diagnosticClock.elapsedMicroseconds);
     _expose(
       'native_component_has',
       (args) => _nativeBindings.byName(_string(args, 0)) != null,
@@ -6260,6 +6285,53 @@ local __node_system_sets = {
   post_update = {}, shutdown = {}
 }
 local __node_active_schedules = {}
+local __node_schedule_diagnostics = {}
+
+local function __node_diagnostic(name)
+  local diagnostic = __node_schedule_diagnostics[name]
+  if diagnostic == nil then
+    diagnostic = {
+      runs = 0, last_microseconds = 0, total_microseconds = 0,
+      max_microseconds = 0, systems = {}
+    }
+    __node_schedule_diagnostics[name] = diagnostic
+  end
+  return diagnostic
+end
+
+local function __node_system_diagnostic(schedule, name)
+  local diagnostic = __node_diagnostic(schedule)
+  local system = diagnostic.systems[name]
+  if system == nil then
+    system = {
+      runs = 0, skips = 0, failures = 0, last_microseconds = 0,
+      total_microseconds = 0, max_microseconds = 0
+    }
+    diagnostic.systems[name] = system
+  end
+  return system
+end
+
+local function __node_record_system(schedule, name, started, failed)
+  local system = __node_system_diagnostic(schedule, name)
+  local elapsed = diagnostic_now() - started
+  system.runs = system.runs + 1
+  if failed then system.failures = system.failures + 1 end
+  system.last_microseconds = elapsed
+  system.total_microseconds = system.total_microseconds + elapsed
+  if elapsed > system.max_microseconds then system.max_microseconds = elapsed end
+end
+
+local function __node_record_schedule(schedule, started)
+  local diagnostic = __node_diagnostic(schedule)
+  local elapsed = diagnostic_now() - started
+  diagnostic.runs = diagnostic.runs + 1
+  diagnostic.last_microseconds = elapsed
+  diagnostic.total_microseconds = diagnostic.total_microseconds + elapsed
+  if elapsed > diagnostic.max_microseconds then
+    diagnostic.max_microseconds = elapsed
+  end
+end
 
 __node_builtin_require = __node_builtin_require or require
 local __node_require_stack = {}
@@ -6997,6 +7069,7 @@ local function __node_order_systems(schedule)
 end
 
 local function __node_run_systems(schedule, entity, delta)
+  local schedule_started = diagnostic_now()
   local sets = __node_system_sets[schedule] or {}
   local set_conditions = {}
   for set_name, set in pairs(sets) do
@@ -7030,10 +7103,15 @@ local function __node_run_systems(schedule, entity, delta)
         event_batch = event_result.events
       end
       local function run_handler(context)
+        local started = diagnostic_now()
         local result = table.pack(pcall(
           system.handler, context, delta, event_batch, system.local_state
         ))
-        if result[1] then return true end
+        if result[1] then
+          __node_record_system(schedule, system.name, started, false)
+          return true
+        end
+        __node_record_system(schedule, system.name, started, true)
         local error_handler = system.on_error
         if error_handler == nil then
           error_handler = __node_fallback_system_error_handler
@@ -7072,8 +7150,12 @@ local function __node_run_systems(schedule, entity, delta)
           commit_query_rows(context, write_names)
         end
       end
+    else
+      local diagnostic = __node_system_diagnostic(schedule, system.name)
+      diagnostic.skips = diagnostic.skips + 1
     end
   end
+  __node_record_schedule(schedule, schedule_started)
 end
 
 local function __node_apply_states()
@@ -7139,6 +7221,39 @@ function App.schedule_plan(name)
   end
   local _, plan = __node_order_systems(name)
   return plan
+end
+function App.schedule_diagnostics(name)
+  if __node_systems[name] == nil then
+    error('Unknown schedule: ' .. tostring(name))
+  end
+  local source = __node_diagnostic(name)
+  local result = {
+    name = name, runs = source.runs,
+    last_microseconds = source.last_microseconds,
+    total_microseconds = source.total_microseconds,
+    max_microseconds = source.max_microseconds,
+    systems = {}
+  }
+  for _, registered in ipairs(__node_systems[name]) do
+    local system = __node_system_diagnostic(name, registered.name)
+    table.insert(result.systems, {
+      name = registered.name, runs = system.runs, skips = system.skips,
+      failures = system.failures, last_microseconds = system.last_microseconds,
+      total_microseconds = system.total_microseconds,
+      max_microseconds = system.max_microseconds
+    })
+  end
+  return result
+end
+function App.clear_schedule_diagnostics(name)
+  if name == nil then
+    __node_schedule_diagnostics = {}
+    return
+  end
+  if __node_systems[name] == nil then
+    error('Unknown schedule: ' .. tostring(name))
+  end
+  __node_schedule_diagnostics[name] = nil
 end
 function App.run_schedule(name, entity, delta)
   if __node_systems[name] == nil then

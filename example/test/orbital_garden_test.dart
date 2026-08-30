@@ -120,6 +120,14 @@ void main() {
     );
     scripts.fixedUpdate(1 / 60);
     await scripts.clear();
+    final luaDiagnostic = app.context.resources.get<ScriptResources>().get(
+      'lua_schedule_diagnostic',
+    );
+    expect(luaDiagnostic, isA<Map<Object?, Object?>>());
+    final diagnostic = luaDiagnostic! as Map<Object?, Object?>;
+    expect(diagnostic['name'], 'garden_ritual');
+    expect(diagnostic['runs'], 1);
+    expect((diagnostic['systems']! as Map<Object?, Object?>), hasLength(2));
     final scriptedLocation = app.context.resources.get<ScriptResources>().get(
       'lua_director_location',
     );

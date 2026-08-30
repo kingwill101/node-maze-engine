@@ -49,6 +49,15 @@ class NodeEngineLuaLibrary extends Library {
   );
 
   static const docs = <String, FunctionDoc>{
+    'diagnostic_now': FunctionDoc(
+      summary: 'Reads the VM monotonic profiling clock in microseconds.',
+      params: [],
+      returns: 'Elapsed microseconds since this Lua runtime was created.',
+      returnType: 'integer',
+      category: 'diagnostics',
+      scope: AccessScope.private,
+      nodiscard: true,
+    ),
     'get_node': FunctionDoc(
       summary: 'Finds an entity by its scene-tree path.',
       params: [DocParam('path', 'string', 'Scene-tree path.')],
@@ -1429,6 +1438,96 @@ class NodeEngineLuaLibrary extends Library {
           key: 'paused',
           type: 'boolean',
           description: 'Starts this timer paused.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'SystemExecutionDiagnostic',
+      description: 'Retained execution measurements for one Lua system.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'System name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'runs',
+          type: 'integer',
+          description: 'Executed handler count.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'skips',
+          type: 'integer',
+          description: 'Condition-skipped count.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'failures',
+          type: 'integer',
+          description: 'Caught handler failure count.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'last_microseconds',
+          type: 'integer',
+          description: 'Most recent handler duration.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'total_microseconds',
+          type: 'integer',
+          description: 'Accumulated handler duration.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'max_microseconds',
+          type: 'integer',
+          description: 'Longest handler duration.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'ScheduleDiagnostic',
+      description: 'Retained schedule and per-system execution measurements.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Schedule name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'runs',
+          type: 'integer',
+          description: 'Completed schedule count.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'last_microseconds',
+          type: 'integer',
+          description: 'Most recent schedule duration.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'total_microseconds',
+          type: 'integer',
+          description: 'Accumulated schedule duration.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'max_microseconds',
+          type: 'integer',
+          description: 'Longest schedule duration.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'systems',
+          type: 'SystemExecutionDiagnostic[]',
+          description: 'Systems in registration order.',
+          required: true,
         ),
       ],
     ),

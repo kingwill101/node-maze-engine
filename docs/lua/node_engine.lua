@@ -206,6 +206,27 @@
 ---@field clock? TimerClock # Clock advanced by update or fixed_update.
 ---@field paused? boolean # Starts this timer paused.
 
+---@class SystemExecutionDiagnostic
+---Retained execution measurements for one Lua system.
+---
+---@field name string # System name.
+---@field runs integer # Executed handler count.
+---@field skips integer # Condition-skipped count.
+---@field failures integer # Caught handler failure count.
+---@field last_microseconds integer # Most recent handler duration.
+---@field total_microseconds integer # Accumulated handler duration.
+---@field max_microseconds integer # Longest handler duration.
+
+---@class ScheduleDiagnostic
+---Retained schedule and per-system execution measurements.
+---
+---@field name string # Schedule name.
+---@field runs integer # Completed schedule count.
+---@field last_microseconds integer # Most recent schedule duration.
+---@field total_microseconds integer # Accumulated schedule duration.
+---@field max_microseconds integer # Longest schedule duration.
+---@field systems SystemExecutionDiagnostic[] # Systems in registration order.
+
 ---@class SystemOptions
 ---Query, ordering, set membership, and condition for a Lua system.
 ---
@@ -3204,6 +3225,16 @@ function App.schedules() end
 ---@param name SystemSchedule # Registered schedule.
 ---@return string[][] # Parallel-ready batches of system names.
 function App.schedule_plan(name) end
+
+---@nodiscard
+---Returns retained schedule and per-system execution measurements.
+---@param name SystemSchedule # Registered schedule.
+---@return ScheduleDiagnostic # Run, skip, failure, and microsecond timing counters.
+function App.schedule_diagnostics(name) end
+
+---Clears retained execution measurements.
+---@param name? SystemSchedule|nil # One schedule, or nil for every schedule.
+function App.clear_schedule_diagnostics(name) end
 
 ---@type table
 Prefab = Prefab or {}

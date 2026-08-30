@@ -404,6 +404,51 @@ void main() {
     ]);
   });
 
+  test('schedule diagnostics retain runs skips failures and timings', () {
+    const profile = CustomScheduleLabel('profile');
+    final app = GameApp()
+      ..addSchedule(profile)
+      ..addSystem(profile, _ClosureSystem((_) {}), label: 'run')
+      ..addSystem(
+        profile,
+        const _LogSystem('skip'),
+        label: 'skip',
+        runIf: (_) => false,
+      )
+      ..addSystem(
+        profile,
+        _ClosureSystem((_) => throw StateError('measured failure')),
+        label: 'fail',
+        onError: SystemErrorHandlers.continueSchedule,
+      );
+
+    app.runSchedule(profile, .25);
+    app.runSchedule(profile, .25);
+
+    final diagnostic = app.scheduleDiagnostics(profile);
+    expect(diagnostic.name, 'profile');
+    expect(diagnostic.runs, 2);
+    expect(diagnostic.lastElapsed.inMicroseconds, isNonNegative);
+    expect(diagnostic.totalElapsed.inMicroseconds, isNonNegative);
+    expect(diagnostic.maxElapsed.inMicroseconds, isNonNegative);
+    expect(diagnostic.systems.map((system) => system.name), [
+      'run',
+      'skip',
+      'fail',
+    ]);
+    expect(diagnostic.systems[0].runs, 2);
+    expect(diagnostic.systems[0].skips, 0);
+    expect(diagnostic.systems[1].runs, 0);
+    expect(diagnostic.systems[1].skips, 2);
+    expect(diagnostic.systems[2].runs, 2);
+    expect(diagnostic.systems[2].failures, 2);
+
+    app.clearScheduleDiagnostics(profile);
+    final cleared = app.scheduleDiagnostics(profile);
+    expect(cleared.runs, 0);
+    expect(cleared.systems.every((system) => system.runs == 0), isTrue);
+  });
+
   test('exclusive systems receive their own execution batch', () {
     final schedule = EngineSchedule()
       ..add(
