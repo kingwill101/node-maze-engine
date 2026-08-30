@@ -53,6 +53,11 @@ commands may include `--enable-flutter-gpu`. The app manifests also enable it
 for macOS, iOS, and Android, so debug/profile/release builds work when launched
 without the flag. The web backend uses WebGL2 and does not need it.
 
+For a small reference application without the game-center code, see
+[`example/`](example/README.md). Orbital Garden demonstrates the recommended
+plugin, schedule, query, event, resource, Lua behavior, render-extraction, and
+Flutter host boundaries using only the public engine package.
+
 ## Architecture
 
 The engine kernel owns storage, deterministic simulation, collision, input,

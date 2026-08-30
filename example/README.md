@@ -1,0 +1,41 @@
+# Node ECS reference example
+
+Orbital Garden is the smallest complete example of the intended engine
+architecture. It is deliberately separate from the game center and only uses
+the public `package:node/node_engine.dart` API.
+
+It demonstrates:
+
+- a reusable `GamePlugin` that registers a reflected native component,
+  resource, and event;
+- startup, fixed-update, update, transform-propagation, and render-extraction
+  schedules;
+- `QueryState` for a performance-critical native movement system;
+- independent `EventReader` state and explicitly mutable resources;
+- backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
+  `SceneEnvironment3d` data realized by `FlutterSceneAdapter`;
+- a Lua behavior attached to an ECS entity;
+- a native component requirement that lets Lua add `orbit_motion` and receive
+  `local_transform` automatically;
+- a thin Flutter host that owns only the render scene, camera, and HUD.
+
+Run on macOS:
+
+```sh
+cd example
+fvm flutter run --enable-flutter-gpu -d macos
+```
+
+The example's macOS manifest also enables Flutter GPU, so
+`fvm flutter run -d macos` works. Keep the flag in scripts and CI because it
+makes the requirement explicit and is still needed by some Flutter channels.
+
+Run on web:
+
+```sh
+cd example
+fvm flutter run --enable-flutter-gpu -d chrome
+```
+
+The game/plugin boundary is in `lib/orbital_garden.dart`; Flutter presentation
+is in `lib/main.dart`; Lua behavior is in `assets/orbital_garden.lua`.

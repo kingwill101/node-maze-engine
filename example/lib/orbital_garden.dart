@@ -1,0 +1,281 @@
+import 'dart:math' as math;
+
+import 'package:node/node_engine.dart';
+import 'package:vector_math/vector_math.dart';
+
+GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) => GameApp()
+  ..addPlugin(const DefaultPlugins())
+  ..insertResource(scripts)
+  ..addPlugin(const SceneRenderPlugin())
+  ..addPlugin(const OrbitalGardenPlugin());
+
+class OrbitalGardenPlugin implements GamePlugin {
+  const OrbitalGardenPlugin();
+
+  @override
+  String get name => 'example.orbital_garden';
+
+  @override
+  void build(GameApp app) {
+    app
+      ..registerComponent(
+        ReflectedNativeComponent<OrbitMotion>(
+          name: 'orbit_motion',
+          schema: const {
+            'defaults': {'radius': 3.0, 'speed': 1.0, 'phase': 0.0},
+            'fields': {
+              'radius': {'type': 'number', 'min': 0.1},
+              'speed': {'type': 'number'},
+              'phase': {'type': 'number'},
+            },
+            'allow_extra': false,
+            'requires': {'local_transform': true},
+          },
+          encoder: (value) => {
+            'radius': value.radius,
+            'speed': value.speed,
+            'phase': value.phase,
+          },
+          decoder: (raw) {
+            final data = raw! as Map<Object?, Object?>;
+            return OrbitMotion(
+              radius: (data['radius']! as num).toDouble(),
+              speed: (data['speed']! as num).toDouble(),
+              phase: (data['phase']! as num).toDouble(),
+            );
+          },
+        ),
+      )
+      ..registerResource(
+        ReflectedNativeResource<GardenStats>(
+          name: 'garden_stats',
+          schema: const {
+            'defaults': {'orbits_completed': 0},
+            'fields': {
+              'orbits_completed': {'type': 'integer', 'min': 0},
+            },
+            'allow_extra': false,
+          },
+          encoder: (value) => {'orbits_completed': value.orbitsCompleted},
+          decoder: (raw) => GardenStats(
+            orbitsCompleted:
+                ((raw! as Map<Object?, Object?>)['orbits_completed']! as num)
+                    .toInt(),
+          ),
+        ),
+      )
+      ..registerEvent(
+        ReflectedNativeEvent<OrbitCompleted>(
+          name: 'orbit_completed',
+          encoder: (event) => ReflectedEventValue(
+            payload: {'entity': event.entity.id},
+            source: event.entity.id,
+          ),
+          decoder: (raw, source) => OrbitCompleted(
+            Entity(
+              ((raw! as Map<Object?, Object?>)['entity'] as num?)?.toInt() ??
+                  source!,
+            ),
+          ),
+        ),
+      )
+      ..insertResource(GardenStats())
+      ..insertResource(GardenEnvironment())
+      ..addSystem(
+        ScheduleLabel.startup,
+        const SeedGardenSystem(),
+        label: 'garden.seed',
+      )
+      ..addSystem(
+        ScheduleLabel.fixedUpdate,
+        OrbitSystem(),
+        label: 'garden.orbit',
+      )
+      ..addSystem(
+        ScheduleLabel.fixedUpdate,
+        const LuaGardenSystem(),
+        label: 'garden.lua',
+        after: const {'garden.orbit'},
+      )
+      ..addSystem(
+        ScheduleLabel.update,
+        OrbitEventSystem(),
+        label: 'garden.events',
+      );
+  }
+}
+
+class OrbitMotion {
+  OrbitMotion({required this.radius, required this.speed, required this.phase});
+
+  double radius;
+  double speed;
+  double phase;
+}
+
+class GardenStats {
+  GardenStats({this.orbitsCompleted = 0});
+  int orbitsCompleted;
+}
+
+class OrbitCompleted {
+  const OrbitCompleted(this.entity);
+  final Entity entity;
+}
+
+class GardenScene {
+  const GardenScene(this.director);
+  final Entity director;
+}
+
+class GardenEnvironment {
+  GardenEnvironment()
+    : value = SceneEnvironment3d(
+        bloom: true,
+        bloomIntensity: .32,
+        bloomThreshold: .75,
+        vignette: true,
+        vignetteIntensity: .28,
+        ambientOcclusion: true,
+        exposure: 1.1,
+      );
+
+  final SceneEnvironment3d value;
+}
+
+class SeedGardenSystem implements EngineSystem {
+  const SeedGardenSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    final world = context.world;
+    world.create([
+      LocalTransform(translation: Vector3(0, -.65, 0)),
+      SceneMesh3d(
+        primitive: ScenePrimitive.cylinder,
+        width: 9,
+        height: .35,
+        depth: 9,
+      ),
+      SceneMaterial3d(
+        kind: SceneMaterialKind.physicallyBased,
+        color: '#111b38',
+        metallic: .72,
+        roughness: .28,
+      ),
+    ]);
+    world.create([
+      LocalTransform(translation: Vector3(0, .15, 0), scale: Vector3.all(1.4)),
+      SceneMesh3d(primitive: ScenePrimitive.icosphere),
+      SceneMaterial3d(
+        kind: SceneMaterialKind.physicallyBased,
+        color: '#ffd56a',
+        emissive: 2.4,
+        emissiveColor: '#ff9e45',
+        roughness: .18,
+      ),
+    ]);
+    world.create([
+      LocalTransform(translation: Vector3(3, 6, 5)),
+      SceneLight3d(
+        kind: SceneLightKind.directional,
+        intensity: 2.2,
+        color: '#dce9ff',
+        castShadows: true,
+        localDirection: Vector3(-.4, -1, -.5),
+      ),
+    ]);
+
+    const colors = ['#69e6ff', '#b891ff', '#ff6fae', '#78f0b0', '#ffb45f'];
+    for (var index = 0; index < 10; index++) {
+      final size = .38 + (index % 3) * .09;
+      world.create([
+        LocalTransform(),
+        OrbitMotion(
+          radius: 2.4 + (index % 4) * .68,
+          speed: .34 + index * .035,
+          phase: index * math.pi * .37,
+        ),
+        SceneMesh3d(
+          primitive: index.isEven
+              ? ScenePrimitive.icosphere
+              : ScenePrimitive.torus,
+          width: size,
+          height: size,
+          depth: size,
+        ),
+        SceneMaterial3d(
+          kind: SceneMaterialKind.physicallyBased,
+          color: colors[index % colors.length],
+          emissive: .55,
+          emissiveColor: colors[index % colors.length],
+          metallic: .35,
+          roughness: .22,
+        ),
+      ]);
+    }
+
+    final director = world.create([
+      SceneMesh3d(
+        primitive: ScenePrimitive.sphere,
+        width: .7,
+        height: .7,
+        depth: .7,
+      ),
+      SceneMaterial3d(
+        kind: SceneMaterialKind.physicallyBased,
+        color: '#ffffff',
+        emissive: 1.2,
+        emissiveColor: '#70ffe4',
+        roughness: .1,
+      ),
+    ]);
+    context.resources.insert(GardenScene(director));
+  }
+}
+
+class OrbitSystem implements EngineSystem {
+  final QueryState movers = QueryState(
+    QueryFilter(all: const [OrbitMotion, LocalTransform]),
+  );
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    for (final entity in movers.read(context.world)) {
+      final orbit = context.world.getMut<OrbitMotion>(entity);
+      final previous = orbit.phase;
+      orbit.phase += orbit.speed * deltaSeconds;
+      if ((previous / (math.pi * 2)).floor() !=
+          (orbit.phase / (math.pi * 2)).floor()) {
+        context.events.emit(OrbitCompleted(entity));
+      }
+      final transform = context.world.getMut<LocalTransform>(entity);
+      transform.translation
+        ..x = math.cos(orbit.phase) * orbit.radius
+        ..y = .35 + math.sin(orbit.phase * 1.7) * .42
+        ..z = math.sin(orbit.phase) * orbit.radius;
+      transform.rotation.setFrom(
+        Quaternion.axisAngle(Vector3(0, 1, 0), -orbit.phase * 1.5),
+      );
+    }
+  }
+}
+
+class OrbitEventSystem implements EngineSystem {
+  final EventReader<OrbitCompleted> reader = EventReader<OrbitCompleted>();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    final events = context.events.read(reader);
+    if (events.isEmpty) return;
+    context.resources.getMut<GardenStats>().orbitsCompleted += events.length;
+  }
+}
+
+class LuaGardenSystem implements EngineSystem {
+  const LuaGardenSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) =>
+      context.resources.get<LuaBehaviorScheduler>().fixedUpdate(deltaSeconds);
+}

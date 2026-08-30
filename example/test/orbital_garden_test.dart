@@ -1,0 +1,54 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:node/node_engine.dart';
+import 'package:node_ecs_example/orbital_garden.dart';
+
+void main() {
+  test('reference plugin builds and advances through public engine APIs', () {
+    final app = createOrbitalGarden(LuaBehaviorScheduler())..update(0);
+
+    expect(
+      app.plugins,
+      containsAll([
+        'node.default_plugins',
+        'node.scene_render',
+        'example.orbital_garden',
+      ]),
+    );
+    expect(
+      app.context.resources.get<GardenScene>().director.id,
+      greaterThan(0),
+    );
+    expect(app.context.world.query<OrbitMotion>().length, 10);
+    expect(app.context.resources.get<ExtractedScene>().entities, isNotEmpty);
+
+    final before = app.context.world.query<OrbitMotion>().first.$2.phase;
+    app.update(1 / 30);
+    final after = app.context.world.query<OrbitMotion>().first.$2.phase;
+    expect(after, greaterThan(before));
+  });
+
+  test('Lua director composes reflected native components', () async {
+    final scripts = LuaBehaviorScheduler();
+    final app = createOrbitalGarden(scripts)..update(0);
+    final director = app.context.resources.get<GardenScene>().director;
+
+    await scripts.attach(
+      entity: director,
+      runtime: LuaBehaviorRuntime(app.context),
+      source: File('assets/orbital_garden.lua').readAsStringSync(),
+      scriptPath: 'assets/orbital_garden.lua',
+    );
+
+    expect(app.context.world.get<OrbitMotion>(director).radius, 4.7);
+    expect(app.context.world.has<LocalTransform>(director), isTrue);
+    expect(app.context.world.query<OrbitMotion>().length, 11);
+    expect(
+      app.context.resources.get<ScriptResources>().contains('lua_director'),
+      isTrue,
+    );
+    await scripts.clear();
+    await app.dispose();
+  });
+}
