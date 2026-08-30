@@ -209,6 +209,16 @@ void main() {
     expect(annotations, contains('function World.query_cache()'));
     expect(annotations, contains('function World.query_single(filter)'));
     expect(annotations, contains('function World.query_row_single(filter)'));
+    expect(annotations, contains('---@class QueryEntityPair'));
+    expect(annotations, contains('---@class QueryRowPair'));
+    expect(
+      annotations,
+      contains('function World.query_pairs(filter, max_pairs)'),
+    );
+    expect(
+      annotations,
+      contains('function World.query_row_pairs(filter, max_pairs)'),
+    );
     expect(annotations, contains('---@class QueryChangeResult'));
     expect(annotations, contains('---@field fetch? string|string[]'));
     expect(annotations, contains('---@field fetch_optional? string|string[]'));
@@ -1754,6 +1764,19 @@ void main() {
       entity_set_property($root, 'unique_velocity', unique_row.components.velocity.x)
       entity_set_property($root, 'unique_absent', absent == nil)
       entity_set_property($root, 'unique_rejected_many', not unique_ok)
+      local entity_pairs = World.query_pairs({ with = { 'transform' } })
+      local row_pairs = World.query_row_pairs({ fetch = { 'velocity' } })
+      local pairs_ok, pairs_error = pcall(function()
+        World.query_pairs({ with = { 'transform' } }, 2)
+      end)
+      entity_set_property($root, 'entity_pair_count', #entity_pairs)
+      entity_set_property($root, 'row_pair_count', #row_pairs)
+      entity_set_property(
+        $root, 'row_pair_velocity_sum',
+        row_pairs[1].first.components.velocity.x +
+          row_pairs[1].second.components.velocity.x
+      )
+      entity_set_property($root, 'pair_limit_rejected', not pairs_ok)
       Resource.insert('difficulty', { multiplier = 2 })
 
       App.add_system('move', 'fixed_update', {
@@ -1846,6 +1869,24 @@ void main() {
       );
       expect(
         engine.world.get<ScriptProperties>(root).values['unique_rejected_many'],
+        isTrue,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['entity_pair_count'],
+        3,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['row_pair_count'],
+        1,
+      );
+      expect(
+        engine.world
+            .get<ScriptProperties>(root)
+            .values['row_pair_velocity_sum'],
+        11,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['pair_limit_rejected'],
         isTrue,
       );
       expect(

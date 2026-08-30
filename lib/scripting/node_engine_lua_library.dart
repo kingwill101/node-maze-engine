@@ -1871,6 +1871,42 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'QueryEntityPair',
+      description: 'One unique unordered pair from World.query_pairs.',
+      fields: [
+        FieldDoc(
+          key: 'first',
+          type: 'integer',
+          description: 'First entity identifier.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'second',
+          type: 'integer',
+          description: 'Second entity identifier.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'QueryRowPair',
+      description: 'One unique unordered pair from World.query_row_pairs.',
+      fields: [
+        FieldDoc(
+          key: 'first',
+          type: 'QueryRow',
+          description: 'First packed row.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'second',
+          type: 'QueryRow',
+          description: 'Second packed row.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'QueryCursor',
       description: 'Opaque lifecycle position returned by World.query_changes.',
       fields: [

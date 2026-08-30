@@ -110,6 +110,32 @@ void main() {
     );
   });
 
+  test('query snapshots lazily produce unique unordered pairs', () {
+    final world = World();
+    final first = world.create([_Position(1)]);
+    final second = world.create([_Position(2)]);
+    final third = world.create([_Position(3)]);
+    final entities = QueryState(QueryFilter(all: const [_Position]))
+        .read(world);
+    final rows = QueryRowState(
+      QueryFilter(),
+      read: const [_Position],
+    ).readRows(world);
+
+    expect(entities.pairCount, 3);
+    expect(entities.pairs(), [
+      (first, second),
+      (first, third),
+      (second, third),
+    ]);
+    expect(rows.pairCount, 3);
+    expect(rows.pairs().map((pair) => (pair.$1.entity, pair.$2.entity)), [
+      (first, second),
+      (first, third),
+      (second, third),
+    ]);
+  });
+
   test('query states retain independent added and changed cursors', () {
     final world = World();
     final first = world.create([_Position(1), const _Flying()]);

@@ -76,6 +76,9 @@ function fixed_update(entity, delta)
   Resource.insert('lua_unique_director', World.query_single({
     with = { 'garden_director' },
   }))
+  Resource.insert('lua_orbit_pair_count', #World.query_pairs({
+    with = { 'orbit_motion' },
+  }, 100))
   App.run_schedule('garden_ritual', entity, delta)
   if not World.has(entity, 'orbit_motion') then return end
   local orbit = World.get(entity, 'orbit_motion')

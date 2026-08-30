@@ -1230,6 +1230,42 @@
           ]
         },
         {
+          "name": "QueryEntityPair",
+          "description": "One unique unordered pair from World.query_pairs.",
+          "fields": [
+            {
+              "key": "first",
+              "type": "integer",
+              "description": "First entity identifier.",
+              "required": true
+            },
+            {
+              "key": "second",
+              "type": "integer",
+              "description": "Second entity identifier.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "QueryRowPair",
+          "description": "One unique unordered pair from World.query_row_pairs.",
+          "fields": [
+            {
+              "key": "first",
+              "type": "QueryRow",
+              "description": "First packed row.",
+              "required": true
+            },
+            {
+              "key": "second",
+              "type": "QueryRow",
+              "description": "Second packed row.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "QueryCursor",
           "description": "Opaque lifecycle position returned by World.query_changes.",
           "fields": [
@@ -7697,6 +7733,58 @@
           ],
           "returns": "Nil for no match or the unique row.",
           "returnType": "QueryRow|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "query_pairs",
+          "qualifiedName": "World.query_pairs",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_pairs filter [max_pairs]",
+          "summary": "Returns every unique unordered entity pair matching a query.",
+          "params": [
+            {
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Component query rules.",
+              "optional": false
+            },
+            {
+              "name": "max_pairs",
+              "type": "integer|nil",
+              "description": "Optional upper bound that rejects an oversized result.",
+              "optional": true
+            }
+          ],
+          "returns": "Pairs with no self-pairs or reversed duplicates.",
+          "returnType": "QueryEntityPair[]",
+          "nodiscard": true
+        },
+        {
+          "name": "query_row_pairs",
+          "qualifiedName": "World.query_row_pairs",
+          "kind": "function",
+          "library": "World",
+          "category": "scripting",
+          "signature": "query_row_pairs filter [max_pairs]",
+          "summary": "Returns every unique unordered packed-row pair matching a query.",
+          "params": [
+            {
+              "name": "filter",
+              "type": "QueryFilter",
+              "description": "Query with fetch names.",
+              "optional": false
+            },
+            {
+              "name": "max_pairs",
+              "type": "integer|nil",
+              "description": "Optional upper bound that rejects an oversized result.",
+              "optional": true
+            }
+          ],
+          "returns": "Packed row pairs without self-pairs or duplicates.",
+          "returnType": "QueryRowPair[]",
           "nodiscard": true
         },
         {

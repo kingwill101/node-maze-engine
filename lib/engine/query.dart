@@ -86,6 +86,18 @@ class QuerySnapshot extends IterableBase<Entity> {
     }
     return entities.isEmpty ? null : entities.first;
   }
+
+  /// Number of unique unordered entity pairs in this snapshot.
+  int get pairCount => entities.length * (entities.length - 1) ~/ 2;
+
+  /// Lazily yields every unique unordered pair without self-pairs.
+  Iterable<(Entity, Entity)> pairs() sync* {
+    for (var first = 0; first < entities.length - 1; first++) {
+      for (var second = first + 1; second < entities.length; second++) {
+        yield (entities[first], entities[second]);
+      }
+    }
+  }
 }
 
 /// Immutable packed component rows produced by a [QueryRowState].
@@ -119,6 +131,18 @@ class QueryRowSnapshot extends IterableBase<WorldComponentRow> {
       throw QueryCardinalityException(expected: 'at most one', actual: length);
     }
     return rows.isEmpty ? null : rows.first;
+  }
+
+  /// Number of unique unordered row pairs in this snapshot.
+  int get pairCount => rows.length * (rows.length - 1) ~/ 2;
+
+  /// Lazily yields every unique unordered row pair without self-pairs.
+  Iterable<(WorldComponentRow, WorldComponentRow)> pairs() sync* {
+    for (var first = 0; first < rows.length - 1; first++) {
+      for (var second = first + 1; second < rows.length; second++) {
+        yield (rows[first], rows[second]);
+      }
+    }
   }
 }
 

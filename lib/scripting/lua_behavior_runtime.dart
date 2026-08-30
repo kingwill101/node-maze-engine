@@ -495,6 +495,40 @@ class LuaBehaviorRuntime {
               returnType: 'QueryRow|nil',
             ),
           ),
+          'query_pairs': (
+            callback: (args) => _luaQueryPairs(args, rows: false),
+            doc: doc(
+              'Returns every unique unordered entity pair matching a query.',
+              [
+                DocParam('filter', 'QueryFilter', 'Component query rules.'),
+                DocParam(
+                  'max_pairs',
+                  'integer|nil',
+                  'Optional upper bound that rejects an oversized result.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Pairs with no self-pairs or reversed duplicates.',
+              returnType: 'QueryEntityPair[]',
+            ),
+          ),
+          'query_row_pairs': (
+            callback: (args) => _luaQueryPairs(args, rows: true),
+            doc: doc(
+              'Returns every unique unordered packed-row pair matching a query.',
+              [
+                DocParam('filter', 'QueryFilter', 'Query with fetch names.'),
+                DocParam(
+                  'max_pairs',
+                  'integer|nil',
+                  'Optional upper bound that rejects an oversized result.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Packed row pairs without self-pairs or duplicates.',
+              returnType: 'QueryRowPair[]',
+            ),
+          ),
           'query_changes': (
             callback: native('query_components_since'),
             doc: doc(
@@ -5954,6 +5988,32 @@ class LuaBehaviorRuntime {
       throw StateError('Query expected exactly one result, found 0');
     }
     return values.single;
+  }
+
+  List<Map<String, Object?>> _luaQueryPairs(
+    List<Object?> arguments, {
+    required bool rows,
+  }) {
+    final result = _bindings['query_components_since']!([
+      arguments.isEmpty ? const <String, Object?>{} : arguments.first,
+      const <String, Object?>{},
+    ]) as Map;
+    final values = result[rows ? 'rows' : 'entities']! as List;
+    final count = values.length * (values.length - 1) ~/ 2;
+    final limit = arguments.length > 1 && arguments[1] != null
+        ? _number(arguments, 1).toInt()
+        : null;
+    if (limit != null && limit < 0) {
+      throw ArgumentError.value(limit, 'max_pairs', 'must not be negative');
+    }
+    if (limit != null && count > limit) {
+      throw StateError('Query produced $count pairs, exceeding limit $limit');
+    }
+    return [
+      for (var first = 0; first < values.length - 1; first++)
+        for (var second = first + 1; second < values.length; second++)
+          <String, Object?>{'first': values[first], 'second': values[second]},
+    ];
   }
 
   ButtonInput<String> get _buttonInput =>

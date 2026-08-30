@@ -326,6 +326,18 @@
 ---@field entity integer # Matching entity identifier.
 ---@field components table<string|any> # Values keyed by requested fetch/write names; absent optional names are omitted.
 
+---@class QueryEntityPair
+---One unique unordered pair from World.query_pairs.
+---
+---@field first integer # First entity identifier.
+---@field second integer # Second entity identifier.
+
+---@class QueryRowPair
+---One unique unordered pair from World.query_row_pairs.
+---
+---@field first QueryRow # First packed row.
+---@field second QueryRow # Second packed row.
+
 ---@class QueryCursor
 ---Opaque lifecycle position returned by World.query_changes.
 ---
@@ -1751,6 +1763,20 @@ function World.query_row_single(filter) end
 ---@param filter QueryFilter # Query with fetch names.
 ---@return QueryRow|nil # Nil for no match or the unique row.
 function World.query_row_single_or_nil(filter) end
+
+---@nodiscard
+---Returns every unique unordered entity pair matching a query.
+---@param filter QueryFilter # Component query rules.
+---@param max_pairs? integer|nil # Optional upper bound that rejects an oversized result.
+---@return QueryEntityPair[] # Pairs with no self-pairs or reversed duplicates.
+function World.query_pairs(filter, max_pairs) end
+
+---@nodiscard
+---Returns every unique unordered packed-row pair matching a query.
+---@param filter QueryFilter # Query with fetch names.
+---@param max_pairs? integer|nil # Optional upper bound that rejects an oversized result.
+---@return QueryRowPair[] # Packed row pairs without self-pairs or duplicates.
+function World.query_row_pairs(filter, max_pairs) end
 
 ---@nodiscard
 ---Queries component lifecycle changes and advances a reusable cursor.

@@ -235,6 +235,10 @@ per-VM aggregate plan, scan, match, and refresh counts for profilers.
 `World.query_single`, `query_single_or_nil`, `query_row_single`, and
 `query_row_single_or_nil` functions, preventing duplicated players, cameras,
 or directors from being silently accepted as the first array element.
+Snapshots also expose lazy `pairs()` traversal and an O(1) `pairCount` for
+unique unordered combinations. Lua's `World.query_pairs` and
+`World.query_row_pairs` return the equivalent pair records and accept an
+optional maximum so scripts can reject accidental quadratic result growth.
 
 Component removal history is bounded per component type (1024 entries by
 default), and added/changed indexes retain only live component instances.

@@ -176,6 +176,10 @@ void main() {
       app.context.resources.get<ScriptResources>().get('lua_unique_director'),
       director.id,
     );
+    expect(
+      app.context.resources.get<ScriptResources>().get('lua_orbit_pair_count'),
+      55,
+    );
     final orbitSnapshot = app.context.resources.get<ScriptResources>().get(
       'lua_orbit_snapshot',
     );
