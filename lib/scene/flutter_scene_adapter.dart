@@ -45,23 +45,23 @@ typedef FlutterSceneNodeTransform = ({
   Vector3? scale,
 });
 
-/// Resolves portable mesh dimensions into Flutter Scene's exclusive transform
-/// inputs. A matrix receives local primitive scaling directly; a positioned
-/// node keeps dimensions in the decomposed scale field.
+/// Resolves portable mesh placement and dimensions into one Flutter Scene
+/// matrix.
+///
+/// Flutter Scene requires callers to choose between a full matrix and the
+/// decomposed position/rotation/scale properties. Keeping mesh realization on
+/// the matrix path makes that exclusivity structural, including for extracted
+/// ECS entities which always carry a matrix.
 FlutterSceneNodeTransform sceneMeshNodeTransform({
   required SceneMesh3d mesh,
   Vector3? position,
   Matrix4? transform,
 }) {
   final dimensions = Vector3(mesh.width, mesh.height, mesh.depth);
-  if (transform == null) {
-    return (position: position, transform: null, scale: dimensions);
-  }
-  return (
-    position: null,
-    transform: transform.clone()..multiply(Matrix4.diagonal3(dimensions)),
-    scale: null,
-  );
+  final resolved = transform?.clone() ?? Matrix4.identity();
+  if (position != null) resolved.translateByVector3(position);
+  resolved.multiply(Matrix4.diagonal3(dimensions));
+  return (position: null, transform: resolved, scale: null);
 }
 
 /// Applies backend-neutral values to a reflected Flutter Scene FMAT block.

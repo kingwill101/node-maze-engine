@@ -22,9 +22,10 @@ void main() {
       mesh: mesh,
       position: Vector3(5, 6, 7),
     );
-    expect(positioned.position, Vector3(5, 6, 7));
-    expect(positioned.transform, isNull);
-    expect(positioned.scale, Vector3(2, 3, 4));
+    expect(positioned.position, isNull);
+    expect(positioned.scale, isNull);
+    expect(positioned.transform!.getTranslation(), Vector3(5, 6, 7));
+    expect(positioned.transform!.getMaxScaleOnAxis(), 4);
 
     final matrix = Matrix4.translationValues(5, 6, 7);
     final transformed = sceneMeshNodeTransform(mesh: mesh, transform: matrix);
@@ -33,6 +34,16 @@ void main() {
     expect(transformed.transform!.getTranslation(), Vector3(5, 6, 7));
     expect(transformed.transform!.getMaxScaleOnAxis(), 4);
     expect(matrix.getMaxScaleOnAxis(), 1, reason: 'input is not mutated');
+
+    final translatedMatrix = Matrix4.translationValues(1, 2, 3);
+    final offset = sceneMeshNodeTransform(
+      mesh: mesh,
+      position: Vector3(4, 4, 4),
+      transform: translatedMatrix,
+    );
+    expect(offset.position, isNull);
+    expect(offset.scale, isNull);
+    expect(offset.transform!.getTranslation(), Vector3(5, 6, 7));
 
     expect(
       () => SceneNode(
