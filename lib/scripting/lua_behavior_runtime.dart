@@ -7537,11 +7537,15 @@ end
 
   void _ensureLocalTransform(Entity entity) {
     if (engine.world.has<LocalTransform>(entity)) return;
-    final legacy = engine.world.maybeGet<Transform3>(entity);
+    final gameplayTransform = engine.world.maybeGet<Transform3>(entity);
     engine.world.add(
       entity,
       LocalTransform(
-        translation: Vector3(legacy?.x ?? 0, legacy?.y ?? 0, legacy?.z ?? 0),
+        translation: Vector3(
+          gameplayTransform?.x ?? 0,
+          gameplayTransform?.y ?? 0,
+          gameplayTransform?.z ?? 0,
+        ),
       ),
     );
   }

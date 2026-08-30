@@ -58,12 +58,12 @@ class EngineRuntime {
           ..addSystem(
             ScheduleLabel.fixedUpdate,
             _SystemList(fixedSystems),
-            label: 'legacy.fixed_systems',
+            label: 'runtime.fixed_systems',
           )
           ..addSystem(
             ScheduleLabel.update,
             _SystemList(frameSystems),
-            label: 'legacy.frame_systems',
+            label: 'runtime.frame_systems',
           );
   }
 

@@ -21,7 +21,9 @@ void main() {
       greaterThan(0),
     );
     expect(app.context.world.query<OrbitMotion>().length, 10);
-    expect(app.context.resources.get<ExtractedScene>().entities, isNotEmpty);
+    expect(SceneRenderPlugin.sceneOf(app).entities, isNotEmpty);
+    expect(app.context.resources.contains<ExtractedScene>(), isFalse);
+    expect(app.subApps.keys, contains('render'));
     expect(app.subApps.keys, contains('telemetry'));
     expect(
       app

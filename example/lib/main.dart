@@ -70,7 +70,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
 
   @override
   Widget build(BuildContext context) {
-    final extracted = game.context.resources.get<ExtractedScene>();
+    final extracted = SceneRenderPlugin.sceneOf(game);
     final stats = game.context.resources.get<GardenStats>();
     final telemetry = game
         .subApp('telemetry')

@@ -6,7 +6,6 @@ import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/plugin.dart';
 import '../engine/runtime.dart';
-import '../engine/schedule.dart';
 import 'render_components.dart';
 
 /// Immutable render-side view of one ECS entity.
@@ -85,9 +84,13 @@ class ExtractedScene {
   int revision = 0;
 }
 
-/// Extracts backend-neutral scene components from the gameplay world.
+/// Extracts Flutter Scene-facing state into an isolated render sub-app.
 class SceneRenderPlugin implements GamePlugin {
-  const SceneRenderPlugin();
+  const SceneRenderPlugin({this.subAppName = defaultSubAppName});
+
+  static const defaultSubAppName = 'render';
+
+  final String subAppName;
 
   @override
   String get name => 'node.scene_render';
@@ -97,21 +100,28 @@ class SceneRenderPlugin implements GamePlugin {
     if (!app.plugins.contains('node.transform')) {
       app.addPlugin(const TransformPlugin());
     }
-    app
-      ..insertResource(ExtractedScene())
-      ..addSystem(
-        ScheduleLabel.last,
-        const ExtractSceneSystem(),
-        label: 'scene.extract',
-      );
+    final renderApp = GameApp()..insertResource(ExtractedScene());
+    app.addSubApp(
+      subAppName,
+      renderApp,
+      extract: (main, render) => SceneExtractor.extractInto(
+        main,
+        render.resources.get<ExtractedScene>(),
+      ),
+    );
   }
+
+  static ExtractedScene sceneOf(
+    GameApp app, {
+    String subAppName = defaultSubAppName,
+  }) => app.subApp(subAppName).context.resources.get<ExtractedScene>();
 }
 
-class ExtractSceneSystem implements EngineSystem {
-  const ExtractSceneSystem();
+class SceneExtractor {
+  const SceneExtractor._();
 
-  @override
-  void update(EngineContext context, double deltaSeconds) {
+  /// Copies a complete immutable snapshot from [context] into [scene].
+  static void extractInto(EngineContext context, ExtractedScene scene) {
     final extracted = <ExtractedSceneEntity>[];
     Entity? activeCamera;
     for (final entity in context.world.entities.toList()..sort()) {
@@ -250,7 +260,6 @@ class ExtractSceneSystem implements EngineSystem {
         ),
       );
     }
-    final scene = context.resources.get<ExtractedScene>();
     scene
       ..entities = List.unmodifiable(extracted)
       ..activeCamera = activeCamera;

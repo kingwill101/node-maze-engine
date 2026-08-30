@@ -9,6 +9,35 @@ import 'package:node/scene/render_plugin.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('render sub-app isolates extracted scene from gameplay resources', () {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final entity = app.context.world.create([
+      LocalTransform(translation: Vector3(1, 2, 3)),
+      SceneMesh3d(primitive: ScenePrimitive.icosphere),
+    ]);
+
+    app.update(0);
+
+    final scene = SceneRenderPlugin.sceneOf(app);
+    expect(app.context.resources.contains<ExtractedScene>(), isFalse);
+    expect(app.subApp('render').context.world.entityCount, 0);
+    expect(scene.entities.single.entity, entity);
+    expect(scene.entities.single.transform.getTranslation(), Vector3(1, 2, 3));
+    expect(scene.revision, 1);
+  });
+
+  test('render sub-app supports a custom app name', () {
+    final app = GameApp()
+      ..addPlugin(const SceneRenderPlugin(subAppName: 'viewport'));
+    app.context.world.create([SceneLight3d(kind: SceneLightKind.point)]);
+    app.update(0);
+
+    expect(
+      SceneRenderPlugin.sceneOf(app, subAppName: 'viewport').entities,
+      hasLength(1),
+    );
+  });
+
   test('portable particle settings reject invalid native configurations', () {
     expect(() => SceneParticle3d(maxParticles: 0), throwsArgumentError);
     expect(
@@ -257,7 +286,7 @@ void main() {
 
       app.update(1 / 60);
 
-      final scene = app.context.resources.get<ExtractedScene>();
+      final scene = SceneRenderPlugin.sceneOf(app);
       expect(scene.activeCamera, camera);
       expect(scene.revision, 1);
       expect(scene.entities, hasLength(2));
@@ -403,7 +432,8 @@ void main() {
   test('scene plugin installs transform propagation dependency', () {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     expect(app.plugins, contains('node.transform'));
-    expect(app.context.resources.contains<ExtractedScene>(), isTrue);
+    expect(app.context.resources.contains<ExtractedScene>(), isFalse);
+    expect(app.subApps, contains('render'));
   });
 
   test('audio plugin installs extraction and transport helpers mutate ECS', () {
@@ -416,10 +446,7 @@ void main() {
 
     playAudio(app.context, entity);
     app.update(1 / 60);
-    final extracted = app.context.resources
-        .get<ExtractedScene>()
-        .entities
-        .single;
+    final extracted = SceneRenderPlugin.sceneOf(app).entities.single;
     expect(extracted.audioSource?.playback, AudioPlayback.playing);
     expect(extracted.audioListener, isNotNull);
 

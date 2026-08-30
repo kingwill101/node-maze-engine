@@ -13,6 +13,7 @@ It demonstrates:
 - `QueryState` for a performance-critical native movement system;
 - independent `EventReader` state and explicitly mutable resources;
 - an isolated telemetry sub-app with an explicit parent-world extraction step;
+- Bevy-style render extraction into a separate Flutter Scene sub-app world;
 - native and Lua-authored custom schedules that run only at explicit phase
   boundaries;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and

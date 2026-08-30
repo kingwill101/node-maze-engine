@@ -127,7 +127,7 @@
         },
         {
           "name": "TransformComponent",
-          "description": "Reflected `transform` value used by legacy grid/world gameplay.",
+          "description": "Reflected `transform` value used by grid and world gameplay.",
           "fields": [
             {
               "key": "x",

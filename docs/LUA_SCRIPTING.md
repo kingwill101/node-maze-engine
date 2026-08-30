@@ -893,8 +893,8 @@ Scene.renderer(settings, {
 Antialiasing accepts `none`, `msaa`, `fxaa`, `smaa`, `taa`, or `auto`.
 `auto` lets Flutter Scene select a supported technique for the active GPU.
 Render scale is a positive display-relative multiplier and can be reduced for
-performance or raised for supersampling. Without this component, the legacy
-environment TAA switch continues to choose the root antialiasing mode.
+performance or raised for supersampling. Without this component, the
+environment TAA setting chooses the root antialiasing mode.
 
 An ECS camera can render into a named Flutter Scene texture for mirrors,
 portals, minimaps, or in-world screens. The target's sampling policy travels

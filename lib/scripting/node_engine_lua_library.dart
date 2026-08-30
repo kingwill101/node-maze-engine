@@ -899,7 +899,7 @@ class NodeEngineLuaLibrary extends Library {
     TableDoc(
       name: 'TransformComponent',
       description:
-          'Reflected `transform` value used by legacy grid/world gameplay.',
+          'Reflected `transform` value used by grid and world gameplay.',
       fields: [
         FieldDoc(key: 'x', type: 'number', description: 'World X position.'),
         FieldDoc(key: 'y', type: 'number', description: 'World Y position.'),

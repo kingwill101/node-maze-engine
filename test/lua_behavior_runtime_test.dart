@@ -514,9 +514,7 @@ void main() {
       expect(line.drawStart, .25);
       expect(line.drawEnd, .9);
 
-      final extracted = engine.resources
-          .get<ExtractedScene>()
-          .entities
+      final extracted = SceneRenderPlugin.sceneOf(app).entities
           .singleWhere((item) => item.entity == entity)
           .polyline!;
       expect(extracted.points[1], Vector3(1, 1, 0));
@@ -618,9 +616,7 @@ void main() {
     expect(renderer.antiAliasing, SceneAntiAliasing.fxaa);
     expect(renderer.renderScale, .75);
     expect(renderer.filterQuality, SceneFilterQuality.none);
-    final extracted = engine.resources
-        .get<ExtractedScene>()
-        .entities
+    final extracted = SceneRenderPlugin.sceneOf(app).entities
         .singleWhere((item) => item.entity == cameraEntity);
     expect(extracted.renderView?.requestRevision, 1);
     expect(extracted.renderer?.antiAliasing, SceneAntiAliasing.fxaa);
@@ -716,7 +712,7 @@ void main() {
     expect(policy.lightChannelMask, 5);
     expect(policy.shadowStatic, isTrue);
     expect(policy.castsShadows, isFalse);
-    final extracted = engine.resources.get<ExtractedScene>().entities;
+    final extracted = SceneRenderPlugin.sceneOf(app).entities;
     expect(
       extracted
           .singleWhere((item) => item.entity == widgetEntity)
@@ -766,7 +762,7 @@ void main() {
       SceneSemanticAction.longPress,
       SceneSemanticAction.focusGained,
     });
-    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    final extracted = SceneRenderPlugin.sceneOf(app).entities.single;
     expect(extracted.semantics?.hint, 'Collect seven crystals');
     expect(extracted.semantics?.boundsMin, isNot(same(semantics.boundsMin)));
     await app.dispose();
@@ -841,7 +837,7 @@ void main() {
     expect(meshParticles.facing, SceneMeshParticleFacing.velocityAligned);
     expect(meshParticles.paused, isTrue);
     expect(engine.world.has<SceneParticle3d>(entity), isFalse);
-    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    final extracted = SceneRenderPlugin.sceneOf(app).entities.single;
     expect(extracted.meshParticle?.particle.lifetime, 2.5);
     expect(extracted.meshParticle?.particle.seed, 42);
     expect(extracted.meshParticle?.particle.gravity, Vector3(0, -4, 0));
@@ -886,7 +882,7 @@ void main() {
     expect(swept.radialSegments, 8);
     expect(swept.caps, isFalse);
     expect(swept.points[1], Vector3(2, 2, 0));
-    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    final extracted = SceneRenderPlugin.sceneOf(app).entities.single;
     expect(extracted.sweptGeometry?.points[2], Vector3(4, 0, 2));
     swept.points[2].setValues(99, 99, 99);
     expect(extracted.sweptGeometry?.points[2], Vector3(4, 0, 2));
@@ -984,7 +980,7 @@ void main() {
       expect(batch.instances.single.center, Vector3(5, 6, 7));
       expect(batch.instances.single.frame, 3.25);
       expect(engine.world.has<SceneMesh3d>(entity), isFalse);
-      final extracted = engine.resources.get<ExtractedScene>().entities.single;
+      final extracted = SceneRenderPlugin.sceneOf(app).entities.single;
       expect(extracted.billboards?.instances.single.color.w, closeTo(.8, 1e-6));
       batch.instances.single.center.setValues(99, 99, 99);
       expect(extracted.billboards?.instances.single.center, Vector3(5, 6, 7));
@@ -1024,7 +1020,7 @@ void main() {
     expect(lod.hysteresis, .15);
     expect(lod.blendRange, .2);
     expect(engine.world.has<SceneMesh3d>(entity), isFalse);
-    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    final extracted = SceneRenderPlugin.sceneOf(app).entities.single;
     expect(extracted.lod?.levels[1].primitive, ScenePrimitive.sphere);
     await app.dispose();
   });
@@ -1107,7 +1103,7 @@ void main() {
       SceneShaderInstanceAttributeType3d.vec3,
     );
     expect(batch.revision, greaterThan(1));
-    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    final extracted = SceneRenderPlugin.sceneOf(app).entities.single;
     expect(extracted.material?.cullingMode, SceneCullMode3d.frontFace);
     expect(
       extracted.material?.windingOrder,
@@ -1176,7 +1172,7 @@ void main() {
     expect(trail.maxPoints, 96);
     expect(trail.emitting, isFalse);
     expect(trail.clearRevision, 1);
-    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    final extracted = SceneRenderPlugin.sceneOf(app).entities.single;
     expect(extracted.trail?.maxPoints, 96);
     expect(extracted.trail?.clearRevision, 1);
     await app.dispose();
@@ -1247,7 +1243,7 @@ void main() {
     final properties = engine.world.get<ScriptProperties>(entity).values;
     expect(properties['sh_red'] as double, closeTo(.25, 1e-5));
     expect(properties['sh_deviation'] as double, closeTo(0, 1e-5));
-    final extracted = engine.resources.get<ExtractedScene>().entities.single;
+    final extracted = SceneRenderPlugin.sceneOf(app).entities.single;
     expect(extracted.environmentVolume?.radius, 7);
     expect(extracted.reflectionProbe?.captureRevision, 1);
     expect(extracted.irradianceVolume?.invalidationRevision, 1);
@@ -1286,7 +1282,7 @@ void main() {
     expect(engine.world.has<AudioListener3d>(entity), isTrue);
     expect(engine.resources.get<AudioBusSettings>().volumes['ambience'], .4);
     expect(
-      engine.resources.get<ExtractedScene>().entities.single.audioSource?.asset,
+      SceneRenderPlugin.sceneOf(app).entities.single.audioSource?.asset,
       source.asset,
     );
     await app.dispose();
@@ -3307,7 +3303,7 @@ void main() {
     },
   );
 
-  test('Lua spawns both legacy and renderer-native transforms', () async {
+  test('Lua spawns both gameplay and renderer-native transforms', () async {
     final engine = EngineContext();
     final tree = SceneTree();
     final root = engine.world.create([ScriptProperties()]);

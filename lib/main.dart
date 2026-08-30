@@ -119,7 +119,7 @@ class _MazeEngineAppState extends State<MazeEngineApp> {
         name: 'Node Game Center',
         games: [
           GameDefinition(
-            id: 'legacy',
+            id: 'default-game',
             name: widget.campaign!.name,
             tagline: '',
             campaign: widget.campaign!,

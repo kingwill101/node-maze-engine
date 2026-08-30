@@ -55,8 +55,8 @@ assets/games/<game_id>/<behavior>.lua
 Signal Garden is the conformance package. It is discovered, displayed, and
 booted without adding its ID to `main.dart`, `maze_game.dart`, or the Lua
 bridge. An automated test guards that boundary. Node Maze and Moonfall are also
-loaded through the index while their combined legacy manifest is gradually
-split into individual package directories.
+loaded through the index while their combined manifest is split into individual
+package directories.
 
 Brasscap Run extends that conformance boundary to 2.5D platformers. Its
 manifest selects a scripted player renderer and the reusable bright platform

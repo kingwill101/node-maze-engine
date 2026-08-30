@@ -262,7 +262,7 @@ resources are released.
 
 Each isolated Lua VM exposes matching `Time` clocks and named `Timer` values.
 Timers select `frame` or `fixed` time, preserve repeating-timer overshoot, can
-pause independently, continue to support the legacy `timeout` callback, and
+pause independently, support the `timeout` callback, and
 also emit buffered `timer_finished` and `timer_finished:<name>` events. This
 keeps pause screens, slow motion, cooldowns, animation cues, and deterministic
 gameplay timers in Lua without adding host-specific Dart branches.
@@ -272,9 +272,10 @@ Hierarchy is represented by `Parent` and `Children`, while
 Cycles and references to dead parents fail loudly rather than producing corrupt
 render transforms.
 
-`SceneRenderPlugin` performs a distinct extraction stage in the `last`
-schedule. It copies gameplay-side mesh, material, light, camera, asset,
+`SceneRenderPlugin` owns the renderer boundary. After the gameplay `last`
+schedule it copies mesh, material, light, camera, asset,
 particle and environment components into an immutable `ExtractedScene`. The
+snapshot lives in an isolated `render` sub-app rather than the gameplay world.
 `FlutterSceneAdapter` realizes that snapshot with cached Flutter Scene geometry
 and light components. It also maps active ECS cameras to `PerspectiveCamera`,
 loads cached `SceneModel` GLB assets and animation specs, keeps stable

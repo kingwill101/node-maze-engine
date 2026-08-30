@@ -47,7 +47,7 @@
 ---@field schema? ReflectedComponentSchema # Defaults and field validation metadata.
 
 ---@class TransformComponent
----Reflected `transform` value used by legacy grid/world gameplay.
+---Reflected `transform` value used by grid and world gameplay.
 ---
 ---@field x? number # World X position.
 ---@field y? number # World Y position.

@@ -2153,8 +2153,7 @@ class FlutterSceneAdapter {
       ..filterQuality = _filterQuality(spec.filterQuality);
   }
 
-  /// Applies one portable environment directly. Useful to legacy hosts while
-  /// they migrate their game loop to [ExtractedScene].
+  /// Applies one portable environment directly to a Flutter Scene.
   void configureEnvironment(
     Scene scene,
     SceneEnvironment3d spec, {
