@@ -152,6 +152,11 @@ local enemies = SceneTree.get_nodes_in_group('enemies')
 ```
 
 Named Lua components can contain tables, lists, strings, booleans, and numbers.
+Native plugins may register reflected Dart components under the same namespaced
+component API. Their schemas appear in `Component.names`, `Component.schema`,
+and the runtime reflection snapshot, while `World`, `Commands`, queries, and
+lifecycle filters work identically. This lets a game retain its Lua API when a
+component moves to a performance-critical Dart representation.
 They let games introduce dialogue, quests, health, loot, or AI state without
 declaring matching Dart types. Native names such as `transform`, `mover`, and
 `ghost` remain introspectable through `Node.has_component`.

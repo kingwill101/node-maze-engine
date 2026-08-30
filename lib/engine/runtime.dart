@@ -1,5 +1,6 @@
 import 'app.dart';
 import 'commands.dart';
+import 'component_binding.dart';
 import 'events.dart';
 import 'resources.dart';
 import 'schedule.dart';
@@ -16,9 +17,19 @@ class EngineContext {
       events = events ?? EventBus(),
       resources = resources ?? Resources() {
     commands = Commands(this.world);
+    final archiveCodecs =
+        this.resources.maybeGet<SceneArchiveCodecRegistry>() ??
+        SceneArchiveCodecRegistry();
     if (!this.resources.contains<SceneArchiveCodecRegistry>()) {
-      this.resources.insert(SceneArchiveCodecRegistry());
+      this.resources.insert(archiveCodecs);
     }
+    final nativeBindings =
+        this.resources.maybeGet<NativeComponentBindingRegistry>() ??
+        NativeComponentBindingRegistry();
+    if (!this.resources.contains<NativeComponentBindingRegistry>()) {
+      this.resources.insert(nativeBindings);
+    }
+    nativeBindings.attachArchiveRegistry(archiveCodecs);
   }
 
   final World world;

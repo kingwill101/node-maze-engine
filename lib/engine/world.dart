@@ -202,6 +202,16 @@ class World {
     return removed;
   }
 
+  Object? removeType(Entity entity, Type type) {
+    _requireStructuralMutationAllowed();
+    final removed = _stores[type]?.remove(entity);
+    if (removed != null) {
+      _recordRemoved(type, entity);
+      _notifyRemoved(type, entity, removed);
+    }
+    return removed;
+  }
+
   /// Observes immediate lifecycle changes for one typed component.
   ///
   /// Observer callbacks may inspect the world and queue [defer] commands, but

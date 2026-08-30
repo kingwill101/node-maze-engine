@@ -224,3 +224,27 @@ layers are:
 Native Dart systems and Lua systems share component data. A game can replace a
 Lua system with an identically-labelled native plugin after profiling without
 rewriting its scenes or entities.
+
+Plugins expose performance-critical Dart components to the same generic Lua
+surface through `NativeComponentBindingRegistry`. A binding supplies a stable
+name, encoder, decoder, and the same reflected field schema used by
+`Component.schema`. Lua can then use `Component.new`, `World.get`, queries,
+change filters, `Commands.add`, and `Commands.remove` without another bespoke
+host callback:
+
+```dart
+app.context.resources.get<NativeComponentBindingRegistry>().register(
+  ReflectedNativeComponent<Health>(
+    name: 'health',
+    schema: const {
+      'defaults': {'current': 100},
+      'fields': {
+        'current': {'type': 'integer', 'min': 0},
+      },
+      'allow_extra': false,
+    },
+    encoder: (value) => {'current': value.current},
+    decoder: (data) => Health((data as Map)['current'] as int),
+  ),
+);
+```

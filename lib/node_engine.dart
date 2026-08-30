@@ -6,6 +6,7 @@ export 'audio/audio_components.dart';
 export 'engine/app.dart';
 export 'engine/behavior.dart';
 export 'engine/commands.dart';
+export 'engine/component_binding.dart';
 export 'engine/core_plugins.dart';
 export 'engine/entity.dart';
 export 'engine/events.dart';

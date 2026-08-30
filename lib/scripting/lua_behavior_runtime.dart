@@ -16,6 +16,7 @@ import 'package:vector_math/vector_math.dart';
 import '../assets/assets.dart';
 import '../audio/audio_components.dart';
 import '../engine/core_plugins.dart';
+import '../engine/component_binding.dart';
 import '../engine/entity.dart';
 import '../engine/events.dart';
 import '../engine/runtime.dart';
@@ -142,6 +143,9 @@ class LuaBehaviorRuntime {
     );
     return _stringObjectMap(result);
   }
+
+  NativeComponentBindingRegistry get _nativeBindings =>
+      engine.resources.get<NativeComponentBindingRegistry>();
 
   static String _modulePath(String name, String? requestedPath) {
     final normalized = (requestedPath ?? '${name.replaceAll('.', '/')}.lua')
@@ -1071,7 +1075,7 @@ class LuaBehaviorRuntime {
           ),
           'add_component': (
             callback: native('add_component'),
-            doc: doc('Adds or replaces a Lua-defined component.', [
+            doc: doc('Adds or replaces a reflected ECS component.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam('component', 'string', 'Component name.'),
               DocParam(
@@ -2085,7 +2089,7 @@ class LuaBehaviorRuntime {
     _lua.register(
       NodeEngineFacadeLibrary(
         namespace: 'Observer',
-        summary: 'Change-filtered reactions to Lua component lifecycles.',
+        summary: 'Change-filtered reactions to component lifecycles.',
         functions: {
           'add': (
             callback: placeholder('Observer.add'),
@@ -2342,7 +2346,7 @@ class LuaBehaviorRuntime {
           ),
           'add': (
             callback: placeholder('Commands.add'),
-            doc: doc('Adds or replaces a Lua-defined component.', [
+            doc: doc('Adds or replaces a reflected ECS component.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam('component', 'string', 'Component name.'),
               DocParam(
@@ -2355,7 +2359,7 @@ class LuaBehaviorRuntime {
           ),
           'remove': (
             callback: placeholder('Commands.remove'),
-            doc: doc('Removes a Lua-defined component.', [
+            doc: doc('Removes a reflected ECS component.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
               DocParam('component', 'string', 'Component name.'),
             ]),
@@ -2438,6 +2442,18 @@ class LuaBehaviorRuntime {
   }
 
   void _registerApi() {
+    _expose(
+      'native_component_has',
+      (args) => _nativeBindings.byName(_string(args, 0)) != null,
+    );
+    _expose('native_component_schema', (args) {
+      final binding = _nativeBindings.byName(_string(args, 0));
+      return binding == null ? null : _deepUnwrap(binding.schema);
+    });
+    _expose(
+      'native_component_names',
+      (args) => [for (final binding in _nativeBindings.bindings) binding.name],
+    );
     _expose('get_node', (args) {
       final entity = sceneTree?.getNode(_string(args, 0));
       return entity?.id ?? 0;
@@ -2602,9 +2618,15 @@ class LuaBehaviorRuntime {
     _expose('add_component', (args) {
       final entity = _entity(args);
       final type = _string(args, 1);
-      final data = args.length > 2
-          ? _stringObjectMap(_argument(args, 2))
-          : <String, Object?>{};
+      final rawData = args.length > 2 ? _deepUnwrap(_argument(args, 2)) : null;
+      final native = _nativeBindings.byName(type);
+      if (native != null) {
+        engine.world.addObject(entity, native.decode(rawData));
+        return entity.id;
+      }
+      final data = rawData == null
+          ? <String, Object?>{}
+          : _stringObjectMap(rawData);
       final components = _scriptComponents(entity);
       final existed = components.values.containsKey(type);
       components.values[type] = data;
@@ -2617,6 +2639,11 @@ class LuaBehaviorRuntime {
     _expose('remove_component', (args) {
       final entity = _entity(args);
       final type = _string(args, 1);
+      final native = _nativeBindings.byName(type);
+      if (native != null) {
+        engine.world.removeType(entity, native.componentType);
+        return null;
+      }
       final components = engine.world.maybeGet<ScriptComponents>(entity);
       if (components?.values.remove(type) != null) {
         engine.world.markChanged<ScriptComponents>(entity);
@@ -2624,28 +2651,60 @@ class LuaBehaviorRuntime {
       }
       return null;
     });
-    _expose(
-      'has_component',
-      (args) =>
-          engine.world
+    _expose('has_component', (args) {
+      final entity = _entity(args);
+      final name = _string(args, 1);
+      final native = _nativeBindings.byName(name);
+      if (native != null) {
+        return engine.world.hasType(entity, native.componentType);
+      }
+      return engine.world
               .maybeGet<ScriptComponents>(_entity(args))
               ?.values
-              .containsKey(_string(args, 1)) ??
-          false,
-    );
-    _expose(
-      'get_component',
-      (args) => engine.world
-          .maybeGet<ScriptComponents>(_entity(args))
-          ?.values[_string(args, 1)],
-    );
+              .containsKey(name) ??
+          false;
+    });
+    _expose('get_component', (args) {
+      final entity = _entity(args);
+      final name = _string(args, 1);
+      final native = _nativeBindings.byName(name);
+      if (native != null) {
+        final value = engine.world.maybeGetType(entity, native.componentType);
+        return value == null ? null : native.encode(value);
+      }
+      return engine.world.maybeGet<ScriptComponents>(entity)?.values[name];
+    });
     _expose('get_component_value', (args) {
-      final data = _scriptComponents(_entity(args)).values[_string(args, 1)];
-      return data?[_string(args, 2)];
+      final entity = _entity(args);
+      final name = _string(args, 1);
+      final native = _nativeBindings.byName(name);
+      if (native != null) {
+        final value = engine.world.maybeGetType(entity, native.componentType);
+        final encoded = value == null ? null : native.encode(value);
+        return encoded is Map ? encoded[_string(args, 2)] : null;
+      }
+      return _scriptComponents(entity).values[name]?[_string(args, 2)];
     });
     _expose('set_component_value', (args) {
       final entity = _entity(args);
       final type = _string(args, 1);
+      final native = _nativeBindings.byName(type);
+      if (native != null) {
+        final previous = engine.world.maybeGetType(
+          entity,
+          native.componentType,
+        );
+        final encoded = previous == null
+            ? <String, Object?>{}
+            : native.encode(previous);
+        if (encoded is! Map) {
+          throw StateError('Native component `$type` is not field-addressable');
+        }
+        final data = _stringObjectMap(encoded);
+        data[_string(args, 2)] = _deepUnwrap(_argument(args, 3));
+        engine.world.addObject(entity, native.decode(data));
+        return null;
+      }
       final components = _scriptComponents(entity);
       final existed = components.values.containsKey(type);
       final data = components.values.putIfAbsent(type, () => {});
@@ -2660,12 +2719,7 @@ class LuaBehaviorRuntime {
       final type = _string(args, 0);
       return [
         for (final entity in engine.world.entities)
-          if (engine.world
-                  .maybeGet<ScriptComponents>(entity)
-                  ?.values
-                  .containsKey(type) ??
-              false)
-            entity.id,
+          if (_hasNamedComponent(entity, type)) entity.id,
       ];
     });
     _expose('query_components', (args) {
@@ -5285,6 +5339,9 @@ local function __node_validate_component(name, values, allow_missing)
   return true
 end
 function Component.define(name, defaults, options)
+  if native_component_has(name) then
+    error('Component ' .. tostring(name) .. ' is provided by a native plugin')
+  end
   defaults, options = __node_copy(defaults or {}), __node_copy(options or {})
   local fields = options.fields or {}
   for field, value in pairs(defaults) do
@@ -5308,29 +5365,54 @@ function Component.define(name, defaults, options)
   local valid, message = __node_validate_component(name, defaults, true)
   if not valid then error(message) end
 end
-function Component.has(name) return __node_component_schemas[name] ~= nil end
-function Component.schema(name) return __node_copy(__node_component_schemas[name]) end
+function Component.has(name)
+  return __node_component_schemas[name] ~= nil or native_component_has(name)
+end
+function Component.schema(name)
+  return __node_copy(__node_component_schemas[name] or native_component_schema(name))
+end
 function Component.names()
-  local names = {}
-  for name in pairs(__node_component_schemas) do table.insert(names, name) end
+  local names, seen = {}, {}
+  for name in pairs(__node_component_schemas) do
+    table.insert(names, name)
+    seen[name] = true
+  end
+  for _, name in ipairs(native_component_names()) do
+    if not seen[name] then table.insert(names, name) end
+  end
   table.sort(names)
   return names
 end
 function Component.validate(name, values)
+  local native_schema = native_component_schema(name)
+  if native_schema ~= nil then
+    local previous = __node_component_schemas[name]
+    __node_component_schemas[name] = native_schema
+    local valid, message = __node_validate_component(name, __node_merge(native_schema.defaults, values))
+    __node_component_schemas[name] = previous
+    return valid, message
+  end
   return __node_validate_component(name, __node_merge(
     __node_component_schemas[name] and __node_component_schemas[name].defaults,
     values
   ))
 end
 function Component.new(name, values)
-  local schema = __node_component_schemas[name]
+  local schema = __node_component_schemas[name] or native_component_schema(name)
   local result = __node_merge(schema and schema.defaults, values)
+  local previous = __node_component_schemas[name]
+  if previous == nil and schema ~= nil then __node_component_schemas[name] = schema end
   local valid, message = __node_validate_component(name, result)
+  if previous == nil and native_component_has(name) then __node_component_schemas[name] = nil end
   if not valid then error(message) end
   return result
 end
 function __node_component_schema_snapshot()
-  return __node_copy(__node_component_schemas)
+  local result = __node_copy(__node_component_schemas)
+  for _, name in ipairs(native_component_names()) do
+    result[name] = __node_copy(native_component_schema(name))
+  end
+  return result
 end
 
 Resource = {}
@@ -6290,24 +6372,28 @@ end
     return result;
   }
 
-  Type? _nativeComponentType(String name) => switch (name) {
-    'transform' => Transform3,
-    'mover' => GridMover,
-    'player' => PlayerTag,
-    'ghost' => GhostTag,
-    'properties' => ScriptProperties,
-    'groups' => ScriptGroups,
-    'drawings' => ScriptDrawings,
-    'particles' => ScriptParticleEmitters,
-    'hud' => ScriptHud,
-    'velocity' => ScriptVelocity,
-    'projectile' => ScriptProjectileTag,
-    'boss' => BossTag,
-    'door' => DoorTag,
-    'key' => KeyPickupTag,
-    'trap' => TrapTag,
-    _ => null,
-  };
+  Type? _nativeComponentType(String name) {
+    final binding = _nativeBindings.byName(name);
+    if (binding != null) return binding.componentType;
+    return switch (name) {
+      'transform' => Transform3,
+      'mover' => GridMover,
+      'player' => PlayerTag,
+      'ghost' => GhostTag,
+      'properties' => ScriptProperties,
+      'groups' => ScriptGroups,
+      'drawings' => ScriptDrawings,
+      'particles' => ScriptParticleEmitters,
+      'hud' => ScriptHud,
+      'velocity' => ScriptVelocity,
+      'projectile' => ScriptProjectileTag,
+      'boss' => BossTag,
+      'door' => DoorTag,
+      'key' => KeyPickupTag,
+      'trap' => TrapTag,
+      _ => null,
+    };
+  }
 
   ScriptComponentChangeTracker get _scriptChanges {
     final existing = engine.resources.maybeGet<ScriptComponentChangeTracker>();

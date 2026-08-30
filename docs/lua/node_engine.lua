@@ -64,7 +64,7 @@
 ---@field entities SceneArchiveEntity[] # Portable entity records.
 
 ---@class ComponentFieldSchema
----Reflected validation and editor metadata for one Lua component field.
+---Reflected validation and editor metadata for a script or native component field.
 ---
 ---@field type? "any"|"boolean"|"entity"|"integer"|"number"|"string"|"table" # Expected Lua value type.
 ---@field default? any # Default used when the defaults table omits this field.
@@ -2061,7 +2061,7 @@ function Node.has_component(entity, component) end
 function Node.get_component(entity, component) end
 
 ---@nodiscard
----Adds or replaces a Lua-defined component.
+---Adds or replaces a reflected ECS component.
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.
 ---@param data? table|nil # Component fields.
@@ -2791,13 +2791,13 @@ function Commands.despawn(entity) end
 function Commands.despawn_recursive(entity) end
 
 ---@nodiscard
----Adds or replaces a Lua-defined component.
+---Adds or replaces a reflected ECS component.
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.
 ---@param values? table|nil # Field overrides.
 function Commands.add(entity, component, values) end
 
----Removes a Lua-defined component.
+---Removes a reflected ECS component.
 ---@param entity integer # Entity identifier.
 ---@param component string # Component name.
 function Commands.remove(entity, component) end

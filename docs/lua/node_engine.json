@@ -193,7 +193,7 @@
         },
         {
           "name": "ComponentFieldSchema",
-          "description": "Reflected validation and editor metadata for one Lua component field.",
+          "description": "Reflected validation and editor metadata for a script or native component field.",
           "fields": [
             {
               "key": "type",
@@ -9080,7 +9080,7 @@
           "library": "Node",
           "category": "scripting",
           "signature": "add_component entity component [data]",
-          "summary": "Adds or replaces a Lua-defined component.",
+          "summary": "Adds or replaces a reflected ECS component.",
           "params": [
             {
               "name": "entity",
@@ -11279,7 +11279,7 @@
     },
     {
       "name": "Observer",
-      "description": "Change-filtered reactions to Lua component lifecycles.",
+      "description": "Change-filtered reactions to component lifecycles.",
       "functions": [
         {
           "name": "add",
@@ -11836,7 +11836,7 @@
           "library": "Commands",
           "category": "scripting",
           "signature": "add entity component [values]",
-          "summary": "Adds or replaces a Lua-defined component.",
+          "summary": "Adds or replaces a reflected ECS component.",
           "params": [
             {
               "name": "entity",
@@ -11867,7 +11867,7 @@
           "library": "Commands",
           "category": "scripting",
           "signature": "remove entity component",
-          "summary": "Removes a Lua-defined component.",
+          "summary": "Removes a reflected ECS component.",
           "params": [
             {
               "name": "entity",

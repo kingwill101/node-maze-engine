@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:node/assets/assets.dart';
 import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
+import 'package:node/engine/component_binding.dart';
 import 'package:node/engine/core_plugins.dart';
 import 'package:node/engine/entity.dart';
 import 'package:node/engine/runtime.dart';
+import 'package:node/engine/scene_archive.dart';
 import 'package:node/engine/scene_tree.dart';
 import 'package:node/game/components.dart';
 import 'package:node/physics/physics_plugin.dart';
@@ -3023,6 +3025,78 @@ void main() {
       'moon',
     );
   });
+
+  test(
+    'plugins expose native ECS components through generic Lua APIs',
+    () async {
+      final engine = EngineContext();
+      final binding = ReflectedNativeComponent<_NativeHealth>(
+        name: 'native_health',
+        schema: const {
+          'defaults': {'current': 10, 'maximum': 10},
+          'fields': {
+            'current': {'type': 'integer', 'min': 0},
+            'maximum': {'type': 'integer', 'min': 1},
+          },
+          'allow_extra': false,
+        },
+        encoder: (health) => {
+          'current': health.current,
+          'maximum': health.maximum,
+        },
+        decoder: (value) {
+          final data = value! as Map<Object?, Object?>;
+          return _NativeHealth(
+            (data['current']! as num).toInt(),
+            (data['maximum']! as num).toInt(),
+          );
+        },
+      );
+      engine.resources.get<NativeComponentBindingRegistry>().register(binding);
+      expect(
+        engine.resources.get<SceneArchiveCodecRegistry>().byName(
+          'native_health',
+        ),
+        same(binding),
+      );
+      final entity = engine.world.create();
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(entity)
+        assert(Component.has('native_health'))
+        assert(Component.schema('native_health').allow_extra == false)
+        Commands.add(entity, 'native_health', { current = 7, maximum = 12 })
+        assert(World.has(entity, 'native_health'))
+        assert(World.get(entity, 'native_health').current == 7)
+        local matches = World.query('native_health')
+        assert(#matches == 1 and matches[1] == entity)
+        local additions = World.query_changes({ added = { 'native_health' } }, {
+          world_tick = 0,
+          script_tick = 0,
+        })
+        assert(#additions.entities == 1 and additions.entities[1] == entity)
+        Node.set_value(entity, 'native_health', 'current', 5)
+      end
+      function update(entity)
+        Commands.remove(entity, 'native_health')
+      end
+    ''');
+
+      await lua.ready(entity);
+      expect(engine.world.get<_NativeHealth>(entity).current, 5);
+      expect(await lua.reflectedComponentSchemas(), contains('native_health'));
+
+      await lua.update(entity, 1 / 60);
+      expect(engine.world.has<_NativeHealth>(entity), isFalse);
+    },
+  );
+}
+
+class _NativeHealth {
+  const _NativeHealth(this.current, this.maximum);
+
+  final int current;
+  final int maximum;
 }
 
 class _FakeRenderDiagnosticsBackend implements SceneRenderDiagnosticsBackend {

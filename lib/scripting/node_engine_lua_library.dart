@@ -959,7 +959,8 @@ class NodeEngineLuaLibrary extends Library {
     ),
     TableDoc(
       name: 'ComponentFieldSchema',
-      description: 'Reflected validation and editor metadata for one Lua component field.',
+      description:
+          'Reflected validation and editor metadata for a script or native component field.',
       fields: [
         FieldDoc(
           key: 'type',
