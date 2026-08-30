@@ -230,6 +230,14 @@ Native Dart systems and Lua systems share component data. A game can replace a
 Lua system with an identically-labelled native plugin after profiling without
 rewriting its scenes or entities.
 
+Fieldless native tags use `ReflectedNativeMarker<T>`, which supplies the empty
+schema and portable codec automatically. Core gameplay components such as
+`mover`, `player`, `ghost`, `door`, `key`, and `trap` are installed this
+way or as ordinary reflected bindings, so they are authored through the same
+Lua APIs as plugin-defined components rather than through a query-only switch.
+The native `BossTag` deliberately retains its compatibility bridge because the
+Dreamseed package owns `boss` as a richer script component.
+
 Plugins expose performance-critical Dart components to the same generic Lua
 surface through `NativeComponentBindingRegistry`. A binding supplies a stable
 name, encoder, decoder, and the same reflected field schema used by

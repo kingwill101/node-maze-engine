@@ -57,6 +57,24 @@
 ---
 ---@field values? string[] # Unique group names.
 
+---@class MoverComponent
+---Reflected `mover` component for grid-based movement.
+---
+---@field speed? number # Movement speed in world units per second.
+---@field direction? 'none'|'left'|'right'|'up'|'down' # Current movement direction.
+---@field requested? 'none'|'left'|'right'|'up'|'down' # Buffered direction requested by input or AI.
+
+---@class DoorComponent
+---Reflected `door` state.
+---
+---@field open? boolean # Whether actors may pass through the door.
+
+---@class TrapComponent
+---Reflected `trap` state.
+---
+---@field active? boolean # Whether the trap can currently trigger.
+---@field cooldown? number # Remaining cooldown in seconds.
+
 ---@class SceneArchiveRestoreOptions
 ---Controls path remapping while restoring portable scenes.
 ---

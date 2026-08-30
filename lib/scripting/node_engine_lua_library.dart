@@ -913,6 +913,54 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'MoverComponent',
+      description: 'Reflected `mover` component for grid-based movement.',
+      fields: [
+        FieldDoc(
+          key: 'speed',
+          type: 'number',
+          description: 'Movement speed in world units per second.',
+        ),
+        FieldDoc(
+          key: 'direction',
+          type: "'none'|'left'|'right'|'up'|'down'",
+          description: 'Current movement direction.',
+        ),
+        FieldDoc(
+          key: 'requested',
+          type: "'none'|'left'|'right'|'up'|'down'",
+          description: 'Buffered direction requested by input or AI.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'DoorComponent',
+      description: 'Reflected `door` state.',
+      fields: [
+        FieldDoc(
+          key: 'open',
+          type: 'boolean',
+          description: 'Whether actors may pass through the door.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'TrapComponent',
+      description: 'Reflected `trap` state.',
+      fields: [
+        FieldDoc(
+          key: 'active',
+          type: 'boolean',
+          description: 'Whether the trap can currently trigger.',
+        ),
+        FieldDoc(
+          key: 'cooldown',
+          type: 'number',
+          description: 'Remaining cooldown in seconds.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneArchiveRestoreOptions',
       description: 'Controls path remapping while restoring portable scenes.',
       fields: [

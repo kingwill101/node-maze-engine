@@ -179,7 +179,10 @@ class LuaBehaviorRuntime {
   }
 
   void _installNativeComponentBindings() {
-    void install<T extends Object>(ReflectedNativeComponent<T> binding) {
+    void install<T extends Object>(
+      ReflectedNativeComponent<T> binding, {
+      bool archive = true,
+    }) {
       final named = _nativeBindings.byName(binding.name);
       final typed = _nativeBindings.byType(binding.componentType);
       if (named != null || typed != null) {
@@ -191,9 +194,7 @@ class LuaBehaviorRuntime {
         }
         return;
       }
-      // Core scene components already have dedicated archive fields for
-      // backwards compatibility, so reflection must not encode them twice.
-      _nativeBindings.register(binding, archive: false);
+      _nativeBindings.register(binding, archive: archive);
     }
 
     install(
@@ -218,6 +219,7 @@ class LuaBehaviorRuntime {
           );
         },
       ),
+      archive: false,
     );
     install(
       ReflectedNativeComponent<LocalTransform>(
@@ -260,6 +262,7 @@ class LuaBehaviorRuntime {
           );
         },
       ),
+      archive: false,
     );
     install(
       ReflectedNativeComponent<ScriptProperties>(
@@ -272,6 +275,7 @@ class LuaBehaviorRuntime {
         encoder: (value) => value.values,
         decoder: (value) => ScriptProperties(_stringObjectMap(value)),
       ),
+      archive: false,
     );
     install(
       ReflectedNativeComponent<ScriptGroups>(
@@ -287,6 +291,89 @@ class LuaBehaviorRuntime {
         decoder: (value) {
           final data = _stringObjectMap(value);
           return ScriptGroups(_stringList(data['values']));
+        },
+      ),
+      archive: false,
+    );
+    install(
+      ReflectedNativeComponent<GridMover>(
+        name: 'mover',
+        schema: const {
+          'defaults': {'speed': 4, 'direction': 'none', 'requested': 'none'},
+          'fields': {
+            'speed': {'type': 'number', 'min': 0},
+            'direction': {
+              'type': 'string',
+              'enum': ['none', 'left', 'right', 'up', 'down'],
+            },
+            'requested': {
+              'type': 'string',
+              'enum': ['none', 'left', 'right', 'up', 'down'],
+            },
+          },
+          'allow_extra': false,
+        },
+        encoder: (value) => {
+          'speed': value.speed,
+          'direction': value.direction.name,
+          'requested': value.requested.name,
+        },
+        decoder: (value) {
+          final data = _stringObjectMap(value);
+          final mover = GridMover(speed: (data['speed'] as num).toDouble());
+          mover.direction = _moveDirection(data['direction']);
+          mover.requested = _moveDirection(data['requested']);
+          return mover;
+        },
+      ),
+    );
+    install(
+      ReflectedNativeMarker<PlayerTag>(name: 'player', create: PlayerTag.new),
+    );
+    install(
+      ReflectedNativeMarker<GhostTag>(name: 'ghost', create: GhostTag.new),
+    );
+    install(
+      ReflectedNativeComponent<DoorTag>(
+        name: 'door',
+        schema: const {
+          'defaults': {'open': false},
+          'fields': {
+            'open': {'type': 'boolean'},
+          },
+          'allow_extra': false,
+        },
+        encoder: (value) => {'open': value.open},
+        decoder: (value) =>
+            DoorTag(open: _stringObjectMap(value)['open'] as bool),
+      ),
+    );
+    install(
+      ReflectedNativeMarker<KeyPickupTag>(
+        name: 'key',
+        create: KeyPickupTag.new,
+      ),
+    );
+    install(
+      ReflectedNativeComponent<TrapTag>(
+        name: 'trap',
+        schema: const {
+          'defaults': {'active': true, 'cooldown': 0},
+          'fields': {
+            'active': {'type': 'boolean'},
+            'cooldown': {'type': 'number', 'min': 0},
+          },
+          'allow_extra': false,
+        },
+        encoder: (value) => {
+          'active': value.active,
+          'cooldown': value.cooldown,
+        },
+        decoder: (value) {
+          final data = _stringObjectMap(value);
+          final trap = TrapTag(active: data['active'] as bool);
+          trap.cooldown = (data['cooldown'] as num).toDouble();
+          return trap;
         },
       ),
     );
@@ -6579,21 +6666,20 @@ end
     final binding = _nativeBindings.byName(name);
     if (binding != null) return binding.componentType;
     return switch (name) {
-      'mover' => GridMover,
-      'player' => PlayerTag,
-      'ghost' => GhostTag,
       'drawings' => ScriptDrawings,
       'particles' => ScriptParticleEmitters,
       'hud' => ScriptHud,
       'velocity' => ScriptVelocity,
       'projectile' => ScriptProjectileTag,
+      // Dreamseed owns `boss` as a rich Lua component, so its native tag keeps
+      // this compatibility-only query bridge until it gets a distinct name.
       'boss' => BossTag,
-      'door' => DoorTag,
-      'key' => KeyPickupTag,
-      'trap' => TrapTag,
       _ => null,
     };
   }
+
+  MoveDirection _moveDirection(Object? value) =>
+      MoveDirection.values.firstWhere((direction) => direction.name == value);
 
   ScriptComponentChangeTracker get _scriptChanges {
     final existing = engine.resources.maybeGet<ScriptComponentChangeTracker>();

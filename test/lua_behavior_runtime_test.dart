@@ -3190,6 +3190,75 @@ void main() {
     expect(record, contains('groups'));
     expect(record, isNot(contains('native_components')));
   });
+
+  test('Lua generically authors built-in gameplay components', () async {
+    final engine = EngineContext();
+    final tree = SceneTree();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      function ready(root)
+        local entity = Commands.spawn({
+          mover = { speed = 7, direction = 'left', requested = 'up' },
+          player = {},
+          ghost = {},
+          door = { open = false },
+          key = {},
+          trap = { active = true, cooldown = 1.5 },
+        })
+        entity_set_property(root, 'spawned_gameplay', entity)
+      end
+      function update(root)
+        local entity = entity_get_property(root, 'spawned_gameplay')
+        Node.set_value(entity, 'door', 'open', true)
+        Node.set_value(entity, 'trap', 'cooldown', 2.25)
+      end
+    ''');
+
+    await lua.ready(root);
+    engine.world.flush();
+    final entity = Entity(
+      (engine.world.get<ScriptProperties>(root).values['spawned_gameplay']!
+              as num)
+          .toInt(),
+    );
+    final mover = engine.world.get<GridMover>(entity);
+    expect(mover.speed, 7);
+    expect(mover.direction, MoveDirection.left);
+    expect(mover.requested, MoveDirection.up);
+    expect(engine.world.has<PlayerTag>(entity), isTrue);
+    expect(engine.world.has<GhostTag>(entity), isTrue);
+    expect(engine.world.has<KeyPickupTag>(entity), isTrue);
+    expect(engine.world.get<DoorTag>(entity).open, isFalse);
+    expect(engine.world.get<TrapTag>(entity).cooldown, 1.5);
+
+    await lua.update(root, 1 / 60);
+    expect(engine.world.get<DoorTag>(entity).open, isTrue);
+    expect(engine.world.get<TrapTag>(entity).cooldown, 2.25);
+
+    final archive = SceneArchive(
+      engine.resources.get<SceneArchiveCodecRegistry>(),
+    ).capture(engine.world, tree, entities: [entity]);
+    final record =
+        (archive['entities']! as List<Object?>).single as Map<String, Object?>;
+    final native = record['native_components']! as Map<String, Object?>;
+    expect(
+      native.keys,
+      containsAll(['mover', 'player', 'ghost', 'door', 'key', 'trap']),
+    );
+
+    final restoredEngine = EngineContext();
+    // Installing a runtime registers the same portable core bindings in the
+    // destination world before archive restoration.
+    LuaBehaviorRuntime(restoredEngine, sceneTree: SceneTree());
+    final restored = SceneArchive(
+      restoredEngine.resources.get<SceneArchiveCodecRegistry>(),
+    ).restore(restoredEngine.world, SceneTree(), archive).entities.single;
+    expect(restoredEngine.world.get<GridMover>(restored).speed, 7);
+    expect(restoredEngine.world.get<DoorTag>(restored).open, isTrue);
+    expect(restoredEngine.world.get<TrapTag>(restored).cooldown, 2.25);
+    expect(restoredEngine.world.has<PlayerTag>(restored), isTrue);
+  });
 }
 
 class _NativeHealth {

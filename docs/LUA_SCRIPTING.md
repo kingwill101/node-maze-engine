@@ -169,6 +169,10 @@ The built-in reflected names `transform` (`TransformComponent`) and
 they do not create shadow entries inside `ScriptComponents`.
 `properties` accepts arbitrary portable fields, while `groups` accepts a
 `GroupsComponent` table containing a `values` string array.
+Gameplay hot-path components are reflected too: `mover` uses
+`MoverComponent`, `door` uses `DoorComponent`, `trap` uses `TrapComponent`, and
+`player`, `ghost`, and `key` are empty marker tables. These values
+round-trip through portable scene archives without game-specific callbacks.
 `Node.add_component` and `Node.set_value` are immediate operations intended for
 prefab construction, startup scripts, and deliberate in-place updates.
 They let games introduce dialogue, quests, health, loot, or AI state without

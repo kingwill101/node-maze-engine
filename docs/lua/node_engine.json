@@ -156,6 +156,60 @@
           ]
         },
         {
+          "name": "MoverComponent",
+          "description": "Reflected `mover` component for grid-based movement.",
+          "fields": [
+            {
+              "key": "speed",
+              "type": "number",
+              "description": "Movement speed in world units per second.",
+              "required": false
+            },
+            {
+              "key": "direction",
+              "type": "'none'|'left'|'right'|'up'|'down'",
+              "description": "Current movement direction.",
+              "required": false
+            },
+            {
+              "key": "requested",
+              "type": "'none'|'left'|'right'|'up'|'down'",
+              "description": "Buffered direction requested by input or AI.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "DoorComponent",
+          "description": "Reflected `door` state.",
+          "fields": [
+            {
+              "key": "open",
+              "type": "boolean",
+              "description": "Whether actors may pass through the door.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "TrapComponent",
+          "description": "Reflected `trap` state.",
+          "fields": [
+            {
+              "key": "active",
+              "type": "boolean",
+              "description": "Whether the trap can currently trigger.",
+              "required": false
+            },
+            {
+              "key": "cooldown",
+              "type": "number",
+              "description": "Remaining cooldown in seconds.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "SceneArchiveRestoreOptions",
           "description": "Controls path remapping while restoring portable scenes.",
           "fields": [

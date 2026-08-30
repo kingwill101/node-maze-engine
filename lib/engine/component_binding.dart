@@ -40,6 +40,24 @@ class ReflectedNativeComponent<T extends Object>
   T decode(Object? value) => decoder(value);
 }
 
+/// Reflection binding for a native marker/tag component with no fields.
+///
+/// Marker bindings let plugins expose hot-path Dart tags to Lua without
+/// repeating empty schema and serialization boilerplate.
+class ReflectedNativeMarker<T extends Object>
+    extends ReflectedNativeComponent<T> {
+  ReflectedNativeMarker({required super.name, required T Function() create})
+    : super(
+        schema: const {
+          'defaults': <String, Object?>{},
+          'fields': <String, Object?>{},
+          'allow_extra': false,
+        },
+        encoder: (_) => const <String, Object?>{},
+        decoder: (_) => create(),
+      );
+}
+
 /// Plugin-extensible name/type lookup used by Lua's generic ECS APIs.
 class NativeComponentBindingRegistry {
   NativeComponentBindingRegistry([SceneArchiveCodecRegistry? archives])
@@ -47,6 +65,7 @@ class NativeComponentBindingRegistry {
 
   final Map<String, NativeComponentBinding> _byName = {};
   final Map<Type, NativeComponentBinding> _byType = {};
+  final Set<Type> _archiveExcluded = {};
   SceneArchiveCodecRegistry? _archives;
 
   Iterable<NativeComponentBinding> get bindings {
@@ -71,6 +90,7 @@ class NativeComponentBindingRegistry {
     }
     _byName[binding.name] = binding;
     _byType[binding.componentType] = binding;
+    if (!archive) _archiveExcluded.add(binding.componentType);
     if (archive && binding is SceneArchiveComponentCodec) {
       _archives?.register(binding as SceneArchiveComponentCodec);
     }
@@ -85,7 +105,8 @@ class NativeComponentBindingRegistry {
     }
     _archives = archives;
     for (final binding in bindings) {
-      if (binding is SceneArchiveComponentCodec) {
+      if (binding is SceneArchiveComponentCodec &&
+          !_archiveExcluded.contains(binding.componentType)) {
         archives.register(binding as SceneArchiveComponentCodec);
       }
     }
