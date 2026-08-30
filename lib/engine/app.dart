@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'component_binding.dart';
+import 'event_binding.dart';
 import 'plugin.dart';
+import 'resource_binding.dart';
 import 'resources.dart';
 import 'runtime.dart';
 import 'schedule.dart';
@@ -81,6 +84,30 @@ class GameApp {
 
   GameApp insertResource<T extends Object>(T resource) {
     context.resources.insert<T>(resource);
+    return this;
+  }
+
+  GameApp registerComponent(
+    NativeComponentBinding binding, {
+    bool archive = true,
+  }) {
+    _ensureConfigurable('register component ${binding.name}');
+    context.resources.get<NativeComponentBindingRegistry>().register(
+      binding,
+      archive: archive,
+    );
+    return this;
+  }
+
+  GameApp registerResource(NativeResourceBinding binding) {
+    _ensureConfigurable('register resource ${binding.name}');
+    context.resources.get<NativeResourceBindingRegistry>().register(binding);
+    return this;
+  }
+
+  GameApp registerEvent(NativeEventBinding binding) {
+    _ensureConfigurable('register event ${binding.name}');
+    context.resources.get<NativeEventBindingRegistry>().register(binding);
     return this;
   }
 

@@ -53,6 +53,23 @@ events through the shared bus. `Event.schema(name)` provides their payload
 schema and `Event.registered()` lists the native event names. Mixed native and
 Lua event reads retain global send order.
 
+Editors, inspectors, and generic Lua tooling can inspect the complete native
+ECS vocabulary without game-specific Dart callbacks:
+
+```lua
+local types = Reflect.catalog()
+local components = Reflect.names('component')
+local resources = Reflect.names('resource')
+local events = Reflect.names('event')
+local transform_schema = Reflect.schema('component', 'transform')
+```
+
+Every catalog record contains `kind`, `name`, `dart_type`, and `schema`.
+`Reflect.names()` without a kind returns all registered names in catalog order.
+Names are scoped by kind and may therefore repeat across the combined list.
+The generated `docs/lua/node_engine.lua` and `node_engine.json` files document
+this API for Lua language servers and other editor integrations.
+
 ## Lua modules
 
 Hosts register source modules before attaching a behavior. Scripts load them

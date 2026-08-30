@@ -38,6 +38,14 @@
 
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
 
+---@class ReflectedTypeInfo
+---One native ECS type exposed through engine reflection.
+---
+---@field kind? 'component'|'resource'|'event' # Registry containing this type.
+---@field name? string # Stable scripting name.
+---@field dart_type? string # Native Dart runtime type name.
+---@field schema? ReflectedComponentSchema # Defaults and field validation metadata.
+
 ---@class TransformComponent
 ---Reflected `transform` value used by legacy grid/world gameplay.
 ---
@@ -2776,6 +2784,24 @@ function Resource.schema(name) end
 ---@nodiscard
 ---Returns registered native resource names in stable order.
 function Resource.registered() end
+
+---@type table
+Reflect = Reflect or {}
+
+---@nodiscard
+---Returns every registered reflected native type.
+function Reflect.catalog() end
+
+---@nodiscard
+---Returns reflected names, optionally limited to one kind.
+---@param kind? 'component'|'resource'|'event'|nil # Optional reflected type kind.
+function Reflect.names(kind) end
+
+---@nodiscard
+---Returns a reflected schema by kind and name.
+---@param kind 'component'|'resource'|'event' # Reflected type kind.
+---@param name string # Registered type name.
+function Reflect.schema(kind, name) end
 
 ---@type table
 Module = Module or {}

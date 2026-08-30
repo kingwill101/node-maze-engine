@@ -246,7 +246,7 @@ change filters, `Commands.add`, and `Commands.remove` without another bespoke
 host callback:
 
 ```dart
-app.context.resources.get<NativeComponentBindingRegistry>().register(
+app.registerComponent(
   ReflectedNativeComponent<Health>(
     name: 'health',
     schema: const {
@@ -259,8 +259,26 @@ app.context.resources.get<NativeComponentBindingRegistry>().register(
     encoder: (value) => {'current': value.current},
     decoder: (data) => Health((data as Map)['current'] as int),
   ),
+).registerResource(
+  ReflectedNativeResource<GameRules>(
+    name: 'game_rules',
+    encoder: (value) => {'difficulty': value.difficulty},
+    decoder: (data) => GameRules((data as Map)['difficulty'] as int),
+  ),
+).registerEvent(
+  ReflectedNativeEvent<DamageEvent>(
+    name: 'damage',
+    encoder: (event) => ReflectedEventValue(payload: {'amount': event.amount}),
+    decoder: (data, source) =>
+        DamageEvent((data as Map)['amount'] as int, source: source),
+  ),
 );
 ```
+
+These fluent methods are intended for `GamePlugin.build`. Registration closes
+when the app starts, keeping the reflected type universe deterministic. The
+lower-level registries remain available for engine integrations that do not
+own a `GameApp`.
 
 Native Bevy-style resources use the parallel `NativeResourceBindingRegistry`
 and `ReflectedNativeResource<T>` contract. Once registered, the existing Lua
@@ -276,3 +294,10 @@ then decode and retain the actual Dart event type, while `Event.schema` and
 cursor sequence and a global send order, so a system can merge native and
 script event streams deterministically without making readers consume one
 another's events.
+
+Lua tooling can discover all three native registries through one namespace:
+`Reflect.catalog()` returns records containing `kind`, `name`, `dart_type`, and
+`schema`; `Reflect.names(kind)` returns stable sorted names; and
+`Reflect.schema(kind, name)` returns one type's metadata. Component, resource,
+and event names are scoped by kind, so the same name may intentionally appear
+in more than one registry.

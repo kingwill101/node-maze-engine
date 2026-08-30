@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/app.dart';
+import 'package:node/engine/component_binding.dart';
+import 'package:node/engine/event_binding.dart';
 import 'package:node/engine/plugin.dart';
+import 'package:node/engine/resource_binding.dart';
 import 'package:node/engine/resources.dart';
 import 'package:node/engine/runtime.dart';
 import 'package:node/engine/schedule.dart';
@@ -77,6 +80,55 @@ class _Enabled {
 
 enum _Mode { menu, playing }
 
+class _ReflectedMarker {
+  const _ReflectedMarker();
+}
+
+class _ReflectedSettings {
+  const _ReflectedSettings(this.enabled);
+  final bool enabled;
+}
+
+class _ReflectedSignal {
+  const _ReflectedSignal(this.value);
+  final int value;
+}
+
+class _ReflectionPlugin implements GamePlugin {
+  const _ReflectionPlugin();
+
+  @override
+  String get name => 'reflection-test';
+
+  @override
+  void build(GameApp app) {
+    app
+      ..registerComponent(
+        ReflectedNativeMarker<_ReflectedMarker>(
+          name: 'reflected_marker',
+          create: _ReflectedMarker.new,
+        ),
+      )
+      ..registerResource(
+        ReflectedNativeResource<_ReflectedSettings>(
+          name: 'reflected_settings',
+          encoder: (value) => {'enabled': value.enabled},
+          decoder: (value) =>
+              _ReflectedSettings((value as Map)['enabled'] as bool),
+        ),
+      )
+      ..registerEvent(
+        ReflectedNativeEvent<_ReflectedSignal>(
+          name: 'reflected_signal',
+          encoder: (value) =>
+              ReflectedEventValue(payload: {'value': value.value}),
+          decoder: (payload, _) =>
+              _ReflectedSignal((payload as Map)['value'] as int),
+        ),
+      );
+  }
+}
+
 void main() {
   test('plugins are idempotent and install systems and resources', () {
     final app = GameApp()..addPlugin(const _TestPlugin());
@@ -84,6 +136,40 @@ void main() {
 
     expect(app.plugins, {'test'});
     expect(app.context.resources.get<_Log>().values, ['plugin']);
+  });
+
+  test('plugins fluently register all reflected ECS type kinds', () {
+    final app = GameApp()..addPlugin(const _ReflectionPlugin());
+
+    expect(
+      app.context.resources.get<NativeComponentBindingRegistry>().byName(
+        'reflected_marker',
+      ),
+      isNotNull,
+    );
+    expect(
+      app.context.resources.get<NativeResourceBindingRegistry>().byName(
+        'reflected_settings',
+      ),
+      isNotNull,
+    );
+    expect(
+      app.context.resources.get<NativeEventBindingRegistry>().byName(
+        'reflected_signal',
+      ),
+      isNotNull,
+    );
+
+    app.update(0);
+    expect(
+      () => app.registerComponent(
+        ReflectedNativeMarker<_ReflectedMarker>(
+          name: 'late_marker',
+          create: _ReflectedMarker.new,
+        ),
+      ),
+      throwsStateError,
+    );
   });
 
   test(

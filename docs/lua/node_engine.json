@@ -96,6 +96,36 @@
       ],
       "tables": [
         {
+          "name": "ReflectedTypeInfo",
+          "description": "One native ECS type exposed through engine reflection.",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "'component'|'resource'|'event'",
+              "description": "Registry containing this type.",
+              "required": false
+            },
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Stable scripting name.",
+              "required": false
+            },
+            {
+              "key": "dart_type",
+              "type": "string",
+              "description": "Native Dart runtime type name.",
+              "required": false
+            },
+            {
+              "key": "schema",
+              "type": "ReflectedComponentSchema",
+              "description": "Defaults and field validation metadata.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "TransformComponent",
           "description": "Reflected `transform` value used by legacy grid/world gameplay.",
           "fields": [
@@ -11756,6 +11786,68 @@
           "summary": "Returns registered native resource names in stable order.",
           "params": [],
           "returnType": "string[]",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
+      "name": "Reflect",
+      "description": "Unified metadata for native ECS components, resources, and events.",
+      "functions": [
+        {
+          "name": "catalog",
+          "qualifiedName": "Reflect.catalog",
+          "kind": "function",
+          "library": "Reflect",
+          "category": "scripting",
+          "signature": "catalog",
+          "summary": "Returns every registered reflected native type.",
+          "params": [],
+          "returnType": "ReflectedTypeInfo[]",
+          "nodiscard": true
+        },
+        {
+          "name": "names",
+          "qualifiedName": "Reflect.names",
+          "kind": "function",
+          "library": "Reflect",
+          "category": "scripting",
+          "signature": "names [kind]",
+          "summary": "Returns reflected names, optionally limited to one kind.",
+          "params": [
+            {
+              "name": "kind",
+              "type": "'component'|'resource'|'event'|nil",
+              "description": "Optional reflected type kind.",
+              "optional": true
+            }
+          ],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "schema",
+          "qualifiedName": "Reflect.schema",
+          "kind": "function",
+          "library": "Reflect",
+          "category": "scripting",
+          "signature": "schema kind name",
+          "summary": "Returns a reflected schema by kind and name.",
+          "params": [
+            {
+              "name": "kind",
+              "type": "'component'|'resource'|'event'",
+              "description": "Reflected type kind.",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Registered type name.",
+              "optional": false
+            }
+          ],
+          "returnType": "ReflectedComponentSchema|nil",
           "nodiscard": true
         }
       ]

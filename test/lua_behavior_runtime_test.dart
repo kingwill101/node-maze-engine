@@ -222,6 +222,10 @@ void main() {
     expect(annotations, contains('function Event.read_all('));
     expect(annotations, contains('function Event.schema('));
     expect(annotations, contains('function Event.registered('));
+    expect(annotations, contains('---@class ReflectedTypeInfo'));
+    expect(annotations, contains('function Reflect.catalog('));
+    expect(annotations, contains('function Reflect.names('));
+    expect(annotations, contains('function Reflect.schema('));
     expect(annotations, contains('---@alias StateValue'));
     expect(annotations, contains('---@class StateCondition'));
     expect(annotations, contains('function State.define('));
@@ -3440,6 +3444,56 @@ void main() {
         ['before', 'native_damage', 'after'],
       );
       expect(properties['damage_amount'], 1);
+    },
+  );
+
+  test(
+    'Lua reflection catalog unifies components resources and events',
+    () async {
+      final engine = EngineContext();
+      engine.resources.get<NativeResourceBindingRegistry>().register(
+        ReflectedNativeResource<_NativeSettings>(
+          name: 'catalog_settings',
+          encoder: (value) => {
+            'difficulty': value.difficulty,
+            'title': value.title,
+          },
+          decoder: (_) => const _NativeSettings(1, 'Catalog'),
+        ),
+      );
+      engine.resources.get<NativeEventBindingRegistry>().register(
+        ReflectedNativeEvent<_NativeDamage>(
+          name: 'catalog_damage',
+          encoder: (event) => ReflectedEventValue(
+            payload: {'amount': event.amount},
+            source: event.source,
+          ),
+          decoder: (_, source) => _NativeDamage(1, source),
+        ),
+      );
+      final root = engine.world.create([ScriptProperties()]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      function ready(root)
+        local catalog = Reflect.catalog()
+        local component_names = Reflect.names('component')
+        local resource_names = Reflect.names('resource')
+        local event_names = Reflect.names('event')
+        assert(#catalog >= 3)
+        assert(resource_names[1] == 'catalog_settings')
+        assert(event_names[1] == 'catalog_damage')
+        assert(Reflect.schema('component', 'transform') ~= nil)
+        assert(Reflect.schema('resource', 'catalog_settings') ~= nil)
+        assert(Reflect.schema('event', 'catalog_damage') ~= nil)
+        entity_set_property(root, 'component_count', #component_names)
+      end
+    ''');
+
+      await lua.ready(root);
+      expect(
+        engine.world.get<ScriptProperties>(root).values['component_count'],
+        greaterThan(0),
+      );
     },
   );
 }

@@ -2474,6 +2474,48 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'Reflect',
+        summary: 'Unified metadata for native ECS components, resources, and events.',
+        functions: {
+          'catalog': (
+            callback: native('reflection_catalog'),
+            doc: doc(
+              'Returns every registered reflected native type.',
+              const [],
+              returnType: 'ReflectedTypeInfo[]',
+            ),
+          ),
+          'names': (
+            callback: native('reflection_names'),
+            doc: doc(
+              'Returns reflected names, optionally limited to one kind.',
+              [
+                DocParam(
+                  'kind',
+                  "'component'|'resource'|'event'|nil",
+                  'Optional reflected type kind.',
+                  optional: true,
+                ),
+              ],
+              returnType: 'string[]',
+            ),
+          ),
+          'schema': (
+            callback: native('reflection_schema'),
+            doc: doc('Returns a reflected schema by kind and name.', [
+              DocParam(
+                'kind',
+                "'component'|'resource'|'event'",
+                'Reflected type kind.',
+              ),
+              DocParam('name', 'string', 'Registered type name.'),
+            ], returnType: 'ReflectedComponentSchema|nil'),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Module',
         summary:
             'Engine-managed source modules loaded by standard Lua require.',
@@ -2795,6 +2837,20 @@ class LuaBehaviorRuntime {
         for (final binding in _nativeResourceBindings.bindings) binding.name,
       ],
     );
+    _expose('reflection_catalog', (_) => _reflectionCatalog());
+    _expose('reflection_names', (args) {
+      final kind = args.isEmpty || _argument(args, 0) == null
+          ? null
+          : _string(args, 0);
+      return _reflectionCatalog(kind: kind)
+          .map((entry) => entry['name']! as String)
+          .toList(growable: false);
+    });
+    _expose('reflection_schema', (args) {
+      final kind = _string(args, 0);
+      final name = _string(args, 1);
+      return _deepUnwrap(_reflectedSchema(kind, name));
+    });
     _expose('module_available', (_) => moduleNames);
     _expose('module_path', (args) => modulePath(_string(args, 0)));
     _expose('scene_archive_capture', (args) {
@@ -6665,6 +6721,55 @@ end
       'sequence': record.sequence,
     };
   }
+
+  List<Map<String, Object?>> _reflectionCatalog({String? kind}) {
+    if (kind != null &&
+        kind != 'component' &&
+        kind != 'resource' &&
+        kind != 'event') {
+      throw ArgumentError.value(kind, 'kind', 'Unknown reflection kind');
+    }
+    final result = <Map<String, Object?>>[
+      if (kind == null || kind == 'component')
+        for (final binding in _nativeBindings.bindings)
+          {
+            'kind': 'component',
+            'name': binding.name,
+            'dart_type': binding.componentType.toString(),
+            'schema': _deepUnwrap(binding.schema),
+          },
+      if (kind == null || kind == 'resource')
+        for (final binding in _nativeResourceBindings.bindings)
+          {
+            'kind': 'resource',
+            'name': binding.name,
+            'dart_type': binding.resourceType.toString(),
+            'schema': _deepUnwrap(binding.schema),
+          },
+      if (kind == null || kind == 'event')
+        for (final binding in _nativeEventBindings.bindings)
+          {
+            'kind': 'event',
+            'name': binding.name,
+            'dart_type': binding.eventType.toString(),
+            'schema': _deepUnwrap(binding.schema),
+          },
+    ];
+    result.sort((a, b) {
+      final byKind = (a['kind']! as String).compareTo(b['kind']! as String);
+      return byKind != 0
+          ? byKind
+          : (a['name']! as String).compareTo(b['name']! as String);
+    });
+    return result;
+  }
+
+  Object? _reflectedSchema(String kind, String name) => switch (kind) {
+    'component' => _nativeBindings.byName(name)?.schema,
+    'resource' => _nativeResourceBindings.byName(name)?.schema,
+    'event' => _nativeEventBindings.byName(name)?.schema,
+    _ => throw ArgumentError.value(kind, 'kind', 'Unknown reflection kind'),
+  };
 
   Map<String, Object?> _queryComponentChanges(
     Map<String, Object?> filter,

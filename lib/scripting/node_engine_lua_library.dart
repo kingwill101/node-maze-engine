@@ -871,6 +871,32 @@ class NodeEngineLuaLibrary extends Library {
 
   static const tables = <TableDoc>[
     TableDoc(
+      name: 'ReflectedTypeInfo',
+      description: 'One native ECS type exposed through engine reflection.',
+      fields: [
+        FieldDoc(
+          key: 'kind',
+          type: "'component'|'resource'|'event'",
+          description: 'Registry containing this type.',
+        ),
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Stable scripting name.',
+        ),
+        FieldDoc(
+          key: 'dart_type',
+          type: 'string',
+          description: 'Native Dart runtime type name.',
+        ),
+        FieldDoc(
+          key: 'schema',
+          type: 'ReflectedComponentSchema',
+          description: 'Defaults and field validation metadata.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'TransformComponent',
       description:
           'Reflected `transform` value used by legacy grid/world gameplay.',
