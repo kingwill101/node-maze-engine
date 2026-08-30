@@ -5,34 +5,35 @@ import 'world.dart';
 
 /// Runtime-composable component filter for native ECS systems.
 ///
-/// [all] components must exist, at least one [any] component must exist when
-/// supplied, and [none] components must be absent. [added] and [changed]
-/// components are also implicit members of [all].
+/// Component identities may be Dart [Type] values or [RuntimeComponentKey]
+/// values. [all] components must exist, at least one [any] component must
+/// exist when supplied, and [none] components must be absent. [added] and
+/// [changed] components are also implicit members of [all].
 class QueryFilter {
   QueryFilter({
-    Iterable<Type> all = const <Type>[],
-    Iterable<Type> any = const <Type>[],
-    Iterable<Type> none = const <Type>[],
-    Iterable<Type> added = const <Type>[],
-    Iterable<Type> changed = const <Type>[],
-  }) : all = UnmodifiableSetView(<Type>{...all, ...added, ...changed}),
-       any = UnmodifiableSetView(<Type>{...any}),
-       none = UnmodifiableSetView(<Type>{...none}),
-       added = UnmodifiableSetView(<Type>{...added}),
-       changed = UnmodifiableSetView(<Type>{...changed}) {
+    Iterable<Object> all = const <Object>[],
+    Iterable<Object> any = const <Object>[],
+    Iterable<Object> none = const <Object>[],
+    Iterable<Object> added = const <Object>[],
+    Iterable<Object> changed = const <Object>[],
+  }) : all = UnmodifiableSetView(<Object>{...all, ...added, ...changed}),
+       any = UnmodifiableSetView(<Object>{...any}),
+       none = UnmodifiableSetView(<Object>{...none}),
+       added = UnmodifiableSetView(<Object>{...added}),
+       changed = UnmodifiableSetView(<Object>{...changed}) {
     final impossible = this.all.intersection(this.none);
     if (impossible.isNotEmpty) {
       throw ArgumentError(
-        'Query requires and excludes the same component types: $impossible',
+        'Query requires and excludes the same component keys: $impossible',
       );
     }
   }
 
-  final Set<Type> all;
-  final Set<Type> any;
-  final Set<Type> none;
-  final Set<Type> added;
-  final Set<Type> changed;
+  final Set<Object> all;
+  final Set<Object> any;
+  final Set<Object> none;
+  final Set<Object> added;
+  final Set<Object> changed;
 }
 
 /// Immutable result of one [QueryState.read] or [QueryState.peek].
@@ -76,18 +77,18 @@ class QueryState {
     final since = _tick;
     final through = world.changeTick;
     final entities = <Entity>[];
-    for (final entity in world.queryTypes(
-      withTypes: filter.all,
-      anyTypes: filter.any,
-      withoutTypes: filter.none,
+    for (final entity in world.queryComponentKeys(
+      withKeys: filter.all,
+      anyKeys: filter.any,
+      withoutKeys: filter.none,
     )) {
       if (!filter.added.every(
-        (type) => world.wasAddedSince(entity, type, since),
+        (key) => world.wasComponentKeyAddedSince(entity, key, since),
       )) {
         continue;
       }
       if (!filter.changed.every(
-        (type) => world.wasChangedSince(entity, type, since),
+        (key) => world.wasComponentKeyChangedSince(entity, key, since),
       )) {
         continue;
       }

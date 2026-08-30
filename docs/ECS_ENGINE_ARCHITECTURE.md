@@ -156,8 +156,11 @@ archives rather than being the query identity.
 Native systems that need more than the typed `query`, `query2`, and `query3`
 helpers use a reusable `QueryState`. `QueryFilter` composes any number of
 required (`all`), disjunctive (`any`), excluded (`none`), newly added, and
-changed component types. Added and changed types implicitly become required.
-Each state owns its cursor, matching Bevy's per-system change detection:
+changed component keys. A key may be a native Dart `Type` or a
+`RuntimeComponentKey`, so performance-critical systems can query Lua-defined
+gameplay state without a parallel query API or a matching Dart class. Added
+and changed keys implicitly become required. Each state owns its cursor,
+matching Bevy's per-system change detection:
 
 ```dart
 final movers = QueryState(QueryFilter(
@@ -171,6 +174,17 @@ for (final entity in movers.read(context.world)) {
   final velocity = context.world.get<Velocity>(entity);
   // Performance-critical native update.
 }
+```
+
+Mixed filters use the same shape:
+
+```dart
+const aggro = RuntimeComponentKey('game', 'aggro');
+final activeEnemies = QueryState(QueryFilter(
+  all: const [Enemy, aggro],
+  none: const [Paused],
+  changed: const [aggro],
+));
 ```
 
 `peek` evaluates without consuming changes, `read` advances through the

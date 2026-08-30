@@ -87,6 +87,8 @@ than collapsing every script component into one structural blob. They share
 the native world's change ticks, bounded removal history, observers, and
 profiling statistics, so performance-critical Dart plugins can react to
 game-defined Lua data without introducing matching Dart component classes.
+The same `QueryState` and `QueryFilter` compose Dart `Type` identities and
+runtime keys, including `added` and `changed` filters.
 
 `PhysicsPlugin` binds ECS entities to Flutter Scene's pluggable
 `PhysicsSimulation` contract. `PhysicsBody3d` and `PhysicsCollider3d` support

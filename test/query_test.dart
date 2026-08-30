@@ -46,6 +46,34 @@ void main() {
     expect(added.read(world).entities, [first, second]);
   });
 
+  test('query state composes native and runtime component keys', () {
+    final world = World();
+    const behavior = RuntimeComponentKey('game', 'behavior');
+    const sleeping = RuntimeComponentKey('game', 'sleeping');
+    final first = world.create([_Position(1)]);
+    final second = world.create([_Position(2)]);
+    world.addRuntime(first, behavior, {'state': 'patrol'});
+    world.addRuntime(second, behavior, {'state': 'idle'});
+    world.addRuntime(second, sleeping, true);
+
+    final active = QueryState(
+      QueryFilter(
+        all: const [_Position, behavior],
+        none: const [sleeping],
+        changed: const [behavior],
+      ),
+    );
+    expect(active.read(world).entities, [first]);
+    expect(active.read(world), isEmpty);
+
+    final value = world.getRuntime(first, behavior)! as Map<String, Object?>;
+    value['state'] = 'chase';
+    world.markRuntimeChanged(first, behavior);
+    expect(active.peek(world).entities, [first]);
+    expect(active.read(world).entities, [first]);
+    expect(active.read(world), isEmpty);
+  });
+
   test('query filters reject contradictory structural constraints', () {
     expect(
       () => QueryFilter(all: const [_Position], none: const [_Position]),

@@ -433,10 +433,18 @@ class World {
   }
 
   bool wasAddedSince(Entity entity, Type type, int tick) =>
-      (_addedTicks[type]?[entity] ?? 0) > tick;
+      wasComponentKeyAddedSince(entity, type, tick);
 
   bool wasChangedSince(Entity entity, Type type, int tick) =>
-      (_changedTicks[type]?[entity] ?? 0) > tick;
+      wasComponentKeyChangedSince(entity, type, tick);
+
+  /// Whether [key] was structurally added after [tick].
+  bool wasComponentKeyAddedSince(Entity entity, Object key, int tick) =>
+      (_addedTicks[key]?[entity] ?? 0) > tick;
+
+  /// Whether [key] was added or mutably updated after [tick].
+  bool wasComponentKeyChangedSince(Entity entity, Object key, int tick) =>
+      (_changedTicks[key]?[entity] ?? 0) > tick;
 
   Iterable<Entity> removedSince(Type type, int tick) sync* {
     for (final entry in _removed[type] ?? const <_ComponentRemoval>[]) {
@@ -449,13 +457,13 @@ class World {
       tick < (_prunedRemovalThroughTicks[type] ?? 0);
 
   bool wasRuntimeAddedSince(Entity entity, RuntimeComponentKey key, int tick) =>
-      (_addedTicks[key]?[entity] ?? 0) > tick;
+      wasComponentKeyAddedSince(entity, key, tick);
 
   bool wasRuntimeChangedSince(
     Entity entity,
     RuntimeComponentKey key,
     int tick,
-  ) => (_changedTicks[key]?[entity] ?? 0) > tick;
+  ) => wasComponentKeyChangedSince(entity, key, tick);
 
   Iterable<Entity> runtimeRemovedSince(
     RuntimeComponentKey key,

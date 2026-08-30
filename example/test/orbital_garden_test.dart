@@ -83,6 +83,9 @@ void main() {
     final director = app.context.resources.get<GardenScene>().director;
     const directorKey = RuntimeComponentKey('node.lua', 'garden_director');
     final directorChanges = RuntimeComponentChangeCursor();
+    final mixedDirectorQuery = QueryState(
+      QueryFilter(all: const [OrbitMotion], added: const [directorKey]),
+    );
 
     await scripts.attach(
       entity: director,
@@ -99,6 +102,7 @@ void main() {
         .added;
     expect(addedDirector.map((entry) => entry.$1), [director]);
     expect(addedDirector.single.$2, isA<Map<String, Object?>>());
+    expect(mixedDirectorQuery.read(app.context.world).entities, [director]);
     expect(app.context.world.query<OrbitMotion>().length, 11);
     expect(
       app.context.resources.get<ScriptResources>().contains('lua_director'),

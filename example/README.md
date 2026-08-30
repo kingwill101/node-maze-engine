@@ -19,7 +19,7 @@ It demonstrates:
 - cached compiled schedule plans, allowing the HUD to inspect batches every
   frame without rebuilding the dependency graph;
 - fluent deferred `EntityCommands` used to seed the startup world;
-- `QueryState` for a performance-critical native movement system;
+- `QueryState` for performance-critical native and mixed native/Lua systems;
 - independent `EventReader` state and explicitly mutable resources;
 - an isolated telemetry sub-app with an explicit parent-world extraction step;
 - Bevy-style render extraction into a separate Flutter Scene sub-app world;
