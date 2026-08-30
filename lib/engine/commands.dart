@@ -7,11 +7,25 @@ class Commands {
 
   final World world;
 
+  /// Queues an arbitrary named world mutation with an optional error override.
+  void queue(
+    WorldCommand command, {
+    String name = 'custom command',
+    CommandErrorHandler? onError,
+  }) => world.defer(command, name: name, onError: onError);
+
+  void setErrorHandler(CommandErrorHandler? handler) {
+    world.setCommandErrorHandler(handler);
+  }
+
   /// Reserves an entity immediately so later commands may refer to it.
   Entity spawn([Iterable<Object> components = const []]) {
     final entity = world.reserve();
     final bundle = List<Object>.unmodifiable(components);
-    world.defer((world) => world.materialize(entity, bundle));
+    world.defer(
+      (world) => world.materialize(entity, bundle),
+      name: 'spawn $entity',
+    );
     return entity;
   }
 
@@ -22,31 +36,48 @@ class Commands {
   /// Returns a fluent deferred mutation handle for an existing or reserved id.
   EntityCommands entity(Entity entity) => EntityCommands._(this, entity);
 
-  void despawn(Entity entity) => world.defer((world) => world.destroy(entity));
+  void despawn(Entity entity) =>
+      world.defer((world) => world.destroy(entity), name: 'despawn $entity');
 
-  void add<T extends Object>(Entity entity, T component) =>
-      world.defer((world) => world.add(entity, component));
+  void add<T extends Object>(Entity entity, T component) => world.defer(
+    (world) => world.add(entity, component),
+    name: 'add $T to $entity',
+  );
 
-  void addObject(Entity entity, Object component) =>
-      world.defer((world) => world.addObject(entity, component));
+  void addObject(Entity entity, Object component) => world.defer(
+    (world) => world.addObject(entity, component),
+    name: 'add ${component.runtimeType} to $entity',
+  );
 
   /// Defers one atomic native bundle insertion.
   void addAll(Entity entity, Iterable<Object> components) {
     final bundle = List<Object>.unmodifiable(components);
-    world.defer((world) => world.addAll(entity, bundle));
+    world.defer(
+      (world) => world.addAll(entity, bundle),
+      name: 'add bundle to $entity',
+    );
   }
 
   void addRuntime(Entity entity, RuntimeComponentKey key, Object? component) =>
-      world.defer((world) => world.addRuntime(entity, key, component));
+      world.defer(
+        (world) => world.addRuntime(entity, key, component),
+        name: 'add ${key.name} to $entity',
+      );
 
-  void remove<T extends Object>(Entity entity) =>
-      world.defer((world) => world.remove<T>(entity));
+  void remove<T extends Object>(Entity entity) => world.defer(
+    (world) => world.remove<T>(entity),
+    name: 'remove $T from $entity',
+  );
 
-  void removeType(Entity entity, Type type) =>
-      world.defer((world) => world.removeType(entity, type));
+  void removeType(Entity entity, Type type) => world.defer(
+    (world) => world.removeType(entity, type),
+    name: 'remove $type from $entity',
+  );
 
-  void removeRuntime(Entity entity, RuntimeComponentKey key) =>
-      world.defer((world) => world.removeRuntime(entity, key));
+  void removeRuntime(Entity entity, RuntimeComponentKey key) => world.defer(
+    (world) => world.removeRuntime(entity, key),
+    name: 'remove ${key.name} from $entity',
+  );
 }
 
 /// Fluent deferred operations for one existing or reserved entity.

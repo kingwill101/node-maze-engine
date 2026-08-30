@@ -84,6 +84,46 @@ void main() {
     },
   );
 
+  test('handled commands report context and continue flushing', () {
+    final world = World();
+    final commands = Commands(world);
+    final entity = world.create([Position(1)]);
+    late CommandFailure failure;
+
+    commands.queue(
+      (_) => throw StateError('expected command failure'),
+      name: 'break-test',
+      onError: (value) {
+        failure = value;
+        return CommandErrorDirective.continueFlushing;
+      },
+    );
+    commands.add(entity, Velocity(3));
+
+    world.flush();
+
+    expect(failure.name, 'break-test');
+    expect(failure.error, isA<StateError>());
+    expect(failure.stackTrace, isNot(StackTrace.empty));
+    expect(failure.world, same(world));
+    expect(world.get<Velocity>(entity).x, 3);
+  });
+
+  test('world command fallback yields to command-specific overrides', () {
+    final world = World();
+    final commands = Commands(world)
+      ..setErrorHandler((_) => CommandErrorDirective.continueFlushing);
+    commands.queue((_) => throw StateError('fallback'));
+    commands.queue((_) {}, name: 'survivor');
+    world.flush();
+
+    commands.queue(
+      (_) => throw StateError('strict override'),
+      onError: (_) => CommandErrorDirective.propagate,
+    );
+    expect(world.flush, throwsStateError);
+  });
+
   test('only this world reserved entities can materialize', () {
     final world = World();
     final reserved = world.reserve();

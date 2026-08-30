@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'component_binding.dart';
+import 'world.dart';
 import 'event_binding.dart';
 import 'plugin.dart';
 import 'resource_binding.dart';
@@ -226,6 +227,12 @@ class GameApp {
   /// Sets the fallback for systems without an `onError` override.
   GameApp setErrorHandler(SystemErrorHandler handler) =>
       insertResource(FallbackSystemErrorHandler(handler));
+
+  /// Sets the fallback for deferred commands without an error override.
+  GameApp setCommandErrorHandler(CommandErrorHandler? handler) {
+    context.commands.setErrorHandler(handler);
+    return this;
+  }
 
   GameApp registerComponent(
     NativeComponentBinding binding, {

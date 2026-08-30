@@ -283,6 +283,7 @@ void main() {
     expect(annotations, contains('function Module.available('));
     expect(annotations, contains('function Module.unload('));
     expect(annotations, contains('function Commands.add('));
+    expect(annotations, contains('function Commands.set_error_handler('));
     expect(annotations, contains('function Prefab.instantiate('));
     expect(annotations, contains('---@class ScriptEvent'));
     expect(annotations, contains('---@class EventReadResult'));
@@ -2647,6 +2648,35 @@ void main() {
       strict.update(strict.engine.world.create(), .1),
       throwsA(anything),
     );
+  });
+
+  test('Lua deferred command failures can continue and emit events', () async {
+    final engine = EngineContext();
+    final root = engine.world.create();
+    final stale = engine.world.create();
+    engine.world.destroy(stale);
+    engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        Commands.set_error_handler('continue')
+        Commands.add($stale, 'transform', { x = 99, y = 0, z = 0 })
+        Commands.add(entity, 'transform', { x = 4, y = 5, z = 6 })
+      end
+    ''');
+
+    await lua.ready(root);
+    engine.world.flush();
+
+    expect(engine.world.get<Transform3>(root).x, 4);
+    final failures = engine.events.read(EventReader<LuaScriptEvent>());
+    expect(failures, hasLength(1));
+    expect(failures.single.name, 'command_error');
+    final payload = failures.single.payload! as Map<Object?, Object?>;
+    expect(payload['command'], contains('lua add bundle'));
+    expect(payload['error'], contains('not alive'));
+    await lua.exit(root);
+    expect(engine.world.commandErrorHandler, isNull);
   });
 
   test('Lua shutdown systems run before the behavior exit callback', () async {

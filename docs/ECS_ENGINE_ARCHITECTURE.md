@@ -104,7 +104,11 @@ Mutable parent components must never be retained across this boundary.
   introspection and immediate structural mutation outside active queries.
 - `Resources`: type-indexed singleton data.
 - `Commands`: structural changes deferred to schedule boundaries, including
-  fluent `EntityCommands` handles for reserved or existing entities.
+  fluent `EntityCommands` handles for reserved or existing entities. Queue
+  entries carry stable operation names and optional error handlers;
+  `GameApp.setCommandErrorHandler` configures the world fallback while
+  `Commands.queue` can override it for one command. Failures propagate by
+  default with their original stack trace.
 - `EventBus`: typed immediate listeners plus bounded retained streams.
   `EventReader<T>` cursors are independent, so one system never consumes
   another system's events; slow readers receive an explicit missed-event

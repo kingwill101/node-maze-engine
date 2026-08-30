@@ -3118,6 +3118,10 @@ function SceneArchive.decode(source) end
 ---@type table
 Commands = Commands or {}
 
+---Sets or clears the world fallback for deferred command failures.
+---@param handler? "continue"|nil # Continue policy, or nil to restore fail-fast behavior.
+function Commands.set_error_handler(handler) end
+
 ---@nodiscard
 ---Reserves an entity and queues materialization of its component bundle.
 ---@param components? table|nil # Component names mapped to field values.

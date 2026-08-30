@@ -13024,6 +13024,23 @@
       "description": "Structural ECS operations available to Lua systems.",
       "functions": [
         {
+          "name": "set_error_handler",
+          "qualifiedName": "Commands.set_error_handler",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "set_error_handler [handler]",
+          "summary": "Sets or clears the world fallback for deferred command failures.",
+          "params": [
+            {
+              "name": "handler",
+              "type": "\"continue\"|nil",
+              "description": "Continue policy, or nil to restore fail-fast behavior.",
+              "optional": true
+            }
+          ]
+        },
+        {
           "name": "spawn",
           "qualifiedName": "Commands.spawn",
           "kind": "function",

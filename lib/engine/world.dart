@@ -9,6 +9,34 @@ export 'component_registry.dart'
 
 typedef WorldCommand = void Function(World world);
 
+enum CommandErrorDirective { propagate, continueFlushing }
+
+class CommandFailure {
+  const CommandFailure({
+    required this.world,
+    required this.name,
+    required this.error,
+    required this.stackTrace,
+  });
+
+  final World world;
+  final String name;
+  final Object error;
+  final StackTrace stackTrace;
+}
+
+typedef CommandErrorHandler = CommandErrorDirective Function(
+  CommandFailure failure,
+);
+
+class _QueuedWorldCommand {
+  const _QueuedWorldCommand(this.command, this.name, this.onError);
+
+  final WorldCommand command;
+  final String name;
+  final CommandErrorHandler? onError;
+}
+
 typedef ComponentAddedObserver<T extends Object> = void Function(
   World world,
   Entity entity,
@@ -452,7 +480,8 @@ class World {
   final Map<Object, int> _prunedRemovals = {};
   final Map<Object, int> _removalSequences = {};
   final Map<Object, int> _prunedRemovalThroughTicks = {};
-  final List<WorldCommand> _commands = <WorldCommand>[];
+  final List<_QueuedWorldCommand> _commands = <_QueuedWorldCommand>[];
+  CommandErrorHandler? _commandErrorHandler;
   final Map<Object, List<_ComponentObservers>> _componentObservers = {};
   final List<_EntityObservers> _entityObservers = [];
   int _changeTick = 0;
@@ -1745,14 +1774,37 @@ class World {
     }
   }
 
-  void defer(WorldCommand command) => _commands.add(command);
+  CommandErrorHandler? get commandErrorHandler => _commandErrorHandler;
+
+  void setCommandErrorHandler(CommandErrorHandler? handler) =>
+      _commandErrorHandler = handler;
+
+  void defer(
+    WorldCommand command, {
+    String name = 'deferred command',
+    CommandErrorHandler? onError,
+  }) => _commands.add(_QueuedWorldCommand(command, name, onError));
 
   void flush() {
     while (_commands.isNotEmpty) {
-      final commands = List<WorldCommand>.of(_commands);
+      final commands = List<_QueuedWorldCommand>.of(_commands);
       _commands.clear();
-      for (final command in commands) {
-        command(this);
+      for (final queued in commands) {
+        try {
+          queued.command(this);
+        } catch (error, stackTrace) {
+          final directive = (queued.onError ?? _commandErrorHandler)?.call(
+            CommandFailure(
+              world: this,
+              name: queued.name,
+              error: error,
+              stackTrace: stackTrace,
+            ),
+          );
+          if (directive != CommandErrorDirective.continueFlushing) {
+            Error.throwWithStackTrace(error, stackTrace);
+          }
+        }
       }
     }
   }

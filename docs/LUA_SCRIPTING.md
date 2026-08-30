@@ -30,6 +30,13 @@ Copied writable query rows are committed only when their handler succeeds.
 `App.set_error_handler(handler)` installs the fallback for systems without an
 override; pass `nil` to return the VM to fail-fast behavior.
 
+Deferred structural commands also fail fast by default. Calling
+`Commands.set_error_handler("continue")` installs a world-level recovery
+policy and emits a buffered `command_error` event for each handled failure.
+Its payload contains the stable command name and error text, so gameplay,
+editor tooling, or telemetry can consume failures through ordinary independent
+event cursors. Passing `nil` restores fail-fast command flushing.
+
 Named `Resource` values live in `EngineContext.resources`, not in an individual
 Lua VM. Enemy behaviors, autoloads, and independently scheduled scripts on the
 same world therefore see one Bevy-style resource value:

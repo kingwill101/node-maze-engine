@@ -90,6 +90,7 @@ class LuaBehaviorRuntime {
   int _physicsContactCursor = 0;
   int _pointerEventCursor = 0;
   bool _modulesSealed = false;
+  CommandErrorHandler? _installedCommandErrorHandler;
 
   /// Registers a VM-local source module consumed by standard Lua `require`.
   ///
@@ -2885,6 +2886,20 @@ class LuaBehaviorRuntime {
         namespace: 'Commands',
         summary: 'Structural ECS operations available to Lua systems.',
         functions: {
+          'set_error_handler': (
+            callback: placeholder('Commands.set_error_handler'),
+            doc: doc(
+              'Sets or clears the world fallback for deferred command failures.',
+              [
+                DocParam(
+                  'handler',
+                  '"continue"|nil',
+                  'Continue policy, or nil to restore fail-fast behavior.',
+                  optional: true,
+                ),
+              ],
+            ),
+          ),
           'spawn': (
             callback: placeholder('Commands.spawn'),
             doc: doc(
@@ -3433,7 +3448,10 @@ class LuaBehaviorRuntime {
       final data = _portableScriptValue(
         args.length > 2 ? _argument(args, 2) : null,
       );
-      engine.world.defer((_) => _addNamedComponent(entity, type, data));
+      engine.world.defer(
+        (_) => _addNamedComponent(entity, type, data),
+        name: 'lua add $type to $entity',
+      );
       return entity.id;
     });
     _expose('command_add_bundle', (args) {
@@ -3447,7 +3465,7 @@ class LuaBehaviorRuntime {
             _addNamedComponent(entity, name, bundle[name]);
           }
         }
-      });
+      }, name: 'lua add bundle to $entity');
       return entity.id;
     });
     _expose('command_spawn', (args) {
@@ -3456,7 +3474,10 @@ class LuaBehaviorRuntime {
           : _stringObjectMap(_portableScriptValue(_argument(args, 0)));
       final components = _decodeNamedComponentBundle(bundle);
       final entity = engine.commands.spawn(components);
-      engine.world.defer((_) => _synchronizeScriptRuntimeEntity(entity));
+      engine.world.defer(
+        (_) => _synchronizeScriptRuntimeEntity(entity),
+        name: 'lua synchronize $entity',
+      );
       return entity.id;
     });
     _expose('remove_component', (args) {
@@ -3481,7 +3502,38 @@ class LuaBehaviorRuntime {
           );
         }
         _removeNamedComponent(entity, type);
-      });
+      }, name: 'lua remove $type from $entity');
+      return null;
+    });
+    _expose('command_set_error_handler', (args) {
+      final policy = args.isEmpty || _argument(args, 0) == null
+          ? null
+          : _string(args, 0);
+      if (policy != null && policy != 'continue') {
+        throw ArgumentError.value(
+          policy,
+          'handler',
+          "must be 'continue' or nil",
+        );
+      }
+      if (policy == null) {
+        engine.commands.setErrorHandler(null);
+        _installedCommandErrorHandler = null;
+      } else {
+        final handler = _installedCommandErrorHandler ??= (failure) {
+          engine.events.emit(
+            LuaScriptEvent(
+              name: 'command_error',
+              payload: {
+                'command': failure.name,
+                'error': failure.error.toString(),
+              },
+            ),
+          );
+          return CommandErrorDirective.continueFlushing;
+        };
+        engine.commands.setErrorHandler(handler);
+      }
       return null;
     });
     _expose('has_component', (args) {
@@ -6637,6 +6689,9 @@ function State.spawn(name, value, components)
 end
 
 Commands = {}
+function Commands.set_error_handler(handler)
+  return command_set_error_handler(handler)
+end
 function Commands.spawn(components)
   local bundle = __node_expand_bundle(components)
   return command_spawn(bundle)
@@ -7210,7 +7265,18 @@ end
       _lua.call('__node_run_schedule', [schedule, entity.id, delta]);
 
   /// Runs scripted shutdown systems and the optional `exit(entity)` callback.
-  Future<Object?> exit(Entity entity) => _lua.call('__node_exit', [entity.id]);
+  Future<Object?> exit(Entity entity) async {
+    try {
+      return await _lua.call('__node_exit', [entity.id]);
+    } finally {
+      final handler = _installedCommandErrorHandler;
+      if (handler != null &&
+          identical(engine.world.commandErrorHandler, handler)) {
+        engine.commands.setErrorHandler(null);
+      }
+      _installedCommandErrorHandler = null;
+    }
+  }
 
   Future<void> _advanceTimers(
     Entity entity,

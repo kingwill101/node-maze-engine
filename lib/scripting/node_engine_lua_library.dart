@@ -82,6 +82,18 @@ class NodeEngineLuaLibrary extends Library {
       ],
       category: 'ecs',
     ),
+    'command_set_error_handler': FunctionDoc(
+      summary: 'Sets or clears the world fallback for deferred Lua commands.',
+      params: [
+        DocParam(
+          'handler',
+          '"continue"|nil',
+          'Continue policy, or nil to restore fail-fast behavior.',
+          optional: true,
+        ),
+      ],
+      category: 'ecs',
+    ),
     'get_component_value': FunctionDoc(
       summary: 'Reads a script-defined component field.',
       params: [
