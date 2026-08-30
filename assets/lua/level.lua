@@ -75,6 +75,7 @@ function platformer_stage(width)
   }
 end
 
+---@type GameCatalogManifest
 return {
   name = 'Neon Rift Tour',
   catalog_name = 'Node Game Center',

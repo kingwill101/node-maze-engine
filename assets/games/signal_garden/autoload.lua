@@ -1,12 +1,13 @@
+local rules = require('signal.rules')
 local player = 0
 
 function ready(root)
   player = Node.get('/root/player')
   entity_set_property(root, 'package_id', 'signal_garden')
-  hud_label(root, 'package', 'SIGNAL GARDEN · LUA PACKAGE', 'top_left', 20, 58, '#8dffef', 14)
+  hud_label(root, 'package', rules.package_label, 'top_left', 20, 58, '#8dffef', 14)
   local flower = Prefab.instantiate('signal_flower', '/root/signal_flower', player_get_x() + 2, 0, player_get_z())
   Node.add_to_group(flower, 'garden_fx')
-  set_timer('garden_pulse', 4, true)
+  set_timer('garden_pulse', rules.pulse_seconds, true)
 end
 
 function timeout(root, timer_name)

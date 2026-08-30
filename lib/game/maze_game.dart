@@ -367,36 +367,58 @@ class MazeGame {
     required String autoloadSource,
     required String ghostSource,
     String prefabSource = '',
+    Iterable<LuaModuleDefinition> modules = const [],
+    String prefabModule = 'node.prefabs',
+    String autoloadPath = 'assets/lua/autoload.lua',
+    String ghostPath = 'assets/lua/ghost.lua',
   }) async {
     scripts.clear();
     final scriptRuntime = _createScriptRuntime();
-    final bootstrapSource = prefabSource.isEmpty
-        ? autoloadSource
-        : '''
-local __builtin_prefabs = require('node.prefabs')
-__builtin_prefabs.register()
-$autoloadSource
-''';
-    if (prefabSource.isNotEmpty) {
-      scriptRuntime.registerModule(
-        'node.prefabs',
-        prefabSource,
-        path: 'assets/lua/prefabs.lua',
+    final loadedModules = <LuaModuleDefinition>[...modules];
+    if (prefabSource.isNotEmpty &&
+        !loadedModules.any((module) => module.name == prefabModule)) {
+      loadedModules.add(
+        LuaModuleDefinition(
+          name: prefabModule,
+          path: 'assets/lua/prefabs.lua',
+          source: prefabSource,
+        ),
       );
     }
+    void installModules(LuaBehaviorRuntime runtime) {
+      for (final module in loadedModules) {
+        final source = module.source;
+        if (source == null) {
+          throw StateError('Lua module `${module.name}` has not been loaded');
+        }
+        runtime.registerModule(module.name, source, path: module.path);
+      }
+    }
+
+    installModules(scriptRuntime);
+    final bootSource =
+        loadedModules.any((module) => module.name == prefabModule)
+        ? '''
+local __builtin_prefabs = require('$prefabModule')
+__builtin_prefabs.register()
+$autoloadSource
+'''
+        : autoloadSource;
     await scripts.attach(
       entity: session,
       runtime: scriptRuntime,
-      source: bootstrapSource,
-      scriptPath: 'assets/lua/autoload.lua',
+      source: bootSource,
+      scriptPath: autoloadPath,
     );
     if (level.cameraMode == CameraMode.platformer) return;
     for (final ghost in ghosts) {
+      final runtime = _createGhostRuntime();
+      installModules(runtime);
       await scripts.attach(
         entity: ghost,
-        runtime: _createGhostRuntime(),
+        runtime: runtime,
         source: ghostSource,
-        scriptPath: 'assets/lua/ghost.lua',
+        scriptPath: ghostPath,
       );
     }
   }

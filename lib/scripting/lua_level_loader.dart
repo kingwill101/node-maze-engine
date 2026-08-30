@@ -72,6 +72,11 @@ class LuaLevelLoader {
             definition['prefabs'],
             fallback: 'assets/lua/prefabs.lua',
           ),
+          prefabModule: _moduleName(
+            definition['prefab_module'],
+            fallback: 'node.prefabs',
+          ),
+          modules: _parseModules(definition['modules']),
           playerRenderer: _string(
             definition['player_renderer'],
             fallback: 'native',
@@ -144,6 +149,36 @@ class LuaLevelLoader {
         bonusPoints: _int(tuning['bonus_points'], fallback: 1000),
       ),
     );
+  }
+
+  List<LuaModuleDefinition> _parseModules(Object? value) {
+    final modules = <LuaModuleDefinition>[];
+    final names = <String>{};
+    for (final raw in _optionalTableList(value)) {
+      final module = _stringMap(raw);
+      final name = _moduleName(module['name']);
+      final path = _string(module['path'], fallback: '');
+      if (!path.endsWith('.lua') ||
+          path.startsWith('/') ||
+          path.contains('..')) {
+        throw FormatException(
+          'Lua module `$name` must use a relative .lua asset path',
+        );
+      }
+      if (!names.add(name)) {
+        throw FormatException('Duplicate Lua module name `$name`');
+      }
+      modules.add(LuaModuleDefinition(name: name, path: path));
+    }
+    return modules;
+  }
+
+  String _moduleName(Object? value, {String? fallback}) {
+    final name = _string(value, fallback: fallback ?? '');
+    if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_.]*$').hasMatch(name)) {
+      throw FormatException('Invalid Lua module name `$name`');
+    }
+    return name;
   }
 
   LevelEventDefinition _parseEvent(Map<String, Object?> map) =>

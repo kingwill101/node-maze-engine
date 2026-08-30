@@ -9,6 +9,7 @@ local function stage(width)
   }
 end
 
+---@type GameCatalogManifest
 return {
   games = {{
     id = 'brasscap_run',

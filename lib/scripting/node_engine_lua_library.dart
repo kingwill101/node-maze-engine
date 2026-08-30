@@ -871,6 +871,149 @@ class NodeEngineLuaLibrary extends Library {
 
   static const tables = <TableDoc>[
     TableDoc(
+      name: 'LuaModuleAsset',
+      description:
+          'Named Lua source module preloaded from a game package asset.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Dotted module name passed to require().',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'path',
+          type: 'string',
+          description: 'Relative Flutter asset path ending in .lua.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'GamePackageDefinition',
+      description: 'Lua-first game metadata and script dependency graph.',
+      fields: [
+        FieldDoc(
+          key: 'id',
+          type: 'string',
+          description: 'Stable game id.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Player-facing game name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'tagline',
+          type: 'string',
+          description: 'Short launcher description.',
+        ),
+        FieldDoc(
+          key: 'campaign',
+          type: 'string',
+          description: 'Campaign display name.',
+        ),
+        FieldDoc(
+          key: 'autoload',
+          type: 'string',
+          description: 'Lua lifecycle entry-point asset.',
+        ),
+        FieldDoc(
+          key: 'behavior',
+          type: 'string|false',
+          description: 'Per-actor behavior asset, or false to disable it.',
+        ),
+        FieldDoc(
+          key: 'prefabs',
+          type: 'string',
+          description: 'Prefab registration module asset.',
+        ),
+        FieldDoc(
+          key: 'prefab_module',
+          type: 'string',
+          description: 'Module name exported by the prefab asset.',
+        ),
+        FieldDoc(
+          key: 'modules',
+          type: 'LuaModuleAsset[]',
+          description: 'Additional modules available through require().',
+        ),
+        FieldDoc(
+          key: 'player_renderer',
+          type: '"native"|"script"',
+          description: 'Player rendering ownership.',
+        ),
+        FieldDoc(
+          key: 'platform_environment',
+          type: 'string',
+          description: 'Platformer environment theme.',
+        ),
+        FieldDoc(
+          key: 'controls',
+          type: 'string',
+          description: 'Control hint shown by the game HUD.',
+        ),
+        FieldDoc(
+          key: 'icon',
+          type: 'string',
+          description: 'Launcher icon style.',
+        ),
+        FieldDoc(
+          key: 'accent_color',
+          type: 'string',
+          description: 'Hex package accent color.',
+        ),
+        FieldDoc(
+          key: 'background_color',
+          type: 'string',
+          description: 'Hex package background color.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'GameCatalogManifest',
+      description: 'Manifest returned by a Lua game package.',
+      fields: [
+        FieldDoc(
+          key: 'catalog_name',
+          type: 'string',
+          description: 'Optional catalog display name.',
+        ),
+        FieldDoc(
+          key: 'games',
+          type: 'GamePackageDefinition[]',
+          description: 'Games exported by this package.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'levels',
+          type: 'table[]',
+          description: 'Lua-authored campaign levels.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'GamePackageIndex',
+      description: 'Root catalog listing independently loadable manifests.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Game-center display name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'manifests',
+          type: 'string[]',
+          description: 'Relative Lua manifest asset paths.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'TimerOptions',
       description: 'Configuration for a named Lua timer.',
       fields: [

@@ -1,9 +1,10 @@
+local rules = require('signal.rules')
 local personality = 'custodian'
 
 function ready(entity)
   personality = entity_get_property(entity, 'personality') or 'custodian'
   entity_add_to_group(entity, 'signal_custodians')
-  entity_set_property(entity, 'state', 'listening')
+  entity_set_property(entity, 'state', rules.sentinel_state)
   draw_sphere(entity, 'antenna', 0, 0.62, 0, 0.09, '#8dffef')
   drawing_set_animation(entity, 'antenna', 'pulse', 4, 0.14)
   set_timer('ping', 2.5 + (entity % 3) * 0.35, true)

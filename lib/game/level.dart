@@ -70,6 +70,10 @@ class GameDefinition {
     this.autoloadPath = 'assets/lua/autoload.lua',
     this.behaviorPath = 'assets/lua/ghost.lua',
     this.prefabPath = 'assets/lua/prefabs.lua',
+    this.prefabModule = 'node.prefabs',
+    this.modules = const [],
+    this.autoloadSource,
+    this.behaviorSource,
     this.playerRenderer = 'native',
     this.platformEnvironment = 'moonfall',
     this.controls = '',
@@ -85,12 +89,55 @@ class GameDefinition {
   final String autoloadPath;
   final String? behaviorPath;
   final String prefabPath;
+  final String prefabModule;
+  final List<LuaModuleDefinition> modules;
+  final String? autoloadSource;
+  final String? behaviorSource;
   final String playerRenderer;
   final String platformEnvironment;
   final String controls;
   final String icon;
   final String accentColor;
   final String backgroundColor;
+
+  GameDefinition withLoadedScripts({
+    required String autoloadSource,
+    required String? behaviorSource,
+    required List<LuaModuleDefinition> modules,
+  }) => GameDefinition(
+    id: id,
+    name: name,
+    tagline: tagline,
+    campaign: campaign,
+    autoloadPath: autoloadPath,
+    behaviorPath: behaviorPath,
+    prefabPath: prefabPath,
+    prefabModule: prefabModule,
+    modules: modules,
+    autoloadSource: autoloadSource,
+    behaviorSource: behaviorSource,
+    playerRenderer: playerRenderer,
+    platformEnvironment: platformEnvironment,
+    controls: controls,
+    icon: icon,
+    accentColor: accentColor,
+    backgroundColor: backgroundColor,
+  );
+}
+
+class LuaModuleDefinition {
+  const LuaModuleDefinition({
+    required this.name,
+    required this.path,
+    this.source,
+  });
+
+  final String name;
+  final String path;
+  final String? source;
+
+  LuaModuleDefinition withSource(String source) =>
+      LuaModuleDefinition(name: name, path: path, source: source);
 }
 
 class GamePackageIndex {

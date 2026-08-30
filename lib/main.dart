@@ -942,18 +942,22 @@ class _MazeGameViewState extends State<MazeGameView> {
 
   Future<void> _loadGhostBehavior() async {
     final target = game;
-    final sources = await Future.wait([
-      rootBundle.loadString(widget.game.autoloadPath),
-      if (widget.game.behaviorPath case final path?)
-        rootBundle.loadString(path)
-      else
-        Future.value(''),
-      rootBundle.loadString(widget.game.prefabPath),
-    ]);
     await target.loadGameScripts(
-      autoloadSource: sources[0],
-      ghostSource: sources[1],
-      prefabSource: sources[2],
+      autoloadSource:
+          widget.game.autoloadSource ??
+          await rootBundle.loadString(widget.game.autoloadPath),
+      ghostSource:
+          widget.game.behaviorSource ??
+          (widget.game.behaviorPath == null
+              ? ''
+              : await rootBundle.loadString(widget.game.behaviorPath!)),
+      modules: widget.game.modules,
+      prefabSource: widget.game.modules.isEmpty
+          ? await rootBundle.loadString(widget.game.prefabPath)
+          : '',
+      prefabModule: widget.game.prefabModule,
+      autoloadPath: widget.game.autoloadPath,
+      ghostPath: widget.game.behaviorPath ?? widget.game.autoloadPath,
     );
   }
 

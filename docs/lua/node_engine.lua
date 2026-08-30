@@ -38,6 +38,44 @@
 
 ---@alias AssetLoadState "not_loaded"|"loading"|"loaded"|"failed" Asynchronous state returned by Assets.state.
 
+---@class LuaModuleAsset
+---Named Lua source module preloaded from a game package asset.
+---
+---@field name string # Dotted module name passed to require().
+---@field path string # Relative Flutter asset path ending in .lua.
+
+---@class GamePackageDefinition
+---Lua-first game metadata and script dependency graph.
+---
+---@field id string # Stable game id.
+---@field name string # Player-facing game name.
+---@field tagline? string # Short launcher description.
+---@field campaign? string # Campaign display name.
+---@field autoload? string # Lua lifecycle entry-point asset.
+---@field behavior? string|false # Per-actor behavior asset, or false to disable it.
+---@field prefabs? string # Prefab registration module asset.
+---@field prefab_module? string # Module name exported by the prefab asset.
+---@field modules? LuaModuleAsset[] # Additional modules available through require().
+---@field player_renderer? "native"|"script" # Player rendering ownership.
+---@field platform_environment? string # Platformer environment theme.
+---@field controls? string # Control hint shown by the game HUD.
+---@field icon? string # Launcher icon style.
+---@field accent_color? string # Hex package accent color.
+---@field background_color? string # Hex package background color.
+
+---@class GameCatalogManifest
+---Manifest returned by a Lua game package.
+---
+---@field catalog_name? string # Optional catalog display name.
+---@field games GamePackageDefinition[] # Games exported by this package.
+---@field levels table[] # Lua-authored campaign levels.
+
+---@class GamePackageIndex
+---Root catalog listing independently loadable manifests.
+---
+---@field name string # Game-center display name.
+---@field manifests string[] # Relative Lua manifest asset paths.
+
 ---@class TimerOptions
 ---Configuration for a named Lua timer.
 ---

@@ -1,3 +1,4 @@
+---@type GamePackageIndex
 return {
   name = 'Node Game Center',
   manifests = {

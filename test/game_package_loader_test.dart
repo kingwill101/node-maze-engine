@@ -23,6 +23,12 @@ void main() {
     expect(garden.autoloadPath, 'assets/games/signal_garden/autoload.lua');
     expect(garden.behaviorPath, 'assets/games/signal_garden/sentinel.lua');
     expect(garden.prefabPath, 'assets/games/signal_garden/prefabs.lua');
+    expect(garden.autoloadSource, contains("require('signal.rules')"));
+    expect(garden.modules.map((module) => module.name), [
+      'node.prefabs',
+      'signal.rules',
+    ]);
+    expect(garden.modules.every((module) => module.source != null), isTrue);
   });
 
   test(
@@ -32,9 +38,12 @@ void main() {
       final garden = catalog.games[2];
       final game = MazeGame(level: garden.campaign.levels.single);
       await game.loadGameScripts(
-        autoloadSource: await rootBundle.loadString(garden.autoloadPath),
-        ghostSource: await rootBundle.loadString(garden.behaviorPath!),
-        prefabSource: await rootBundle.loadString(garden.prefabPath),
+        autoloadSource: garden.autoloadSource!,
+        ghostSource: garden.behaviorSource!,
+        modules: garden.modules,
+        prefabModule: garden.prefabModule,
+        autoloadPath: garden.autoloadPath,
+        ghostPath: garden.behaviorPath!,
       );
 
       expect(
@@ -48,9 +57,15 @@ void main() {
             .get<ScriptHud>(game.session)
             .elements['package']
             ?.text,
-        'SIGNAL GARDEN · LUA PACKAGE',
+        'SIGNAL GARDEN · LUA MODULE GRAPH',
       );
       expect(game.sceneTree.getNode('/root/signal_flower')?.id, greaterThan(0));
+      expect(
+        game.runtime.context.world
+            .get<ScriptProperties>(game.ghosts.first)
+            .values['state'],
+        'module_listening',
+      );
 
       for (final path in [
         'lib/main.dart',

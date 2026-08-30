@@ -60,6 +60,65 @@ void main() {
     );
   });
 
+  test('parses and validates manifest-declared Lua modules', () async {
+    const source = '''
+      return {
+        games = {{
+          id = 'modular', name = 'Modular', tagline = '', campaign = 'Test',
+          modules = {{ name = 'game.rules', path = 'assets/game/rules.lua' }},
+        }},
+        levels = {{
+          game = 'modular', name = 'Test',
+          maze = { '#####', '#PA.#', '#####' },
+        }},
+      }
+    ''';
+
+    final game = (await LuaLevelLoader().loadCatalog(source)).games.single;
+
+    expect(game.modules, hasLength(1));
+    expect(game.modules.single.name, 'game.rules');
+    expect(game.modules.single.path, 'assets/game/rules.lua');
+  });
+
+  test('rejects unsafe and duplicate manifest module declarations', () async {
+    String catalog(String modules) =>
+        '''
+      return {
+        games = {{
+          id = 'bad', name = 'Bad', tagline = '', campaign = 'Test',
+          modules = {$modules},
+        }},
+        levels = {{
+          game = 'bad', name = 'Test',
+          maze = { '#####', '#PA.#', '#####' },
+        }},
+      }
+    ''';
+
+    expect(
+      () => LuaLevelLoader().loadCatalog(
+        catalog("{ name = 'bad-name', path = '../escape.lua' }"),
+      ),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      () => LuaLevelLoader().loadCatalog(
+        catalog('''
+          { name = 'game.rules', path = 'assets/a.lua' },
+          { name = 'game.rules', path = 'assets/b.lua' }
+        '''),
+      ),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('Duplicate Lua module'),
+        ),
+      ),
+    );
+  });
+
   test(
     'Lua generator is deterministic and produces a connected maze',
     () async {

@@ -96,6 +96,162 @@
       ],
       "tables": [
         {
+          "name": "LuaModuleAsset",
+          "description": "Named Lua source module preloaded from a game package asset.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Dotted module name passed to require().",
+              "required": true
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "description": "Relative Flutter asset path ending in .lua.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "GamePackageDefinition",
+          "description": "Lua-first game metadata and script dependency graph.",
+          "fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "description": "Stable game id.",
+              "required": true
+            },
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Player-facing game name.",
+              "required": true
+            },
+            {
+              "key": "tagline",
+              "type": "string",
+              "description": "Short launcher description.",
+              "required": false
+            },
+            {
+              "key": "campaign",
+              "type": "string",
+              "description": "Campaign display name.",
+              "required": false
+            },
+            {
+              "key": "autoload",
+              "type": "string",
+              "description": "Lua lifecycle entry-point asset.",
+              "required": false
+            },
+            {
+              "key": "behavior",
+              "type": "string|false",
+              "description": "Per-actor behavior asset, or false to disable it.",
+              "required": false
+            },
+            {
+              "key": "prefabs",
+              "type": "string",
+              "description": "Prefab registration module asset.",
+              "required": false
+            },
+            {
+              "key": "prefab_module",
+              "type": "string",
+              "description": "Module name exported by the prefab asset.",
+              "required": false
+            },
+            {
+              "key": "modules",
+              "type": "LuaModuleAsset[]",
+              "description": "Additional modules available through require().",
+              "required": false
+            },
+            {
+              "key": "player_renderer",
+              "type": "\"native\"|\"script\"",
+              "description": "Player rendering ownership.",
+              "required": false
+            },
+            {
+              "key": "platform_environment",
+              "type": "string",
+              "description": "Platformer environment theme.",
+              "required": false
+            },
+            {
+              "key": "controls",
+              "type": "string",
+              "description": "Control hint shown by the game HUD.",
+              "required": false
+            },
+            {
+              "key": "icon",
+              "type": "string",
+              "description": "Launcher icon style.",
+              "required": false
+            },
+            {
+              "key": "accent_color",
+              "type": "string",
+              "description": "Hex package accent color.",
+              "required": false
+            },
+            {
+              "key": "background_color",
+              "type": "string",
+              "description": "Hex package background color.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "GameCatalogManifest",
+          "description": "Manifest returned by a Lua game package.",
+          "fields": [
+            {
+              "key": "catalog_name",
+              "type": "string",
+              "description": "Optional catalog display name.",
+              "required": false
+            },
+            {
+              "key": "games",
+              "type": "GamePackageDefinition[]",
+              "description": "Games exported by this package.",
+              "required": true
+            },
+            {
+              "key": "levels",
+              "type": "table[]",
+              "description": "Lua-authored campaign levels.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "GamePackageIndex",
+          "description": "Root catalog listing independently loadable manifests.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Game-center display name.",
+              "required": true
+            },
+            {
+              "key": "manifests",
+              "type": "string[]",
+              "description": "Relative Lua manifest asset paths.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "TimerOptions",
           "description": "Configuration for a named Lua timer.",
           "fields": [
