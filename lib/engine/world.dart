@@ -133,9 +133,8 @@ final class WorldChangeTrackingStats {
 /// One structural component layout known to a [World].
 ///
 /// Archetype identifiers remain stable for the lifetime of the world, even
-/// when the archetype temporarily has no entities. Component values continue
-/// to live in typed sparse columns; this index makes structural queries scale
-/// with matching layouts instead of repeatedly testing every entity.
+/// when the archetype temporarily has no entities. Component values live in
+/// packed columns aligned with the archetype's dense entity rows.
 final class WorldArchetypeInfo {
   const WorldArchetypeInfo({
     required this.id,
@@ -219,11 +218,15 @@ final class _ArchetypeKey {
 }
 
 final class _WorldArchetype {
-  _WorldArchetype(this.id, this.key);
+  _WorldArchetype(this.id, this.key)
+    : columns = <Object, List<Object?>>{
+        for (final componentKey in key.keys) componentKey: <Object?>[],
+      };
 
   final int id;
   final _ArchetypeKey key;
   final List<Entity> entities = <Entity>[];
+  final Map<Object, List<Object?>> columns;
 }
 
 final class _EntityArchetypeLocation {
@@ -446,7 +449,8 @@ class World {
     _insertExpanded(entity, component, rootType: component.runtimeType);
   }
 
-  T? maybeGet<T extends Object>(Entity entity) => _stores[T]?[entity] as T?;
+  T? maybeGet<T extends Object>(Entity entity) =>
+      _archetypeValue(entity, T) as T?;
 
   T get<T extends Object>(Entity entity) =>
       maybeGet<T>(entity) ??
@@ -519,22 +523,32 @@ class World {
   bool runtimeRemovalHistoryTruncatedSince(RuntimeComponentKey key, int tick) =>
       tick < (_prunedRemovalThroughTicks[key] ?? 0);
 
-  bool has<T extends Object>(Entity entity) =>
-      _stores[T]?.containsKey(entity) ?? false;
+  bool has<T extends Object>(Entity entity) => hasComponentKey(entity, T);
 
-  bool hasType(Entity entity, Type type) =>
-      _stores[type]?.containsKey(entity) ?? false;
+  bool hasType(Entity entity, Type type) => hasComponentKey(entity, type);
 
-  Object? maybeGetType(Entity entity, Type type) => _stores[type]?[entity];
+  Object? maybeGetType(Entity entity, Type type) =>
+      _archetypeValue(entity, type);
 
   bool hasRuntime(Entity entity, RuntimeComponentKey key) =>
-      _runtimeStores[key]?.containsKey(entity) ?? false;
+      hasComponentKey(entity, key);
 
   bool knowsRuntimeComponent(RuntimeComponentKey key) =>
       _componentKeyIds.containsKey(key);
 
   Object? getRuntime(Entity entity, RuntimeComponentKey key) =>
-      _runtimeStores[key]?[entity];
+      _archetypeValue(entity, key);
+
+  /// Whether the entity's current archetype contains [key].
+  bool hasComponentKey(Entity entity, Object key) =>
+      _entityLocations[entity]?.archetype.columns.containsKey(key) ?? false;
+
+  /// Reads a native or runtime-defined component through its structural key.
+  ///
+  /// Runtime component values may themselves be `null`; use [hasComponentKey]
+  /// when absence must be distinguished from a stored null value.
+  Object? maybeGetComponentKey(Entity entity, Object key) =>
+      _archetypeValue(entity, key);
 
   Set<RuntimeComponentKey> runtimeComponentKeys(Entity entity) {
     _requireAlive(entity);
@@ -553,7 +567,11 @@ class World {
     final added = !store.containsKey(entity);
     final previous = store[entity];
     store[entity] = component;
-    if (added) _moveArchetype(entity, add: key);
+    if (added) {
+      _moveArchetype(entity, add: key);
+    } else {
+      _writeArchetypeValue(entity, key, component);
+    }
     final tick = _nextChangeTick();
     if (added) (_addedTicks[key] ??= {})[entity] = tick;
     (_changedTicks[key] ??= {})[entity] = tick;
@@ -611,18 +629,19 @@ class World {
   Set<Type> componentTypes(Entity entity) {
     _requireAlive(entity);
     return Set<Type>.unmodifiable({
-      for (final entry in _stores.entries)
-        if (entry.value.containsKey(entity)) entry.key,
+      for (final key in _entityLocations[entity]!.archetype.key.keys)
+        if (key is Type) key,
     });
   }
 
   /// Immutable type-to-value snapshot of the entity's current components.
   Map<Type, Object> components(Entity entity) {
     _requireAlive(entity);
+    final location = _entityLocations[entity]!;
     return Map<Type, Object>.unmodifiable({
-      for (final entry in _stores.entries)
-        if (entry.value[entity] case final Object component)
-          entry.key: component,
+      for (final key in location.archetype.key.keys)
+        if (key is Type)
+          key: location.archetype.columns[key]![location.row] as Object,
     });
   }
 
@@ -792,33 +811,55 @@ class World {
   }
 
   Iterable<(Entity, T)> query<T extends Object>() sync* {
-    final store = _stores[T];
-    if (store == null) return;
-    for (final entry in List<MapEntry<Entity, Object>>.of(store.entries)) {
-      if (isAlive(entry.key)) yield (entry.key, entry.value as T);
+    final rows = <(Entity, T)>[];
+    for (final archetype in _archetypes.values) {
+      final column = archetype.columns[T];
+      if (column == null) continue;
+      for (var row = 0; row < archetype.entities.length; row++) {
+        rows.add((archetype.entities[row], column[row] as T));
+      }
     }
+    rows.sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    yield* rows;
   }
 
   Iterable<(Entity, A, B)> query2<A extends Object, B extends Object>() sync* {
-    final aStore = _stores[A];
-    final bStore = _stores[B];
-    if (aStore == null || bStore == null) return;
-    final source = aStore.length <= bStore.length ? aStore : bStore;
-    for (final entity in List<Entity>.of(source.keys)) {
-      final a = aStore[entity];
-      final b = bStore[entity];
-      if (a != null && b != null && isAlive(entity)) {
-        yield (entity, a as A, b as B);
+    final rows = <(Entity, A, B)>[];
+    for (final archetype in _archetypes.values) {
+      final aColumn = archetype.columns[A];
+      final bColumn = archetype.columns[B];
+      if (aColumn == null || bColumn == null) continue;
+      for (var row = 0; row < archetype.entities.length; row++) {
+        rows.add((
+          archetype.entities[row],
+          aColumn[row] as A,
+          bColumn[row] as B,
+        ));
       }
     }
+    rows.sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    yield* rows;
   }
 
   Iterable<(Entity, A, B, C)>
   query3<A extends Object, B extends Object, C extends Object>() sync* {
-    for (final (entity, a, b) in query2<A, B>()) {
-      final c = maybeGet<C>(entity);
-      if (c != null) yield (entity, a, b, c);
+    final rows = <(Entity, A, B, C)>[];
+    for (final archetype in _archetypes.values) {
+      final aColumn = archetype.columns[A];
+      final bColumn = archetype.columns[B];
+      final cColumn = archetype.columns[C];
+      if (aColumn == null || bColumn == null || cColumn == null) continue;
+      for (var row = 0; row < archetype.entities.length; row++) {
+        rows.add((
+          archetype.entities[row],
+          aColumn[row] as A,
+          bColumn[row] as B,
+          cColumn[row] as C,
+        ));
+      }
     }
+    rows.sort((a, b) => a.$1.id.compareTo(b.$1.id));
+    yield* rows;
   }
 
   Iterable<Entity> queryTypes({
@@ -881,7 +922,11 @@ class World {
     final added = !store.containsKey(entity);
     final previous = store[entity];
     store[entity] = component;
-    if (added) _moveArchetype(entity, add: type);
+    if (added) {
+      _moveArchetype(entity, add: type);
+    } else {
+      _writeArchetypeValue(entity, type, component);
+    }
     final tick = _nextChangeTick();
     if (added) (_addedTicks[type] ??= {})[entity] = tick;
     (_changedTicks[type] ??= {})[entity] = tick;
@@ -964,6 +1009,11 @@ class World {
     );
     final row = archetype.entities.length;
     archetype.entities.add(entity);
+    for (final componentKey in archetype.key.keys) {
+      archetype.columns[componentKey]!.add(
+        _storedComponentValue(entity, componentKey),
+      );
+    }
     _entityLocations[entity] = _EntityArchetypeLocation(archetype, row);
   }
 
@@ -981,6 +1031,10 @@ class World {
       );
     }
     rows.removeLast();
+    for (final column in location.archetype.columns.values) {
+      if (location.row != lastRow) column[location.row] = column[lastRow];
+      column.removeLast();
+    }
   }
 
   void _moveArchetype(Entity entity, {Object? add, Object? remove}) {
@@ -991,6 +1045,27 @@ class World {
     if (remove != null && !keys.remove(remove)) return;
     _leaveArchetype(entity);
     _enterArchetype(entity, keys);
+  }
+
+  Object? _storedComponentValue(Entity entity, Object key) => switch (key) {
+    final Type type => _stores[type]![entity],
+    final RuntimeComponentKey runtimeKey => _runtimeStores[runtimeKey]![entity],
+    _ => throw StateError('Unsupported component key $key'),
+  };
+
+  Object? _archetypeValue(Entity entity, Object key) {
+    final location = _entityLocations[entity];
+    final column = location?.archetype.columns[key];
+    return column == null ? null : column[location!.row];
+  }
+
+  void _writeArchetypeValue(Entity entity, Object key, Object? value) {
+    final location = _entityLocations[entity];
+    final column = location?.archetype.columns[key];
+    if (location == null || column == null) {
+      throw StateError('Entity $entity does not have component $key');
+    }
+    column[location.row] = value;
   }
 
   void _notifyAdded(Object key, Entity entity, Object? component) {
@@ -1073,6 +1148,9 @@ class EntityRef {
   T? maybeGet<T extends Object>() => world.maybeGet<T>(id);
   T get<T extends Object>() => world.get<T>(id);
   Object? maybeGetType(Type type) => world.maybeGetType(id, type);
+  bool hasComponentKey(Object key) => world.hasComponentKey(id, key);
+  Object? maybeGetComponentKey(Object key) =>
+      world.maybeGetComponentKey(id, key);
   bool hasRuntime(RuntimeComponentKey key) => world.hasRuntime(id, key);
   Object? getRuntime(RuntimeComponentKey key) => world.getRuntime(id, key);
 }

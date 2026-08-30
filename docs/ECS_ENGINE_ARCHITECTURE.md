@@ -134,17 +134,16 @@ commands; direct structural re-entry is rejected to keep store iteration and
 lifecycle ordering deterministic. Cancel handles make plugin-owned observers
 explicitly removable.
 
-Component values live in sparse typed columns, while `World` maintains a
-stable archetype index with dense entity rows for every component layout it
-encounters. Structural add/remove/despawn operations move an entity between
-layouts using constant-time swap removal and repair the swapped entity's row
-location. `World.locationOf` exposes an ephemeral `(archetypeId, row)` snapshot
-for diagnostics; Lua provides the same data through `World.location(entity)`.
-Arbitrary `QueryFilter`/Lua queries select matching layouts before visiting
-their packed entity rows.
-This provides Bevy-style structural query scaling now while keeping the value
-storage behind `World`, where packed component columns can join the dense rows
-later without changing systems or scripts. `World.archetypes` and
+Each archetype owns dense entity rows and a packed value column for every
+native or Lua-defined component in its layout. Typed `query`, `query2`, and
+`query3` traversals read those columns directly. Structural
+add/remove/despawn operations move an entity and its values between layouts
+using constant-time swap removal, repairing the swapped entity's row location.
+Sparse type indexes remain internal lifecycle/change-tracking indexes rather
+than the system query path. `World.locationOf` exposes an ephemeral
+`(archetypeId, row)` snapshot for diagnostics; Lua provides the same data
+through `World.location(entity)`. Arbitrary `QueryFilter`/Lua queries select
+matching layouts before visiting their packed entity rows. `World.archetypes` and
 Lua's `World.archetypes()` expose stable layout IDs, component sets, live row
 counts, and inactive historical layouts for diagnostics. Lua-defined component
 names receive stable `RuntimeComponentKey` identities in the same index and

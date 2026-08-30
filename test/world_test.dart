@@ -223,6 +223,11 @@ void main() {
       WorldEntityLocation(archetypeId: archetype, row: 1),
       reason: 'the last row fills the removed row',
     );
+    expect(world.get<Position>(third).x, 3);
+    expect(
+      world.entity(third).maybeGetComponentKey(Position),
+      same(world.get<Position>(third)),
+    );
 
     world.add(first, Velocity(4));
     expect(world.locationOf(first)!.archetypeId, isNot(archetype));
@@ -231,6 +236,10 @@ void main() {
       world.locationOf(third),
       WorldEntityLocation(archetypeId: archetype, row: 0),
     );
+    expect(world.get<Position>(first).x, 1);
+    expect(world.get<Velocity>(first).x, 4);
+    world.add(first, Position(11));
+    expect(world.get<Position>(first).x, 11);
     expect(world.queryTypes(withTypes: [Position]), [first, third]);
   });
 
@@ -258,6 +267,8 @@ void main() {
 
     world.addRuntime(ground, enemy, {'health': 8});
     expect(world.getRuntime(ground, enemy), {'health': 8});
+    expect(world.entity(ground).hasComponentKey(enemy), isTrue);
+    expect(world.entity(ground).maybeGetComponentKey(enemy), {'health': 8});
     expect(world.removeRuntime(ground, enemy), {'health': 8});
     expect(world.hasRuntime(ground, enemy), isFalse);
 
@@ -281,6 +292,24 @@ void main() {
     deferred.removeRuntime(enemy);
     world.flush();
     expect(deferredRef.hasRuntime(enemy), isFalse);
+  });
+
+  test('packed archetype columns preserve nullable runtime values', () {
+    final world = World();
+    const optionalTarget = RuntimeComponentKey('lua', 'optional_target');
+    final first = world.create([Position(1)]);
+    final second = world.create([Position(2)]);
+
+    world.addRuntime(first, optionalTarget, null);
+    world.addRuntime(second, optionalTarget, second.id);
+    expect(world.hasRuntime(first, optionalTarget), isTrue);
+    expect(world.getRuntime(first, optionalTarget), isNull);
+
+    world.remove<Position>(first);
+    world.destroy(second);
+    expect(world.hasRuntime(first, optionalTarget), isTrue);
+    expect(world.getRuntime(first, optionalTarget), isNull);
+    expect(world.locationOf(first)!.row, 0);
   });
 
   test('runtime components share world change tracking and observers', () {
