@@ -1,5 +1,23 @@
 typedef RequiredComponentFactory = Object Function();
 
+Object? _snapshotRuntimeComponentValue(Object? value) {
+  if (value is Map) {
+    return Map<Object?, Object?>.unmodifiable({
+      for (final entry in value.entries)
+        entry.key: _snapshotRuntimeComponentValue(entry.value),
+    });
+  }
+  if (value is List) {
+    return List<Object?>.unmodifiable(
+      value.map(_snapshotRuntimeComponentValue),
+    );
+  }
+  if (value is Set) {
+    return Set<Object?>.unmodifiable(value.map(_snapshotRuntimeComponentValue));
+  }
+  return value;
+}
+
 Object? _copyRuntimeComponentValue(Object? value) {
   if (value is Map) {
     return <Object?, Object?>{
@@ -7,17 +25,38 @@ Object? _copyRuntimeComponentValue(Object? value) {
         entry.key: _copyRuntimeComponentValue(entry.value),
     };
   }
-  if (value is List) {
+  if (value is Iterable && value is! String) {
     return <Object?>[
       for (final item in value) _copyRuntimeComponentValue(item),
     ];
   }
-  if (value is Set) {
-    return <Object?>{
-      for (final item in value) _copyRuntimeComponentValue(item),
-    };
-  }
   return value;
+}
+
+bool _runtimeValuesEqual(Object? a, Object? b) {
+  if (identical(a, b)) return true;
+  if (a is Map && b is Map) {
+    return a.length == b.length &&
+        a.entries.every(
+          (entry) =>
+              b.containsKey(entry.key) &&
+              _runtimeValuesEqual(entry.value, b[entry.key]),
+        );
+  }
+  if (a is Set && b is Set) {
+    return a.length == b.length &&
+        a.every((left) => b.any((right) => _runtimeValuesEqual(left, right)));
+  }
+  if (a is Iterable && b is Iterable && a is! String && b is! String) {
+    final left = a.toList(growable: false);
+    final right = b.toList(growable: false);
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (!_runtimeValuesEqual(left[index], right[index])) return false;
+    }
+    return true;
+  }
+  return a == b;
 }
 
 /// Stable world-level identity for a component whose type is defined at
@@ -46,15 +85,18 @@ final class RuntimeComponentDescriptor {
   RuntimeComponentDescriptor(
     this.key, {
     Object? defaults,
+    Object? metadata,
     Map<RuntimeComponentKey, Object?> requires = const {},
-  }) : defaults = _copyRuntimeComponentValue(defaults),
+  }) : defaults = _snapshotRuntimeComponentValue(defaults),
+       metadata = _snapshotRuntimeComponentValue(metadata),
        requires = Map.unmodifiable({
          for (final entry in requires.entries)
-           entry.key: _copyRuntimeComponentValue(entry.value),
+           entry.key: _snapshotRuntimeComponentValue(entry.value),
        });
 
   final RuntimeComponentKey key;
   final Object? defaults;
+  final Object? metadata;
   final Map<RuntimeComponentKey, Object?> requires;
 }
 
@@ -74,6 +116,7 @@ class RuntimeComponentRegistry {
   void register(
     RuntimeComponentKey key, {
     Object? defaults,
+    Object? metadata,
     Map<RuntimeComponentKey, Object?> requires = const {},
     bool replace = false,
   }) {
@@ -83,14 +126,48 @@ class RuntimeComponentRegistry {
     if (requires.containsKey(key)) {
       throw StateError('Runtime component $key cannot require itself');
     }
-    if (!replace && _descriptors.containsKey(key)) {
-      throw StateError('Runtime component $key is already registered');
-    }
-    _descriptors[key] = RuntimeComponentDescriptor(
+    final candidate = RuntimeComponentDescriptor(
       key,
       defaults: defaults,
+      metadata: metadata,
       requires: requires,
     );
+    final existing = _descriptors[key];
+    if (existing != null) {
+      final equivalent =
+          _runtimeValuesEqual(existing.defaults, candidate.defaults) &&
+          _runtimeValuesEqual(existing.metadata, candidate.metadata) &&
+          _runtimeValuesEqual(existing.requires, candidate.requires);
+      if (equivalent) return;
+      if (!replace) {
+        throw StateError(
+          'Runtime component $key conflicts with its registered descriptor',
+        );
+      }
+    }
+    _descriptors[key] = candidate;
+  }
+
+  /// Atomically merges a set of descriptors and validates the complete graph.
+  void registerAll(
+    Iterable<RuntimeComponentDescriptor> descriptors, {
+    bool replace = false,
+  }) {
+    final staged = RuntimeComponentRegistry()
+      .._descriptors.addAll(_descriptors);
+    for (final descriptor in descriptors) {
+      staged.register(
+        descriptor.key,
+        defaults: descriptor.defaults,
+        metadata: descriptor.metadata,
+        requires: descriptor.requires,
+        replace: replace,
+      );
+    }
+    staged.validate();
+    _descriptors
+      ..clear()
+      ..addAll(staged._descriptors);
   }
 
   /// Expands explicit values dependency-first and preserves explicit roots.
@@ -147,6 +224,34 @@ class RuntimeComponentRegistry {
         if (_descriptors[key]?.requires.containsKey(removed) ?? false) key,
     ]..sort((a, b) => a.toString().compareTo(b.toString()));
     return blockers;
+  }
+
+  /// Validates all declared dependencies, including currently unused types.
+  void validate() {
+    final complete = <RuntimeComponentKey>{};
+    final visiting = <RuntimeComponentKey>{};
+
+    void visit(RuntimeComponentKey key) {
+      if (complete.contains(key)) return;
+      if (!visiting.add(key)) {
+        throw StateError('Required runtime component cycle contains $key');
+      }
+      final descriptor = _descriptors[key]!;
+      for (final required in descriptor.requires.keys) {
+        if (!_descriptors.containsKey(required)) {
+          throw StateError(
+            'Runtime component $key requires unknown component $required',
+          );
+        }
+        visit(required);
+      }
+      visiting.remove(key);
+      complete.add(key);
+    }
+
+    for (final key in _descriptors.keys) {
+      visit(key);
+    }
   }
 
   static Object? _mergeDefaults(Object? defaults, Object? overrides) {

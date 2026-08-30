@@ -409,6 +409,13 @@ requirements, and rejects unknown targets or cycles before changing an
 archetype. Cross-boundary Lua/native edges continue through the reflected
 binding expansion described above.
 
+Runtime descriptors are recursively immutable snapshots. Identical
+declarations from isolated Lua VMs are idempotent, while divergent declarations
+for the same namespaced key fail instead of silently changing another game's
+type universe. Each script load stages all of its declarations, validates the
+combined world graph for missing targets and cycles, and commits atomically;
+a failed load leaves the previously valid registry untouched.
+
 ```lua
 Component.define('velocity', { x = 0, y = 0 }, {
   requires = { transform = { x = 0, y = 0, z = 0 } },

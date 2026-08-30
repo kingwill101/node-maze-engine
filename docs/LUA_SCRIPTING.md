@@ -355,6 +355,11 @@ the same runtime archetype columns instead of flattening them into one table.
 world-owned runtime registry. The dependency invariant therefore remains true
 for archive restoration, Dart plugins, command buffers, and other Lua VMs—not
 only for calls made through the VM that declared the component.
+Definitions are staged during script loading. The engine accepts the same
+schema from multiple isolated VMs, rejects conflicting definitions, validates
+the complete dependency graph, and publishes the batch atomically. A malformed
+or cyclic script therefore cannot leave half-registered component metadata in
+the shared world.
 `Node.add_component` and `Node.set_value` are immediate operations intended for
 prefab construction, startup scripts, and deliberate in-place updates.
 They let games introduce dialogue, quests, health, loot, or AI state without

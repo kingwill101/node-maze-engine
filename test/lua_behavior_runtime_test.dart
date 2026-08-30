@@ -3935,18 +3935,51 @@ void main() {
     () async {
       final engine = EngineContext();
       final lua = LuaBehaviorRuntime(engine);
-      await lua.load('''
-      Component.define('cycle_a', {}, { requires = { cycle_b = true } })
-      Component.define('cycle_b', {}, { requires = { cycle_a = true } })
-      function ready(root)
-        Commands.spawn({ cycle_a = {} })
-      end
-    ''');
-
-      await expectLater(lua.ready(engine.world.create()), throwsA(anything));
-      expect(engine.world.entityCount, 1);
+      await expectLater(
+        lua.load('''
+          Component.define('cycle_a', {}, { requires = { cycle_b = true } })
+          Component.define('cycle_b', {}, { requires = { cycle_a = true } })
+        '''),
+        throwsStateError,
+      );
+      expect(engine.world.entityCount, 0);
+      expect(engine.world.runtimeComponentRegistry.descriptors, isEmpty);
     },
   );
+
+  test('Lua VMs share one deterministic runtime component universe', () async {
+    final engine = EngineContext();
+    final first = LuaBehaviorRuntime(engine);
+    final identical = LuaBehaviorRuntime(engine);
+    final conflicting = LuaBehaviorRuntime(engine);
+
+    await first.load('''
+      Component.define('shared_health', { current = 10 }, {
+        fields = { current = { type = 'integer', min = 0 } },
+        allow_extra = false,
+      })
+    ''');
+    await identical.load('''
+      Component.define('shared_health', { current = 10 }, {
+        fields = { current = { type = 'integer', min = 0 } },
+        allow_extra = false,
+      })
+    ''');
+
+    await expectLater(
+      conflicting.load('''
+        Component.define('shared_health', { current = 20 })
+      '''),
+      throwsStateError,
+    );
+    expect(engine.world.runtimeComponentRegistry.descriptors, hasLength(1));
+    expect(
+      engine.world.runtimeComponentRegistry
+          .descriptor(const RuntimeComponentKey('node.lua', 'shared_health'))
+          ?.defaults,
+      {'current': 10},
+    );
+  });
 
   test('Lua spawns both gameplay and renderer-native transforms', () async {
     final engine = EngineContext();

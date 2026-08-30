@@ -587,6 +587,60 @@ void main() {
     expect(world.runtimeComponentKeys(entity), isEmpty);
   });
 
+  test(
+    'runtime descriptors are immutable and reject divergent registration',
+    () {
+      const health = RuntimeComponentKey('game', 'health');
+      final defaults = <String, Object?>{
+        'current': 10,
+        'effects': <Object?>['shield'],
+      };
+      final registry = RuntimeComponentRegistry()
+        ..register(health, defaults: defaults, metadata: {'version': 1});
+      defaults['current'] = 99;
+      (defaults['effects']! as List<Object?>).add('poison');
+
+      expect(registry.descriptor(health)?.defaults, {
+        'current': 10,
+        'effects': ['shield'],
+      });
+      expect(
+        () => registry.register(
+          health,
+          defaults: {
+            'current': 10,
+            'effects': ['shield'],
+          },
+          metadata: {'version': 1},
+        ),
+        returnsNormally,
+        reason: 'identical declarations from isolated VMs are idempotent',
+      );
+      expect(
+        () => registry.register(
+          health,
+          defaults: {'current': 20},
+          metadata: {'version': 2},
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => (registry.descriptor(health)!.defaults! as Map)['current'] = 5,
+        throwsUnsupportedError,
+      );
+      const broken = RuntimeComponentKey('game', 'broken');
+      const missing = RuntimeComponentKey('game', 'missing');
+      expect(
+        () => registry.registerAll([
+          RuntimeComponentDescriptor(broken, requires: {missing: const {}}),
+        ]),
+        throwsStateError,
+      );
+      expect(registry.descriptor(health), isNotNull);
+      expect(registry.descriptor(broken), isNull);
+    },
+  );
+
   test('runtime components share world change tracking and observers', () {
     final world = World(maxRetainedRemovalsPerType: 1);
     const status = RuntimeComponentKey('lua', 'status');

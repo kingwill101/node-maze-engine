@@ -84,6 +84,7 @@ class LuaBehaviorRuntime {
   final Map<String, String> _modulePaths = <String, String>{};
   final Map<String, _ScriptTimer> _timers = {};
   final Map<String, ComponentQueryPlan> _namedQueryPlans = {};
+  RuntimeComponentRegistry? _loadingRuntimeComponents;
   final _LuaTimeState _time = _LuaTimeState();
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
   int _physicsContactCursor = 0;
@@ -3077,12 +3078,23 @@ class LuaBehaviorRuntime {
           }
         }
       }
-      engine.world.runtimeComponentRegistry.register(
+      final loading = _loadingRuntimeComponents;
+      final descriptor = RuntimeComponentDescriptor(
         _scriptComponentKey(name),
         defaults: _portableScriptValue(schema['defaults']),
+        metadata: _portableScriptValue(schema),
         requires: requires,
-        replace: true,
       );
+      if (loading != null) {
+        loading.register(
+          descriptor.key,
+          defaults: descriptor.defaults,
+          metadata: descriptor.metadata,
+          requires: descriptor.requires,
+        );
+      } else {
+        engine.world.runtimeComponentRegistry.registerAll([descriptor]);
+      }
       return null;
     });
     _expose('get_node', (args) {
@@ -6163,7 +6175,10 @@ class LuaBehaviorRuntime {
 
   Future<void> load(String source, {String? scriptPath}) async {
     _modulesSealed = true;
-    await _lua.execute('''
+    final loading = RuntimeComponentRegistry();
+    _loadingRuntimeComponents = loading;
+    try {
+      await _lua.execute('''
 local __node_prefabs = {}
 local __node_component_schemas = {}
 local __node_states = {}
@@ -6336,6 +6351,7 @@ function Component.define(name, defaults, options)
       error('Required component ' .. required .. ' defaults must be a table or true')
     end
   end
+  local previous_schema = __node_component_schemas[name]
   __node_component_schemas[name] = {
     defaults = defaults,
     fields = fields,
@@ -6343,8 +6359,17 @@ function Component.define(name, defaults, options)
     requires = requires,
   }
   local valid, message = __node_validate_component(name, defaults, true)
-  if not valid then error(message) end
-  runtime_component_define(name, __node_component_schemas[name])
+  if not valid then
+    __node_component_schemas[name] = previous_schema
+    error(message)
+  end
+  local registered, registration_error = pcall(
+    runtime_component_define, name, __node_component_schemas[name]
+  )
+  if not registered then
+    __node_component_schemas[name] = previous_schema
+    error(registration_error)
+  end
 end
 function Component.has(name)
   return __node_component_schemas[name] ~= nil or native_component_has(name)
@@ -7112,6 +7137,10 @@ function __node_timeout(entity, name)
   if timeout ~= nil then return timeout(entity, name) end
 end
 ''', scriptPath: scriptPath);
+      engine.world.runtimeComponentRegistry.registerAll(loading.descriptors);
+    } finally {
+      _loadingRuntimeComponents = null;
+    }
   }
 
   Future<Object?> ready(Entity entity) =>
