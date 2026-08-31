@@ -11,12 +11,18 @@ import 'lua_behavior_runtime.dart';
 /// dispatch instead of being dropped.
 class LuaBehaviorScheduler {
   final Map<Entity, LuaBehaviorRuntime> _behaviors = {};
-  bool _fixedBusy = false;
-  Future<void>? _fixedTask;
+  bool _busy = false;
+  Future<void>? _drainTask;
+  final List<_LuaTickKind> _pendingTicks = [];
+  final Set<_LuaTickKind> _queuedTicks = {};
+  double _frameAccumulator = 0;
   double _fixedAccumulator = 0;
   final List<LuaSignal> _pendingSignals = [];
 
   int get length => _behaviors.length;
+
+  /// Completes after every frame/fixed callback currently queued has flushed.
+  Future<void> get idle => _drainTask ?? Future<void>.value();
 
   Future<void> attach({
     required Entity entity,
@@ -27,7 +33,7 @@ class LuaBehaviorScheduler {
     await runtime.load(source, scriptPath: scriptPath);
     final previous = _behaviors.remove(entity);
     if (previous != null) {
-      await _fixedTask;
+      await idle;
       await previous.exit(entity);
     }
     await runtime.ready(entity);
@@ -39,7 +45,7 @@ class LuaBehaviorScheduler {
   Future<bool> detach(Entity entity) async {
     final runtime = _behaviors.remove(entity);
     if (runtime == null) return false;
-    await _fixedTask;
+    await idle;
     await runtime.exit(entity);
     runtime.engine.world.flush();
     return true;
@@ -49,9 +55,12 @@ class LuaBehaviorScheduler {
   Future<void> clear() async {
     final behaviors = _behaviors.entries.toList(growable: false);
     _behaviors.clear();
+    _frameAccumulator = 0;
     _fixedAccumulator = 0;
+    _pendingTicks.clear();
+    _queuedTicks.clear();
     _pendingSignals.clear();
-    await _fixedTask;
+    await idle;
     for (final entry in behaviors) {
       await entry.value.exit(entry.key);
     }
@@ -66,7 +75,7 @@ class LuaBehaviorScheduler {
 
   /// Hot-patches a named module in every attached VM that registered it.
   Future<int> replaceModuleSource(String name, String source) async {
-    await _fixedTask;
+    await idle;
     final runtimes = _behaviors.values
         .where((runtime) => runtime.modulePath(name) != null)
         .toList(growable: false);
@@ -76,32 +85,70 @@ class LuaBehaviorScheduler {
     return runtimes.length;
   }
 
-  void fixedUpdate(double deltaSeconds) {
-    _fixedAccumulator += deltaSeconds;
+  /// Queues a variable-rate frame callback for every attached behavior.
+  void update(double deltaSeconds) =>
+      _enqueue(_LuaTickKind.frame, deltaSeconds);
+
+  /// Queues a deterministic fixed-rate callback for every attached behavior.
+  void fixedUpdate(double deltaSeconds) =>
+      _enqueue(_LuaTickKind.fixed, deltaSeconds);
+
+  void _enqueue(_LuaTickKind kind, double deltaSeconds) {
     _behaviors.removeWhere((entity, runtime) => !runtime.isEntityAlive(entity));
-    if (_fixedBusy || _behaviors.isEmpty) return;
+    if (_behaviors.isEmpty) return;
+    if (kind == _LuaTickKind.frame) {
+      _frameAccumulator += deltaSeconds;
+    } else {
+      _fixedAccumulator += deltaSeconds;
+    }
+    if (_queuedTicks.add(kind)) _pendingTicks.add(kind);
+    _startDrain();
+  }
+
+  void _startDrain() {
+    if (_busy || _pendingTicks.isEmpty) return;
+    _busy = true;
+    final task = _drain();
+    _drainTask = task.whenComplete(() {
+      _busy = false;
+      _drainTask = null;
+      if (_pendingTicks.isNotEmpty) _startDrain();
+    });
+    unawaited(_drainTask);
+  }
+
+  Future<void> _drain() async {
+    while (_pendingTicks.isNotEmpty) {
+      final kind = _pendingTicks.removeAt(0);
+      _queuedTicks.remove(kind);
+      final delta = switch (kind) {
+        _LuaTickKind.frame => _takeFrameDelta(),
+        _LuaTickKind.fixed => _takeFixedDelta(),
+      };
+      final snapshot = _behaviors.entries.toList(growable: false);
+      final worlds = {for (final entry in snapshot) entry.value.engine.world};
+      final signals = List<LuaSignal>.of(_pendingSignals);
+      _pendingSignals.clear();
+      await Future.wait([
+        for (final entry in snapshot)
+          _runBehavior(entry.key, entry.value, signals, delta, kind),
+      ]);
+      for (final world in worlds) {
+        world.flush();
+      }
+    }
+  }
+
+  double _takeFrameDelta() {
+    final delta = _frameAccumulator;
+    _frameAccumulator = 0;
+    return delta;
+  }
+
+  double _takeFixedDelta() {
     final delta = _fixedAccumulator;
     _fixedAccumulator = 0;
-    final snapshot = _behaviors.entries.toList();
-    final worlds = {for (final entry in snapshot) entry.value.engine.world};
-    final signals = List<LuaSignal>.of(_pendingSignals);
-    _pendingSignals.clear();
-    _fixedBusy = true;
-    _fixedTask =
-        Future.wait([
-              for (final entry in snapshot)
-                _runBehavior(entry.key, entry.value, signals, delta),
-            ])
-            .then((_) {
-              for (final world in worlds) {
-                world.flush();
-              }
-            })
-            .whenComplete(() {
-              _fixedBusy = false;
-              _fixedTask = null;
-            });
-    unawaited(_fixedTask);
+    return delta;
   }
 
   Future<void> _runBehavior(
@@ -109,10 +156,20 @@ class LuaBehaviorScheduler {
     LuaBehaviorRuntime runtime,
     List<LuaSignal> signals,
     double delta,
+    _LuaTickKind kind,
   ) async {
     for (final signal in signals) {
       await runtime.signalReceived(entity, signal);
     }
-    await runtime.fixedUpdate(entity, delta);
+    switch (kind) {
+      case _LuaTickKind.frame:
+        await runtime.update(entity, delta);
+        return;
+      case _LuaTickKind.fixed:
+        await runtime.fixedUpdate(entity, delta);
+        return;
+    }
   }
 }
+
+enum _LuaTickKind { frame, fixed }

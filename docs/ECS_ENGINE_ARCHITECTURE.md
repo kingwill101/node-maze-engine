@@ -575,6 +575,11 @@ The Lua surface includes `App`, `System`, `World`, `Commands`, `Component`,
 `Resource`, `State`, `Event`, `Node`, `SceneTree` and `Prefab`. Existing `ready`, `update` and
 `fixed_update` callbacks remain compatible and run alongside registered
 systems.
+`LuaBehaviorScheduler.update` and `fixedUpdate` drive those schedules through
+one serialized dispatcher. Each clock accumulates independently while a VM is
+busy, signals are delivered at the next safe dispatch, and deferred commands
+flush after every completed behavior batch. Frame-driven presentation logic
+therefore does not need to masquerade as deterministic simulation.
 
 ## Plugin boundary
 

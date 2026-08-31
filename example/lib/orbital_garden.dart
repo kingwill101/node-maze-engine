@@ -183,6 +183,13 @@ class OrbitalGardenPlugin implements GamePlugin {
       )
       ..addSystem(
         ScheduleLabel.update,
+        const LuaGardenFrameSystem(),
+        label: 'garden.lua_frame',
+        before: const {'garden.events'},
+        access: const SystemAccess(exclusive: true),
+      )
+      ..addSystem(
+        ScheduleLabel.update,
         const RunGardenPulseScheduleSystem(),
         label: 'garden.run_pulse_schedule',
         after: const {'garden.events'},
@@ -437,4 +444,12 @@ class LuaGardenSystem implements EngineSystem {
   @override
   void update(EngineContext context, double deltaSeconds) =>
       context.resources.get<LuaBehaviorScheduler>().fixedUpdate(deltaSeconds);
+}
+
+class LuaGardenFrameSystem implements EngineSystem {
+  const LuaGardenFrameSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) =>
+      context.resources.get<LuaBehaviorScheduler>().update(deltaSeconds);
 }

@@ -235,8 +235,10 @@ camera mode. The final large-world chapter uses a close first-person camera;
 future Lua chapters can opt into it with `camera = 'first_person'`.
 
 `assets/lua/ghost.lua` demonstrates entity behavior scripts with `ready` and
-`fixed_update` callbacks. `LuaBehaviorScheduler` can attach the same lifecycle
-to other entity types without adding script-specific logic to the game loop.
+`fixed_update` callbacks. `LuaBehaviorScheduler` serializes independent frame
+and fixed clocks, accumulating callbacks that arrive while a VM is busy, and
+can attach the same lifecycle to other entity types without adding
+script-specific logic to the game loop.
 The expanded API includes exported properties, groups, component introspection,
 simulation timers, and queued cross-VM signals. See
 `docs/LUA_SCRIPTING.md` for the complete callable surface and examples.

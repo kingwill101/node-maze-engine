@@ -74,6 +74,14 @@ App.add_system('receive_director_signal', 'fixed_update', {
     message = events[1].payload.message,
   })
 end)
+App.add_system('sample_frame_clock', 'update', {
+  resource_writes = 'lua_frame_clock',
+}, function(entity, delta)
+  local clock = Resource.init('lua_frame_clock', { frames = 0, elapsed = 0 })
+  clock.frames = clock.frames + 1
+  clock.elapsed = clock.elapsed + delta
+  Resource.insert('lua_frame_clock', clock)
+end)
 end
 
 local garden_plugins = PluginGroup.new('orbital_garden.defaults', {

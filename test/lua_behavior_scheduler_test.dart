@@ -33,8 +33,7 @@ void main() {
     );
 
     scheduler.fixedUpdate(1 / 60);
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    await scheduler.idle;
 
     final values = engine.world.get<ScriptProperties>(receiver).values;
     expect(values['signal_name'], 'alarm');
@@ -61,7 +60,7 @@ void main() {
       engine.world.destroy(entity);
 
       scheduler.fixedUpdate(1 / 60);
-      await Future<void>.delayed(Duration.zero);
+      await scheduler.idle;
 
       expect(scheduler.length, 0);
     },
@@ -118,13 +117,72 @@ void main() {
       );
 
       scheduler.fixedUpdate(1 / 60);
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
+      await scheduler.idle;
 
       expect(
         engine.world.get<ScriptComponents>(entity).values,
         isNot(contains('temporary')),
       );
+    },
+  );
+
+  test(
+    'frame and fixed ticks stay ordered and accumulate independently',
+    () async {
+      final engine = EngineContext();
+      final scheduler = LuaBehaviorScheduler();
+      final entity = engine.world.create([ScriptProperties()]);
+
+      scheduler.update(10);
+      scheduler.fixedUpdate(10);
+
+      await scheduler.attach(
+        entity: entity,
+        runtime: LuaBehaviorRuntime(engine),
+        source: '''
+        function ready(entity)
+          entity_set_property(entity, 'order', '')
+          entity_set_property(entity, 'frame_total', 0)
+          entity_set_property(entity, 'frame_runs', 0)
+          entity_set_property(entity, 'fixed_total', 0)
+        end
+        function update(entity, delta)
+          local order = entity_get_property(entity, 'order')
+          entity_set_property(entity, 'order', order .. 'frame,')
+          entity_set_property(
+            entity,
+            'frame_total',
+            entity_get_property(entity, 'frame_total') + delta
+          )
+          entity_set_property(
+            entity,
+            'frame_runs',
+            entity_get_property(entity, 'frame_runs') + 1
+          )
+        end
+        function fixed_update(entity, delta)
+          local order = entity_get_property(entity, 'order')
+          entity_set_property(entity, 'order', order .. 'fixed,')
+          entity_set_property(
+            entity,
+            'fixed_total',
+            entity_get_property(entity, 'fixed_total') + delta
+          )
+        end
+      ''',
+      );
+
+      scheduler.fixedUpdate(.02);
+      scheduler.update(.01);
+      scheduler.update(.02);
+      scheduler.update(.03);
+      await scheduler.idle;
+
+      final values = engine.world.get<ScriptProperties>(entity).values;
+      expect(values['order'], 'fixed,frame,');
+      expect(values['fixed_total'], closeTo(.02, 1e-9));
+      expect(values['frame_total'], closeTo(.06, 1e-9));
+      expect(values['frame_runs'], 1);
     },
   );
 }

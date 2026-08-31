@@ -41,6 +41,8 @@ It demonstrates:
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
   `SceneEnvironment3d` data realized by `FlutterSceneAdapter`;
 - a Lua behavior attached to an ECS entity;
+- serialized Lua frame and fixed schedules, with the frame clock sampled by a
+  Lua system and the fixed clock driving deterministic orbit behavior;
 - an immutable Lua default-plugin group that packages the director's
   components, custom schedule, system sets, observers, and systems while
   disabling optional verbose diagnostics without editing the plugin, plus

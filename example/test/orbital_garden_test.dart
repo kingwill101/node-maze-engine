@@ -208,6 +208,13 @@ void main() {
     expect((luaBatches[3]! as Map<Object?, Object?>).values, [
       'observe_signal',
     ]);
+    app.update(.01);
+    await scripts.idle;
+    final frameClock = app.context.resources.get<ScriptResources>().get(
+      'lua_frame_clock',
+    ) as Map;
+    expect(frameClock['frames'], greaterThanOrEqualTo(1));
+    expect(frameClock['elapsed'], greaterThan(0));
     scripts.fixedUpdate(1 / 60);
     await scripts.clear();
     final targetedSignal = app.context.resources.get<ScriptResources>().get(

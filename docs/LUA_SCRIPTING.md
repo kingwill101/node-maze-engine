@@ -377,6 +377,12 @@ function timeout(entity, timer_name) end
 function signal_received(entity, signal_name, source, payload) end
 ```
 
+The shared `LuaBehaviorScheduler` drives `update` and `fixed_update` on
+independent clocks without allowing callbacks to overlap. If a VM is still
+busy, elapsed time is accumulated for the next callback of that clock.
+Use `update` for presentation, camera, and HUD reactions; use `fixed_update`
+for deterministic simulation.
+
 ## Node, SceneTree, and component API
 
 The preferred surface resembles Godot scripting while keeping entity ids as
