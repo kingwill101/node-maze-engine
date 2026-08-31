@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_scene/scene.dart';
+import 'package:node/game/components.dart';
 import 'package:node/node_engine.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
@@ -39,6 +40,65 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
   late final LuaBehaviorScheduler scripts;
   late final GameApp game;
   bool luaReady = false;
+  bool paused = false;
+  int spawnedSeeds = 0;
+
+  void _advance(double delta) {
+    game.update(delta);
+    if (mounted) setState(() {});
+  }
+
+  void _togglePause() => setState(() => paused = !paused);
+
+  void _spawnArchivedSeed() {
+    final assets = game.context.resources.get<AssetServer>();
+    final handle = assets.load<SceneArchiveAsset>(
+      'orbital_garden/seed.scene.json',
+    );
+    final archive = assets.get(handle);
+    if (archive == null) return;
+    final index = spawnedSeeds++;
+    final instance = game.context.resources.get<SceneArchiveSpawner>().spawn(
+      archive,
+      pathPrefix: '/root/demo-seed-$index',
+    );
+    final entity = instance.entities.single;
+    final transform = game.context.world.get<Transform3>(entity);
+    transform
+      ..x = -3.6 + (index % 5) * 1.8
+      ..y = 1.2
+      ..z = -1.2;
+    game.context.world
+      ..add(
+        entity,
+        SceneMesh3d(
+          primitive: ScenePrimitive.icosphere,
+          width: .55,
+          height: .55,
+          depth: .55,
+        ),
+      )
+      ..add(
+        entity,
+        SceneMaterial3d(
+          kind: SceneMaterialKind.physicallyBased,
+          color: '#ff78cf',
+          emissive: 1.1,
+          emissiveColor: '#7cf6dc',
+          metallic: .25,
+          roughness: .2,
+        ),
+      );
+    _advance(0);
+  }
+
+  void _despawnLastSeed() {
+    final spawner = game.context.resources.get<SceneArchiveSpawner>();
+    final instances = spawner.instances.toList(growable: false);
+    if (instances.length <= 1) return;
+    spawner.despawn(instances.last.id);
+    _advance(0);
+  }
 
   @override
   void initState() {
@@ -83,6 +143,10 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
       scene,
       game.context.resources.get<GardenEnvironment>().value,
     );
+    final sceneInstances = game.context.resources
+        .get<SceneArchiveSpawner>()
+        .instances
+        .length;
     return Scaffold(
       backgroundColor: const Color(0xff040713),
       body: Stack(
@@ -97,8 +161,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 fovNear: .05,
               ),
               onTick: (_, delta) {
-                game.update(delta);
-                if (mounted) setState(() {});
+                if (!paused) _advance(delta);
               },
               children: [
                 for (final entity in extracted.entities)
@@ -119,6 +182,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                     telemetry: telemetry,
                     luaReady: luaReady,
                     fixedPlan: fixedPlan,
+                    sceneInstances: sceneInstances,
                   ),
                 ],
               ),
@@ -135,6 +199,17 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 fontWeight: FontWeight.w700,
                 letterSpacing: 2.2,
               ),
+            ),
+          ),
+          Positioned(
+            left: 24,
+            bottom: 52,
+            child: _DemoControls(
+              paused: paused,
+              onPause: _togglePause,
+              onStep: () => _advance(1 / 60),
+              onSpawn: _spawnArchivedSeed,
+              onDespawn: _despawnLastSeed,
             ),
           ),
         ],
@@ -174,12 +249,14 @@ class _StatsCard extends StatelessWidget {
     required this.telemetry,
     required this.luaReady,
     required this.fixedPlan,
+    required this.sceneInstances,
   });
 
   final GardenStats stats;
   final GardenTelemetry telemetry;
   final bool luaReady;
   final GardenExecutionPlan fixedPlan;
+  final int sceneInstances;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -228,7 +305,94 @@ class _StatsCard extends StatelessWidget {
             letterSpacing: 1.1,
           ),
         ),
+        const SizedBox(height: 5),
+        Text(
+          'SCENE SPAWNER  $sceneInstances TRACKED INSTANCES',
+          style: const TextStyle(
+            color: Color(0xffff86d7),
+            fontSize: 9,
+            letterSpacing: 1.1,
+          ),
+        ),
       ],
+    ),
+  );
+}
+
+class _DemoControls extends StatelessWidget {
+  const _DemoControls({
+    required this.paused,
+    required this.onPause,
+    required this.onStep,
+    required this.onSpawn,
+    required this.onDespawn,
+  });
+
+  final bool paused;
+  final VoidCallback onPause;
+  final VoidCallback onStep;
+  final VoidCallback onSpawn;
+  final VoidCallback onDespawn;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(8),
+    decoration: BoxDecoration(
+      color: const Color(0xdd0b1023),
+      border: Border.all(color: const Color(0xff334c82)),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _DemoButton(
+          icon: paused ? Icons.play_arrow : Icons.pause,
+          label: paused ? 'RESUME' : 'PAUSE',
+          onPressed: onPause,
+        ),
+        _DemoButton(
+          icon: Icons.skip_next,
+          label: 'STEP',
+          onPressed: paused ? onStep : null,
+        ),
+        _DemoButton(
+          icon: Icons.add_circle_outline,
+          label: 'SPAWN SCENE',
+          onPressed: onSpawn,
+        ),
+        _DemoButton(
+          icon: Icons.remove_circle_outline,
+          label: 'DESPAWN',
+          onPressed: onDespawn,
+        ),
+      ],
+    ),
+  );
+}
+
+class _DemoButton extends StatelessWidget {
+  const _DemoButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: onPressed,
+    icon: Icon(icon, size: 16),
+    label: Text(label),
+    style: TextButton.styleFrom(
+      foregroundColor: const Color(0xffb8c8ec),
+      textStyle: const TextStyle(
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1,
+      ),
     ),
   );
 }

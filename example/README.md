@@ -32,6 +32,8 @@ It demonstrates:
 - explicit Lua asset ownership and dependency-aware unused-asset collection;
 - a typed reusable scene archive instantiated entirely from Lua by handle;
 - tracked scene-instance IDs with engine-owned inspection and teardown;
+- an interactive lab HUD that pauses, single-steps, spawns visible archived
+  scene instances, and deterministically despawns the newest instance;
 - native and Lua-authored custom schedules that run only at explicit phase
   boundaries;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
@@ -51,6 +53,12 @@ fvm flutter run --enable-flutter-gpu -d macos
 The example's macOS manifest also enables Flutter GPU, so
 `fvm flutter run -d macos` works. Keep the flag in scripts and CI because it
 makes the requirement explicit and is still needed by some Flutter channels.
+
+Use the controls at the lower left to inspect engine behavior directly. Pause
+freezes all schedules, Step advances exactly one 60 Hz frame, Spawn Scene
+creates a reusable archive instance and adds a visible render presentation,
+and Despawn removes the newest demo instance. The upper-right HUD reports the
+live ECS, scheduler, Lua, sub-app, and scene-spawner state.
 
 Run on web:
 
