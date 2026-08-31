@@ -157,6 +157,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
         .get<GardenTelemetry>();
     final fixedPlan = GardenExecutionPlan.from(game, ScheduleLabel.fixedUpdate);
     final time = game.context.resources.get<TimeControl>();
+    final scriptResources = game.context.resources.maybeGet<ScriptResources>();
     adapter.configureEnvironment(
       scene,
       game.context.resources.get<GardenEnvironment>().value,
@@ -218,11 +219,10 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 entities: game.context.world.entityCount,
                 archetypes: game.context.world.archetypes.length,
                 fixedPlan: fixedPlan,
-                luaResources:
-                    game.context.resources
-                        .maybeGet<ScriptResources>()
-                        ?.names
-                        .length ??
+                luaResources: scriptResources?.names.length ?? 0,
+                luaPlugins:
+                    (scriptResources?.get('lua_plugin_count') as num?)
+                        ?.toInt() ??
                     0,
                 sceneInstances: sceneInstances,
               ),
@@ -314,6 +314,7 @@ class _EngineMapCard extends StatelessWidget {
     required this.archetypes,
     required this.fixedPlan,
     required this.luaResources,
+    required this.luaPlugins,
     required this.sceneInstances,
   });
 
@@ -321,6 +322,7 @@ class _EngineMapCard extends StatelessWidget {
   final int archetypes;
   final GardenExecutionPlan fixedPlan;
   final int luaResources;
+  final int luaPlugins;
   final int sceneInstances;
 
   @override
@@ -368,7 +370,9 @@ class _EngineMapCard extends StatelessWidget {
         _EngineMapRow(
           number: '03',
           title: 'LUA BEHAVIOR',
-          value: '$luaResources shared resources',
+          value:
+              '$luaPlugins ${luaPlugins == 1 ? 'plugin' : 'plugins'} · '
+              '$luaResources shared resources',
           file: 'assets/orbital_garden.lua',
         ),
         const _EngineMapRow(

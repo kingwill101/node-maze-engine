@@ -3389,6 +3389,22 @@ function App.add_system(name, schedule, query, handler) end
 ---@param options SystemSetOptions # Set configuration.
 function App.configure_set(name, schedule, options) end
 
+---@nodiscard
+---Installs an idempotent Lua composition plugin.
+---@param name string # Stable plugin identity.
+---@param build fun() # Registers components, resources, schedules, and systems.
+---@return boolean # True when installed; false when already present.
+function App.add_plugin(name, build) end
+
+---@nodiscard
+---Tests whether a Lua plugin is installed.
+---@param name string # Stable plugin identity.
+function App.has_plugin(name) end
+
+---@nodiscard
+---Returns installed Lua plugins in completion order.
+function App.plugins() end
+
 ---Registers an exclusive deferred-command synchronization point.
 ---@param name string # Unique synchronization name.
 ---@param schedule SystemSchedule # Execution schedule.

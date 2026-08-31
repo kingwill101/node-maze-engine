@@ -3255,6 +3255,39 @@ class LuaBehaviorRuntime {
               ),
             ),
             if (namespace == 'App')
+              'add_plugin': (
+                callback: placeholder('App.add_plugin'),
+                doc: doc(
+                  'Installs an idempotent Lua composition plugin.',
+                  [
+                    DocParam('name', 'string', 'Stable plugin identity.'),
+                    DocParam(
+                      'build',
+                      'fun()',
+                      'Registers components, resources, schedules, and systems.',
+                    ),
+                  ],
+                  returns: 'True when installed; false when already present.',
+                  returnType: 'boolean',
+                ),
+              ),
+            if (namespace == 'App')
+              'has_plugin': (
+                callback: placeholder('App.has_plugin'),
+                doc: doc('Tests whether a Lua plugin is installed.', [
+                  DocParam('name', 'string', 'Stable plugin identity.'),
+                ], returnType: 'boolean'),
+              ),
+            if (namespace == 'App')
+              'plugins': (
+                callback: placeholder('App.plugins'),
+                doc: doc(
+                  'Returns installed Lua plugins in completion order.',
+                  const [],
+                  returnType: 'string[]',
+                ),
+              ),
+            if (namespace == 'App')
               'add_apply_deferred': (
                 callback: placeholder('App.add_apply_deferred'),
                 doc: doc(
@@ -6809,6 +6842,9 @@ local __node_system_sets = {
 }
 local __node_active_schedules = {}
 local __node_schedule_diagnostics = {}
+local __node_plugins = {}
+local __node_plugin_order = {}
+local __node_plugin_stack = {}
 
 local function __node_diagnostic(name)
   local diagnostic = __node_schedule_diagnostics[name]
@@ -7742,6 +7778,43 @@ local function __node_apply_states()
 end
 
 App = { api_version = 2 }
+function App.add_plugin(name, build)
+  if type(name) ~= "string" or name == "" then
+    error("Plugin name must be a non-empty string")
+  end
+  if type(build) ~= "function" then
+    error("Plugin builder must be a function: " .. tostring(name))
+  end
+  local state = __node_plugins[name]
+  if state == "installed" then return false end
+  if state == "installing" then
+    local chain = {}
+    for _, value in ipairs(__node_plugin_stack) do
+      table.insert(chain, value)
+    end
+    table.insert(chain, name)
+    error("Lua plugin dependency cycle: " .. table.concat(chain, " -> "))
+  end
+  __node_plugins[name] = "installing"
+  table.insert(__node_plugin_stack, name)
+  local ok, failure = pcall(build)
+  table.remove(__node_plugin_stack)
+  if not ok then
+    __node_plugins[name] = nil
+    error("Failed to install Lua plugin '" .. name .. "': " .. tostring(failure))
+  end
+  __node_plugins[name] = "installed"
+  table.insert(__node_plugin_order, name)
+  return true
+end
+function App.has_plugin(name)
+  return __node_plugins[name] == "installed"
+end
+function App.plugins()
+  local result = {}
+  for index, name in ipairs(__node_plugin_order) do result[index] = name end
+  return result
+end
 function App.set_error_handler(handler)
   if handler ~= nil and handler ~= "continue" and type(handler) ~= "function" then
     error("App error handler must be nil, 'continue', or a function")

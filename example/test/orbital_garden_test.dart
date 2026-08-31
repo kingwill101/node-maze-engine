@@ -110,6 +110,14 @@ void main() {
       ),
       2,
     );
+    expect(
+      app.context.resources.get<ScriptResources>().get('lua_plugin_count'),
+      1,
+    );
+    expect(
+      app.context.resources.get<ScriptResources>().get('lua_plugin_name'),
+      'orbital_garden.director',
+    );
     final renderedOrbiters = app.context.world
         .query<OrbitMotion>()
         .where((row) => app.context.world.has<SceneMesh3d>(row.$1))

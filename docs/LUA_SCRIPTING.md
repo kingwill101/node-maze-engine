@@ -10,6 +10,37 @@ detach, hot replacement, and clear operations wait for any in-flight fixed
 tick before invoking this lifecycle, so save data and script-owned effects are
 not abandoned midway through a callback.
 
+## Lua plugins
+
+Reusable Lua features can install through the same composition boundary as
+native `GamePlugin` implementations:
+
+```lua
+local function install_health()
+  Component.define('health', { current = 100, maximum = 100 })
+  App.add_system('apply_damage', 'update', {
+    events = 'damage', write = 'health',
+  }, function(entity, delta, events)
+    -- apply buffered damage here
+  end)
+end
+
+App.add_plugin('combat.health', install_health)
+
+App.add_plugin('game.player', function()
+  App.add_plugin('combat.health', install_health) -- dependency
+  -- install player-specific systems
+end)
+```
+
+`App.add_plugin(name, build)` executes a builder once and returns false for a
+duplicate installation. Nested installation therefore provides dependency
+composition without duplicate components or systems. Cycles fail with the
+complete plugin chain. `App.has_plugin(name)` tests one identity and
+`App.plugins()` returns successful installations in deterministic completion
+order. Like native plugin building, Lua installation is a composition boundary,
+not a mutation transaction; a failing builder aborts script loading.
+
 `Observer.add(name, component, lifecycle, schedule, handler)` is the compact
 form for Lua component reactions. Lifecycles are `added`, `changed`, and
 `removed`; each observer has its own cursor, so one system never consumes

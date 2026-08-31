@@ -14098,6 +14098,63 @@
           ]
         },
         {
+          "name": "add_plugin",
+          "qualifiedName": "App.add_plugin",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "add_plugin name build",
+          "summary": "Installs an idempotent Lua composition plugin.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Stable plugin identity.",
+              "optional": false
+            },
+            {
+              "name": "build",
+              "type": "fun()",
+              "description": "Registers components, resources, schedules, and systems.",
+              "optional": false
+            }
+          ],
+          "returns": "True when installed; false when already present.",
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "has_plugin",
+          "qualifiedName": "App.has_plugin",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "has_plugin name",
+          "summary": "Tests whether a Lua plugin is installed.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Stable plugin identity.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "plugins",
+          "qualifiedName": "App.plugins",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "plugins",
+          "summary": "Returns installed Lua plugins in completion order.",
+          "params": [],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
           "name": "add_apply_deferred",
           "qualifiedName": "App.add_apply_deferred",
           "kind": "function",

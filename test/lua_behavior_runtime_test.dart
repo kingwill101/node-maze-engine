@@ -268,6 +268,9 @@ void main() {
     expect(annotations, contains('---@alias SystemSchedule'));
     expect(annotations, contains('---@alias SystemHandler'));
     expect(annotations, contains('function App.add_system('));
+    expect(annotations, contains('function App.add_plugin(name, build)'));
+    expect(annotations, contains('function App.has_plugin(name)'));
+    expect(annotations, contains('function App.plugins()'));
     expect(annotations, contains('function App.add_apply_deferred('));
     expect(annotations, contains('function App.configure_set('));
     expect(annotations, contains('function App.add_schedule('));
@@ -2431,6 +2434,74 @@ void main() {
         predicate(
           (error) => error.toString().contains(
             'Circular module dependency: cycle.a -> cycle.b -> cycle.a',
+          ),
+        ),
+      ),
+    );
+  });
+
+  test('Lua plugins compose systems once in deterministic order', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([
+      ScriptProperties({'updates': 0}),
+    ]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      local dependency_builds = 0
+      local game_builds = 0
+      local function install_dependency()
+        App.add_plugin('example.motion', function()
+          dependency_builds = dependency_builds + 1
+          App.add_system('plugin_update', 'update', function(entity, delta)
+            entity_set_property(
+              entity, 'updates', entity_get_property(entity, 'updates') + 1
+            )
+          end)
+        end)
+      end
+      assert(App.add_plugin('example.game', function()
+        game_builds = game_builds + 1
+        install_dependency()
+      end))
+      assert(not App.add_plugin('example.game', function()
+        error('duplicate plugin builder must not execute')
+      end))
+      install_dependency()
+      assert(App.has_plugin('example.motion'))
+      assert(App.has_plugin('example.game'))
+      local plugins = App.plugins()
+      Resource.insert('plugin_order', table.concat(plugins, ','))
+      Resource.insert('plugin_builds', {
+        dependency = dependency_builds,
+        game = game_builds,
+      })
+    ''');
+
+    await lua.update(root, .1);
+    final resources = engine.resources.get<ScriptResources>();
+    expect(resources.get('plugin_order'), 'example.motion,example.game');
+    expect(resources.get('plugin_builds'), {'dependency': 1, 'game': 1});
+    expect(engine.world.get<ScriptProperties>(root).values['updates'], 1);
+  });
+
+  test('Lua plugin cycles report the complete installation chain', () async {
+    final lua = LuaBehaviorRuntime(EngineContext());
+
+    await expectLater(
+      lua.load('''
+        local install_a, install_b
+        install_a = function()
+          App.add_plugin('plugin.a', function() install_b() end)
+        end
+        install_b = function()
+          App.add_plugin('plugin.b', function() install_a() end)
+        end
+        install_a()
+      '''),
+      throwsA(
+        predicate(
+          (error) => error.toString().contains(
+            'Lua plugin dependency cycle: plugin.a -> plugin.b -> plugin.a',
           ),
         ),
       ),

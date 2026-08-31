@@ -41,6 +41,8 @@ It demonstrates:
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
   `SceneEnvironment3d` data realized by `FlutterSceneAdapter`;
 - a Lua behavior attached to an ECS entity;
+- an idempotent Lua plugin that packages the director's components, custom
+  schedule, system sets, observers, and systems behind one reusable install;
 - a Lua batch spawn that creates two rendered orbiters through one host call
   and one deferred world command;
 - a native component requirement that lets Lua add `orbit_motion` and receive
