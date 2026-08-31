@@ -60,9 +60,13 @@ local enemy = Commands.spawn({
 Replacing the component hot-replaces the VM after the new source loads;
 disabling or removing it runs shutdown and detaches the behavior. Asset-load
 and `ready` failures emit `lua_behavior_failure` with phase `load`. Dart hosts
-can await `LuaBehaviorAttachments.idle` when deterministic loading is needed
-by tests, loading screens, or scene transitions. Inline source is useful for
+can await `LuaBehaviorAttachments.synchronize(context)` when deterministic
+recursive loading is needed by tests, loading screens, or scene transitions;
+it also settles behaviors spawned by another script's `ready` hook. Inline source is useful for
 generated behaviors and tests, while asset paths keep authored scenes compact.
+An attached asset-backed behavior retains its source and dependency closure;
+the retention is released when the component is removed, disabled, replaced
+with inline source, or detached after a runtime failure.
 
 ## Lua plugins
 

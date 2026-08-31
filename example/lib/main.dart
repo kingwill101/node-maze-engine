@@ -123,19 +123,25 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
     scene = Scene();
     adapter = FlutterSceneAdapter();
     scripts = LuaBehaviorScheduler();
-    game = createOrbitalGarden(scripts)..update(0);
+    game = createOrbitalGarden(
+      scripts,
+      assetSource: CallbackAssetSource((path) async {
+        final data = await rootBundle.load(path);
+        return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      }),
+    )..update(0);
     unawaited(_attachLuaDirector());
   }
 
   Future<void> _attachLuaDirector() async {
-    final source = await rootBundle.loadString('assets/orbital_garden.lua');
     final director = game.context.resources.get<GardenScene>().director;
     game.context.world.add(
       director,
-      LuaBehaviorScript.inline(source, scriptPath: 'assets/orbital_garden.lua'),
+      const LuaBehaviorScript.asset('assets/orbital_garden.lua'),
     );
-    game.update(0);
-    await game.context.resources.get<LuaBehaviorAttachments>().idle;
+    await game.context.resources.get<LuaBehaviorAttachments>().synchronize(
+      game.context,
+    );
     if (mounted) setState(() => luaReady = true);
   }
 

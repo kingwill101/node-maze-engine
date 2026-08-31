@@ -469,6 +469,37 @@ void main() {
   });
 
   test(
+    'attachment synchronization settles recursively added behaviors',
+    () async {
+      final scheduler = LuaBehaviorScheduler();
+      final app = GameApp()..addPlugin(LuaBehaviorPlugin(scheduler: scheduler));
+      final child = app.context.world.create([ScriptProperties()]);
+      app.context.world.create([
+        ScriptProperties({'child': child.id}),
+        const LuaBehaviorScript.inline('''
+        function ready(entity)
+          local child = entity_get_property(entity, 'child')
+          Commands.add(child, 'lua_behavior', {
+            source = "function ready(entity) entity_set_property(entity, 'nested_ready', true) end",
+          })
+        end
+      '''),
+      ]);
+
+      await app.context.resources.get<LuaBehaviorAttachments>().synchronize(
+        app.context,
+      );
+
+      expect(scheduler.length, 2);
+      expect(
+        app.context.world.get<ScriptProperties>(child).values['nested_ready'],
+        isTrue,
+      );
+      await app.dispose();
+    },
+  );
+
+  test(
     'lua_behavior components load scripts through the asset server',
     () async {
       final scheduler = LuaBehaviorScheduler();
@@ -500,6 +531,19 @@ void main() {
             .values['loaded_from_asset'],
         isTrue,
       );
+      final assets = app.context.resources.get<AssetServer>();
+      final whileAttached = await assets.collectUnused();
+      expect(whileAttached.retained, 1);
+      expect(whileAttached.removed, isEmpty);
+
+      app.context.world.remove<LuaBehaviorScript>(entity);
+      app.update(0);
+      await app.context.resources.get<LuaBehaviorAttachments>().idle;
+      final afterDetach = await assets.collectUnused();
+      expect(afterDetach.retained, 0);
+      expect(afterDetach.removed.map((asset) => asset.path), [
+        'scripts/orbit.lua',
+      ]);
       await app.dispose();
     },
   );

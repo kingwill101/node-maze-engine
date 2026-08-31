@@ -7,7 +7,10 @@ const gardenPulseSchedule = CustomScheduleLabel('garden_pulse');
 
 enum GardenPhase { orbiting, dormant }
 
-GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) {
+GameApp createOrbitalGarden(
+  LuaBehaviorScheduler scripts, {
+  AssetSource assetSource = const MissingAssetSource(),
+}) {
   final telemetry = GameApp()
     ..insertResource(GardenTelemetry())
     ..addSystem(
@@ -23,6 +26,7 @@ GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) {
     ..addPlugin(
       DefaultPlugins()
           .disable('node.input')
+          .set(AssetPlugin(source: assetSource))
           .set(
             LuaBehaviorPlugin(
               scheduler: scripts,

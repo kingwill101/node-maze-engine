@@ -269,7 +269,7 @@
 ---@field systems SystemExecutionDiagnostic[] # Systems in registration order.
 
 ---@class LuaBehaviorOptions
----Reflected lua_behavior component; provide exactly one source.
+---Reflected lua_behavior component; provide exactly one of source or asset.
 ---
 ---@field source? string # Inline Lua source for generated behaviors and tests.
 ---@field asset? string # Text asset path loaded through AssetServer.

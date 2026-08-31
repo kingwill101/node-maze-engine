@@ -1681,8 +1681,7 @@ class NodeEngineLuaLibrary extends Library {
     ),
     TableDoc(
       name: 'LuaBehaviorOptions',
-      description:
-          'Reflected lua_behavior component; provide exactly one source.',
+      description: 'Reflected lua_behavior component; provide exactly one of source or asset.',
       fields: [
         FieldDoc(
           key: 'source',

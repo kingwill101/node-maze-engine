@@ -104,6 +104,8 @@ class LuaBehaviorScheduler {
 
   int get length => _behaviors.length;
 
+  bool contains(Entity entity) => _behaviors.containsKey(entity);
+
   /// Completes after every frame/fixed callback currently queued has flushed.
   Future<void> get idle => _drainTask ?? Future<void>.value();
 

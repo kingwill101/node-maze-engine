@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/node_engine.dart';
@@ -80,7 +81,17 @@ void main() {
 
   test('Lua director composes reflected native components', () async {
     final scripts = LuaBehaviorScheduler();
-    final app = createOrbitalGarden(scripts)..update(0);
+    final app = createOrbitalGarden(
+      scripts,
+      assetSource: MemoryAssetSource({
+        'assets/orbital_garden.lua': utf8.encode(
+          File('assets/orbital_garden.lua').readAsStringSync(),
+        ),
+        'assets/orbiting_probe.lua': utf8.encode(
+          File('assets/orbiting_probe.lua').readAsStringSync(),
+        ),
+      }),
+    )..update(0);
     final director = app.context.resources.get<GardenScene>().director;
     const directorKey = RuntimeComponentKey('node.lua', 'garden_director');
     final directorChanges = RuntimeComponentChangeCursor();
@@ -90,13 +101,11 @@ void main() {
 
     app.context.world.add(
       director,
-      LuaBehaviorScript.inline(
-        File('assets/orbital_garden.lua').readAsStringSync(),
-        scriptPath: 'assets/orbital_garden.lua',
-      ),
+      const LuaBehaviorScript.asset('assets/orbital_garden.lua'),
     );
-    app.update(0);
-    await app.context.resources.get<LuaBehaviorAttachments>().idle;
+    await app.context.resources.get<LuaBehaviorAttachments>().synchronize(
+      app.context,
+    );
 
     expect(app.context.world.get<OrbitMotion>(director).radius, 4.7);
     expect(app.context.world.has<LocalTransform>(director), isTrue);
@@ -107,7 +116,24 @@ void main() {
     expect(addedDirector.map((entry) => entry.$1), [director]);
     expect(addedDirector.single.$2, isA<Map<String, Object?>>());
     expect(mixedDirectorQuery.read(app.context.world).entities, [director]);
-    expect(app.context.world.query<OrbitMotion>().length, 13);
+    expect(app.context.world.query<OrbitMotion>().length, 14);
+    final probes = app.context.world.query<LuaBehaviorScript>().where((entry) {
+      return entry.$2.assetPath == 'assets/orbiting_probe.lua';
+    }).toList();
+    expect(probes, hasLength(1));
+    final properties = app.context.resources
+        .get<NativeComponentBindingRegistry>()
+        .byName('properties')!;
+    expect(
+      (properties.encode(
+        app.context.world.maybeGetType(
+          probes.single.$1,
+          properties.componentType,
+        )!,
+      ) as Map)['probe_ready'],
+      isTrue,
+    );
+    expect(scripts.length, 2);
     expect(
       app.context.resources.get<ScriptResources>().get(
         'lua_batch_orbiter_count',
@@ -130,7 +156,7 @@ void main() {
         .query<OrbitMotion>()
         .where((row) => app.context.world.has<SceneMesh3d>(row.$1))
         .where((row) => app.context.world.has<SceneMaterial3d>(row.$1));
-    expect(renderedOrbiters, hasLength(13));
+    expect(renderedOrbiters, hasLength(14));
     expect(
       app.context.resources.get<ScriptResources>().contains('lua_director'),
       isTrue,
@@ -154,7 +180,11 @@ void main() {
     final assetCollection = app.context.resources.get<ScriptResources>().get(
       'lua_asset_collection',
     ) as Map;
-    expect(assetCollection['retained'], 2);
+    expect(
+      assetCollection['retained'],
+      3,
+      reason: 'the live behavior retains its own Lua source asset',
+    );
     expect(assetCollection['removed'], isEmpty);
     expect(
       app.context.resources.get<ScriptResources>().get('lua_scene_asset_state'),
@@ -301,14 +331,14 @@ void main() {
     );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_orbit_pair_count'),
-      78,
+      91,
     );
     final orbitSnapshot = app.context.resources.get<ScriptResources>().get(
       'lua_orbit_snapshot',
     );
     expect(orbitSnapshot, isA<Map<Object?, Object?>>());
     final orbitSnapshotMap = orbitSnapshot! as Map<Object?, Object?>;
-    expect(orbitSnapshotMap['count'], 13);
+    expect(orbitSnapshotMap['count'], 14);
     expect(orbitSnapshotMap['directors'], 1);
     expect(orbitSnapshotMap['first_entity'], isA<num>());
     expect(orbitSnapshotMap['first_radius'], isA<num>());

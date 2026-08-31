@@ -40,8 +40,11 @@ It demonstrates:
   boundaries;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
   `SceneEnvironment3d` data realized by `FlutterSceneAdapter`;
-- a Lua behavior attached through the reflected `LuaBehaviorScript` ECS
-  component rather than a host-owned runtime constructor;
+- an asset-backed Lua behavior attached through the reflected
+  `LuaBehaviorScript` ECS component rather than a host-owned runtime
+  constructor or direct bundle read;
+- recursive behavior composition: the director spawns a visible probe whose
+  separate Lua asset attaches itself through the same ECS component;
 - `LuaBehaviorPlugin` replacing game-specific Dart scheduler systems with one
   configurable default-plugin member;
 - serialized Lua frame and fixed schedules, with the frame clock sampled by a
@@ -90,4 +93,6 @@ fvm flutter run --enable-flutter-gpu -d chrome
 ```
 
 The game/plugin boundary is in `lib/orbital_garden.dart`; Flutter presentation
-is in `lib/main.dart`; Lua behavior is in `assets/orbital_garden.lua`.
+is in `lib/main.dart`; Lua behavior is in `assets/orbital_garden.lua`. The host
+adapts Flutter's `rootBundle` to the engine's backend-neutral `AssetSource`;
+the game itself only refers to the Lua asset path.

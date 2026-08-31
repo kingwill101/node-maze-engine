@@ -42,6 +42,7 @@ class LuaBehaviorAttachments {
   final Map<Entity, LuaBehaviorScript> _seen = {};
   final Map<Entity, int> _revisions = {};
   final Map<Entity, Future<void>> _pending = {};
+  final Map<Entity, AssetRetentionScope> _assetScopes = {};
 
   int get pending => _pending.length;
   Set<Entity> get entities => Set.unmodifiable(_seen.keys);
@@ -49,6 +50,23 @@ class LuaBehaviorAttachments {
   Future<void> get idle async {
     while (_pending.isNotEmpty) {
       await Future.wait(_pending.values.toList(growable: false));
+    }
+  }
+
+  /// Reconciles until behaviors spawned by other behavior `ready` hooks have
+  /// also loaded. Useful at explicit loading and scene-transition boundaries.
+  Future<void> synchronize(EngineContext context) async {
+    while (true) {
+      reconcile(context);
+      await idle;
+      final current = <Entity, LuaBehaviorScript>{
+        for (final (entity, script) in context.world.query<LuaBehaviorScript>())
+          entity: script,
+      };
+      if (current.length == _seen.length &&
+          current.entries.every((entry) => _seen[entry.key] == entry.value)) {
+        return;
+      }
     }
   }
 
@@ -65,7 +83,10 @@ class LuaBehaviorAttachments {
       _replaceTask(entity, _detach(context, scheduler, entity));
     }
     for (final entry in current.entries) {
-      if (_seen[entry.key] == entry.value) continue;
+      if (_seen[entry.key] == entry.value) {
+        if (!scheduler.contains(entry.key)) _releaseAssetScope(entry.key);
+        continue;
+      }
       _seen[entry.key] = entry.value;
       final revision = (_revisions[entry.key] ?? 0) + 1;
       _revisions[entry.key] = revision;
@@ -92,19 +113,45 @@ class LuaBehaviorAttachments {
     LuaBehaviorScript script,
     int revision,
   ) async {
+    AssetRetentionScope? candidateScope;
     try {
-      final source = script.source ?? await _load(context, script.assetPath!);
-      if (_revisions[entity] != revision || _seen[entity] != script) return;
+      final source = script.source;
+      final resolvedSource =
+          source ??
+          await () async {
+            final assets = context.resources.maybeGet<AssetServer>();
+            if (assets == null) {
+              throw StateError(
+                'Asset-backed Lua behavior requires AssetPlugin',
+              );
+            }
+            final handle = assets.load<TextAsset>(script.assetPath!);
+            candidateScope = assets.createRetentionScope(
+              label: 'lua_behavior:${entity.id}',
+            )..retain(handle);
+            return (await assets.wait(handle)).text;
+          }();
+      if (_revisions[entity] != revision || _seen[entity] != script) {
+        candidateScope?.release();
+        return;
+      }
       await scheduler.attach(
         entity: entity,
         runtime: LuaBehaviorRuntime(context, emitSignal: scheduler.emitSignal),
-        source: source,
+        source: resolvedSource,
         scriptPath: script.scriptPath ?? script.assetPath,
       );
       if (_revisions[entity] != revision || _seen[entity] != script) {
         await scheduler.detach(entity);
+        candidateScope?.release();
+      } else {
+        final previousScope = _assetScopes.remove(entity);
+        if (candidateScope != null) _assetScopes[entity] = candidateScope!;
+        previousScope?.release();
       }
     } catch (error, stackTrace) {
+      candidateScope?.release();
+      if (!scheduler.contains(entity)) _releaseAssetScope(entity);
       context.events.emitTo(
         entity,
         LuaBehaviorFailure(
@@ -115,14 +162,6 @@ class LuaBehaviorAttachments {
         ),
       );
     }
-  }
-
-  Future<String> _load(EngineContext context, String path) async {
-    final assets = context.resources.maybeGet<AssetServer>();
-    if (assets == null) {
-      throw StateError('Asset-backed Lua behavior requires AssetPlugin');
-    }
-    return (await assets.wait(assets.load<TextAsset>(path))).text;
   }
 
   Future<void> _detach(
@@ -142,8 +181,13 @@ class LuaBehaviorAttachments {
           stackTrace: stackTrace,
         ),
       );
+    } finally {
+      _releaseAssetScope(entity);
     }
   }
+
+  void _releaseAssetScope(Entity entity) =>
+      _assetScopes.remove(entity)?.release();
 }
 
 class LuaBehaviorAttachmentSystem implements EngineSystem {
