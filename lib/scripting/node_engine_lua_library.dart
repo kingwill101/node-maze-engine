@@ -1680,6 +1680,33 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'LuaBehaviorOptions',
+      description:
+          'Reflected lua_behavior component; provide exactly one source.',
+      fields: [
+        FieldDoc(
+          key: 'source',
+          type: 'string',
+          description: 'Inline Lua source for generated behaviors and tests.',
+        ),
+        FieldDoc(
+          key: 'asset',
+          type: 'string',
+          description: 'Text asset path loaded through AssetServer.',
+        ),
+        FieldDoc(
+          key: 'script_path',
+          type: 'string',
+          description: 'Optional diagnostic/module-resolution source path.',
+        ),
+        FieldDoc(
+          key: 'enabled',
+          type: 'boolean',
+          description: 'Whether the VM should be attached; defaults to true.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'LuaPlugin',
       description: 'Named reusable Lua application feature.',
       fields: [

@@ -268,6 +268,14 @@
 ---@field max_microseconds integer # Longest schedule duration.
 ---@field systems SystemExecutionDiagnostic[] # Systems in registration order.
 
+---@class LuaBehaviorOptions
+---Reflected lua_behavior component; provide exactly one source.
+---
+---@field source? string # Inline Lua source for generated behaviors and tests.
+---@field asset? string # Text asset path loaded through AssetServer.
+---@field script_path? string # Optional diagnostic/module-resolution source path.
+---@field enabled? boolean # Whether the VM should be attached; defaults to true.
+
 ---@class LuaPlugin
 ---Named reusable Lua application feature.
 ---

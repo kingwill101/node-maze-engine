@@ -43,6 +43,27 @@ final scripts = LuaBehaviorScheduler(
 );
 ```
 
+Scripts are ordinary reflected ECS data. Add `lua_behavior` from Lua, a
+prefab, or a scene archive and `LuaBehaviorPlugin` loads and attaches it during
+the next `first` schedule. Exactly one of `asset` or inline `source` is
+required:
+
+```lua
+local enemy = Commands.spawn({
+  lua_behavior = {
+    asset = 'scripts/enemies/wisp.lua',
+    enabled = true,
+  },
+})
+```
+
+Replacing the component hot-replaces the VM after the new source loads;
+disabling or removing it runs shutdown and detaches the behavior. Asset-load
+and `ready` failures emit `lua_behavior_failure` with phase `load`. Dart hosts
+can await `LuaBehaviorAttachments.idle` when deterministic loading is needed
+by tests, loading screens, or scene transitions. Inline source is useful for
+generated behaviors and tests, while asset paths keep authored scenes compact.
+
 ## Lua plugins
 
 Reusable Lua features can install through the same composition boundary as

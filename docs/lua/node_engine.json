@@ -958,6 +958,36 @@
           ]
         },
         {
+          "name": "LuaBehaviorOptions",
+          "description": "Reflected lua_behavior component; provide exactly one source.",
+          "fields": [
+            {
+              "key": "source",
+              "type": "string",
+              "description": "Inline Lua source for generated behaviors and tests.",
+              "required": false
+            },
+            {
+              "key": "asset",
+              "type": "string",
+              "description": "Text asset path loaded through AssetServer.",
+              "required": false
+            },
+            {
+              "key": "script_path",
+              "type": "string",
+              "description": "Optional diagnostic/module-resolution source path.",
+              "required": false
+            },
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Whether the VM should be attached; defaults to true.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "LuaPlugin",
           "description": "Named reusable Lua application feature.",
           "fields": [

@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:node/assets/assets.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/events.dart';
 import 'package:node/engine/event_binding.dart';
@@ -6,6 +9,7 @@ import 'package:node/engine/schedule.dart';
 import 'package:node/engine/system.dart';
 import 'package:node/game/components.dart';
 import 'package:node/scripting/lua_behavior_plugin.dart';
+import 'package:node/scripting/lua_behavior_component.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:node/scripting/lua_behavior_scheduler.dart';
 
@@ -404,4 +408,99 @@ void main() {
     expect(values['exited'], isTrue);
     expect(scheduler.length, 0);
   });
+
+  test('lua_behavior components attach, hot replace, and detach VMs', () async {
+    final scheduler = LuaBehaviorScheduler();
+    final app = GameApp()..addPlugin(LuaBehaviorPlugin(scheduler: scheduler));
+    final entity = app.context.world.create([
+      ScriptProperties(),
+      const LuaBehaviorScript.inline('''
+        function ready(entity)
+          entity_set_property(entity, 'version', 1)
+        end
+        function update(entity, delta)
+          entity_set_property(entity, 'updated', true)
+        end
+        function exit(entity)
+          entity_set_property(entity, 'exited_v1', true)
+        end
+      '''),
+    ]);
+
+    app.update(0);
+    final attachments = app.context.resources.get<LuaBehaviorAttachments>();
+    await attachments.idle;
+    expect(scheduler.length, 1);
+    expect(
+      app.context.world.get<ScriptProperties>(entity).values['version'],
+      1,
+    );
+
+    app.update(.01);
+    await scheduler.idle;
+    expect(
+      app.context.world.get<ScriptProperties>(entity).values['updated'],
+      isTrue,
+    );
+
+    app.context.world.add(
+      entity,
+      const LuaBehaviorScript.inline('''
+        function ready(entity)
+          entity_set_property(entity, 'version', 2)
+        end
+        function exit(entity)
+          entity_set_property(entity, 'exited_v2', true)
+        end
+      '''),
+    );
+    app.update(0);
+    await attachments.idle;
+    final values = app.context.world.get<ScriptProperties>(entity).values;
+    expect(values['exited_v1'], isTrue);
+    expect(values['version'], 2);
+
+    app.context.world.remove<LuaBehaviorScript>(entity);
+    app.update(0);
+    await attachments.idle;
+    expect(values['exited_v2'], isTrue);
+    expect(scheduler.length, 0);
+    await app.dispose();
+  });
+
+  test(
+    'lua_behavior components load scripts through the asset server',
+    () async {
+      final scheduler = LuaBehaviorScheduler();
+      final app = GameApp()
+        ..addPlugin(
+          AssetPlugin(
+            source: MemoryAssetSource({
+              'scripts/orbit.lua': utf8.encode('''
+              function ready(entity)
+                entity_set_property(entity, 'loaded_from_asset', true)
+              end
+            '''),
+            }),
+          ),
+        )
+        ..addPlugin(LuaBehaviorPlugin(scheduler: scheduler));
+      final entity = app.context.world.create([
+        ScriptProperties(),
+        const LuaBehaviorScript.asset('scripts/orbit.lua'),
+      ]);
+
+      app.update(0);
+      await app.context.resources.get<LuaBehaviorAttachments>().idle;
+
+      expect(scheduler.length, 1);
+      expect(
+        app.context.world
+            .get<ScriptProperties>(entity)
+            .values['loaded_from_asset'],
+        isTrue,
+      );
+      await app.dispose();
+    },
+  );
 }

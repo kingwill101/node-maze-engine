@@ -130,18 +130,17 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
   Future<void> _attachLuaDirector() async {
     final source = await rootBundle.loadString('assets/orbital_garden.lua');
     final director = game.context.resources.get<GardenScene>().director;
-    await scripts.attach(
-      entity: director,
-      runtime: LuaBehaviorRuntime(game.context),
-      source: source,
-      scriptPath: 'assets/orbital_garden.lua',
+    game.context.world.add(
+      director,
+      LuaBehaviorScript.inline(source, scriptPath: 'assets/orbital_garden.lua'),
     );
+    game.update(0);
+    await game.context.resources.get<LuaBehaviorAttachments>().idle;
     if (mounted) setState(() => luaReady = true);
   }
 
   @override
   void dispose() {
-    unawaited(scripts.clear());
     unawaited(game.dispose());
     super.dispose();
   }

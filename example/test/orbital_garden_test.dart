@@ -88,12 +88,15 @@ void main() {
       QueryFilter(all: const [OrbitMotion], added: const [directorKey]),
     );
 
-    await scripts.attach(
-      entity: director,
-      runtime: LuaBehaviorRuntime(app.context),
-      source: File('assets/orbital_garden.lua').readAsStringSync(),
-      scriptPath: 'assets/orbital_garden.lua',
+    app.context.world.add(
+      director,
+      LuaBehaviorScript.inline(
+        File('assets/orbital_garden.lua').readAsStringSync(),
+        scriptPath: 'assets/orbital_garden.lua',
+      ),
     );
+    app.update(0);
+    await app.context.resources.get<LuaBehaviorAttachments>().idle;
 
     expect(app.context.world.get<OrbitMotion>(director).radius, 4.7);
     expect(app.context.world.has<LocalTransform>(director), isTrue);
@@ -219,7 +222,7 @@ void main() {
     expect(scripts.diagnostics.frame.batches, greaterThanOrEqualTo(1));
     expect(scripts.diagnostics.frame.failures, 0);
     scripts.fixedUpdate(1 / 60);
-    await scripts.clear();
+    await scripts.idle;
     final targetedSignal = app.context.resources.get<ScriptResources>().get(
       'lua_targeted_signal',
     ) as Map;

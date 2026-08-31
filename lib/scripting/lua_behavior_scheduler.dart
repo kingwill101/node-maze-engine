@@ -4,7 +4,7 @@ import '../engine/entity.dart';
 import '../game/components.dart';
 import 'lua_behavior_runtime.dart';
 
-enum LuaBehaviorFailurePhase { frame, fixed, shutdown }
+enum LuaBehaviorFailurePhase { load, frame, fixed, shutdown }
 
 enum LuaBehaviorErrorDirective { detachBehavior, continueBehavior, propagate }
 

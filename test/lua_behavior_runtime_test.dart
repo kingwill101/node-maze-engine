@@ -270,6 +270,7 @@ void main() {
     expect(annotations, contains('function App.add_system('));
     expect(annotations, contains('function App.add_plugin(name, plugin)'));
     expect(annotations, contains('---@class LuaPlugin'));
+    expect(annotations, contains('---@class LuaBehaviorOptions'));
     expect(annotations, contains('---@field finish? fun()'));
     expect(annotations, contains('---@field cleanup? fun()'));
     expect(annotations, contains('function App.has_plugin(name)'));

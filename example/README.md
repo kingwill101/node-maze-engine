@@ -40,7 +40,8 @@ It demonstrates:
   boundaries;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
   `SceneEnvironment3d` data realized by `FlutterSceneAdapter`;
-- a Lua behavior attached to an ECS entity;
+- a Lua behavior attached through the reflected `LuaBehaviorScript` ECS
+  component rather than a host-owned runtime constructor;
 - `LuaBehaviorPlugin` replacing game-specific Dart scheduler systems with one
   configurable default-plugin member;
 - serialized Lua frame and fixed schedules, with the frame clock sampled by a

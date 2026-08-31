@@ -1,10 +1,12 @@
 import '../engine/app.dart';
+import '../engine/component_binding.dart';
 import '../engine/entity.dart';
 import '../engine/event_binding.dart';
 import '../engine/plugin.dart';
 import '../engine/schedule.dart';
 import '../engine/system.dart';
 import 'lua_behavior_scheduler.dart';
+import 'lua_behavior_component.dart';
 
 /// Installs entity-bound Lua behaviors into the standard application clocks.
 ///
@@ -51,7 +53,53 @@ class LuaBehaviorPlugin implements GamePlugin, CleanableGamePlugin {
     if (installed == null) {
       app.insertResource(scheduler ?? LuaBehaviorScheduler(onError: onError));
     }
+    if (!app.context.resources.contains<LuaBehaviorAttachments>()) {
+      app.insertResource(LuaBehaviorAttachments());
+    }
     app
+      ..registerComponent(
+        ReflectedNativeComponent<LuaBehaviorScript>(
+          name: 'lua_behavior',
+          schema: const {
+            'fields': {
+              'source': {'type': 'string'},
+              'asset': {'type': 'string', 'editor': 'asset'},
+              'script_path': {'type': 'string'},
+              'enabled': {'type': 'boolean', 'default': true},
+            },
+            'allow_extra': false,
+          },
+          encoder: (script) => {
+            if (script.source != null) 'source': script.source,
+            if (script.assetPath != null) 'asset': script.assetPath,
+            if (script.scriptPath != null) 'script_path': script.scriptPath,
+            'enabled': script.enabled,
+          },
+          decoder: (raw) {
+            final value = raw! as Map<Object?, Object?>;
+            final source = value['source'] as String?;
+            final asset = value['asset'] as String?;
+            if ((source == null) == (asset == null)) {
+              throw ArgumentError(
+                'lua_behavior requires exactly one of source or asset',
+              );
+            }
+            final scriptPath = value['script_path'] as String?;
+            final enabled = value['enabled'] as bool? ?? true;
+            return source != null
+                ? LuaBehaviorScript.inline(
+                    source,
+                    scriptPath: scriptPath,
+                    enabled: enabled,
+                  )
+                : LuaBehaviorScript.asset(
+                    asset!,
+                    scriptPath: scriptPath,
+                    enabled: enabled,
+                  );
+          },
+        ),
+      )
       ..registerEvent(
         ReflectedNativeEvent<LuaBehaviorFailure>(
           name: 'lua_behavior_failure',
@@ -60,7 +108,7 @@ class LuaBehaviorPlugin implements GamePlugin, CleanableGamePlugin {
               'entity': {'type': 'entity', 'required': true},
               'phase': {
                 'type': 'string',
-                'one_of': ['frame', 'fixed', 'shutdown'],
+                'one_of': ['load', 'frame', 'fixed', 'shutdown'],
                 'required': true,
               },
               'error': {'type': 'string', 'required': true},
@@ -93,6 +141,12 @@ class LuaBehaviorPlugin implements GamePlugin, CleanableGamePlugin {
         ),
       )
       ..addSystem(
+        ScheduleLabel.first,
+        const LuaBehaviorAttachmentSystem(),
+        label: 'lua_behavior.attach',
+        access: const SystemAccess(exclusive: true),
+      )
+      ..addSystem(
         ScheduleLabel.fixedUpdate,
         const _LuaFixedBehaviorSystem(),
         label: 'lua_behavior.fixed',
@@ -111,8 +165,10 @@ class LuaBehaviorPlugin implements GamePlugin, CleanableGamePlugin {
   }
 
   @override
-  Future<void> cleanup(GameApp app) =>
-      app.context.resources.get<LuaBehaviorScheduler>().clear();
+  Future<void> cleanup(GameApp app) async {
+    await app.context.resources.get<LuaBehaviorAttachments>().idle;
+    await app.context.resources.get<LuaBehaviorScheduler>().clear();
+  }
 }
 
 class _LuaFrameBehaviorSystem implements EngineSystem {

@@ -601,7 +601,9 @@ frame. Hosts may instead select continue or propagate policies globally.
 - `InputPlugin`: platform-neutral button transitions and named action maps;
 - `TransformPlugin`: local/global transforms plus parent/children propagation;
 - `LuaBehaviorPlugin`: a shared behavior scheduler wired to both frame and
-  fixed schedules, with automatic VM teardown during plugin cleanup.
+  fixed schedules, reflected `lua_behavior` component reconciliation, and
+  automatic VM teardown during plugin cleanup. Component replacement hot-loads
+  a new inline or asset-backed VM; disable/removal detaches it.
 
 Platform adapters feed stable button codes into `ButtonInput<String>` before
 `GameApp.update`. Game code consumes named actions through `ActionInput`, so
