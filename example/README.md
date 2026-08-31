@@ -45,6 +45,9 @@ It demonstrates:
   constructor or direct bundle read;
 - recursive behavior composition: the director spawns a visible probe whose
   separate Lua asset attaches itself through the same ECS component;
+- a Lua-authored Flutter Scene capability probe combining an emissive PBR
+  icosphere, deterministic 3D mesh particles, a renderer-owned ribbon trail,
+  and a dynamic point light on one ECS entity;
 - asset-event-driven behavior hot reload, retaining the previous VM when a
   replacement script cannot load;
 - `LuaBehaviorPlugin` replacing game-specific Dart scheduler systems with one

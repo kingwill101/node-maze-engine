@@ -133,6 +133,21 @@ void main() {
       ) as Map)['probe_ready'],
       isTrue,
     );
+    final probe = probes.single.$1;
+    expect(app.context.world.get<SceneMeshParticle3d>(probe).particle.rate, 18);
+    expect(app.context.world.get<SceneTrail3d>(probe).maxPoints, 80);
+    expect(
+      app.context.world.get<SceneLight3d>(probe).kind,
+      SceneLightKind.point,
+    );
+    expect(app.context.world.get<SceneLight3d>(probe).intensity, 5.5);
+    app.update(0);
+    await scripts.idle;
+    final extractedProbe = SceneRenderPlugin.sceneOf(app).entities
+        .singleWhere((entity) => entity.entity == probe);
+    expect(extractedProbe.meshParticle, isNotNull);
+    expect(extractedProbe.trail, isNotNull);
+    expect(extractedProbe.light, isNotNull);
     expect(scripts.length, 2);
     expect(
       app.context.resources.get<ScriptResources>().get(
