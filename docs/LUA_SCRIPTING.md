@@ -121,6 +121,27 @@ events through the shared bus. `Event.schema(name)` provides their payload
 schema and `Event.registered()` lists the native event names. Mixed native and
 Lua event reads retain global send order.
 
+Entity routing is bus metadata and works for both native and script events:
+
+```lua
+Event.send_to('damage', enemy, { amount = 12 }, player)
+
+App.add_system('receive_damage', 'update', {
+  events = 'damage',
+  event_target = 'self',
+}, function(entity, delta, events)
+  for _, event in ipairs(events) do
+    -- event.target is entity; event.source is player.
+  end
+end)
+```
+
+`event_target` accepts `'self'` or an entity id. Set
+`event_include_broadcast = true` to merge untargeted broadcasts into that
+reader. Direct `Event.read` and `Event.read_all` accept the same optional target
+and broadcast arguments. Global readers continue to see targeted events; each
+target-filtered system retains its own cursor.
+
 Editors, inspectors, and generic Lua tooling can inspect the complete native
 ECS vocabulary without game-specific Dart callbacks:
 

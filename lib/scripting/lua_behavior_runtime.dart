@@ -2559,6 +2559,20 @@ class LuaBehaviorRuntime {
               ),
             ]),
           ),
+          'send_to': (
+            callback: native('script_event_send_to'),
+            doc: doc('Sends a named event addressed to one entity.', [
+              DocParam('name', 'string', 'Event name.'),
+              DocParam('target', 'integer', 'Target entity.'),
+              DocParam('payload', 'any', 'Event payload.', optional: true),
+              DocParam(
+                'source',
+                'integer|nil',
+                'Optional source entity.',
+                optional: true,
+              ),
+            ]),
+          ),
           'read': (
             callback: native('script_event_read'),
             doc: doc('Reads unseen events of one name after a cursor.', [
@@ -2567,6 +2581,18 @@ class LuaBehaviorRuntime {
                 'cursor',
                 'integer|nil',
                 'Previous sequence.',
+                optional: true,
+              ),
+              DocParam(
+                'target',
+                'integer|nil',
+                'Optional entity routing filter.',
+                optional: true,
+              ),
+              DocParam(
+                'include_broadcast',
+                'boolean|nil',
+                'Include untargeted events with a target filter.',
                 optional: true,
               ),
             ], returnType: 'EventReadResult'),
@@ -2579,6 +2605,18 @@ class LuaBehaviorRuntime {
                 'cursors',
                 '{[string]:integer}|nil',
                 'Per-name cursors.',
+                optional: true,
+              ),
+              DocParam(
+                'target',
+                'integer|nil',
+                'Optional entity routing filter.',
+                optional: true,
+              ),
+              DocParam(
+                'include_broadcast',
+                'boolean|nil',
+                'Include untargeted events with a target filter.',
                 optional: true,
               ),
             ], returnType: 'EventReadAllResult'),
@@ -4033,12 +4071,43 @@ class LuaBehaviorRuntime {
       );
       return null;
     });
+    _expose('script_event_send_to', (args) {
+      final name = _string(args, 0);
+      final target = Entity((_argument(args, 1) as num).toInt());
+      final source = args.length > 3 ? _argument(args, 3) : null;
+      final sourceId = source is num ? source.toInt() : null;
+      final payload = args.length > 2 ? _deepUnwrap(_argument(args, 2)) : null;
+      final native = _nativeEventBindings.byName(name);
+      if (native != null) {
+        engine.events.emitTypeTo(
+          native.eventType,
+          target,
+          native.decode(payload, sourceId),
+        );
+        return null;
+      }
+      engine.events.emitTo(
+        target,
+        LuaScriptEvent(name: name, payload: payload, source: sourceId),
+      );
+      return null;
+    });
     _expose('script_event_read', (args) {
       final name = _string(args, 0);
       final cursor = (_argument(args, 1) as num?)?.toInt() ?? 0;
+      final targetValue = args.length > 2 ? _argument(args, 2) : null;
+      final target = targetValue is num ? Entity(targetValue.toInt()) : null;
+      final includeBroadcast = args.length > 3 && _argument(args, 3) == true;
       final native = _nativeEventBindings.byName(name);
       if (native != null) {
-        final batch = engine.events.readSinceType(native.eventType, cursor);
+        final batch = target == null
+            ? engine.events.readSinceType(native.eventType, cursor)
+            : engine.events.readSinceTypeTarget(
+                native.eventType,
+                cursor,
+                target,
+                includeBroadcast: includeBroadcast,
+              );
         return {
           'events': [
             for (final record in batch.records)
@@ -4048,7 +4117,13 @@ class LuaBehaviorRuntime {
           'missed': batch.missedEvents,
         };
       }
-      final batch = engine.events.readSince<LuaScriptEvent>(cursor);
+      final batch = target == null
+          ? engine.events.readSince<LuaScriptEvent>(cursor)
+          : engine.events.readSinceTarget<LuaScriptEvent>(
+              cursor,
+              target,
+              includeBroadcast: includeBroadcast,
+            );
       return {
         'events': [
           for (final record in batch.records)
@@ -4063,6 +4138,9 @@ class LuaBehaviorRuntime {
       final cursors = args.length > 1
           ? _stringObjectMap(_argument(args, 1))
           : const <String, Object?>{};
+      final targetValue = args.length > 2 ? _argument(args, 2) : null;
+      final target = targetValue is num ? Entity(targetValue.toInt()) : null;
+      final includeBroadcast = args.length > 3 && _argument(args, 3) == true;
       final records = <({int order, Map<String, Object?> value})>[];
       final next = <String, Object?>{};
       final missed = <String, Object?>{};
@@ -4070,7 +4148,14 @@ class LuaBehaviorRuntime {
         final cursor = (cursors[name] as num?)?.toInt() ?? 0;
         final native = _nativeEventBindings.byName(name);
         if (native != null) {
-          final batch = engine.events.readSinceType(native.eventType, cursor);
+          final batch = target == null
+              ? engine.events.readSinceType(native.eventType, cursor)
+              : engine.events.readSinceTypeTarget(
+                  native.eventType,
+                  cursor,
+                  target,
+                  includeBroadcast: includeBroadcast,
+                );
           records.addAll(
             batch.records.map(
               (record) => (
@@ -4083,7 +4168,13 @@ class LuaBehaviorRuntime {
           missed[name] = batch.missedEvents;
           continue;
         }
-        final batch = engine.events.readSince<LuaScriptEvent>(cursor);
+        final batch = target == null
+            ? engine.events.readSince<LuaScriptEvent>(cursor)
+            : engine.events.readSinceTarget<LuaScriptEvent>(
+                cursor,
+                target,
+                includeBroadcast: includeBroadcast,
+              );
         records.addAll(
           batch.records
               .where((record) => record.event.name == name)
@@ -7076,7 +7167,7 @@ function Resource.registered() return native_resource_names() end
 function Resource.changes(name, cursor) return resource_changes(name, cursor) end
 
 local __node_event_send = Event.send
-function Event.send(name, payload, source)
+local function __node_validated_event_payload(name, payload)
   local schema = native_event_schema(name)
   if schema ~= nil then
     local value = __node_merge(schema.defaults, payload)
@@ -7087,7 +7178,17 @@ function Event.send(name, payload, source)
     if not valid then error((message:gsub('^Component ', 'Event '))) end
     payload = value
   end
-  return __node_event_send(name, payload, source)
+  return payload
+end
+function Event.send(name, payload, source)
+  return __node_event_send(
+    name, __node_validated_event_payload(name, payload), source
+  )
+end
+function Event.send_to(name, target, payload, source)
+  return script_event_send_to(
+    name, target, __node_validated_event_payload(name, payload), source
+  )
 end
 
 Condition = {}
@@ -7248,7 +7349,8 @@ function System.add(name, schedule, query, handler)
   local has_system_options = options.query ~= nil or options.before ~= nil or
     options.after ~= nil or options.in_set ~= nil or options.in_sets ~= nil or
     options.run_if ~= nil or
-    options.events ~= nil or options.local_state ~= nil or
+    options.events ~= nil or options.event_target ~= nil or
+    options.event_include_broadcast ~= nil or options.local_state ~= nil or
     options.on_error ~= nil or
     options.in_state ~= nil or
     options.on_enter ~= nil or options.on_exit ~= nil or
@@ -7284,6 +7386,8 @@ function System.add(name, schedule, query, handler)
     in_sets = memberships,
     run_if = options.run_if,
     events = options.events,
+    event_target = options.event_target,
+    event_include_broadcast = options.event_include_broadcast == true,
     reads = reads,
     writes = writes,
     resource_reads = __node_names(options.resource_reads),
@@ -7538,7 +7642,17 @@ local function __node_run_systems(schedule, entity, delta)
     if should_run then
       local event_batch = {}
       if system.events ~= nil then
-        local event_result = Event.read_all(system.events, system.event_cursors)
+        local event_target = system.event_target
+        if event_target == 'self' then event_target = entity end
+        if event_target ~= nil and type(event_target) ~= 'number' then
+          error("System event_target must be an entity id or 'self'")
+        end
+        local event_result = Event.read_all(
+          system.events,
+          system.event_cursors,
+          event_target,
+          system.event_include_broadcast
+        )
         system.event_cursors = event_result.cursors
         event_batch = event_result.events
       end
@@ -8481,6 +8595,7 @@ end
   Map<String, Object?> _scriptEventMap(EventRecord<LuaScriptEvent> record) => {
     'name': record.event.name,
     'source': record.event.source,
+    'target': record.target?.id,
     'payload': record.event.payload,
     'sequence': record.sequence,
   };
@@ -8494,6 +8609,7 @@ end
     return {
       'name': name,
       'source': value.source,
+      'target': record.target?.id,
       'payload': _deepUnwrap(value.payload),
       'sequence': record.sequence,
     };

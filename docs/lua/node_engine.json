@@ -1004,6 +1004,18 @@
               "required": false
             },
             {
+              "key": "event_target",
+              "type": "integer|'self'",
+              "description": "Optional entity routing filter; self is the behavior entity.",
+              "required": false
+            },
+            {
+              "key": "event_include_broadcast",
+              "type": "boolean",
+              "description": "Includes untargeted broadcasts when event_target is set.",
+              "required": false
+            },
+            {
               "key": "local_state",
               "type": "table",
               "description": "Initial state copied for this registration and passed as the handler fourth argument.",
@@ -1151,6 +1163,12 @@
               "key": "source",
               "type": "integer|nil",
               "description": "Optional source entity identifier.",
+              "required": false
+            },
+            {
+              "key": "target",
+              "type": "integer|nil",
+              "description": "Optional target entity identifier.",
               "required": false
             },
             {
@@ -12613,12 +12631,47 @@
           ]
         },
         {
+          "name": "send_to",
+          "qualifiedName": "Event.send_to",
+          "kind": "function",
+          "library": "Event",
+          "category": "scripting",
+          "signature": "send_to name target [payload] [source]",
+          "summary": "Sends a named event addressed to one entity.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Event name.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "integer",
+              "description": "Target entity.",
+              "optional": false
+            },
+            {
+              "name": "payload",
+              "type": "any",
+              "description": "Event payload.",
+              "optional": true
+            },
+            {
+              "name": "source",
+              "type": "integer|nil",
+              "description": "Optional source entity.",
+              "optional": true
+            }
+          ]
+        },
+        {
           "name": "read",
           "qualifiedName": "Event.read",
           "kind": "function",
           "library": "Event",
           "category": "scripting",
-          "signature": "read name [cursor]",
+          "signature": "read name [cursor] [target] [include_broadcast]",
           "summary": "Reads unseen events of one name after a cursor.",
           "params": [
             {
@@ -12632,6 +12685,18 @@
               "type": "integer|nil",
               "description": "Previous sequence.",
               "optional": true
+            },
+            {
+              "name": "target",
+              "type": "integer|nil",
+              "description": "Optional entity routing filter.",
+              "optional": true
+            },
+            {
+              "name": "include_broadcast",
+              "type": "boolean|nil",
+              "description": "Include untargeted events with a target filter.",
+              "optional": true
             }
           ],
           "returnType": "EventReadResult",
@@ -12643,7 +12708,7 @@
           "kind": "function",
           "library": "Event",
           "category": "scripting",
-          "signature": "read_all names [cursors]",
+          "signature": "read_all names [cursors] [target] [include_broadcast]",
           "summary": "Reads multiple named event streams in send order.",
           "params": [
             {
@@ -12656,6 +12721,18 @@
               "name": "cursors",
               "type": "{[string]:integer}|nil",
               "description": "Per-name cursors.",
+              "optional": true
+            },
+            {
+              "name": "target",
+              "type": "integer|nil",
+              "description": "Optional entity routing filter.",
+              "optional": true
+            },
+            {
+              "name": "include_broadcast",
+              "type": "boolean|nil",
+              "description": "Include untargeted events with a target filter.",
               "optional": true
             }
           ],

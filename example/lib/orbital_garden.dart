@@ -408,7 +408,7 @@ void updateOrbits(
     orbit.phase += orbit.speed * deltaSeconds;
     if ((previous / (math.pi * 2)).floor() !=
         (orbit.phase / (math.pi * 2)).floor()) {
-      context.events.emit(OrbitCompleted(entity));
+      context.events.emitTo(entity, OrbitCompleted(entity));
     }
     final transform = row.component<LocalTransform>();
     transform.translation

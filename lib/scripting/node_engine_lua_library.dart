@@ -1721,6 +1721,18 @@ class NodeEngineLuaLibrary extends Library {
               'Named buffered events passed as the handler third argument.',
         ),
         FieldDoc(
+          key: 'event_target',
+          type: "integer|'self'",
+          description:
+              'Optional entity routing filter; self is the behavior entity.',
+        ),
+        FieldDoc(
+          key: 'event_include_broadcast',
+          type: 'boolean',
+          description:
+              'Includes untargeted broadcasts when event_target is set.',
+        ),
+        FieldDoc(
           key: 'local_state',
           type: 'table',
           description: 'Initial state copied for this registration and passed as the handler fourth argument.',
@@ -1843,6 +1855,11 @@ class NodeEngineLuaLibrary extends Library {
           key: 'source',
           type: 'integer|nil',
           description: 'Optional source entity identifier.',
+        ),
+        FieldDoc(
+          key: 'target',
+          type: 'integer|nil',
+          description: 'Optional target entity identifier.',
         ),
         FieldDoc(key: 'payload', type: 'any', description: 'Event payload.'),
         FieldDoc(

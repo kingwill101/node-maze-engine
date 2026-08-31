@@ -198,6 +198,13 @@ void main() {
     ]);
     scripts.fixedUpdate(1 / 60);
     await scripts.clear();
+    final targetedSignal = app.context.resources.get<ScriptResources>().get(
+      'lua_targeted_signal',
+    ) as Map;
+    expect(targetedSignal['count'], 1);
+    expect(targetedSignal['target'], director.id);
+    expect(targetedSignal['source'], director.id);
+    expect(targetedSignal['message'], 'the archived garden is online');
     final luaDiagnostic = app.context.resources.get<ScriptResources>().get(
       'lua_schedule_diagnostic',
     );

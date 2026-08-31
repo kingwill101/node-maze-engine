@@ -120,7 +120,9 @@ Mutable parent components must never be retained across this boundary.
 - `EventBus`: typed immediate listeners plus bounded retained streams.
   `EventReader<T>` cursors are independent, so one system never consumes
   another system's events; slow readers receive an explicit missed-event
-  count when they exceed retention.
+  count when they exceed retention. Events may carry an `Entity` routing
+  target without leaving their typed stream: global readers still observe
+  them, while target listeners and readers isolate one generational entity id.
 - `GamePlugin`: idempotent installation of systems, resources and other
   plugins. Optional `FinalizableGamePlugin` hooks run in installation order
   after the full plugin graph is built; `CleanableGamePlugin` hooks run in
@@ -727,6 +729,12 @@ Reflection-driven plugins use `TypeErasedEventReader` and `readType` with the
 same bounded retention and cumulative missed-event accounting. `onType`
 returns an idempotent `EventSubscription`, allowing plugin cleanup to remove
 immediate listeners without clearing unrelated streams or listeners.
+`emitTo`/`emitTypeTo` retain an entity target as bus metadata instead of
+requiring each payload type to reinvent a target field. `onTarget`,
+`readTarget`, and their type-erased equivalents provide entity-local reactions;
+global listeners run first and still receive every targeted event. A filtered
+reader advances through the shared type stream, so its target should remain
+stable for that cursor's lifetime.
 
 Lua tooling can discover all three native registries through one namespace:
 `Reflect.catalog()` returns records containing `kind`, `name`, `dart_type`, and

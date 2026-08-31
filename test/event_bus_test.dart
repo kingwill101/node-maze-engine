@@ -104,4 +104,48 @@ void main() {
     expect(damage.records.map((record) => record.order), [1, 3]);
     expect(sound.records.single.order, 2);
   });
+
+  test('entity targets route listeners and independent retained reads', () {
+    final events = EventBus();
+    const player = Entity(7);
+    const enemy = Entity(8);
+    final global = <int>[];
+    final playerOnly = <int>[];
+    events.on<_Damage>((event) => global.add(event.amount));
+    final subscription = events.onTarget<_Damage>(
+      player,
+      (event) => playerOnly.add(event.amount),
+    );
+
+    events.emit(const _Damage(1));
+    events.emitTo(player, const _Damage(2));
+    events.emitTo(enemy, const _Damage(3));
+
+    expect(global, [1, 2, 3]);
+    expect(playerOnly, [2]);
+    final playerReader = EventReader<_Damage>();
+    expect(
+      events.readTarget(playerReader, player).map((event) => event.amount),
+      [2],
+    );
+    expect(playerReader.sequence, 3);
+    final withBroadcast = events.readSinceTarget<_Damage>(
+      0,
+      enemy,
+      includeBroadcast: true,
+    );
+    expect(withBroadcast.events.map((event) => event.amount), [1, 3]);
+    expect(withBroadcast.records.map((record) => record.target), [null, enemy]);
+    final reflectedReader = TypeErasedEventReader();
+    expect(
+      events
+          .readTypeTarget(_Damage, reflectedReader, player)
+          .map((event) => (event as _Damage).amount),
+      [2],
+    );
+
+    subscription.cancel();
+    events.emitTo(player, const _Damage(4));
+    expect(playerOnly, [2]);
+  });
 }

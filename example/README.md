@@ -21,6 +21,8 @@ It demonstrates:
 - fluent deferred `EntityCommands` used to seed the startup world;
 - `QueryState` for performance-critical native and mixed native/Lua systems;
 - independent `EventReader` state and explicitly mutable resources;
+- native and Lua entity-targeted events, including a Lua system scoped to its
+  behavior entity with `event_target = 'self'`;
 - an isolated telemetry sub-app with an explicit parent-world extraction step;
 - Bevy-style render extraction into a separate Flutter Scene sub-app world;
 - retained Lua schedule diagnostics used to profile the custom garden ritual;

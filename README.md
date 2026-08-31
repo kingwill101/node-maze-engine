@@ -85,6 +85,9 @@ for inspection and deterministic one-call teardown during world streaming.
 The ECS core includes typed components, generational entities, archetype-indexed
 structural queries, change detection, fixed and frame schedules, an event bus,
 Godot-style behavior lifecycle contracts, and a Lua-first authoring bridge.
+Typed and reflected events can be broadcast or routed to one entity while
+remaining in the same independently-cursored retained stream; Lua systems use
+`event_target = 'self'` for entity-local reactions without bespoke Dart glue.
 `World.archetypes()` exposes stable layout diagnostics to Lua editors and
 profilers without leaking storage implementation details. Lua-defined
 components have independent runtime keys and values in those layouts, rather

@@ -320,7 +320,10 @@ void main() {
     expect(annotations, contains('---@class ScriptEvent'));
     expect(annotations, contains('---@class EventReadResult'));
     expect(annotations, contains('function Event.send('));
+    expect(annotations, contains('function Event.send_to('));
     expect(annotations, contains('function Event.read_all('));
+    expect(annotations, contains('---@field target? integer|nil'));
+    expect(annotations, contains("---@field event_target? integer|'self'"));
     expect(annotations, contains('function Event.schema('));
     expect(annotations, contains('function Event.registered('));
     expect(annotations, contains('---@class ReflectedTypeInfo'));
@@ -2826,6 +2829,43 @@ void main() {
     expect(properties['first'], 2);
     expect(properties['second'], 2);
     expect(properties['amount'], 7);
+  });
+
+  test('Lua routes script events to entity-scoped systems', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final other = engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Event.send('signal', { value = 3 }, $root)
+      Event.send_to('signal', $root, { value = 7 }, $other)
+      Event.send_to('signal', $other, { value = 11 }, $root)
+
+      App.add_system('self_target', 'update', {
+        events = 'signal', event_target = 'self',
+      }, function(entity, delta, events)
+        Resource.insert('self_event_count', #events)
+        Resource.insert('self_event_value', events[1].payload.value)
+        Resource.insert('self_event_target', events[1].target)
+        Resource.insert('self_event_source', events[1].source)
+      end)
+      App.add_system('other_with_broadcast', 'update', {
+        events = 'signal',
+        event_target = $other,
+        event_include_broadcast = true,
+      }, function(entity, delta, events)
+        Resource.insert('other_event_count', #events)
+      end)
+    ''');
+
+    await lua.update(root, .1);
+
+    final resources = engine.resources.get<ScriptResources>();
+    expect(resources.get('self_event_count'), 1);
+    expect(resources.get('self_event_value'), 7);
+    expect(resources.get('self_event_target'), root.id);
+    expect(resources.get('self_event_source'), other.id);
+    expect(resources.get('other_event_count'), 2);
   });
 
   test(

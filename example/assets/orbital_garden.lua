@@ -60,6 +60,19 @@ App.add_system('sample_director', 'fixed_update', {
     director.samples = director.samples + 1
   end
 end)
+App.add_system('receive_director_signal', 'fixed_update', {
+  events = 'garden_awake',
+  event_target = 'self',
+  resource_writes = 'lua_targeted_signal',
+}, function(entity, delta, events)
+  if #events == 0 then return end
+  Resource.insert('lua_targeted_signal', {
+    count = #events,
+    target = events[1].target,
+    source = events[1].source,
+    message = events[1].payload.message,
+  })
+end)
 
 function ready(entity)
   local lore = Assets.load_text('orbital_garden/lore.txt')
@@ -116,6 +129,9 @@ function ready(entity)
     online = true,
   })
   Resource.insert('lua_schedule_plan', App.schedule_plan('garden_ritual'))
+  Event.send_to('garden_awake', entity, {
+    message = 'the archived garden is online',
+  }, entity)
 end
 
 function fixed_update(entity, delta)

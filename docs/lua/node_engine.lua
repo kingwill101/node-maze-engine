@@ -278,6 +278,8 @@
 ---@field in_sets? string|string[] # Named sets this system belongs to.
 ---@field run_if? RunCondition # Condition evaluated before each scheduled run.
 ---@field events? string|string[] # Named buffered events passed as the handler third argument.
+---@field event_target? integer|'self' # Optional entity routing filter; self is the behavior entity.
+---@field event_include_broadcast? boolean # Includes untargeted broadcasts when event_target is set.
 ---@field local_state? table # Initial state copied for this registration and passed as the handler fourth argument.
 ---@field on_error? "continue"|SystemErrorHandler # Continues the schedule after a failed handler, optionally after invoking a callback.
 ---@field reads? string|string[] # Components read directly by this system.
@@ -315,6 +317,7 @@
 ---
 ---@field name? string # Event name.
 ---@field source? integer|nil # Optional source entity identifier.
+---@field target? integer|nil # Optional target entity identifier.
 ---@field payload? any # Event payload.
 ---@field sequence? integer # Monotonic event-bus sequence.
 
@@ -3004,17 +3007,28 @@ Event = Event or {}
 ---@param source? integer|nil # Source entity.
 function Event.send(name, payload, source) end
 
+---Sends a named event addressed to one entity.
+---@param name string # Event name.
+---@param target integer # Target entity.
+---@param payload? any # Event payload.
+---@param source? integer|nil # Optional source entity.
+function Event.send_to(name, target, payload, source) end
+
 ---@nodiscard
 ---Reads unseen events of one name after a cursor.
 ---@param name string # Event name.
 ---@param cursor? integer|nil # Previous sequence.
-function Event.read(name, cursor) end
+---@param target? integer|nil # Optional entity routing filter.
+---@param include_broadcast? boolean|nil # Include untargeted events with a target filter.
+function Event.read(name, cursor, target, include_broadcast) end
 
 ---@nodiscard
 ---Reads multiple named event streams in send order.
 ---@param names string|string[] # Event names.
 ---@param cursors? {[string]:integer}|nil # Per-name cursors.
-function Event.read_all(names, cursors) end
+---@param target? integer|nil # Optional entity routing filter.
+---@param include_broadcast? boolean|nil # Include untargeted events with a target filter.
+function Event.read_all(names, cursors, target, include_broadcast) end
 
 ---@nodiscard
 ---Returns reflected metadata for a native event.
