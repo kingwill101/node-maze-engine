@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_scene/scene.dart';
-import 'package:node/game/components.dart';
 import 'package:node/node_engine.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
@@ -40,7 +39,6 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
   late final LuaBehaviorScheduler scripts;
   late final GameApp game;
   bool luaReady = false;
-  bool paused = false;
   int spawnedSeeds = 0;
 
   void _advance(double delta) {
@@ -48,7 +46,24 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
     if (mounted) setState(() {});
   }
 
-  void _togglePause() => setState(() => paused = !paused);
+  void _togglePause() {
+    game.context.resources.get<TimeControl>().togglePause();
+    setState(() {});
+  }
+
+  void _stepSimulation() {
+    final time = game.context.resources.get<TimeControl>();
+    final wasPaused = time.paused;
+    time.resume();
+    _advance(1 / 60);
+    if (wasPaused) time.pause();
+    setState(() {});
+  }
+
+  void _setTimeScale(double value) {
+    game.context.resources.get<TimeControl>().relativeSpeed = value;
+    setState(() {});
+  }
 
   void _spawnArchivedSeed() {
     final assets = game.context.resources.get<AssetServer>();
@@ -63,12 +78,13 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
       pathPrefix: '/root/demo-seed-$index',
     );
     final entity = instance.entities.single;
-    final transform = game.context.world.get<Transform3>(entity);
-    transform
-      ..x = -3.6 + (index % 5) * 1.8
-      ..y = 1.2
-      ..z = -1.2;
     game.context.world
+      ..add(
+        entity,
+        LocalTransform(
+          translation: vm.Vector3(-3.6 + (index % 5) * 1.8, 1.2, -1.2),
+        ),
+      )
       ..add(
         entity,
         SceneMesh3d(
@@ -139,6 +155,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
         .resources
         .get<GardenTelemetry>();
     final fixedPlan = GardenExecutionPlan.from(game, ScheduleLabel.fixedUpdate);
+    final time = game.context.resources.get<TimeControl>();
     adapter.configureEnvironment(
       scene,
       game.context.resources.get<GardenEnvironment>().value,
@@ -161,7 +178,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 fovNear: .05,
               ),
               onTick: (_, delta) {
-                if (!paused) _advance(delta);
+                _advance(delta);
               },
               children: [
                 for (final entity in extracted.entities)
@@ -205,9 +222,11 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
             left: 24,
             bottom: 52,
             child: _DemoControls(
-              paused: paused,
+              paused: time.paused,
+              timeScale: time.relativeSpeed,
               onPause: _togglePause,
-              onStep: () => _advance(1 / 60),
+              onStep: _stepSimulation,
+              onTimeScale: _setTimeScale,
               onSpawn: _spawnArchivedSeed,
               onDespawn: _despawnLastSeed,
             ),
@@ -322,15 +341,19 @@ class _StatsCard extends StatelessWidget {
 class _DemoControls extends StatelessWidget {
   const _DemoControls({
     required this.paused,
+    required this.timeScale,
     required this.onPause,
     required this.onStep,
+    required this.onTimeScale,
     required this.onSpawn,
     required this.onDespawn,
   });
 
   final bool paused;
+  final double timeScale;
   final VoidCallback onPause;
   final VoidCallback onStep;
+  final ValueChanged<double> onTimeScale;
   final VoidCallback onSpawn;
   final VoidCallback onDespawn;
 
@@ -355,6 +378,12 @@ class _DemoControls extends StatelessWidget {
           label: 'STEP',
           onPressed: paused ? onStep : null,
         ),
+        for (final speed in const [.25, 1.0, 2.0])
+          _DemoButton(
+            icon: timeScale == speed ? Icons.speed : Icons.circle_outlined,
+            label: '$speed×',
+            onPressed: () => onTimeScale(speed),
+          ),
         _DemoButton(
           icon: Icons.add_circle_outline,
           label: 'SPAWN SCENE',

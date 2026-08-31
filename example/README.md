@@ -55,10 +55,12 @@ The example's macOS manifest also enables Flutter GPU, so
 makes the requirement explicit and is still needed by some Flutter channels.
 
 Use the controls at the lower left to inspect engine behavior directly. Pause
-freezes all schedules, Step advances exactly one 60 Hz frame, Spawn Scene
-creates a reusable archive instance and adds a visible render presentation,
-and Despawn removes the newest demo instance. The upper-right HUD reports the
-live ECS, scheduler, Lua, sub-app, and scene-spawner state.
+drives the engine's `TimeControl` while zero-delta frame schedules remain live,
+Step advances exactly one 60 Hz simulation frame, and the 0.25×/1×/2× controls
+change scaled time without affecting wall time. Spawn Scene creates a reusable
+archive instance and adds a visible render presentation; Despawn removes the
+newest demo instance. The upper-right HUD reports the live ECS, scheduler, Lua,
+sub-app, and scene-spawner state.
 
 Run on web:
 
