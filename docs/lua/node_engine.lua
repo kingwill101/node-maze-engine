@@ -170,6 +170,17 @@
 ---@field path string # Normalized logical path.
 ---@field type string # Registered Dart asset type name.
 
+---@class AssetGroupProgress
+---Deduplicated readiness across a preload group graph.
+---
+---@field state AssetLoadState # Aggregate state with failures taking precedence.
+---@field fraction number # Loaded assets divided by all unique assets.
+---@field total integer # Unique members and transitive dependencies.
+---@field loaded integer # Loaded unique assets.
+---@field loading integer # Unique assets currently loading.
+---@field not_loaded integer # Unique assets no longer present in the server.
+---@field failed integer # Unique assets whose loader failed.
+
 ---@class TextAssetEvent
 ---One retained text-asset lifecycle transition.
 ---
@@ -2708,6 +2719,31 @@ function Assets.dependencies(handle) end
 ---Returns loaded assets that directly depend on this asset.
 ---@param handle integer # Text asset handle.
 function Assets.dependents(handle) end
+
+---@nodiscard
+---Creates a recursive preload group from text asset handles.
+---@param handles integer[]|nil # Optional initial handles.
+---@return integer # VM-local asset group identifier.
+function Assets.group(handles) end
+
+---Adds a text asset to an existing preload group.
+---@param group integer # Asset group identifier.
+---@param handle integer # Text asset handle.
+function Assets.group_add(group, handle) end
+
+---@nodiscard
+---Returns deduplicated recursive readiness for a preload group.
+---@param group integer # Asset group identifier.
+function Assets.group_progress(group) end
+
+---@nodiscard
+---Waits for all current group members and their dependencies.
+---@param group integer # Asset group identifier.
+function Assets.group_wait(group) end
+
+---Releases a VM-local preload group.
+---@param group integer # Asset group identifier.
+function Assets.group_release(group) end
 
 ---@type table
 EnvironmentAssets = EnvironmentAssets or {}

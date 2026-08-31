@@ -121,6 +121,63 @@ void main() {
     },
   );
 
+  test(
+    'load groups track heterogeneous recursive assets and live additions',
+    () async {
+      final childBytes = Completer<Uint8List>();
+      final app = GameApp()
+        ..addPlugin(
+          AssetPlugin(
+            source: CallbackAssetSource((path) {
+              if (path == 'bundle.lazy') return utf8.encode('child.txt');
+              if (path == 'mesh.bin') return Uint8List.fromList([1, 2, 3]);
+              if (path == 'late.bin') return Uint8List.fromList([4, 5, 6]);
+              return childBytes.future;
+            }),
+          ),
+        );
+      final assets = app.context.resources.get<AssetServer>()
+        ..registerLoader(const _LazyReferenceLoader());
+      final bundle = assets.load<_LazyReferenceAsset>('bundle.lazy');
+      final mesh = assets.load<BinaryAsset>('mesh.bin');
+      final group = assets.createGroup()
+        ..add(bundle)
+        ..add(mesh);
+
+      await assets.wait(bundle);
+      await assets.wait(mesh);
+      expect(group.members.map((member) => member.path), [
+        'bundle.lazy',
+        'mesh.bin',
+      ]);
+      expect(group.progress.total, 3);
+      expect(group.progress.loaded, 2);
+      expect(group.progress.loading, 1);
+      expect(group.progress.state, AssetLoadState.loading);
+
+      final completed = group.wait();
+      final late = assets.load<BinaryAsset>('late.bin');
+      group.add(late);
+      childBytes.complete(Uint8List.fromList(utf8.encode('ready')));
+      await completed;
+
+      expect(group.progress.total, 4);
+      expect(group.progress.loaded, 4);
+      expect(group.progress.fraction, 1);
+      expect(group.progress.state, AssetLoadState.loaded);
+
+      await assets.remove(mesh);
+      expect(group.members.map((member) => member.path), [
+        'bundle.lazy',
+        'mesh.bin',
+        'late.bin',
+      ]);
+      expect(group.progress.notLoaded, 1);
+      expect(group.progress.state, AssetLoadState.notLoaded);
+      await app.dispose();
+    },
+  );
+
   test('failed loads retain their error and emit failure', () async {
     final app = GameApp()..addPlugin(AssetPlugin(source: MemoryAssetSource()));
     final assets = app.context.resources.get<AssetServer>();

@@ -88,7 +88,9 @@ class LuaBehaviorRuntime {
   RuntimeComponentRegistry? _loadingRuntimeComponents;
   final _LuaTimeState _time = _LuaTimeState();
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
+  final Map<int, AssetLoadGroup> _luaAssetGroups = {};
   final EventReader<AssetEvent<TextAsset>> _textAssetEvents = EventReader();
+  int _nextLuaAssetGroup = 1;
   int _physicsContactCursor = 0;
   int _pointerEventCursor = 0;
   bool _modulesSealed = false;
@@ -2086,6 +2088,50 @@ class LuaBehaviorRuntime {
               [DocParam('handle', 'integer', 'Text asset handle.')],
               returnType: 'AssetDependency[]',
             ),
+          ),
+          'group': (
+            callback: native('asset_group'),
+            doc: doc(
+              'Creates a recursive preload group from text asset handles.',
+              [
+                DocParam(
+                  'handles',
+                  'integer[]|nil',
+                  'Optional initial handles.',
+                ),
+              ],
+              returns: 'VM-local asset group identifier.',
+              returnType: 'integer',
+            ),
+          ),
+          'group_add': (
+            callback: native('asset_group_add'),
+            doc: doc('Adds a text asset to an existing preload group.', [
+              DocParam('group', 'integer', 'Asset group identifier.'),
+              DocParam('handle', 'integer', 'Text asset handle.'),
+            ]),
+          ),
+          'group_progress': (
+            callback: native('asset_group_progress'),
+            doc: doc(
+              'Returns deduplicated recursive readiness for a preload group.',
+              [DocParam('group', 'integer', 'Asset group identifier.')],
+              returnType: 'AssetGroupProgress',
+            ),
+          ),
+          'group_wait': (
+            callback: native('asset_group_wait'),
+            doc: doc(
+              'Waits for all current group members and their dependencies.',
+              [DocParam('group', 'integer', 'Asset group identifier.')],
+              returnType: 'boolean',
+            ),
+          ),
+          'group_release': (
+            callback: native('asset_group_release'),
+            doc: doc('Releases a VM-local preload group.', [
+              DocParam('group', 'integer', 'Asset group identifier.'),
+            ]),
           ),
         },
       ),
@@ -5556,6 +5602,53 @@ class LuaBehaviorRuntime {
           assetReference(reference),
       ];
     });
+    _expose('asset_group', (args) {
+      final group = _assets.createGroup();
+      for (final raw in _objectList(_argument(args, 0))) {
+        final id = (raw as num).toInt();
+        group.add(
+          _luaTextAssets[id] ??
+              (throw StateError('Unknown Lua text asset handle $id')),
+        );
+      }
+      final id = _nextLuaAssetGroup++;
+      _luaAssetGroups[id] = group;
+      return id;
+    });
+    _expose('asset_group_add', (args) {
+      final group = _assetGroup(args);
+      final handleId = (_argument(args, 1) as num).toInt();
+      group.add(
+        _luaTextAssets[handleId] ??
+            (throw StateError('Unknown Lua text asset handle $handleId')),
+      );
+      return null;
+    });
+    _expose('asset_group_progress', (args) {
+      final progress = _assetGroup(args).progress;
+      return {
+        'state': progress.state.name == 'notLoaded'
+            ? 'not_loaded'
+            : progress.state.name,
+        'fraction': progress.fraction,
+        'total': progress.total,
+        'loaded': progress.loaded,
+        'loading': progress.loading,
+        'not_loaded': progress.notLoaded,
+        'failed': progress.failed,
+      };
+    });
+    _expose('asset_group_wait', (args) async {
+      await _assetGroup(args).wait();
+      return true;
+    });
+    _expose('asset_group_release', (args) {
+      final id = (_argument(args, 0) as num).toInt();
+      if (_luaAssetGroups.remove(id) == null) {
+        throw StateError('Unknown Lua asset group $id');
+      }
+      return null;
+    });
     _expose('environment_asset_preload', (args) async {
       final assets = engine.resources.get<SceneEnvironmentAssets>();
       await assets.load(_environmentAssetRequest(args));
@@ -8852,6 +8945,12 @@ end
     final id = (_argument(arguments, 0) as num).toInt();
     return _luaTextAssets[id] ??
         (throw StateError('Unknown Lua text asset handle $id'));
+  }
+
+  AssetLoadGroup _assetGroup(List<Object?> arguments) {
+    final id = (_argument(arguments, 0) as num).toInt();
+    return _luaAssetGroups[id] ??
+        (throw StateError('Unknown Lua asset group $id'));
   }
 
   void _ensureLocalTransform(Entity entity) {

@@ -40,6 +40,69 @@ class AssetReference {
   final Type type;
 }
 
+/// Aggregate readiness for a heterogeneous set of assets and dependencies.
+class AssetGroupProgress {
+  const AssetGroupProgress({
+    required this.total,
+    required this.loaded,
+    required this.loading,
+    required this.notLoaded,
+    required this.failed,
+  });
+
+  final int total;
+  final int loaded;
+  final int loading;
+  final int notLoaded;
+  final int failed;
+
+  double get fraction => total == 0 ? 1 : loaded / total;
+
+  AssetLoadState get state {
+    if (failed > 0) return AssetLoadState.failed;
+    if (notLoaded > 0) return AssetLoadState.notLoaded;
+    if (loading > 0) return AssetLoadState.loading;
+    return AssetLoadState.loaded;
+  }
+}
+
+/// Mutable scene/package preload set which may contain different asset types.
+///
+/// Progress and waiting include the transitive dependency closure of every
+/// member. Adding a member while [wait] is active extends that same wait.
+class AssetLoadGroup {
+  AssetLoadGroup._(this._server);
+
+  final AssetServer _server;
+  final Map<_AssetKey, int> _members = {};
+  int _revision = 0;
+
+  int get length => _members.length;
+  bool get isEmpty => _members.isEmpty;
+  AssetGroupProgress get progress => _server._groupProgress(this);
+  List<AssetReference> get members => _server._groupMembers(this);
+
+  void add<T extends Object>(AssetHandle<T> handle) {
+    _server._addToGroup(this, handle);
+  }
+
+  bool remove<T extends Object>(AssetHandle<T> handle) {
+    _server._checkAlive();
+    final removed = _members.remove(_AssetKey(T, handle.path)) != null;
+    if (removed) _revision++;
+    return removed;
+  }
+
+  void clear() {
+    _server._checkAlive();
+    if (_members.isEmpty) return;
+    _members.clear();
+    _revision++;
+  }
+
+  Future<void> wait() => _server._waitGroup(this);
+}
+
 enum AssetEventKind { added, loaded, modified, failed, removed }
 
 /// Delivered to waiters when an in-flight load cannot complete because its
@@ -173,6 +236,12 @@ class AssetServer implements DisposableResource {
 
   void registerLoader<T extends Object>(AssetLoader<T> loader) =>
       (_loaders[T] ??= <Object>[]).add(loader);
+
+  /// Creates a heterogeneous preload group owned by this server.
+  AssetLoadGroup createGroup() {
+    _checkAlive();
+    return AssetLoadGroup._(this);
+  }
 
   AssetHandle<T> load<T extends Object>(String path) {
     _checkAlive();
@@ -505,6 +574,98 @@ class AssetServer implements DisposableResource {
       pending.addAll(dependencies);
     }
     return result;
+  }
+
+  void _addToGroup<T extends Object>(
+    AssetLoadGroup group,
+    AssetHandle<T> handle,
+  ) {
+    _checkAlive();
+    final key = _AssetKey(T, handle.path);
+    final record = _records[key];
+    if (record == null || record.handle.id != handle.id) {
+      throw StateError('Unknown $handle');
+    }
+    if (!group._members.containsKey(key)) {
+      group._members[key] = handle.id;
+      group._revision++;
+    }
+  }
+
+  Set<_AssetKey> _groupClosure(AssetLoadGroup group) {
+    final closure = <_AssetKey>{};
+    for (final member in group._members.keys) {
+      closure.addAll(_dependencyClosure(member));
+    }
+    return closure;
+  }
+
+  AssetGroupProgress _groupProgress(AssetLoadGroup group) {
+    _checkAlive();
+    var loaded = 0;
+    var loading = 0;
+    var notLoaded = 0;
+    var failed = 0;
+    for (final key in _groupClosure(group)) {
+      switch (_records[key]?.state ?? AssetLoadState.notLoaded) {
+        case AssetLoadState.loaded:
+          loaded++;
+        case AssetLoadState.loading:
+          loading++;
+        case AssetLoadState.notLoaded:
+          notLoaded++;
+        case AssetLoadState.failed:
+          failed++;
+      }
+    }
+    return AssetGroupProgress(
+      total: loaded + loading + notLoaded + failed,
+      loaded: loaded,
+      loading: loading,
+      notLoaded: notLoaded,
+      failed: failed,
+    );
+  }
+
+  List<AssetReference> _groupMembers(AssetLoadGroup group) {
+    _checkAlive();
+    return List.unmodifiable([
+      for (final entry in group._members.entries)
+        AssetReference(
+          id: entry.value,
+          path: entry.key.path,
+          type: entry.key.type,
+        ),
+    ]);
+  }
+
+  Future<void> _waitGroup(AssetLoadGroup group) async {
+    _checkAlive();
+    while (true) {
+      final revision = group._revision;
+      final closure = _groupClosure(group).toList()
+        ..sort(
+          (first, second) => (_records[first]?.handle.id ?? 0).compareTo(
+            _records[second]?.handle.id ?? 0,
+          ),
+        );
+      for (final key in closure) {
+        final record = _records[key];
+        if (record == null || record.state == AssetLoadState.notLoaded) {
+          throw StateError('Asset ${key.path} is not loaded');
+        }
+        if (record.state == AssetLoadState.failed) {
+          throw record.error ?? StateError('Failed to load ${key.path}');
+        }
+        if (record.state == AssetLoadState.loading) {
+          await record.completer.future;
+        }
+      }
+      if (revision == group._revision &&
+          group.progress.state == AssetLoadState.loaded) {
+        return;
+      }
+    }
   }
 
   void _clearDependencies(_AssetKey owner) {

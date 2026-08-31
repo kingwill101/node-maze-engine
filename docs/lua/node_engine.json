@@ -568,6 +568,54 @@
           ]
         },
         {
+          "name": "AssetGroupProgress",
+          "description": "Deduplicated readiness across a preload group graph.",
+          "fields": [
+            {
+              "key": "state",
+              "type": "AssetLoadState",
+              "description": "Aggregate state with failures taking precedence.",
+              "required": true
+            },
+            {
+              "key": "fraction",
+              "type": "number",
+              "description": "Loaded assets divided by all unique assets.",
+              "required": true
+            },
+            {
+              "key": "total",
+              "type": "integer",
+              "description": "Unique members and transitive dependencies.",
+              "required": true
+            },
+            {
+              "key": "loaded",
+              "type": "integer",
+              "description": "Loaded unique assets.",
+              "required": true
+            },
+            {
+              "key": "loading",
+              "type": "integer",
+              "description": "Unique assets currently loading.",
+              "required": true
+            },
+            {
+              "key": "not_loaded",
+              "type": "integer",
+              "description": "Unique assets no longer present in the server.",
+              "required": true
+            },
+            {
+              "key": "failed",
+              "type": "integer",
+              "description": "Unique assets whose loader failed.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "TextAssetEvent",
           "description": "One retained text-asset lifecycle transition.",
           "fields": [
@@ -11510,6 +11558,104 @@
           ],
           "returnType": "AssetDependency[]",
           "nodiscard": true
+        },
+        {
+          "name": "group",
+          "qualifiedName": "Assets.group",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "group handles",
+          "summary": "Creates a recursive preload group from text asset handles.",
+          "params": [
+            {
+              "name": "handles",
+              "type": "integer[]|nil",
+              "description": "Optional initial handles.",
+              "optional": false
+            }
+          ],
+          "returns": "VM-local asset group identifier.",
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "group_add",
+          "qualifiedName": "Assets.group_add",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "group_add group handle",
+          "summary": "Adds a text asset to an existing preload group.",
+          "params": [
+            {
+              "name": "group",
+              "type": "integer",
+              "description": "Asset group identifier.",
+              "optional": false
+            },
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "group_progress",
+          "qualifiedName": "Assets.group_progress",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "group_progress group",
+          "summary": "Returns deduplicated recursive readiness for a preload group.",
+          "params": [
+            {
+              "name": "group",
+              "type": "integer",
+              "description": "Asset group identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "AssetGroupProgress",
+          "nodiscard": true
+        },
+        {
+          "name": "group_wait",
+          "qualifiedName": "Assets.group_wait",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "group_wait group",
+          "summary": "Waits for all current group members and their dependencies.",
+          "params": [
+            {
+              "name": "group",
+              "type": "integer",
+              "description": "Asset group identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "group_release",
+          "qualifiedName": "Assets.group_release",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "group_release group",
+          "summary": "Releases a VM-local preload group.",
+          "params": [
+            {
+              "name": "group",
+              "type": "integer",
+              "description": "Asset group identifier.",
+              "optional": false
+            }
+          ]
         }
       ]
     },

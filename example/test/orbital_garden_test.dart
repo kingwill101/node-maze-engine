@@ -118,6 +118,12 @@ void main() {
       ),
       'loaded',
     );
+    final assetGroupProgress = app.context.resources.get<ScriptResources>().get(
+      'lua_asset_group_progress',
+    ) as Map;
+    expect(assetGroupProgress['state'], 'loaded');
+    expect(assetGroupProgress['fraction'], 1);
+    expect(assetGroupProgress['total'], 1);
     expect(
       app.context.resources.get<ScriptResources>().get('lua_asset_event_kind'),
       'added',

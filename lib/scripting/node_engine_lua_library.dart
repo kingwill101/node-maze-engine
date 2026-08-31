@@ -1308,6 +1308,54 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'AssetGroupProgress',
+      description: 'Deduplicated readiness across a preload group graph.',
+      fields: [
+        FieldDoc(
+          key: 'state',
+          type: 'AssetLoadState',
+          description: 'Aggregate state with failures taking precedence.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'fraction',
+          type: 'number',
+          description: 'Loaded assets divided by all unique assets.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'total',
+          type: 'integer',
+          description: 'Unique members and transitive dependencies.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'loaded',
+          type: 'integer',
+          description: 'Loaded unique assets.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'loading',
+          type: 'integer',
+          description: 'Unique assets currently loading.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'not_loaded',
+          type: 'integer',
+          description: 'Unique assets no longer present in the server.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'failed',
+          type: 'integer',
+          description: 'Unique assets whose loader failed.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'TextAssetEvent',
       description: 'One retained text-asset lifecycle transition.',
       fields: [

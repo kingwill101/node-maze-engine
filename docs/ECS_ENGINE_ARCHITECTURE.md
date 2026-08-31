@@ -623,6 +623,13 @@ order after the changed asset succeeds.
 `recursiveState` distinguishes a locally decoded asset from one whose complete
 transitive graph is ready, and `waitRecursive` follows the live graph until
 every descendant is loaded or propagates the first deterministic failure.
+`AssetLoadGroup` collects heterogeneous handles for scene/package preloading.
+Its progress snapshot counts the union of every dependency closure, so shared
+textures or shaders are not double-counted, failures take precedence, and an
+empty group is immediately complete. A wait observes members added while it is
+suspended, allowing streaming directors to extend a load gate safely. Lua owns
+VM-local group identifiers through `Assets.group`, `group_add`,
+`group_progress`, `group_wait`, and `group_release`.
 
 Fieldless native tags use `ReflectedNativeMarker<T>`, which supplies the empty
 schema and portable codec automatically. Core gameplay components such as

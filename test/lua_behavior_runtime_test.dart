@@ -112,6 +112,10 @@ void main() {
     expect(annotations, contains('function Assets.remove(handle)'));
     expect(annotations, contains('function Assets.dependencies(handle)'));
     expect(annotations, contains('function Assets.dependents(handle)'));
+    expect(annotations, contains('function Assets.group(handles)'));
+    expect(annotations, contains('function Assets.group_progress(group)'));
+    expect(annotations, contains('function Assets.group_wait(group)'));
+    expect(annotations, contains('---@class AssetGroupProgress'));
     expect(annotations, contains('---@class AssetDependency'));
     expect(annotations, contains('---@class TextAssetEvent'));
     expect(annotations, contains('---@alias AssetEventKind'));
@@ -1394,6 +1398,14 @@ void main() {
         entity_set_property(entity, 'asset_loaded_kind', loaded[1].kind)
         entity_set_property(entity, 'asset_dependency_count', #Assets.dependencies(handle))
         entity_set_property(entity, 'asset_dependent_count', #Assets.dependents(handle))
+        local group = Assets.group({handle})
+        Assets.group_add(group, handle)
+        entity_set_property(entity, 'asset_group_waited', Assets.group_wait(group))
+        local progress = Assets.group_progress(group)
+        entity_set_property(entity, 'asset_group_state', progress.state)
+        entity_set_property(entity, 'asset_group_total', progress.total)
+        entity_set_property(entity, 'asset_group_fraction', progress.fraction)
+        Assets.group_release(group)
         Assets.remove(handle)
         local removed = Assets.events()
         entity_set_property(entity, 'asset_removed_events', #removed)
@@ -1413,6 +1425,10 @@ void main() {
     expect(properties['asset_loaded_kind'], 'loaded');
     expect(properties['asset_dependency_count'], 0);
     expect(properties['asset_dependent_count'], 0);
+    expect(properties['asset_group_waited'], isTrue);
+    expect(properties['asset_group_state'], 'loaded');
+    expect(properties['asset_group_total'], 1);
+    expect(properties['asset_group_fraction'], 1);
     expect(properties['asset_removed_events'], 1);
     expect(properties['asset_removed_kind'], 'removed');
     expect(properties['asset_removed_state'], 'not_loaded');
