@@ -2663,10 +2663,21 @@ function Assets.load_text(path) end
 function Assets.state(handle) end
 
 ---@nodiscard
+---Returns state across an asset and all transitive dependencies.
+---@param handle integer # Text asset handle.
+function Assets.recursive_state(handle) end
+
+---@nodiscard
 ---Waits for and returns a text asset.
 ---@param handle integer # Text asset handle.
 ---@return string # Loaded UTF-8 text.
 function Assets.text(handle) end
+
+---@nodiscard
+---Waits for an asset and its transitive dependencies.
+---@param handle integer # Text asset handle.
+---@return string # Loaded UTF-8 text.
+function Assets.text_recursive(handle) end
 
 ---@nodiscard
 ---Reloads an asset while preserving its handle.

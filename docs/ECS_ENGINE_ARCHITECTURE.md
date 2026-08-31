@@ -620,6 +620,9 @@ Cycles fail explicitly instead of deadlocking two `wait` calls, dependencies
 and dependents are inspectable through type-erased `AssetReference` values,
 and `reloadPath` rebuilds transitive dependents in deterministic dependency
 order after the changed asset succeeds.
+`recursiveState` distinguishes a locally decoded asset from one whose complete
+transitive graph is ready, and `waitRecursive` follows the live graph until
+every descendant is loaded or propagates the first deterministic failure.
 
 Fieldless native tags use `ReflectedNativeMarker<T>`, which supplies the empty
 schema and portable codec automatically. Core gameplay components such as

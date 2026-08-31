@@ -113,6 +113,12 @@ void main() {
       'The garden remembers every completed orbit.',
     );
     expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_asset_recursive_state',
+      ),
+      'loaded',
+    );
+    expect(
       app.context.resources.get<ScriptResources>().get('lua_asset_event_kind'),
       'added',
     );

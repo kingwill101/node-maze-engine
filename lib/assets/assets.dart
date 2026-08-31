@@ -217,6 +217,31 @@ class AssetServer implements DisposableResource {
   AssetLoadState state<T extends Object>(AssetHandle<T> handle) =>
       _record(handle)?.state ?? AssetLoadState.notLoaded;
 
+  /// Reports readiness across this asset and every transitive dependency.
+  AssetLoadState recursiveState<T extends Object>(AssetHandle<T> handle) {
+    final root = _AssetKey(T, handle.path);
+    if (_record(handle) == null) return AssetLoadState.notLoaded;
+    var sawLoading = false;
+    var sawNotLoaded = false;
+    var sawFailed = false;
+    for (final key in _dependencyClosure(root)) {
+      final state = _records[key]?.state ?? AssetLoadState.notLoaded;
+      switch (state) {
+        case AssetLoadState.failed:
+          sawFailed = true;
+        case AssetLoadState.notLoaded:
+          sawNotLoaded = true;
+        case AssetLoadState.loading:
+          sawLoading = true;
+        case AssetLoadState.loaded:
+          break;
+      }
+    }
+    if (sawFailed) return AssetLoadState.failed;
+    if (sawNotLoaded) return AssetLoadState.notLoaded;
+    return sawLoading ? AssetLoadState.loading : AssetLoadState.loaded;
+  }
+
   T? get<T extends Object>(AssetHandle<T> handle) => _record(handle)?.value;
 
   Object? error<T extends Object>(AssetHandle<T> handle) =>
@@ -230,6 +255,36 @@ class AssetServer implements DisposableResource {
       return Future.error(record.error ?? StateError('Failed to load $handle'));
     }
     return record.completer.future;
+  }
+
+  /// Waits until [handle] and its complete live dependency graph are loaded.
+  Future<T> waitRecursive<T extends Object>(AssetHandle<T> handle) async {
+    _checkAlive();
+    final root = _AssetKey(T, handle.path);
+    final record = _record(handle);
+    if (record == null) throw StateError('Unknown $handle');
+    while (true) {
+      final closure = _dependencyClosure(root);
+      for (final key in closure) {
+        final dependency = _records[key];
+        if (dependency == null) {
+          throw StateError('Dependency ${key.path} is not loaded');
+        }
+        if (dependency.state == AssetLoadState.failed) {
+          throw dependency.error ?? StateError('Failed to load ${key.path}');
+        }
+        if (dependency.state == AssetLoadState.notLoaded) {
+          throw StateError('Dependency ${key.path} is not loaded');
+        }
+        if (dependency.state == AssetLoadState.loading) {
+          await dependency.completer.future;
+        }
+      }
+      if (recursiveState(handle) == AssetLoadState.loaded) {
+        return record.value ??
+            (throw StateError('$handle completed without an asset value'));
+      }
+    }
   }
 
   Future<T> reload<T extends Object>(AssetHandle<T> handle) async {
@@ -430,6 +485,26 @@ class AssetServer implements DisposableResource {
       pending.addAll(_dependencies[current] ?? const <_AssetKey>{});
     }
     return false;
+  }
+
+  List<_AssetKey> _dependencyClosure(_AssetKey root) {
+    final result = <_AssetKey>[];
+    final pending = <_AssetKey>[root];
+    final visited = <_AssetKey>{};
+    while (pending.isNotEmpty) {
+      final current = pending.removeLast();
+      if (!visited.add(current)) continue;
+      result.add(current);
+      final dependencies =
+          (_dependencies[current] ?? const <_AssetKey>{}).toList()
+            ..sort((first, second) {
+              final firstId = _records[first]?.handle.id ?? 0;
+              final secondId = _records[second]?.handle.id ?? 0;
+              return secondId.compareTo(firstId);
+            });
+      pending.addAll(dependencies);
+    }
+    return result;
   }
 
   void _clearDependencies(_AssetKey owner) {

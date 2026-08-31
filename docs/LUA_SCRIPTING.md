@@ -826,7 +826,8 @@ stable across reloads and duplicate paths share one cached load:
 ```lua
 local dialogue = Assets.load_text('assets/dialogue/moon_gate.txt')
 print(Assets.state(dialogue)) -- loading, loaded, failed, or not_loaded
-local text = Assets.text(dialogue) -- suspends this Lua call until loaded
+print(Assets.recursive_state(dialogue)) -- includes every dependency
+local text = Assets.text_recursive(dialogue) -- waits for the complete graph
 local updated = Assets.reload(dialogue)
 for _, event in ipairs(Assets.events()) do
   print(event.kind, event.handle, event.path, event.error)
@@ -846,6 +847,9 @@ one generation rather than orphaning either caller. Loaders also form a typed,
 cycle-checked dependency graph. Reloading a path rebuilds transitive dependents
 in dependency order; `Assets.dependencies` and `Assets.dependents` expose the
 direct graph around a text handle for diagnostics and editor tooling.
+Use `Assets.state`/`Assets.text` when only the root value matters, and
+`Assets.recursive_state`/`Assets.text_recursive` before instantiating compound
+content that requires every included shader, texture, or scene.
 
 ## Spatial audio
 

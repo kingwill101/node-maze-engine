@@ -92,6 +92,35 @@ void main() {
     await app.dispose();
   });
 
+  test(
+    'recursive state waits for dependencies not awaited by loaders',
+    () async {
+      final childBytes = Completer<Uint8List>();
+      final app = GameApp()
+        ..addPlugin(
+          AssetPlugin(
+            source: CallbackAssetSource((path) {
+              if (path == 'bundle.lazy') return utf8.encode('child.txt');
+              return childBytes.future;
+            }),
+          ),
+        );
+      final assets = app.context.resources.get<AssetServer>()
+        ..registerLoader(const _LazyReferenceLoader());
+      final bundle = assets.load<_LazyReferenceAsset>('bundle.lazy');
+
+      await assets.wait(bundle);
+      expect(assets.state(bundle), AssetLoadState.loaded);
+      expect(assets.recursiveState(bundle), AssetLoadState.loading);
+      final recursivelyLoaded = assets.waitRecursive(bundle);
+      childBytes.complete(Uint8List.fromList(utf8.encode('ready')));
+
+      expect((await recursivelyLoaded).dependencyPath, 'child.txt');
+      expect(assets.recursiveState(bundle), AssetLoadState.loaded);
+      await app.dispose();
+    },
+  );
+
   test('failed loads retain their error and emit failure', () async {
     final app = GameApp()..addPlugin(AssetPlugin(source: MemoryAssetSource()));
     final assets = app.context.resources.get<AssetServer>();
@@ -234,5 +263,27 @@ class _CyclicLoader implements AssetLoader<_CyclicAsset> {
     final dependency = context.load<_CyclicAsset>(dependencyPath);
     await context.wait(dependency);
     return const _CyclicAsset();
+  }
+}
+
+class _LazyReferenceAsset {
+  const _LazyReferenceAsset(this.dependencyPath);
+  final String dependencyPath;
+}
+
+class _LazyReferenceLoader implements AssetLoader<_LazyReferenceAsset> {
+  const _LazyReferenceLoader();
+
+  @override
+  bool canLoad(String path) => path.endsWith('.lazy');
+
+  @override
+  Future<_LazyReferenceAsset> load(
+    String path,
+    AssetLoadContext context,
+  ) async {
+    final dependencyPath = utf8.decode(await context.read(path));
+    context.load<TextAsset>(dependencyPath);
+    return _LazyReferenceAsset(dependencyPath);
   }
 }

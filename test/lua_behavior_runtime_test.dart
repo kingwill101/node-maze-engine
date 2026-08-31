@@ -106,6 +106,8 @@ void main() {
     expect(annotations, contains('---@class ScenePointerEvent'));
     expect(annotations, contains('function Pointer.events()'));
     expect(annotations, contains('function Assets.load_text(path)'));
+    expect(annotations, contains('function Assets.recursive_state(handle)'));
+    expect(annotations, contains('function Assets.text_recursive(handle)'));
     expect(annotations, contains('function Assets.events()'));
     expect(annotations, contains('function Assets.remove(handle)'));
     expect(annotations, contains('function Assets.dependencies(handle)'));
@@ -1382,8 +1384,11 @@ void main() {
       function ready(entity)
         local handle = Assets.load_text('dialogue.txt')
         local text = Assets.text(handle)
+        local recursive_text = Assets.text_recursive(handle)
         entity_set_property(entity, 'dialogue', text)
+        entity_set_property(entity, 'recursive_dialogue', recursive_text)
         entity_set_property(entity, 'asset_state', Assets.state(handle))
+        entity_set_property(entity, 'asset_recursive_state', Assets.recursive_state(handle))
         local loaded = Assets.events()
         entity_set_property(entity, 'asset_loaded_events', #loaded)
         entity_set_property(entity, 'asset_loaded_kind', loaded[1].kind)
@@ -1401,7 +1406,9 @@ void main() {
 
     final properties = engine.world.get<ScriptProperties>(entity).values;
     expect(properties['dialogue'], 'The moon gate remembers.');
+    expect(properties['recursive_dialogue'], 'The moon gate remembers.');
     expect(properties['asset_state'], 'loaded');
+    expect(properties['asset_recursive_state'], 'loaded');
     expect(properties['asset_loaded_events'], 1);
     expect(properties['asset_loaded_kind'], 'loaded');
     expect(properties['asset_dependency_count'], 0);

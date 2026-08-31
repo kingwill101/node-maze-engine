@@ -2015,10 +2015,27 @@ class LuaBehaviorRuntime {
               returnType: 'AssetLoadState',
             ),
           ),
+          'recursive_state': (
+            callback: native('asset_recursive_state'),
+            doc: doc(
+              'Returns state across an asset and all transitive dependencies.',
+              [DocParam('handle', 'integer', 'Text asset handle.')],
+              returnType: 'AssetLoadState',
+            ),
+          ),
           'text': (
             callback: native('asset_text'),
             doc: doc(
               'Waits for and returns a text asset.',
+              [DocParam('handle', 'integer', 'Text asset handle.')],
+              returns: 'Loaded UTF-8 text.',
+              returnType: 'string',
+            ),
+          ),
+          'text_recursive': (
+            callback: native('asset_text_recursive'),
+            doc: doc(
+              'Waits for an asset and its transitive dependencies.',
               [DocParam('handle', 'integer', 'Text asset handle.')],
               returns: 'Loaded UTF-8 text.',
               returnType: 'string',
@@ -5479,8 +5496,21 @@ class LuaBehaviorRuntime {
         AssetLoadState.failed => 'failed',
       };
     });
+    _expose('asset_recursive_state', (args) {
+      final handle = _textAssetHandle(args);
+      return switch (_assets.recursiveState(handle)) {
+        AssetLoadState.notLoaded => 'not_loaded',
+        AssetLoadState.loading => 'loading',
+        AssetLoadState.loaded => 'loaded',
+        AssetLoadState.failed => 'failed',
+      };
+    });
     _expose('asset_text', (args) async {
       final asset = await _assets.wait(_textAssetHandle(args));
+      return asset.text;
+    });
+    _expose('asset_text_recursive', (args) async {
+      final asset = await _assets.waitRecursive(_textAssetHandle(args));
       return asset.text;
     });
     _expose('asset_reload', (args) async {

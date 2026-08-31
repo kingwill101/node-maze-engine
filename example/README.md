@@ -27,6 +27,7 @@ It demonstrates:
 - an explicit Lua `ApplyDeferred` phase between ritual mutation and observation;
 - typed text-asset loading and retained lifecycle events consumed from Lua;
 - Lua inspection of the typed asset dependency graph;
+- recursive asset readiness before Lua consumes compound content;
 - native and Lua-authored custom schedules that run only at explicit phase
   boundaries;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and

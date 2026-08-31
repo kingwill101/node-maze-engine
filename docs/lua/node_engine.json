@@ -11346,6 +11346,25 @@
           "nodiscard": true
         },
         {
+          "name": "recursive_state",
+          "qualifiedName": "Assets.recursive_state",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "recursive_state handle",
+          "summary": "Returns state across an asset and all transitive dependencies.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ],
+          "returnType": "AssetLoadState",
+          "nodiscard": true
+        },
+        {
           "name": "text",
           "qualifiedName": "Assets.text",
           "kind": "function",
@@ -11353,6 +11372,26 @@
           "category": "scripting",
           "signature": "text handle",
           "summary": "Waits for and returns a text asset.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ],
+          "returns": "Loaded UTF-8 text.",
+          "returnType": "string",
+          "nodiscard": true
+        },
+        {
+          "name": "text_recursive",
+          "qualifiedName": "Assets.text_recursive",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "text_recursive handle",
+          "summary": "Waits for an asset and its transitive dependencies.",
           "params": [
             {
               "name": "handle",
