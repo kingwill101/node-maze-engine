@@ -603,7 +603,12 @@ frame. Hosts may instead select continue or propagate policies globally.
 - `LuaBehaviorPlugin`: a shared behavior scheduler wired to both frame and
   fixed schedules, reflected `lua_behavior` component reconciliation, and
   automatic VM teardown during plugin cleanup. Component replacement hot-loads
-  a new inline or asset-backed VM; disable/removal detaches it.
+  a new inline or asset-backed VM; disable/removal detaches it. Reconciliation
+  consumes `ComponentChangeCursor<LuaBehaviorScript>` lifecycle deltas, so an
+  idle frame performs no per-entity behavior scan. Bounded removal-history
+  overflow falls back to one full consistency scan. Attachment diagnostics
+  expose incremental reads, processed changes, asset reloads, and overflow
+  scans for profilers and editor tooling.
 
 Platform adapters feed stable button codes into `ButtonInput<String>` before
 `GameApp.update`. Game code consumes named actions through `ActionInput`, so

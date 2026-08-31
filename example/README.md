@@ -90,7 +90,8 @@ archive instance and adds a visible render presentation; Despawn removes the
 newest demo instance. Reload Lua asks `AssetServer` to reload the visible
 probe's script and lets component reconciliation hot-replace its VM. The
 upper-right HUD reports the live ECS, scheduler, Lua, hot-reload, sub-app, and
-scene-spawner state.
+scene-spawner state. It also exposes behavior attachment change counts and
+overflow fallbacks, making the incremental reconciliation path observable.
 
 Run on web:
 

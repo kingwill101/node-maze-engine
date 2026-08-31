@@ -4,6 +4,7 @@ import '../assets/assets.dart';
 import '../engine/entity.dart';
 import '../engine/events.dart';
 import '../engine/system.dart';
+import '../engine/world.dart';
 import 'lua_behavior_runtime.dart';
 import 'lua_behavior_scheduler.dart';
 
@@ -39,15 +40,49 @@ class LuaBehaviorScript {
 }
 
 /// Tracks asynchronous component-driven loads and hot replacements.
+class LuaBehaviorAttachmentDiagnostics {
+  const LuaBehaviorAttachmentDiagnostics({
+    required this.tracked,
+    required this.pending,
+    required this.incrementalReads,
+    required this.processedChanges,
+    required this.assetReloads,
+    required this.overflowScans,
+  });
+
+  final int tracked;
+  final int pending;
+  final int incrementalReads;
+  final int processedChanges;
+  final int assetReloads;
+  final int overflowScans;
+}
+
 class LuaBehaviorAttachments {
   final Map<Entity, LuaBehaviorScript> _seen = {};
   final Map<Entity, int> _revisions = {};
   final Map<Entity, Future<void>> _pending = {};
   final Map<Entity, AssetRetentionScope> _assetScopes = {};
   final EventReader<AssetEvent<TextAsset>> _assetEvents = EventReader();
+  final EventReader<LuaBehaviorFailure> _failures = EventReader();
+  final ComponentChangeCursor<LuaBehaviorScript> _changes =
+      ComponentChangeCursor();
+  int _incrementalReads = 0;
+  int _processedChanges = 0;
+  int _assetReloads = 0;
+  int _overflowScans = 0;
 
   int get pending => _pending.length;
   Set<Entity> get entities => Set.unmodifiable(_seen.keys);
+  LuaBehaviorAttachmentDiagnostics get diagnostics =>
+      LuaBehaviorAttachmentDiagnostics(
+        tracked: _seen.length,
+        pending: _pending.length,
+        incrementalReads: _incrementalReads,
+        processedChanges: _processedChanges,
+        assetReloads: _assetReloads,
+        overflowScans: _overflowScans,
+      );
 
   Future<void> get idle async {
     while (_pending.isNotEmpty) {
@@ -74,36 +109,95 @@ class LuaBehaviorAttachments {
 
   void reconcile(EngineContext context) {
     final scheduler = context.resources.get<LuaBehaviorScheduler>();
+    for (final failure in context.events.read(_failures)) {
+      if (!scheduler.contains(failure.entity)) {
+        _releaseAssetScope(failure.entity);
+      }
+    }
     final modifiedAssets = {
       for (final event in context.events.read(_assetEvents))
         if (event.kind == AssetEventKind.modified) event.handle.path,
     };
+    final changes = context.world.readChanges(_changes);
+    _incrementalReads++;
+    if (changes.missedRemovals > 0) {
+      _overflowScans++;
+      _fullReconcile(context, scheduler, modifiedAssets);
+      return;
+    }
+
+    for (final entity in changes.removed) {
+      _processedChanges++;
+      _remove(context, scheduler, entity);
+    }
+    final desired = <Entity, LuaBehaviorScript>{
+      for (final entry in changes.changed) entry.$1: entry.$2,
+    };
+    if (modifiedAssets.isNotEmpty) {
+      for (final entry in _seen.entries) {
+        final path = entry.value.assetPath;
+        if (path == null || !modifiedAssets.contains(path)) continue;
+        final current = context.world.maybeGet<LuaBehaviorScript>(entry.key);
+        if (current != null) {
+          desired[entry.key] = current;
+          _assetReloads++;
+        }
+      }
+    }
+    for (final entry in desired.entries) {
+      _processedChanges++;
+      _apply(context, scheduler, entry.key, entry.value);
+    }
+  }
+
+  void _fullReconcile(
+    EngineContext context,
+    LuaBehaviorScheduler scheduler,
+    Set<String> modifiedAssets,
+  ) {
     final current = <Entity, LuaBehaviorScript>{
       for (final (entity, script) in context.world.query<LuaBehaviorScript>())
         entity: script,
     };
     for (final entity in _seen.keys.toList(growable: false)) {
-      if (current.containsKey(entity)) continue;
-      _seen.remove(entity);
-      _revisions[entity] = (_revisions[entity] ?? 0) + 1;
-      _replaceTask(entity, _detach(context, scheduler, entity));
+      if (!current.containsKey(entity)) {
+        _processedChanges++;
+        _remove(context, scheduler, entity);
+      }
     }
     for (final entry in current.entries) {
-      final assetPath = entry.value.assetPath;
-      final assetModified =
-          assetPath != null && modifiedAssets.contains(assetPath);
-      if (_seen[entry.key] == entry.value && !assetModified) {
-        if (!scheduler.contains(entry.key)) _releaseAssetScope(entry.key);
-        continue;
+      final path = entry.value.assetPath;
+      if (_seen[entry.key] != entry.value ||
+          (path != null && modifiedAssets.contains(path))) {
+        _processedChanges++;
+        _apply(context, scheduler, entry.key, entry.value);
       }
-      _seen[entry.key] = entry.value;
-      final revision = (_revisions[entry.key] ?? 0) + 1;
-      _revisions[entry.key] = revision;
-      final task = entry.value.enabled
-          ? _attach(context, scheduler, entry.key, entry.value, revision)
-          : _detach(context, scheduler, entry.key);
-      _replaceTask(entry.key, task);
     }
+  }
+
+  void _remove(
+    EngineContext context,
+    LuaBehaviorScheduler scheduler,
+    Entity entity,
+  ) {
+    _seen.remove(entity);
+    _revisions[entity] = (_revisions[entity] ?? 0) + 1;
+    _replaceTask(entity, _detach(context, scheduler, entity));
+  }
+
+  void _apply(
+    EngineContext context,
+    LuaBehaviorScheduler scheduler,
+    Entity entity,
+    LuaBehaviorScript script,
+  ) {
+    _seen[entity] = script;
+    final revision = (_revisions[entity] ?? 0) + 1;
+    _revisions[entity] = revision;
+    final task = script.enabled
+        ? _attach(context, scheduler, entity, script, revision)
+        : _detach(context, scheduler, entity);
+    _replaceTask(entity, task);
   }
 
   void _replaceTask(Entity entity, Future<void> task) {

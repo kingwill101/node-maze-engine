@@ -173,6 +173,9 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
     final fixedPlan = GardenExecutionPlan.from(game, ScheduleLabel.fixedUpdate);
     final time = game.context.resources.get<TimeControl>();
     final luaDiagnostics = scripts.diagnostics;
+    final attachmentDiagnostics = game.context.resources
+        .get<LuaBehaviorAttachments>()
+        .diagnostics;
     final scriptResources = game.context.resources.maybeGet<ScriptResources>();
     adapter.configureEnvironment(
       scene,
@@ -223,6 +226,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                     fixedPlan: fixedPlan,
                     sceneInstances: sceneInstances,
                     luaDiagnostics: luaDiagnostics,
+                    attachmentDiagnostics: attachmentDiagnostics,
                     luaReloads: luaReloads,
                   ),
                 ],
@@ -495,6 +499,7 @@ class _StatsCard extends StatelessWidget {
     required this.fixedPlan,
     required this.sceneInstances,
     required this.luaDiagnostics,
+    required this.attachmentDiagnostics,
     required this.luaReloads,
   });
 
@@ -504,6 +509,7 @@ class _StatsCard extends StatelessWidget {
   final GardenExecutionPlan fixedPlan;
   final int sceneInstances;
   final LuaBehaviorSchedulerDiagnostics luaDiagnostics;
+  final LuaBehaviorAttachmentDiagnostics attachmentDiagnostics;
   final int luaReloads;
 
   @override
@@ -559,6 +565,17 @@ class _StatsCard extends StatelessWidget {
           '${luaDiagnostics.frame.coalescedRequests + luaDiagnostics.fixed.coalescedRequests} COALESCED',
           style: const TextStyle(
             color: Color(0xffb89cff),
+            fontSize: 9,
+            letterSpacing: 1.1,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          'BEHAVIORS  ${attachmentDiagnostics.tracked} TRACKED  ·  '
+          '${attachmentDiagnostics.processedChanges} CHANGES  ·  '
+          '${attachmentDiagnostics.overflowScans} FALLBACKS',
+          style: const TextStyle(
+            color: Color(0xff70d7ff),
             fontSize: 9,
             letterSpacing: 1.1,
           ),

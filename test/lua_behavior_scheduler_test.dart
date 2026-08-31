@@ -8,6 +8,7 @@ import 'package:node/engine/events.dart';
 import 'package:node/engine/event_binding.dart';
 import 'package:node/engine/schedule.dart';
 import 'package:node/engine/system.dart';
+import 'package:node/engine/world.dart';
 import 'package:node/game/components.dart';
 import 'package:node/scripting/lua_behavior_plugin.dart';
 import 'package:node/scripting/lua_behavior_component.dart';
@@ -548,6 +549,55 @@ void main() {
       await app.dispose();
     },
   );
+
+  test(
+    'idle behavior reconciliation processes no unchanged entities',
+    () async {
+      final app = GameApp()..addPlugin(LuaBehaviorPlugin());
+      for (var index = 0; index < 256; index++) {
+        app.context.world.create([
+          const LuaBehaviorScript.inline('', enabled: false),
+        ]);
+      }
+      final attachments = app.context.resources.get<LuaBehaviorAttachments>();
+      await attachments.synchronize(app.context);
+      final settled = attachments.diagnostics;
+      expect(settled.tracked, 256);
+      expect(settled.processedChanges, 256);
+      expect(settled.overflowScans, 0);
+
+      for (var frame = 0; frame < 20; frame++) {
+        app.update(0);
+      }
+
+      final idle = attachments.diagnostics;
+      expect(idle.incrementalReads, settled.incrementalReads + 20);
+      expect(idle.processedChanges, settled.processedChanges);
+      expect(idle.overflowScans, 0);
+      await app.dispose();
+    },
+  );
+
+  test('behavior reconciliation recovers from truncated removals', () async {
+    final context = EngineContext(world: World(maxRetainedRemovalsPerType: 1));
+    final app = GameApp(context: context)..addPlugin(LuaBehaviorPlugin());
+    for (var index = 0; index < 3; index++) {
+      final entity = context.world.create([
+        const LuaBehaviorScript.inline('', enabled: false),
+      ]);
+      context.world.destroy(entity);
+    }
+    final live = context.world.create([
+      const LuaBehaviorScript.inline('', enabled: false),
+    ]);
+    final attachments = context.resources.get<LuaBehaviorAttachments>();
+
+    await attachments.synchronize(context);
+
+    expect(attachments.entities, {live});
+    expect(attachments.diagnostics.overflowScans, 1);
+    await app.dispose();
+  });
 
   test('modified behavior assets hot-replace their attached VM', () async {
     final source = MemoryAssetSource({
