@@ -830,6 +830,11 @@ Assets.group_wait(preload)
 local progress = Assets.group_progress(preload)
 print(progress.state, progress.loaded, progress.total, progress.fraction)
 Assets.group_release(preload)
+local ownership = Assets.scope('moon-gate-scene')
+Assets.retain(ownership, dialogue)
+local collection = Assets.collect_unused()
+print(collection.retained, #collection.removed)
+Assets.scope_release(ownership)
 print(Assets.state(dialogue)) -- loading, loaded, failed, or not_loaded
 print(Assets.recursive_state(dialogue)) -- includes every dependency
 local text = Assets.text_recursive(dialogue) -- waits for the complete graph
@@ -860,6 +865,14 @@ single failure-first state and loaded fraction. `Assets.group_add` may extend a
 group while `Assets.group_wait` is suspended; that wait includes the new member
 before it completes. Releasing a group drops only the VM-local tracker, not the
 stable cached asset handles.
+
+Retention scopes are the lifetime half of scene streaming. A retained root
+protects its entire current dependency graph from `Assets.collect_unused`, and
+several scopes may independently retain the same root. Collection disposes
+unprotected dependents before their dependencies and reports the exact assets
+removed. `Assets.scope_release` only drops ownership; collection remains an
+explicit safe-point operation. Any scopes still owned by a Lua VM are released
+automatically when that behavior exits.
 
 ## Spatial audio
 

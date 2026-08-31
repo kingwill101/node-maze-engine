@@ -178,6 +178,47 @@ void main() {
     },
   );
 
+  test('retention scopes protect dependency graphs until collection', () async {
+    final source = MemoryAssetSource({
+      'chapter.txt': utf8.encode('chapter one'),
+      'campaign.ref': utf8.encode('chapter.txt'),
+      'orphan.txt': utf8.encode('unused'),
+    });
+    final app = GameApp()..addPlugin(AssetPlugin(source: source));
+    final assets = app.context.resources.get<AssetServer>()
+      ..registerLoader(const _ReferenceLoader());
+    final campaign = assets.load<_ReferenceAsset>('campaign.ref');
+    final orphan = assets.load<TextAsset>('orphan.txt');
+    await Future.wait([assets.wait(campaign), assets.wait(orphan)]);
+    final firstOwner = assets.createRetentionScope(label: 'level')
+      ..retain(campaign)
+      ..retain(campaign);
+    final secondOwner = assets.createRetentionScope(label: 'inspector')
+      ..retain(campaign);
+
+    final firstCollection = await assets.collectUnused();
+    expect(firstCollection.removed.map((asset) => asset.path), ['orphan.txt']);
+    expect(firstCollection.retained, 2);
+    expect(firstOwner.length, 1);
+    expect(secondOwner.members.single.path, 'campaign.ref');
+
+    firstOwner.release();
+    final sharedCollection = await assets.collectUnused();
+    expect(sharedCollection.removed, isEmpty);
+    expect(sharedCollection.retained, 2);
+
+    expect(secondOwner.unretain(campaign), isTrue);
+    final finalCollection = await assets.collectUnused();
+    expect(finalCollection.removed.map((asset) => asset.path), [
+      'campaign.ref',
+      'chapter.txt',
+    ]);
+    expect(finalCollection.retained, 0);
+    expect(assets.state(campaign), AssetLoadState.notLoaded);
+    secondOwner.release();
+    await app.dispose();
+  });
+
   test('failed loads retain their error and emit failure', () async {
     final app = GameApp()..addPlugin(AssetPlugin(source: MemoryAssetSource()));
     final assets = app.context.resources.get<AssetServer>();

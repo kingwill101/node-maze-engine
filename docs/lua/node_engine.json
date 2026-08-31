@@ -616,6 +616,24 @@
           ]
         },
         {
+          "name": "AssetCollectionResult",
+          "description": "Result of dependency-aware unused-asset collection.",
+          "fields": [
+            {
+              "key": "removed",
+              "type": "AssetDependency[]",
+              "description": "Assets disposed in dependent-first order.",
+              "required": true
+            },
+            {
+              "key": "retained",
+              "type": "integer",
+              "description": "Assets protected by live scope dependency graphs.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "TextAssetEvent",
           "description": "One retained text-asset lifecycle transition.",
           "fields": [
@@ -11656,6 +11674,122 @@
               "optional": false
             }
           ]
+        },
+        {
+          "name": "scope",
+          "qualifiedName": "Assets.scope",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "scope label",
+          "summary": "Creates an asset-retention scope owned by this Lua VM.",
+          "params": [
+            {
+              "name": "label",
+              "type": "string|nil",
+              "description": "Diagnostic scope label.",
+              "optional": false
+            }
+          ],
+          "returns": "VM-local retention scope identifier.",
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "retain",
+          "qualifiedName": "Assets.retain",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "retain scope handle",
+          "summary": "Retains an asset and its dependency graph during collection.",
+          "params": [
+            {
+              "name": "scope",
+              "type": "integer",
+              "description": "Retention scope identifier.",
+              "optional": false
+            },
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "unretain",
+          "qualifiedName": "Assets.unretain",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "unretain scope handle",
+          "summary": "Removes one asset from a retention scope.",
+          "params": [
+            {
+              "name": "scope",
+              "type": "integer",
+              "description": "Retention scope identifier.",
+              "optional": false
+            },
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "scope_members",
+          "qualifiedName": "Assets.scope_members",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "scope_members scope",
+          "summary": "Lists explicitly retained roots in a scope.",
+          "params": [
+            {
+              "name": "scope",
+              "type": "integer",
+              "description": "Retention scope identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "AssetDependency[]",
+          "nodiscard": true
+        },
+        {
+          "name": "scope_release",
+          "qualifiedName": "Assets.scope_release",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "scope_release scope",
+          "summary": "Releases all ownership held by a retention scope.",
+          "params": [
+            {
+              "name": "scope",
+              "type": "integer",
+              "description": "Retention scope identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "collect_unused",
+          "qualifiedName": "Assets.collect_unused",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "collect_unused",
+          "summary": "Disposes assets outside every live retention-scope graph.",
+          "params": [],
+          "returnType": "AssetCollectionResult",
+          "nodiscard": true
         }
       ]
     },

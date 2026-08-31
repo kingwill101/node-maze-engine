@@ -103,6 +103,42 @@ class AssetLoadGroup {
   Future<void> wait() => _server._waitGroup(this);
 }
 
+/// Result of one dependency-aware unused-asset collection pass.
+class AssetCollectionReport {
+  const AssetCollectionReport({required this.removed, required this.retained});
+
+  final List<AssetReference> removed;
+  final int retained;
+}
+
+/// Explicit ownership domain for assets used by a scene, package, or system.
+///
+/// Retaining a root protects its current transitive dependency graph during
+/// [AssetServer.collectUnused]. Releasing the scope does not synchronously
+/// dispose assets; callers choose the safe collection boundary.
+class AssetRetentionScope {
+  AssetRetentionScope._(this._server, this.id, this.label);
+
+  final AssetServer _server;
+  final int id;
+  final String label;
+  final Map<_AssetKey, int> _members = {};
+  bool _released = false;
+
+  bool get isReleased => _released;
+  int get length => _members.length;
+  List<AssetReference> get members => _server._retentionMembers(this);
+
+  void retain<T extends Object>(AssetHandle<T> handle) {
+    _server._retain(this, handle);
+  }
+
+  bool unretain<T extends Object>(AssetHandle<T> handle) =>
+      _server._unretain(this, handle);
+
+  void release() => _server._releaseScope(this);
+}
+
 enum AssetEventKind { added, loaded, modified, failed, removed }
 
 /// Delivered to waiters when an in-flight load cannot complete because its
@@ -231,7 +267,10 @@ class AssetServer implements DisposableResource {
   final Map<_AssetKey, _AssetRecord<Object>> _records = {};
   final Map<_AssetKey, Set<_AssetKey>> _dependencies = {};
   final Map<_AssetKey, Set<_AssetKey>> _dependents = {};
+  final Map<_AssetKey, int> _retainers = {};
+  final Set<AssetRetentionScope> _retentionScopes = {};
   int _nextId = 1;
+  int _nextRetentionScopeId = 1;
   bool _disposed = false;
 
   void registerLoader<T extends Object>(AssetLoader<T> loader) =>
@@ -243,6 +282,20 @@ class AssetServer implements DisposableResource {
     return AssetLoadGroup._(this);
   }
 
+  /// Creates an explicit ownership domain for dependency-aware collection.
+  AssetRetentionScope createRetentionScope({String? label}) {
+    _checkAlive();
+    final id = _nextRetentionScopeId++;
+    final normalizedLabel = label?.trim();
+    final scope = AssetRetentionScope._(
+      this,
+      id,
+      normalizedLabel?.isNotEmpty == true ? normalizedLabel! : 'scope-$id',
+    );
+    _retentionScopes.add(scope);
+    return scope;
+  }
+
   AssetHandle<T> load<T extends Object>(String path) {
     _checkAlive();
     final normalized = _normalize(path);
@@ -252,6 +305,7 @@ class AssetServer implements DisposableResource {
     final handle = AssetHandle<T>._(_nextId++, normalized);
     final record = _AssetRecord<T>(handle);
     record.reload = () async => reload<T>(handle);
+    record.remove = () async => remove<T>(handle);
     _records[key] = record as _AssetRecord<Object>;
     _start(record, modified: false);
     return handle;
@@ -278,6 +332,7 @@ class AssetServer implements DisposableResource {
     final record = _AssetRecord<T>(handle)
       ..value = asset
       ..state = AssetLoadState.loaded;
+    record.remove = () async => remove<T>(handle);
     _records[key] = record as _AssetRecord<Object>;
     events.emit(AssetEvent<T>(AssetEventKind.added, handle));
     return handle;
@@ -429,6 +484,7 @@ class AssetServer implements DisposableResource {
     final key = _AssetKey(T, handle.path);
     final record = _records.remove(key) as _AssetRecord<T>?;
     if (record == null || record.handle.id != handle.id) return;
+    _forgetRetentions(key);
     _clearDependencies(key);
     record.generation++;
     if (!record.completer.isCompleted) {
@@ -444,6 +500,58 @@ class AssetServer implements DisposableResource {
     for (final entry in _records.entries) {
       if (entry.key.type == T) yield entry.value.handle as AssetHandle<T>;
     }
+  }
+
+  /// Removes every asset not protected by a live retention scope.
+  ///
+  /// Retained roots protect their complete current dependency closure. Assets
+  /// are disposed dependent-first and in stable handle order within a layer.
+  Future<AssetCollectionReport> collectUnused() async {
+    _checkAlive();
+    final protected = <_AssetKey>{};
+    for (final key in _retainers.keys) {
+      if (_records.containsKey(key)) {
+        protected.addAll(_dependencyClosure(key).where(_records.containsKey));
+      }
+    }
+    final remaining = <_AssetKey>{
+      for (final key in _records.keys)
+        if (!protected.contains(key)) key,
+    };
+    final removed = <AssetReference>[];
+    while (remaining.isNotEmpty) {
+      final layer =
+          [
+            for (final key in remaining)
+              if ((_dependents[key] ?? const <_AssetKey>{}).every(
+                (dependent) => !remaining.contains(dependent),
+              ))
+                key,
+          ]..sort(
+            (first, second) => _records[first]!.handle.id.compareTo(
+              _records[second]!.handle.id,
+            ),
+          );
+      if (layer.isEmpty) {
+        throw StateError('Asset dependency graph contains a collection cycle');
+      }
+      for (final key in layer) {
+        final record = _records[key]!;
+        removed.add(
+          AssetReference(
+            id: record.handle.id,
+            path: record.handle.path,
+            type: key.type,
+          ),
+        );
+        await record.remove();
+        remaining.remove(key);
+      }
+    }
+    return AssetCollectionReport(
+      removed: List.unmodifiable(removed),
+      retained: protected.length,
+    );
   }
 
   _AssetRecord<T>? _record<T extends Object>(AssetHandle<T> handle) {
@@ -668,6 +776,76 @@ class AssetServer implements DisposableResource {
     }
   }
 
+  void _retain<T extends Object>(
+    AssetRetentionScope scope,
+    AssetHandle<T> handle,
+  ) {
+    _checkAlive();
+    if (scope._released || !_retentionScopes.contains(scope)) {
+      throw StateError('Asset retention scope ${scope.label} is released');
+    }
+    final key = _AssetKey(T, handle.path);
+    final record = _records[key];
+    if (record == null || record.handle.id != handle.id) {
+      throw StateError('Unknown $handle');
+    }
+    if (!scope._members.containsKey(key)) {
+      scope._members[key] = handle.id;
+      _retainers[key] = (_retainers[key] ?? 0) + 1;
+    }
+  }
+
+  bool _unretain<T extends Object>(
+    AssetRetentionScope scope,
+    AssetHandle<T> handle,
+  ) {
+    _checkAlive();
+    if (scope._released || !_retentionScopes.contains(scope)) return false;
+    final key = _AssetKey(T, handle.path);
+    if (scope._members.remove(key) == null) return false;
+    _decrementRetainer(key);
+    return true;
+  }
+
+  void _releaseScope(AssetRetentionScope scope) {
+    if (scope._released) return;
+    scope._released = true;
+    _retentionScopes.remove(scope);
+    for (final key in scope._members.keys) {
+      _decrementRetainer(key);
+    }
+    scope._members.clear();
+  }
+
+  void _decrementRetainer(_AssetKey key) {
+    final count = _retainers[key];
+    if (count == null || count <= 1) {
+      _retainers.remove(key);
+    } else {
+      _retainers[key] = count - 1;
+    }
+  }
+
+  void _forgetRetentions(_AssetKey key) {
+    _retainers.remove(key);
+    for (final scope in _retentionScopes) {
+      scope._members.remove(key);
+    }
+  }
+
+  List<AssetReference> _retentionMembers(AssetRetentionScope scope) {
+    if (scope._released) return const [];
+    _checkAlive();
+    return List.unmodifiable([
+      for (final entry in scope._members.entries)
+        AssetReference(
+          id: entry.value,
+          path: entry.key.path,
+          type: entry.key.type,
+        ),
+    ]);
+  }
+
   void _clearDependencies(_AssetKey owner) {
     final dependencies = _dependencies.remove(owner);
     if (dependencies == null) return;
@@ -703,6 +881,9 @@ class AssetServer implements DisposableResource {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    for (final scope in _retentionScopes.toList()) {
+      _releaseScope(scope);
+    }
     for (final record in _records.values) {
       record.generation++;
       if (!record.completer.isCompleted) {
@@ -716,6 +897,7 @@ class AssetServer implements DisposableResource {
     _loaders.clear();
     _dependencies.clear();
     _dependents.clear();
+    _retainers.clear();
   }
 }
 
@@ -761,6 +943,7 @@ class _AssetRecord<T extends Object> {
   int generation = 0;
   Completer<T> completer = Completer<T>();
   late Future<void> Function() reload;
+  late Future<void> Function() remove;
 
   void resetCompleter() {
     completer = Completer<T>();

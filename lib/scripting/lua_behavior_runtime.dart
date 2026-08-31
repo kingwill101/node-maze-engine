@@ -89,6 +89,7 @@ class LuaBehaviorRuntime {
   final _LuaTimeState _time = _LuaTimeState();
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
   final Map<int, AssetLoadGroup> _luaAssetGroups = {};
+  final Map<int, AssetRetentionScope> _luaAssetScopes = {};
   final EventReader<AssetEvent<TextAsset>> _textAssetEvents = EventReader();
   int _nextLuaAssetGroup = 1;
   int _physicsContactCursor = 0;
@@ -2132,6 +2133,52 @@ class LuaBehaviorRuntime {
             doc: doc('Releases a VM-local preload group.', [
               DocParam('group', 'integer', 'Asset group identifier.'),
             ]),
+          ),
+          'scope': (
+            callback: native('asset_scope'),
+            doc: doc(
+              'Creates an asset-retention scope owned by this Lua VM.',
+              [DocParam('label', 'string|nil', 'Diagnostic scope label.')],
+              returns: 'VM-local retention scope identifier.',
+              returnType: 'integer',
+            ),
+          ),
+          'retain': (
+            callback: native('asset_retain'),
+            doc: doc(
+              'Retains an asset and its dependency graph during collection.',
+              [
+                DocParam('scope', 'integer', 'Retention scope identifier.'),
+                DocParam('handle', 'integer', 'Text asset handle.'),
+              ],
+            ),
+          ),
+          'unretain': (
+            callback: native('asset_unretain'),
+            doc: doc('Removes one asset from a retention scope.', [
+              DocParam('scope', 'integer', 'Retention scope identifier.'),
+              DocParam('handle', 'integer', 'Text asset handle.'),
+            ], returnType: 'boolean'),
+          ),
+          'scope_members': (
+            callback: native('asset_scope_members'),
+            doc: doc('Lists explicitly retained roots in a scope.', [
+              DocParam('scope', 'integer', 'Retention scope identifier.'),
+            ], returnType: 'AssetDependency[]'),
+          ),
+          'scope_release': (
+            callback: native('asset_scope_release'),
+            doc: doc('Releases all ownership held by a retention scope.', [
+              DocParam('scope', 'integer', 'Retention scope identifier.'),
+            ]),
+          ),
+          'collect_unused': (
+            callback: native('asset_collect_unused'),
+            doc: doc(
+              'Disposes assets outside every live retention-scope graph.',
+              const [],
+              returnType: 'AssetCollectionResult',
+            ),
           ),
         },
       ),
@@ -5649,6 +5696,52 @@ class LuaBehaviorRuntime {
       }
       return null;
     });
+    _expose('asset_scope', (args) {
+      final scope = _assets.createRetentionScope(
+        label: _argument(args, 0)?.toString(),
+      );
+      _luaAssetScopes[scope.id] = scope;
+      return scope.id;
+    });
+    _expose('asset_retain', (args) {
+      final scope = _assetScope(args);
+      final handleId = (_argument(args, 1) as num).toInt();
+      scope.retain(
+        _luaTextAssets[handleId] ??
+            (throw StateError('Unknown Lua text asset handle $handleId')),
+      );
+      return null;
+    });
+    _expose('asset_unretain', (args) {
+      final scope = _assetScope(args);
+      final handleId = (_argument(args, 1) as num).toInt();
+      return scope.unretain(
+        _luaTextAssets[handleId] ??
+            (throw StateError('Unknown Lua text asset handle $handleId')),
+      );
+    });
+    _expose('asset_scope_members', (args) {
+      return [
+        for (final reference in _assetScope(args).members)
+          assetReference(reference),
+      ];
+    });
+    _expose('asset_scope_release', (args) {
+      final id = (_argument(args, 0) as num).toInt();
+      final scope = _luaAssetScopes.remove(id);
+      if (scope == null) throw StateError('Unknown Lua asset scope $id');
+      scope.release();
+      return null;
+    });
+    _expose('asset_collect_unused', (args) async {
+      final report = await _assets.collectUnused();
+      return {
+        'removed': [
+          for (final reference in report.removed) assetReference(reference),
+        ],
+        'retained': report.retained,
+      };
+    });
     _expose('environment_asset_preload', (args) async {
       final assets = engine.resources.get<SceneEnvironmentAssets>();
       await assets.load(_environmentAssetRequest(args));
@@ -7624,6 +7717,10 @@ end
     try {
       return await _lua.call('__node_exit', [entity.id]);
     } finally {
+      for (final scope in _luaAssetScopes.values) {
+        scope.release();
+      }
+      _luaAssetScopes.clear();
       final handler = _installedCommandErrorHandler;
       if (handler != null &&
           identical(engine.world.commandErrorHandler, handler)) {
@@ -8951,6 +9048,12 @@ end
     final id = (_argument(arguments, 0) as num).toInt();
     return _luaAssetGroups[id] ??
         (throw StateError('Unknown Lua asset group $id'));
+  }
+
+  AssetRetentionScope _assetScope(List<Object?> arguments) {
+    final id = (_argument(arguments, 0) as num).toInt();
+    return _luaAssetScopes[id] ??
+        (throw StateError('Unknown Lua asset scope $id'));
   }
 
   void _ensureLocalTransform(Entity entity) {

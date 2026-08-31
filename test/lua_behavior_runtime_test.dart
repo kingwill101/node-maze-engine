@@ -116,6 +116,10 @@ void main() {
     expect(annotations, contains('function Assets.group_progress(group)'));
     expect(annotations, contains('function Assets.group_wait(group)'));
     expect(annotations, contains('---@class AssetGroupProgress'));
+    expect(annotations, contains('function Assets.scope(label)'));
+    expect(annotations, contains('function Assets.retain(scope, handle)'));
+    expect(annotations, contains('function Assets.collect_unused()'));
+    expect(annotations, contains('---@class AssetCollectionResult'));
     expect(annotations, contains('---@class AssetDependency'));
     expect(annotations, contains('---@class TextAssetEvent'));
     expect(annotations, contains('---@alias AssetEventKind'));
@@ -1406,6 +1410,15 @@ void main() {
         entity_set_property(entity, 'asset_group_total', progress.total)
         entity_set_property(entity, 'asset_group_fraction', progress.fraction)
         Assets.group_release(group)
+        local scope = Assets.scope('dialogue')
+        Assets.retain(scope, handle)
+        local collection = Assets.collect_unused()
+        entity_set_property(entity, 'asset_retained_count', collection.retained)
+        entity_set_property(entity, 'asset_collected_count', #collection.removed)
+        entity_set_property(entity, 'asset_scope_members', #Assets.scope_members(scope))
+        entity_set_property(entity, 'asset_unretained', Assets.unretain(scope, handle))
+        Assets.retain(scope, handle)
+        Assets.scope_release(scope)
         Assets.remove(handle)
         local removed = Assets.events()
         entity_set_property(entity, 'asset_removed_events', #removed)
@@ -1429,9 +1442,43 @@ void main() {
     expect(properties['asset_group_state'], 'loaded');
     expect(properties['asset_group_total'], 1);
     expect(properties['asset_group_fraction'], 1);
+    expect(properties['asset_retained_count'], 1);
+    expect(properties['asset_collected_count'], 0);
+    expect(properties['asset_scope_members'], 1);
+    expect(properties['asset_unretained'], isTrue);
     expect(properties['asset_removed_events'], 1);
     expect(properties['asset_removed_kind'], 'removed');
     expect(properties['asset_removed_state'], 'not_loaded');
+    await app.dispose();
+  });
+
+  test('Lua behavior exit releases VM-owned asset scopes', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)
+      ..addPlugin(
+        AssetPlugin(
+          source: MemoryAssetSource({
+            'scene.txt': utf8.encode('retained scene'),
+          }),
+        ),
+      );
+    final entity = engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        local handle = Assets.load_text('scene.txt')
+        Assets.text(handle)
+        local scope = Assets.scope('scene-owner')
+        Assets.retain(scope, handle)
+      end
+    ''');
+    await lua.ready(entity);
+
+    final assets = engine.resources.get<AssetServer>();
+    expect((await assets.collectUnused()).retained, 1);
+    await lua.exit(entity);
+    final collection = await assets.collectUnused();
+    expect(collection.removed.map((asset) => asset.path), ['scene.txt']);
     await app.dispose();
   });
 

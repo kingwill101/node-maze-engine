@@ -181,6 +181,12 @@
 ---@field not_loaded integer # Unique assets no longer present in the server.
 ---@field failed integer # Unique assets whose loader failed.
 
+---@class AssetCollectionResult
+---Result of dependency-aware unused-asset collection.
+---
+---@field removed AssetDependency[] # Assets disposed in dependent-first order.
+---@field retained integer # Assets protected by live scope dependency graphs.
+
 ---@class TextAssetEvent
 ---One retained text-asset lifecycle transition.
 ---
@@ -2744,6 +2750,36 @@ function Assets.group_wait(group) end
 ---Releases a VM-local preload group.
 ---@param group integer # Asset group identifier.
 function Assets.group_release(group) end
+
+---@nodiscard
+---Creates an asset-retention scope owned by this Lua VM.
+---@param label string|nil # Diagnostic scope label.
+---@return integer # VM-local retention scope identifier.
+function Assets.scope(label) end
+
+---Retains an asset and its dependency graph during collection.
+---@param scope integer # Retention scope identifier.
+---@param handle integer # Text asset handle.
+function Assets.retain(scope, handle) end
+
+---@nodiscard
+---Removes one asset from a retention scope.
+---@param scope integer # Retention scope identifier.
+---@param handle integer # Text asset handle.
+function Assets.unretain(scope, handle) end
+
+---@nodiscard
+---Lists explicitly retained roots in a scope.
+---@param scope integer # Retention scope identifier.
+function Assets.scope_members(scope) end
+
+---Releases all ownership held by a retention scope.
+---@param scope integer # Retention scope identifier.
+function Assets.scope_release(scope) end
+
+---@nodiscard
+---Disposes assets outside every live retention-scope graph.
+function Assets.collect_unused() end
 
 ---@type table
 EnvironmentAssets = EnvironmentAssets or {}

@@ -124,6 +124,11 @@ void main() {
     expect(assetGroupProgress['state'], 'loaded');
     expect(assetGroupProgress['fraction'], 1);
     expect(assetGroupProgress['total'], 1);
+    final assetCollection = app.context.resources.get<ScriptResources>().get(
+      'lua_asset_collection',
+    ) as Map;
+    expect(assetCollection['retained'], 1);
+    expect(assetCollection['removed'], isEmpty);
     expect(
       app.context.resources.get<ScriptResources>().get('lua_asset_event_kind'),
       'added',

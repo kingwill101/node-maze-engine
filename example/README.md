@@ -29,6 +29,7 @@ It demonstrates:
 - Lua inspection of the typed asset dependency graph;
 - recursive asset readiness before Lua consumes compound content;
 - a Lua-owned preload group with recursive, deduplicated progress reporting;
+- explicit Lua asset ownership and dependency-aware unused-asset collection;
 - native and Lua-authored custom schedules that run only at explicit phase
   boundaries;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and

@@ -1356,6 +1356,24 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'AssetCollectionResult',
+      description: 'Result of dependency-aware unused-asset collection.',
+      fields: [
+        FieldDoc(
+          key: 'removed',
+          type: 'AssetDependency[]',
+          description: 'Assets disposed in dependent-first order.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'retained',
+          type: 'integer',
+          description: 'Assets protected by live scope dependency graphs.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'TextAssetEvent',
       description: 'One retained text-asset lifecycle transition.',
       fields: [

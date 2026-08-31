@@ -630,6 +630,14 @@ empty group is immediately complete. A wait observes members added while it is
 suspended, allowing streaming directors to extend a load gate safely. Lua owns
 VM-local group identifiers through `Assets.group`, `group_add`,
 `group_progress`, `group_wait`, and `group_release`.
+`AssetRetentionScope` supplies explicit cache ownership independently of load
+groups. Each retained root protects its live transitive dependency closure;
+overlapping scopes use reference counts. `collectUnused` deterministically
+disposes every unprotected asset dependent-first, preserving resources required
+by retained scenes and returning an inspection report. Manual removal detaches
+stale scope claims, and Lua behavior exit releases every VM-owned scope. Lua
+exposes this lifecycle through `Assets.scope`, `retain`, `unretain`,
+`scope_members`, `scope_release`, and `collect_unused`.
 
 Fieldless native tags use `ReflectedNativeMarker<T>`, which supplies the empty
 schema and portable codec automatically. Core gameplay components such as
