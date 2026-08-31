@@ -47,6 +47,12 @@ It demonstrates:
   `local_transform` automatically;
 - a thin Flutter host that owns only the render scene, camera, and HUD.
 
+The running demo also includes a collapsible **Live Engine Map**. Each row maps
+one visible runtime fact to the public engine concept and source location that
+implements it. It is intended to be read alongside the code: start with the
+plugin/world row, follow execution into the schedule and Lua behavior, then
+finish at render extraction and the Flutter Scene adapter.
+
 Run on macOS:
 
 ```sh

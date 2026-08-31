@@ -39,6 +39,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
   late final LuaBehaviorScheduler scripts;
   late final GameApp game;
   bool luaReady = false;
+  bool showEngineMap = true;
   int spawnedSeeds = 0;
 
   void _advance(double delta) {
@@ -193,7 +194,11 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const _TitleCard(),
+                  _TitleCard(
+                    showEngineMap: showEngineMap,
+                    onToggleEngineMap: () =>
+                        setState(() => showEngineMap = !showEngineMap),
+                  ),
                   _StatsCard(
                     stats: stats,
                     telemetry: telemetry,
@@ -205,6 +210,23 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
               ),
             ),
           ),
+          if (showEngineMap)
+            Positioned(
+              left: 24,
+              top: 112,
+              child: _EngineMapCard(
+                entities: game.context.world.entityCount,
+                archetypes: game.context.world.archetypes.length,
+                fixedPlan: fixedPlan,
+                luaResources:
+                    game.context.resources
+                        .maybeGet<ScriptResources>()
+                        ?.names
+                        .length ??
+                    0,
+                sceneInstances: sceneInstances,
+              ),
+            ),
           const Positioned(
             left: 24,
             bottom: 22,
@@ -238,14 +260,20 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
 }
 
 class _TitleCard extends StatelessWidget {
-  const _TitleCard();
+  const _TitleCard({
+    required this.showEngineMap,
+    required this.onToggleEngineMap,
+  });
+
+  final bool showEngineMap;
+  final VoidCallback onToggleEngineMap;
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(
+      const Text(
         'ORBITAL GARDEN',
         style: TextStyle(
           fontSize: 23,
@@ -253,12 +281,186 @@ class _TitleCard extends StatelessWidget {
           letterSpacing: 3,
         ),
       ),
-      SizedBox(height: 6),
-      Text(
+      const SizedBox(height: 6),
+      const Text(
         'A clean Node ECS reference scene',
         style: TextStyle(color: Color(0xff91a5cf), fontSize: 14),
       ),
+      const SizedBox(height: 8),
+      TextButton.icon(
+        onPressed: onToggleEngineMap,
+        icon: Icon(
+          showEngineMap ? Icons.account_tree : Icons.account_tree_outlined,
+          size: 16,
+        ),
+        label: Text(showEngineMap ? 'HIDE ENGINE MAP' : 'SHOW ENGINE MAP'),
+        style: TextButton.styleFrom(
+          foregroundColor: const Color(0xff7cf6dc),
+          padding: EdgeInsets.zero,
+          textStyle: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
+      ),
     ],
+  );
+}
+
+class _EngineMapCard extends StatelessWidget {
+  const _EngineMapCard({
+    required this.entities,
+    required this.archetypes,
+    required this.fixedPlan,
+    required this.luaResources,
+    required this.sceneInstances,
+  });
+
+  final int entities;
+  final int archetypes;
+  final GardenExecutionPlan fixedPlan;
+  final int luaResources;
+  final int sceneInstances;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 380,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xe60b1023),
+      border: Border.all(color: const Color(0xff334c82)),
+      borderRadius: BorderRadius.circular(14),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x66000000),
+          blurRadius: 24,
+          offset: Offset(0, 8),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'LIVE ENGINE MAP',
+          style: TextStyle(
+            color: Color(0xffffc96b),
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.8,
+          ),
+        ),
+        const SizedBox(height: 12),
+        _EngineMapRow(
+          number: '01',
+          title: 'PLUGIN + WORLD',
+          value: '$entities entities · $archetypes archetypes',
+          file: 'lib/orbital_garden.dart',
+        ),
+        _EngineMapRow(
+          number: '02',
+          title: 'SCHEDULE + QUERY',
+          value: '${fixedPlan.systems} systems · ${fixedPlan.batches} batches',
+          file: 'updateOrbits()',
+        ),
+        _EngineMapRow(
+          number: '03',
+          title: 'LUA BEHAVIOR',
+          value: '$luaResources shared resources',
+          file: 'assets/orbital_garden.lua',
+        ),
+        const _EngineMapRow(
+          number: '04',
+          title: 'EVENT FLOW',
+          value: 'targeted orbit_completed → stats',
+          file: 'EventReader<OrbitCompleted>',
+        ),
+        _EngineMapRow(
+          number: '05',
+          title: 'SCENE ARCHIVES',
+          value: '$sceneInstances tracked instances',
+          file: 'SceneArchiveSpawner',
+        ),
+        const _EngineMapRow(
+          number: '06',
+          title: 'RENDER EXTRACTION',
+          value: 'ECS data → render sub-app → Flutter Scene',
+          file: 'FlutterSceneAdapter',
+          last: true,
+        ),
+      ],
+    ),
+  );
+}
+
+class _EngineMapRow extends StatelessWidget {
+  const _EngineMapRow({
+    required this.number,
+    required this.title,
+    required this.value,
+    required this.file,
+    this.last = false,
+  });
+
+  final String number;
+  final String title;
+  final String value;
+  final String file;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: last ? 0 : 11),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xff152347),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            number,
+            style: const TextStyle(
+              color: Color(0xff70d7ff),
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Color(0xffdce6ff),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(color: Color(0xff91a5cf), fontSize: 10),
+              ),
+              Text(
+                file,
+                style: const TextStyle(color: Color(0xffff86d7), fontSize: 9),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
 
