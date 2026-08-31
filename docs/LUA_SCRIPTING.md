@@ -31,6 +31,17 @@ final app = GameApp()
 
 Disposing the app clears every attached VM through its shutdown lifecycle.
 Games therefore do not need scheduler driver or cleanup systems of their own.
+Callback failures become entity-targeted `LuaBehaviorFailure` events. By
+default the scheduler invokes `exit`, flushes cleanup commands, and detaches
+the faulty VM. Tools can retain a broken behavior with
+`LuaBehaviorErrorHandlers.continueBehavior`, while tests and strict development
+hosts can restore fail-fast Futures with `LuaBehaviorErrorHandlers.propagate`:
+
+```dart
+final scripts = LuaBehaviorScheduler(
+  onError: LuaBehaviorErrorHandlers.propagate,
+);
+```
 
 ## Lua plugins
 

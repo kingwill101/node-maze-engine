@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/app.dart';
+import 'package:node/engine/events.dart';
+import 'package:node/engine/event_binding.dart';
 import 'package:node/engine/schedule.dart';
 import 'package:node/engine/system.dart';
 import 'package:node/game/components.dart';
@@ -209,7 +211,9 @@ void main() {
 
   test('scheduler diagnostics retain failed behavior batches', () async {
     final engine = EngineContext();
-    final scheduler = LuaBehaviorScheduler();
+    final scheduler = LuaBehaviorScheduler(
+      onError: LuaBehaviorErrorHandlers.propagate,
+    );
     final entity = engine.world.create();
     await scheduler.attach(
       entity: entity,
@@ -231,11 +235,120 @@ void main() {
     expect(frame.dispatchedSeconds, .25);
   });
 
+  test('failed behaviors emit targeted events and detach safely', () async {
+    final engine = EngineContext();
+    final scheduler = LuaBehaviorScheduler();
+    final entity = engine.world.create([ScriptProperties()]);
+    await scheduler.attach(
+      entity: entity,
+      runtime: LuaBehaviorRuntime(engine),
+      source: '''
+        function update(entity, delta)
+          error('detach me')
+        end
+        function exit(entity)
+          entity_set_property(entity, 'shutdown_after_failure', true)
+        end
+      ''',
+    );
+
+    scheduler.update(.1);
+    await scheduler.idle;
+
+    expect(scheduler.length, 0);
+    expect(
+      engine.world
+          .get<ScriptProperties>(entity)
+          .values['shutdown_after_failure'],
+      isTrue,
+    );
+    final failures = engine.events.readSince<LuaBehaviorFailure>(0);
+    expect(failures.events, hasLength(1));
+    expect(failures.records.single.target, entity);
+    expect(failures.events.single.phase, LuaBehaviorFailurePhase.frame);
+    expect(failures.events.single.error.toString(), contains('detach me'));
+    expect(scheduler.diagnostics.frame.failures, 1);
+  });
+
+  test('continue policy keeps a failed behavior attached', () async {
+    final engine = EngineContext();
+    final scheduler = LuaBehaviorScheduler(
+      onError: LuaBehaviorErrorHandlers.continueBehavior,
+    );
+    final entity = engine.world.create();
+    await scheduler.attach(
+      entity: entity,
+      runtime: LuaBehaviorRuntime(engine),
+      source: '''
+        function fixed_update(entity, delta)
+          error('recoverable')
+        end
+      ''',
+    );
+
+    scheduler.fixedUpdate(.1);
+    await scheduler.idle;
+    scheduler.fixedUpdate(.1);
+    await scheduler.idle;
+
+    expect(scheduler.length, 1);
+    expect(scheduler.diagnostics.fixed.failures, 2);
+    expect(engine.events.read(EventReader<LuaBehaviorFailure>()), hasLength(2));
+    await scheduler.clear();
+  });
+
+  test('supervisory Lua behaviors consume reflected failure events', () async {
+    final scheduler = LuaBehaviorScheduler();
+    final app = GameApp()..addPlugin(LuaBehaviorPlugin(scheduler: scheduler));
+    final supervisor = app.context.world.create([ScriptProperties()]);
+    final faulty = app.context.world.create();
+    await scheduler.attach(
+      entity: supervisor,
+      runtime: LuaBehaviorRuntime(app.context),
+      source: '''
+        App.add_system('watch_failures', 'update', {
+          events = 'lua_behavior_failure',
+        }, function(entity, delta, events)
+          if #events == 0 then return end
+          entity_set_property(entity, 'failed_entity', events[1].payload.entity)
+          entity_set_property(entity, 'failed_phase', events[1].payload.phase)
+          entity_set_property(entity, 'failure_text', events[1].payload.error)
+        end)
+      ''',
+    );
+    await scheduler.attach(
+      entity: faulty,
+      runtime: LuaBehaviorRuntime(app.context),
+      source: '''
+        function update(entity, delta)
+          error('supervisor test')
+        end
+      ''',
+    );
+
+    scheduler.update(.1);
+    await scheduler.idle;
+    scheduler.update(.1);
+    await scheduler.idle;
+
+    final values = app.context.world.get<ScriptProperties>(supervisor).values;
+    expect(values['failed_entity'], faulty.id);
+    expect(values['failed_phase'], 'frame');
+    expect(values['failure_text'].toString(), contains('supervisor test'));
+    expect(scheduler.length, 1);
+    await app.dispose();
+  });
+
   test('Lua behavior plugin owns both clocks and teardown', () async {
     final scheduler = LuaBehaviorScheduler();
     final app = GameApp(fixedDelta: .05)
       ..addPlugin(LuaBehaviorPlugin(scheduler: scheduler));
     final entity = app.context.world.create([ScriptProperties()]);
+    final failureBinding = app.context.resources
+        .get<NativeEventBindingRegistry>()
+        .byName('lua_behavior_failure');
+    expect(failureBinding?.eventType, LuaBehaviorFailure);
+    expect(failureBinding?.schema['allow_extra'], isFalse);
 
     await scheduler.attach(
       entity: entity,

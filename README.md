@@ -238,7 +238,9 @@ future Lua chapters can opt into it with `camera = 'first_person'`.
 `fixed_update` callbacks. `LuaBehaviorScheduler` serializes independent frame
 and fixed clocks, accumulating callbacks that arrive while a VM is busy, and
 can attach the same lifecycle to other entity types without adding
-script-specific logic to the game loop.
+script-specific logic to the game loop. Failed callbacks emit typed, targeted
+ECS events and detach safely by default instead of repeating as unhandled
+asynchronous exceptions.
 The expanded API includes exported properties, groups, component introspection,
 simulation timers, and queued cross-VM signals. See
 `docs/LUA_SCRIPTING.md` for the complete callable surface and examples.

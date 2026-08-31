@@ -1,4 +1,6 @@
 import '../engine/app.dart';
+import '../engine/entity.dart';
+import '../engine/event_binding.dart';
 import '../engine/plugin.dart';
 import '../engine/schedule.dart';
 import '../engine/system.dart';
@@ -11,11 +13,16 @@ import 'lua_behavior_scheduler.dart';
 class LuaBehaviorPlugin implements GamePlugin, CleanableGamePlugin {
   LuaBehaviorPlugin({
     this.scheduler,
+    this.onError,
     Iterable<String> frameBefore = const <String>{},
     Iterable<String> frameAfter = const <String>{},
     Iterable<String> fixedBefore = const <String>{},
     Iterable<String> fixedAfter = const <String>{},
-  }) : frameBefore = Set.unmodifiable(frameBefore),
+  }) : assert(
+         scheduler == null || onError == null,
+         'Configure errors on the supplied LuaBehaviorScheduler',
+       ),
+       frameBefore = Set.unmodifiable(frameBefore),
        frameAfter = Set.unmodifiable(frameAfter),
        fixedBefore = Set.unmodifiable(fixedBefore),
        fixedAfter = Set.unmodifiable(fixedAfter);
@@ -24,6 +31,7 @@ class LuaBehaviorPlugin implements GamePlugin, CleanableGamePlugin {
   String get name => 'node.lua_behavior';
 
   final LuaBehaviorScheduler? scheduler;
+  final LuaBehaviorErrorHandler? onError;
   final Set<String> frameBefore;
   final Set<String> frameAfter;
   final Set<String> fixedBefore;
@@ -41,9 +49,49 @@ class LuaBehaviorPlugin implements GamePlugin, CleanableGamePlugin {
       );
     }
     if (installed == null) {
-      app.insertResource(scheduler ?? LuaBehaviorScheduler());
+      app.insertResource(scheduler ?? LuaBehaviorScheduler(onError: onError));
     }
     app
+      ..registerEvent(
+        ReflectedNativeEvent<LuaBehaviorFailure>(
+          name: 'lua_behavior_failure',
+          schema: const {
+            'fields': {
+              'entity': {'type': 'entity', 'required': true},
+              'phase': {
+                'type': 'string',
+                'one_of': ['frame', 'fixed', 'shutdown'],
+                'required': true,
+              },
+              'error': {'type': 'string', 'required': true},
+              'stack_trace': {'type': 'string', 'required': true},
+            },
+            'allow_extra': false,
+          },
+          encoder: (failure) => ReflectedEventValue(
+            source: failure.entity.id,
+            payload: {
+              'entity': failure.entity.id,
+              'phase': failure.phase.name,
+              'error': failure.error.toString(),
+              'stack_trace': failure.stackTrace.toString(),
+            },
+          ),
+          decoder: (raw, source) {
+            final value = raw! as Map<Object?, Object?>;
+            return LuaBehaviorFailure(
+              entity: Entity((value['entity'] as num?)?.toInt() ?? source!),
+              phase: LuaBehaviorFailurePhase.values.byName(
+                value['phase']! as String,
+              ),
+              error: StateError(value['error']! as String),
+              stackTrace: StackTrace.fromString(
+                value['stack_trace']! as String,
+              ),
+            );
+          },
+        ),
+      )
       ..addSystem(
         ScheduleLabel.fixedUpdate,
         const _LuaFixedBehaviorSystem(),

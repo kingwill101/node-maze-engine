@@ -4,6 +4,41 @@ import '../engine/entity.dart';
 import '../game/components.dart';
 import 'lua_behavior_runtime.dart';
 
+enum LuaBehaviorFailurePhase { frame, fixed, shutdown }
+
+enum LuaBehaviorErrorDirective { detachBehavior, continueBehavior, propagate }
+
+/// One failed asynchronous Lua behavior dispatch.
+class LuaBehaviorFailure {
+  const LuaBehaviorFailure({
+    required this.entity,
+    required this.phase,
+    required this.error,
+    required this.stackTrace,
+  });
+
+  final Entity entity;
+  final LuaBehaviorFailurePhase phase;
+  final Object error;
+  final StackTrace stackTrace;
+}
+
+typedef LuaBehaviorErrorHandler = LuaBehaviorErrorDirective Function(
+  LuaBehaviorFailure failure,
+);
+
+abstract final class LuaBehaviorErrorHandlers {
+  static LuaBehaviorErrorDirective detach(LuaBehaviorFailure failure) =>
+      LuaBehaviorErrorDirective.detachBehavior;
+
+  static LuaBehaviorErrorDirective continueBehavior(
+    LuaBehaviorFailure failure,
+  ) => LuaBehaviorErrorDirective.continueBehavior;
+
+  static LuaBehaviorErrorDirective propagate(LuaBehaviorFailure failure) =>
+      LuaBehaviorErrorDirective.propagate;
+}
+
 /// Immutable measurements for one Lua behavior clock.
 class LuaBehaviorClockDiagnostics {
   const LuaBehaviorClockDiagnostics({
@@ -52,6 +87,10 @@ class LuaBehaviorSchedulerDiagnostics {
 /// next tick. Time accumulated while a callback runs is delivered on the next
 /// dispatch instead of being dropped.
 class LuaBehaviorScheduler {
+  LuaBehaviorScheduler({LuaBehaviorErrorHandler? onError})
+    : _onError = onError ?? LuaBehaviorErrorHandlers.detach;
+
+  final LuaBehaviorErrorHandler _onError;
   final Map<Entity, LuaBehaviorRuntime> _behaviors = {};
   bool _busy = false;
   Future<void>? _drainTask;
@@ -200,14 +239,18 @@ class LuaBehaviorScheduler {
       try {
         await Future.wait([
           for (final entry in snapshot)
-            _runBehavior(entry.key, entry.value, signals, delta, kind),
+            _runBehaviorGuarded(
+              entry.key,
+              entry.value,
+              signals,
+              delta,
+              kind,
+              metrics,
+            ),
         ]);
         for (final world in worlds) {
           world.flush();
         }
-      } catch (_) {
-        metrics.failures++;
-        rethrow;
       } finally {
         stopwatch.stop();
         metrics.recordBatch(stopwatch.elapsed);
@@ -249,6 +292,55 @@ class LuaBehaviorScheduler {
       case _LuaTickKind.fixed:
         await runtime.fixedUpdate(entity, delta);
         return;
+    }
+  }
+
+  Future<void> _runBehaviorGuarded(
+    Entity entity,
+    LuaBehaviorRuntime runtime,
+    List<LuaSignal> signals,
+    double delta,
+    _LuaTickKind kind,
+    _LuaClockMetrics metrics,
+  ) async {
+    try {
+      await _runBehavior(entity, runtime, signals, delta, kind);
+    } catch (error, stackTrace) {
+      metrics.failures++;
+      final failure = LuaBehaviorFailure(
+        entity: entity,
+        phase: kind == _LuaTickKind.frame
+            ? LuaBehaviorFailurePhase.frame
+            : LuaBehaviorFailurePhase.fixed,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      runtime.engine.events.emitTo(entity, failure);
+      switch (_onError(failure)) {
+        case LuaBehaviorErrorDirective.continueBehavior:
+          return;
+        case LuaBehaviorErrorDirective.propagate:
+          Error.throwWithStackTrace(error, stackTrace);
+        case LuaBehaviorErrorDirective.detachBehavior:
+          if (identical(_behaviors[entity], runtime)) {
+            _behaviors.remove(entity);
+          }
+          try {
+            await runtime.exit(entity);
+            runtime.engine.world.flush();
+          } catch (shutdownError, shutdownStackTrace) {
+            metrics.failures++;
+            runtime.engine.events.emitTo(
+              entity,
+              LuaBehaviorFailure(
+                entity: entity,
+                phase: LuaBehaviorFailurePhase.shutdown,
+                error: shutdownError,
+                stackTrace: shutdownStackTrace,
+              ),
+            );
+          }
+      }
     }
   }
 }

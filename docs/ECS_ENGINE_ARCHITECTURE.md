@@ -581,9 +581,14 @@ busy, signals are delivered at the next safe dispatch, and deferred commands
 flush after every completed behavior batch. Frame-driven presentation logic
 therefore does not need to masquerade as deterministic simulation.
 `LuaBehaviorScheduler.diagnostics` snapshots request and coalescing counts,
-submitted versus dispatched time, batch failures, and last/total/maximum wall
+submitted versus dispatched time, behavior failures, and last/total/maximum wall
 time separately for each clock. It also reports live behavior, busy, and
 pending-batch state. These measurements can be cleared without detaching VMs.
+Every callback failure emits a targeted `LuaBehaviorFailure` ECS event with
+the entity, frame/fixed/shutdown phase, original error, and stack trace. The
+default scheduler policy runs the VM's shutdown lifecycle and detaches it,
+preventing the same broken script from producing an unhandled error every
+frame. Hosts may instead select continue or propagate policies globally.
 
 ## Plugin boundary
 
