@@ -75,6 +75,9 @@ function ready(entity)
   local seed_instance = SceneArchive.instantiate(seed_scene, {
     path_prefix = '/root/lua-template',
   })
+  local tracked_instance = SceneArchive.instance(seed_instance.id)
+  Resource.insert('lua_scene_instance_id', seed_instance.id)
+  Resource.insert('lua_scene_instance_size', #tracked_instance.entities)
   Resource.insert('lua_scene_asset_entity', seed_instance.entities[1])
   Resource.insert('lua_scene_asset_state', SceneArchive.state(seed_scene))
   Assets.scope_release(ownership)

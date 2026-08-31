@@ -53,6 +53,58 @@ void main() {
     await app.dispose();
   });
 
+  test(
+    'scene spawner tracks instances and preserves external children',
+    () async {
+      final app = GameApp()
+        ..addPlugin(AssetPlugin())
+        ..addPlugin(const SceneArchiveAssetPlugin());
+      final asset = SceneArchiveAsset({
+        'format': SceneArchive.format,
+        'version': SceneArchive.version,
+        'entities': [
+          {'id': 1, 'path': '/root/parent'},
+          {'id': 2, 'path': '/root/parent/child', 'parent': 1},
+        ],
+      });
+      final spawner = app.context.resources.get<SceneArchiveSpawner>();
+      final instance = spawner.spawn(asset, pathPrefix: '/root/zone');
+      final parent = instance.entities[0];
+      final child = instance.entities[1];
+      final external = app.context.world.create([Parent(parent)]);
+      app.context.world.add(parent, Children([child, external]));
+
+      expect(spawner.instances.single.id, instance.id);
+      expect(instance.pathPrefix, '/root/zone');
+      expect(
+        app.context.resources.get<SceneTree>().getNode(
+          '/root/zone/parent/child',
+        ),
+        child,
+      );
+
+      expect(spawner.despawn(instance.id), isTrue);
+      expect(app.context.world.isAlive(parent), isFalse);
+      expect(app.context.world.isAlive(child), isFalse);
+      expect(app.context.world.isAlive(external), isTrue);
+      expect(app.context.world.has<Parent>(external), isFalse);
+      expect(app.context.resources.get<SceneTree>().paths, isEmpty);
+      expect(spawner.instances, isEmpty);
+      expect(spawner.despawn(instance.id), isFalse);
+
+      final shutdownInstance = spawner.spawn(
+        asset,
+        pathPrefix: '/root/shutdown',
+      );
+      await app.dispose();
+      expect(
+        shutdownInstance.entities.any(app.context.world.isAlive),
+        isFalse,
+        reason: 'resource disposal owns every remaining instance',
+      );
+    },
+  );
+
   test('engine preserves a plugin-configured archive codec registry', () {
     final registry = SceneArchiveCodecRegistry();
     final resources = Resources()..insert(registry);

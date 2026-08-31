@@ -266,10 +266,22 @@
           "description": "Entities created from one reusable scene asset.",
           "fields": [
             {
+              "key": "id",
+              "type": "integer",
+              "description": "Stable tracked scene instance identifier.",
+              "required": true
+            },
+            {
               "key": "entities",
               "type": "integer[]",
               "description": "Created entities in archive-local id order.",
               "required": true
+            },
+            {
+              "key": "path_prefix",
+              "type": "string",
+              "description": "Normalized path prefix used for this instance.",
+              "required": false
             }
           ]
         },
@@ -13559,6 +13571,44 @@
           ],
           "returns": "Created entities in archive-local id order.",
           "returnType": "SceneArchiveInstance",
+          "nodiscard": true
+        },
+        {
+          "name": "instance",
+          "qualifiedName": "SceneArchive.instance",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "instance instance",
+          "summary": "Returns a live tracked scene instance.",
+          "params": [
+            {
+              "name": "instance",
+              "type": "integer",
+              "description": "Scene instance identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "SceneArchiveInstance|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "despawn",
+          "qualifiedName": "SceneArchive.despawn",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "despawn instance",
+          "summary": "Despawns only the entities owned by a scene instance.",
+          "params": [
+            {
+              "name": "instance",
+              "type": "integer",
+              "description": "Scene instance identifier.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
           "nodiscard": true
         },
         {

@@ -95,7 +95,9 @@
 ---@class SceneArchiveInstance
 ---Entities created from one reusable scene asset.
 ---
+---@field id integer # Stable tracked scene instance identifier.
 ---@field entities integer[] # Created entities in archive-local id order.
+---@field path_prefix? string # Normalized path prefix used for this instance.
 
 ---@class SceneArchiveRuntimeComponent
 ---One independently stored Lua/runtime ECS component.
@@ -3260,6 +3262,16 @@ function SceneArchive.data(handle) end
 ---@param options? SceneArchiveRestoreOptions|nil # Path remapping options.
 ---@return SceneArchiveInstance # Created entities in archive-local id order.
 function SceneArchive.instantiate(handle, options) end
+
+---@nodiscard
+---Returns a live tracked scene instance.
+---@param instance integer # Scene instance identifier.
+function SceneArchive.instance(instance) end
+
+---@nodiscard
+---Despawns only the entities owned by a scene instance.
+---@param instance integer # Scene instance identifier.
+function SceneArchive.despawn(instance) end
 
 ---@nodiscard
 ---Captures portable data for selected or all entities.

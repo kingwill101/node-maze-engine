@@ -126,6 +126,8 @@ void main() {
       annotations,
       contains('function SceneArchive.instantiate(handle, options)'),
     );
+    expect(annotations, contains('function SceneArchive.instance(instance)'));
+    expect(annotations, contains('function SceneArchive.despawn(instance)'));
     expect(annotations, contains('---@class AssetDependency'));
     expect(annotations, contains('---@class TextAssetEvent'));
     expect(annotations, contains('---@alias AssetEventKind'));
@@ -1521,8 +1523,15 @@ void main() {
         local scope = Assets.scope('garden-instance')
         Assets.retain(scope, scene)
         local data = SceneArchive.data(scene)
-        local created = SceneArchive.instantiate(scene, {
+        local first = SceneArchive.instantiate(scene, {
           path_prefix = '/root/instances/one',
+        })
+        local inspected = SceneArchive.instance(first.id)
+        entity_set_property(entity, 'first_scene_entity', first.entities[1])
+        entity_set_property(entity, 'scene_instance_size', #inspected.entities)
+        entity_set_property(entity, 'scene_despawned', SceneArchive.despawn(first.id))
+        local created = SceneArchive.instantiate(scene, {
+          path_prefix = '/root/instances/two',
         })
         entity_set_property(entity, 'scene_state', SceneArchive.state(scene))
         entity_set_property(entity, 'scene_records', #data.entities)
@@ -1540,11 +1549,16 @@ void main() {
     await lua.ready(director);
 
     final properties = engine.world.get<ScriptProperties>(director).values;
+    final firstSpawned = Entity(properties['first_scene_entity']! as int);
     final spawned = Entity(properties['scene_entity']! as int);
     expect(properties['scene_state'], 'loaded');
     expect(properties['scene_records'], 1);
     expect(properties['scene_group_state'], 'loaded');
-    expect(tree.getNode('/root/instances/one/flower'), spawned);
+    expect(properties['scene_instance_size'], 1);
+    expect(properties['scene_despawned'], isTrue);
+    expect(engine.world.isAlive(firstSpawned), isFalse);
+    expect(tree.getNode('/root/instances/one/flower'), isNull);
+    expect(tree.getNode('/root/instances/two/flower'), spawned);
     expect(engine.world.get<Transform3>(spawned).z, 5);
     await app.dispose();
   });

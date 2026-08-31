@@ -1029,10 +1029,21 @@ class NodeEngineLuaLibrary extends Library {
       description: 'Entities created from one reusable scene asset.',
       fields: [
         FieldDoc(
+          key: 'id',
+          type: 'integer',
+          description: 'Stable tracked scene instance identifier.',
+          required: true,
+        ),
+        FieldDoc(
           key: 'entities',
           type: 'integer[]',
           description: 'Created entities in archive-local id order.',
           required: true,
+        ),
+        FieldDoc(
+          key: 'path_prefix',
+          type: 'string',
+          description: 'Normalized path prefix used for this instance.',
         ),
       ],
     ),

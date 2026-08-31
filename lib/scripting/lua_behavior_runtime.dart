@@ -3021,6 +3021,18 @@ class LuaBehaviorRuntime {
               returnType: 'SceneArchiveInstance',
             ),
           ),
+          'instance': (
+            callback: native('scene_archive_instance'),
+            doc: doc('Returns a live tracked scene instance.', [
+              DocParam('instance', 'integer', 'Scene instance identifier.'),
+            ], returnType: 'SceneArchiveInstance|nil'),
+          ),
+          'despawn': (
+            callback: native('scene_archive_despawn'),
+            doc: doc('Despawns only the entities owned by a scene instance.', [
+              DocParam('instance', 'integer', 'Scene instance identifier.'),
+            ], returnType: 'boolean'),
+          ),
           'capture': (
             callback: native('scene_archive_capture'),
             doc: doc('Captures portable data for selected or all entities.', [
@@ -3511,17 +3523,22 @@ class LuaBehaviorRuntime {
       final options = args.length > 1
           ? _stringObjectMap(_argument(args, 1))
           : const <String, Object?>{};
-      final entities = _sceneArchive
-          .restore(
-            engine.world,
-            tree,
-            asset.archive,
-            pathPrefix: options['path_prefix']?.toString(),
-          )
-          .entities
-          .map((entity) => entity.id)
-          .toList(growable: false);
-      return {'entities': entities};
+      final instance = _sceneSpawner.spawn(
+        asset,
+        pathPrefix: options['path_prefix']?.toString(),
+        tree: tree,
+      );
+      return _sceneInstanceTable(instance);
+    });
+    _expose('scene_archive_instance', (args) {
+      final id = SceneArchiveInstanceId((_argument(args, 0) as num).toInt());
+      final instance = _sceneSpawner.instance(id);
+      return instance == null ? null : _sceneInstanceTable(instance);
+    });
+    _expose('scene_archive_despawn', (args) {
+      return _sceneSpawner.despawn(
+        SceneArchiveInstanceId((_argument(args, 0) as num).toInt()),
+      );
     });
     _expose('scene_archive_capture', (args) {
       final tree = sceneTree;
@@ -9096,6 +9113,21 @@ end
         'AssetPlugin is not installed. Add AssetPlugin or DefaultPlugins to '
         'GameApp before calling Assets.',
       ));
+
+  SceneArchiveSpawner get _sceneSpawner =>
+      engine.resources.maybeGet<SceneArchiveSpawner>() ??
+      (throw StateError(
+        'SceneArchiveAssetPlugin is not installed. Add it before loading or '
+        'instantiating scene assets.',
+      ));
+
+  static Map<String, Object?> _sceneInstanceTable(
+    SceneArchiveInstanceRecord instance,
+  ) => {
+    'id': instance.id.value,
+    'entities': [for (final entity in instance.entities) entity.id],
+    'path_prefix': instance.pathPrefix,
+  };
 
   AssetHandle<TextAsset> _textAssetHandle(List<Object?> arguments) {
     final id = (_argument(arguments, 0) as num).toInt();

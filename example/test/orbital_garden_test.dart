@@ -144,6 +144,23 @@ void main() {
       sceneAssetEntity,
     );
     expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_scene_instance_size',
+      ),
+      1,
+    );
+    final instanceId = SceneArchiveInstanceId(
+      app.context.resources.get<ScriptResources>().get('lua_scene_instance_id')
+          as int,
+    );
+    expect(
+      app.context.resources
+          .get<SceneArchiveSpawner>()
+          .instance(instanceId)
+          ?.entities,
+      [sceneAssetEntity],
+    );
+    expect(
       app.context.resources.get<ScriptResources>().get('lua_asset_event_kind'),
       'added',
     );

@@ -424,6 +424,12 @@ inspect, preload, retain, and repeatedly instantiate those handles through
 the world-owned codec and runtime-component registries. Every `EngineContext`
 also owns a default `SceneTree`, so standalone packages get path remapping
 without host-specific setup while an injected tree remains authoritative.
+`SceneArchiveSpawner` assigns stable instance IDs and records each restored
+entity set. Instance teardown is deterministic and child-first, unregisters
+paths, tolerates entities already removed by gameplay, and detaches externally
+attached children rather than destroying them. Lua exposes lookup and teardown
+through `SceneArchive.instance` and `SceneArchive.despawn`; resource disposal
+cleans up every remaining instance.
 
 Components may declare Bevy-style requirements. Spawning or adding the root
 component recursively installs missing dependencies with their declared

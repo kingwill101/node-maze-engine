@@ -411,7 +411,10 @@ Assets.group_wait(preload)
 local instance = SceneArchive.instantiate(scene, {
   path_prefix = '/root/chapter_2/moon_gate',
 })
-print(SceneArchive.state(scene), instance.entities[1])
+print(SceneArchive.state(scene), instance.id, instance.entities[1])
+local live = SceneArchive.instance(instance.id)
+-- Later, at a streaming boundary:
+SceneArchive.despawn(instance.id)
 ```
 
 `SceneArchive.data` returns a detached Lua table for editor inspection.
@@ -420,6 +423,12 @@ archive validation, and returns entities in archive-local ID order. Text and
 scene handles can share preload groups and retention scopes. `EngineContext`
 owns a default `SceneTree`, while hosts may inject or explicitly pass another
 tree when they need an external path domain.
+Every instantiation is registered with `SceneArchiveSpawner`. Its stable ID can
+be inspected with `SceneArchive.instance` and removed with
+`SceneArchive.despawn`. Despawn removes tracked entities child-first, clears
+their scene paths, and detaches children attached later by outside systems
+instead of assuming ownership of them. Remaining instances are released when
+the application disposes the spawner resource.
 `Component.define` also publishes Lua-to-Lua requirement metadata into the
 world-owned runtime registry. The dependency invariant therefore remains true
 for archive restoration, Dart plugins, command buffers, and other Lua VMs—not

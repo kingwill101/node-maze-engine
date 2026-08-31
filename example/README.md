@@ -31,6 +31,7 @@ It demonstrates:
 - a Lua-owned preload group with recursive, deduplicated progress reporting;
 - explicit Lua asset ownership and dependency-aware unused-asset collection;
 - a typed reusable scene archive instantiated entirely from Lua by handle;
+- tracked scene-instance IDs with engine-owned inspection and teardown;
 - native and Lua-authored custom schedules that run only at explicit phase
   boundaries;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
