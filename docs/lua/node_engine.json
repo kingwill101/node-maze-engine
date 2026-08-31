@@ -13772,6 +13772,26 @@
           "nodiscard": true
         },
         {
+          "name": "spawn_batch",
+          "qualifiedName": "Commands.spawn_batch",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "spawn_batch bundles",
+          "summary": "Reserves many entities and queues one batch materialization.",
+          "params": [
+            {
+              "name": "bundles",
+              "type": "ComponentBundle[]",
+              "description": "Component bundles in deterministic spawn order.",
+              "optional": false
+            }
+          ],
+          "returns": "Reserved entity identifiers in matching order.",
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
           "name": "despawn",
           "qualifiedName": "Commands.despawn",
           "kind": "function",

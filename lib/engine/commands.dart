@@ -29,6 +29,26 @@ class Commands {
     return entity;
   }
 
+  /// Reserves a complete entity batch and queues one materialization command.
+  ///
+  /// The returned ids are immediately usable by later deferred commands,
+  /// including relationships between members of the same batch.
+  List<Entity> spawnBatch(Iterable<Iterable<Object>> bundles) {
+    final snapshots = [
+      for (final bundle in bundles)
+        List<Object>.unmodifiable(
+          world.componentRegistry.expand(bundle).map((entry) => entry.$2),
+        ),
+    ];
+    final entities = [for (final _ in snapshots) world.reserve()];
+    final result = List<Entity>.unmodifiable(entities);
+    world.defer(
+      (world) => world.materializeBatch(result, snapshots),
+      name: 'spawn batch (${result.length} entities)',
+    );
+    return result;
+  }
+
   /// Reserves an entity and returns a fluent deferred mutation handle.
   EntityCommands spawnEntity([Iterable<Object> components = const []]) =>
       EntityCommands._(this, spawn(components));

@@ -400,6 +400,12 @@ into their final packed archetype row; a spawn never walks through one
 temporary layout per component. `World.addAll`, `EntityMut.insertAll`, and
 deferred `EntityCommands.insertAll` likewise apply a complete native bundle
 with at most one archetype transition while preserving add/replace observers.
+`World.createBatch` snapshots and validates every input bundle before creating
+the first entity. `Commands.spawnBatch` reserves the matching ids immediately
+but queues one deferred materialization operation for the complete batch. Lua's
+`Commands.spawn_batch` expands component requirements before crossing the host
+boundary and returns ids in input order, making generated levels efficient
+without weakening normal lifecycle hooks or deterministic ordering.
 `World.patchRuntime` provides the equivalent addition/replacement/removal batch
 for dynamic component keys. The Lua bridge uses it when mirroring a script
 bundle, so any number of Lua-defined component keys are synchronized with one

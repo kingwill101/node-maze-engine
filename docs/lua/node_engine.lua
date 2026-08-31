@@ -3316,6 +3316,12 @@ function Commands.apply_deferred() end
 ---@return integer # Reserved entity identifier.
 function Commands.spawn(components) end
 
+---@nodiscard
+---Reserves many entities and queues one batch materialization.
+---@param bundles ComponentBundle[] # Component bundles in deterministic spawn order.
+---@return integer[] # Reserved entity identifiers in matching order.
+function Commands.spawn_batch(bundles) end
+
 ---Queues an entity and its components for destruction.
 ---@param entity integer # Entity identifier.
 function Commands.despawn(entity) end

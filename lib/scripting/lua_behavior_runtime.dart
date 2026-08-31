@@ -3124,6 +3124,21 @@ class LuaBehaviorRuntime {
               returnType: 'integer',
             ),
           ),
+          'spawn_batch': (
+            callback: placeholder('Commands.spawn_batch'),
+            doc: doc(
+              'Reserves many entities and queues one batch materialization.',
+              [
+                DocParam(
+                  'bundles',
+                  'ComponentBundle[]',
+                  'Component bundles in deterministic spawn order.',
+                ),
+              ],
+              returns: 'Reserved entity identifiers in matching order.',
+              returnType: 'integer[]',
+            ),
+          ),
           'despawn': (
             callback: placeholder('Commands.despawn'),
             doc: doc('Queues an entity and its components for destruction.', [
@@ -3768,6 +3783,22 @@ class LuaBehaviorRuntime {
         name: 'lua synchronize $entity',
       );
       return entity.id;
+    });
+    _expose('command_spawn_batch', (args) {
+      final rawBundles = _objectList(_argument(args, 0));
+      final bundles = <List<Object>>[
+        for (final raw in rawBundles)
+          _decodeNamedComponentBundle(
+            _stringObjectMap(_portableScriptValue(raw)),
+          ),
+      ];
+      final entities = engine.commands.spawnBatch(bundles);
+      engine.world.defer((_) {
+        for (final entity in entities) {
+          _synchronizeScriptRuntimeEntity(entity);
+        }
+      }, name: 'lua synchronize spawn batch');
+      return [for (final entity in entities) entity.id];
     });
     _expose('remove_component', (args) {
       final entity = _entity(args);
@@ -7169,6 +7200,13 @@ function Commands.apply_deferred() return command_flush() end
 function Commands.spawn(components)
   local bundle = __node_expand_bundle(components)
   return command_spawn(bundle)
+end
+function Commands.spawn_batch(bundles)
+  local expanded = {}
+  for index, components in ipairs(bundles or {}) do
+    expanded[index] = __node_expand_bundle(components)
+  end
+  return command_spawn_batch(expanded)
 end
 function Commands.despawn(entity) return entity_destroy(entity) end
 function Commands.despawn_recursive(entity) return entity_destroy_recursive(entity) end

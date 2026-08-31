@@ -103,6 +103,9 @@ structural changes use constant-time swap removal;
 `World.locationOf` and Lua's `World.location` expose ephemeral row diagnostics.
 Component bundles materialize directly into their final archetype and bulk
 insertion performs at most one structural transition.
+`World.createBatch`, deferred `Commands.spawnBatch`, and Lua
+`Commands.spawn_batch` reserve ordered entity sets and materialize a whole
+procedural wave through one command-buffer entry and one host call.
 Repeated single-component moves reuse cached reciprocal archetype edges; their
 counts are visible through Dart and Lua archetype diagnostics.
 `World.validateStorage()` and Lua `World.diagnostics()` verify the complete

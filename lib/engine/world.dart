@@ -651,6 +651,22 @@ class World {
     return entity;
   }
 
+  /// Creates several entities in input order and returns their stable ids.
+  ///
+  /// Component bundles are snapshotted before the first structural mutation,
+  /// so a lazy caller cannot observe or alter a partially-created batch.
+  List<Entity> createBatch(Iterable<Iterable<Object>> bundles) {
+    final snapshots = [
+      for (final bundle in bundles)
+        List<Object>.unmodifiable(
+          componentRegistry.expand(bundle).map((entry) => entry.$2),
+        ),
+    ];
+    final entities = [for (final _ in snapshots) reserve()];
+    materializeBatch(entities, snapshots);
+    return List<Entity>.unmodifiable(entities);
+  }
+
   Entity reserve() {
     final int index;
     if (_freeEntityIndices.isNotEmpty) {
@@ -686,6 +702,43 @@ class World {
       _notifyAdded(type, entity, component);
     }
     _notifyEntity(entity, spawned: true);
+  }
+
+  /// Materializes reserved entities and their bundles in matching input order.
+  ///
+  /// All iterables and component requirements are expanded before any entity
+  /// becomes live. This gives loaders and deferred command buffers one
+  /// validation boundary while preserving normal component/entity observers.
+  void materializeBatch(
+    Iterable<Entity> entities,
+    Iterable<Iterable<Object>> bundles,
+  ) {
+    _requireStructuralMutationAllowed();
+    final ids = entities.toList(growable: false);
+    final inputs = bundles.toList(growable: false);
+    if (ids.length != inputs.length) {
+      throw ArgumentError(
+        'Batch has ${ids.length} entities but ${inputs.length} bundles',
+      );
+    }
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Batch contains duplicate entity ids');
+    }
+    final expanded = <List<(Type, Object)>>[
+      for (final bundle in inputs)
+        componentRegistry.expand(bundle).toList(growable: false),
+    ];
+    for (final entity in ids) {
+      if (isAlive(entity)) {
+        throw StateError('Entity $entity is already alive');
+      }
+      if (!_reservedEntities.contains(entity)) {
+        throw StateError('Entity $entity was not reserved by this world');
+      }
+    }
+    for (var index = 0; index < ids.length; index++) {
+      materialize(ids[index], expanded[index].map((entry) => entry.$2));
+    }
   }
 
   bool isAlive(Entity entity) => _entities.contains(entity);

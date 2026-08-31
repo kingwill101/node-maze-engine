@@ -287,6 +287,7 @@ void main() {
     expect(annotations, contains('---@alias SystemErrorHandler'));
     expect(annotations, contains('function App.set_error_handler('));
     expect(annotations, contains('function Commands.apply_deferred()'));
+    expect(annotations, contains('function Commands.spawn_batch(bundles)'));
     expect(annotations, contains('---@field reads? string|string[]'));
     expect(annotations, contains('---@field writes? string|string[]'));
     expect(annotations, contains('---@field resource_reads? string|string[]'));
@@ -2711,6 +2712,44 @@ void main() {
           withKeys: const [RuntimeComponentKey('node.lua', 'spawned_marker')],
         ),
         hasLength(1),
+      );
+    },
+  );
+
+  test(
+    'Lua batch spawn crosses one deferred materialization boundary',
+    () async {
+      final engine = EngineContext();
+      final root = engine.world.create([ScriptProperties()]);
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      Component.define('batch_marker', { index = 0 })
+      function ready(entity)
+        local entities = Commands.spawn_batch({
+          { batch_marker = { index = 1 } },
+          { batch_marker = { index = 2 } },
+          { batch_marker = { index = 3 } },
+        })
+        assert(#entities == 3)
+        assert(not World.exists(entities[1]))
+        Commands.apply_deferred()
+        assert(World.exists(entities[1]))
+        entity_set_property(entity, 'batch_first', entities[1])
+        entity_set_property(entity, 'batch_last', entities[3])
+      end
+    ''');
+
+      await lua.ready(root);
+
+      final properties = engine.world.get<ScriptProperties>(root).values;
+      final first = Entity((properties['batch_first']! as num).toInt());
+      final last = Entity((properties['batch_last']! as num).toInt());
+      const marker = RuntimeComponentKey('node.lua', 'batch_marker');
+      expect(engine.world.getRuntime(first, marker), {'index': 1});
+      expect(engine.world.getRuntime(last, marker), {'index': 3});
+      expect(
+        engine.world.queryComponentKeys(withKeys: const [marker]),
+        hasLength(3),
       );
     },
   );

@@ -314,6 +314,20 @@ keeps a query's entity/component shape stable while its system is running.
 `Commands.spawn` immediately returns a reserved entity id, queues a mixed
 script/native component bundle, and supports further FIFO `Commands.add` calls
 against that id before it becomes visible to queries.
+`Commands.spawn_batch` accepts an ordered array of those bundles, reserves every
+id immediately, and crosses into Dart once to queue one materialization command:
+
+```lua
+local enemies = Commands.spawn_batch({
+  { transform = { x = 2 }, enemy = { health = 25 } },
+  { transform = { x = 4 }, enemy = { health = 40 } },
+})
+-- enemies can be referenced by later commands before the batch is flushed.
+```
+
+This is the preferred primitive for procedural levels, tile fields, crowds,
+and loot waves. Input order, returned-id order, component lifecycle observers,
+and entity-spawn observers remain deterministic.
 
 State-owned scene content can be created without a cleanup system:
 

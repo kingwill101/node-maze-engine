@@ -103,7 +103,18 @@ void main() {
     expect(addedDirector.map((entry) => entry.$1), [director]);
     expect(addedDirector.single.$2, isA<Map<String, Object?>>());
     expect(mixedDirectorQuery.read(app.context.world).entities, [director]);
-    expect(app.context.world.query<OrbitMotion>().length, 11);
+    expect(app.context.world.query<OrbitMotion>().length, 13);
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_batch_orbiter_count',
+      ),
+      2,
+    );
+    final renderedOrbiters = app.context.world
+        .query<OrbitMotion>()
+        .where((row) => app.context.world.has<SceneMesh3d>(row.$1))
+        .where((row) => app.context.world.has<SceneMaterial3d>(row.$1));
+    expect(renderedOrbiters, hasLength(13));
     expect(
       app.context.resources.get<ScriptResources>().contains('lua_director'),
       isTrue,
@@ -258,14 +269,14 @@ void main() {
     );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_orbit_pair_count'),
-      55,
+      78,
     );
     final orbitSnapshot = app.context.resources.get<ScriptResources>().get(
       'lua_orbit_snapshot',
     );
     expect(orbitSnapshot, isA<Map<Object?, Object?>>());
     final orbitSnapshotMap = orbitSnapshot! as Map<Object?, Object?>;
-    expect(orbitSnapshotMap['count'], 11);
+    expect(orbitSnapshotMap['count'], 13);
     expect(orbitSnapshotMap['directors'], 1);
     expect(orbitSnapshotMap['first_entity'], isA<num>());
     expect(orbitSnapshotMap['first_radius'], isA<num>());

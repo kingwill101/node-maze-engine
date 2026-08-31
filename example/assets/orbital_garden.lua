@@ -86,6 +86,25 @@ function ready(entity)
   Resource.insert('lua_asset_dependency_count', #Assets.dependencies(lore))
   local asset_events = Assets.events()
   Resource.insert('lua_asset_event_kind', asset_events[1].kind)
+  local batch_orbiters = Commands.spawn_batch({
+    { orbit_motion = { radius = 1.65, speed = 1.15, phase = 0.0 } },
+    { orbit_motion = { radius = 1.95, speed = -0.9, phase = 3.14159 } },
+  })
+  Commands.apply_deferred()
+  for index, orbiter in ipairs(batch_orbiters) do
+    Scene.mesh(orbiter, {
+      primitive = 'torus', width = 0.22, height = 0.22, depth = 0.22,
+    })
+    Scene.material(orbiter, {
+      kind = 'physically_based',
+      color = index == 1 and '#7cf6dc' or '#ff86d7',
+      emissive = 1.4,
+      emissive_color = index == 1 and '#7cf6dc' or '#ff86d7',
+      metallic = 0.35,
+      roughness = 0.2,
+    })
+  end
+  Resource.insert('lua_batch_orbiter_count', #batch_orbiters)
   Commands.add(entity, 'garden_director', { signal = 'verdant', samples = 0 })
   Commands.add(entity, 'orbit_motion', {
     radius = 4.7,

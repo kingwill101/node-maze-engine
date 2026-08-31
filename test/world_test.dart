@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/commands.dart';
+import 'package:node/engine/component_registry.dart';
 import 'package:node/engine/entity.dart';
 import 'package:node/engine/system.dart';
 import 'package:node/engine/schedule.dart';
@@ -439,6 +440,74 @@ void main() {
     expect(materialized.pendingCommands, 0);
     expect(materialized.packedRows, 1);
     expect(materialized.packedValues, 1);
+  });
+
+  test('world and commands spawn stable entity batches', () {
+    final world = World();
+    final spawned = <Entity>[];
+    world.observeEntities(onSpawn: (_, entity) => spawned.add(entity));
+
+    final immediate = world.createBatch([
+      [Position(1), Velocity(10)],
+      [Position(2), Velocity(20)],
+    ]);
+    expect(immediate, orderedEquals(spawned));
+    expect(world.get<Position>(immediate[0]).x, 1);
+    expect(world.get<Velocity>(immediate[1]).x, 20);
+    expect(
+      world.locationOf(immediate[0])!.archetypeId,
+      world.locationOf(immediate[1])!.archetypeId,
+    );
+
+    final deferred = Commands(world).spawnBatch([
+      [Position(3)],
+      [Position(4)],
+      [Position(5)],
+    ]);
+    expect(deferred.every((entity) => !world.isAlive(entity)), isTrue);
+    expect(world.validateStorage().reservedEntities, 3);
+    expect(world.validateStorage().pendingCommands, 1);
+
+    world.flush();
+    expect(deferred.every(world.isAlive), isTrue);
+    expect(deferred.map((entity) => world.get<Position>(entity).x), [3, 4, 5]);
+    expect(world.validateStorage().reservedEntities, 0);
+  });
+
+  test('batch materialization validates its complete shape first', () {
+    final world = World();
+    final first = world.reserve();
+    final second = world.reserve();
+
+    expect(
+      () => world.materializeBatch(
+        [first, second],
+        [
+          [Position(1)],
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(world.isAlive(first), isFalse);
+    expect(world.isAlive(second), isFalse);
+    expect(world.validateStorage().reservedEntities, 2);
+
+    final invalid = World(
+      componentRegistry: (ComponentRegistry()
+        ..register<Position>(
+          requires: {
+            Velocity: () => throw StateError('invalid batch requirement'),
+          },
+        )),
+    );
+    expect(
+      () => Commands(invalid).spawnBatch([
+        [Position(1)],
+      ]),
+      throwsStateError,
+    );
+    expect(invalid.validateStorage().reservedEntities, 0);
+    expect(invalid.validateStorage().pendingCommands, 0);
   });
 
   test('native bundles materialize and insert with one archetype move', () {

@@ -39,6 +39,8 @@ It demonstrates:
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
   `SceneEnvironment3d` data realized by `FlutterSceneAdapter`;
 - a Lua behavior attached to an ECS entity;
+- a Lua batch spawn that creates two rendered orbiters through one host call
+  and one deferred world command;
 - a native component requirement that lets Lua add `orbit_motion` and receive
   `local_transform` automatically;
 - a thin Flutter host that owns only the render scene, camera, and HUD.
