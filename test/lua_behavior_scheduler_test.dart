@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:node/assets/assets.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/events.dart';
 import 'package:node/engine/event_binding.dart';
+import 'package:node/engine/entity.dart';
 import 'package:node/engine/schedule.dart';
 import 'package:node/engine/system.dart';
 import 'package:node/engine/world.dart';
@@ -599,6 +601,45 @@ void main() {
     await app.dispose();
   });
 
+  test('rapid behavior replacements serialize per entity', () async {
+    final scheduler = _SerialProbeScheduler();
+    final app = GameApp()..addPlugin(LuaBehaviorPlugin(scheduler: scheduler));
+    final entity = app.context.world.create([
+      ScriptProperties(),
+      const LuaBehaviorScript.inline('''
+        function ready(entity)
+          entity_set_property(entity, 'serial_version', 1)
+        end
+      '''),
+    ]);
+    final attachments = app.context.resources.get<LuaBehaviorAttachments>();
+    app.update(0);
+    await scheduler.firstStarted.future;
+
+    app.context.world.add(
+      entity,
+      const LuaBehaviorScript.inline('''
+        function ready(entity)
+          entity_set_property(entity, 'serial_version', 2)
+        end
+      '''),
+    );
+    app.update(0);
+    await Future<void>.delayed(Duration.zero);
+    expect(scheduler.attachCalls, 1);
+
+    scheduler.releaseFirst.complete();
+    await attachments.idle;
+
+    expect(scheduler.attachCalls, 2);
+    expect(scheduler.maxConcurrentAttaches, 1);
+    expect(
+      app.context.world.get<ScriptProperties>(entity).values['serial_version'],
+      2,
+    );
+    await app.dispose();
+  });
+
   test('modified behavior assets hot-replace their attached VM', () async {
     final source = MemoryAssetSource({
       'scripts/hot.lua': utf8.encode('''
@@ -666,4 +707,40 @@ void main() {
     expect(scheduler.length, 1);
     await app.dispose();
   });
+}
+
+class _SerialProbeScheduler extends LuaBehaviorScheduler {
+  final Completer<void> firstStarted = Completer<void>();
+  final Completer<void> releaseFirst = Completer<void>();
+  int attachCalls = 0;
+  int _activeAttaches = 0;
+  int maxConcurrentAttaches = 0;
+
+  @override
+  Future<void> attach({
+    required Entity entity,
+    required LuaBehaviorRuntime runtime,
+    required String source,
+    String? scriptPath,
+  }) async {
+    attachCalls++;
+    _activeAttaches++;
+    if (_activeAttaches > maxConcurrentAttaches) {
+      maxConcurrentAttaches = _activeAttaches;
+    }
+    try {
+      if (attachCalls == 1) {
+        firstStarted.complete();
+        await releaseFirst.future;
+      }
+      await super.attach(
+        entity: entity,
+        runtime: runtime,
+        source: source,
+        scriptPath: scriptPath,
+      );
+    } finally {
+      _activeAttaches--;
+    }
+  }
 }

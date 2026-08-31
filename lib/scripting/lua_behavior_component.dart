@@ -182,7 +182,7 @@ class LuaBehaviorAttachments {
   ) {
     _seen.remove(entity);
     _revisions[entity] = (_revisions[entity] ?? 0) + 1;
-    _replaceTask(entity, _detach(context, scheduler, entity));
+    _replaceTask(entity, () => _detach(context, scheduler, entity));
   }
 
   void _apply(
@@ -194,13 +194,18 @@ class LuaBehaviorAttachments {
     _seen[entity] = script;
     final revision = (_revisions[entity] ?? 0) + 1;
     _revisions[entity] = revision;
-    final task = script.enabled
-        ? _attach(context, scheduler, entity, script, revision)
-        : _detach(context, scheduler, entity);
-    _replaceTask(entity, task);
+    _replaceTask(
+      entity,
+      () => script.enabled
+          ? _attach(context, scheduler, entity, script, revision)
+          : _detach(context, scheduler, entity),
+    );
   }
 
-  void _replaceTask(Entity entity, Future<void> task) {
+  void _replaceTask(Entity entity, Future<void> Function() operation) {
+    final previous = _pending[entity];
+    late final Future<void> task;
+    task = (previous ?? Future<void>.value()).then((_) => operation());
     _pending[entity] = task;
     unawaited(
       task.whenComplete(() {

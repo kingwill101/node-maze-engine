@@ -608,7 +608,9 @@ frame. Hosts may instead select continue or propagate policies globally.
   idle frame performs no per-entity behavior scan. Bounded removal-history
   overflow falls back to one full consistency scan. Attachment diagnostics
   expose incremental reads, processed changes, asset reloads, and overflow
-  scans for profilers and editor tooling.
+  scans for profilers and editor tooling. Each entity owns a serialized
+  attachment chain, so rapid editor saves or component replacements cannot
+  interleave VM startup, shutdown, and asset-retention ownership.
 
 Platform adapters feed stable button codes into `ButtonInput<String>` before
 `GameApp.update`. Game code consumes named actions through `ActionInput`, so
