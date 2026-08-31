@@ -45,6 +45,8 @@ It demonstrates:
   constructor or direct bundle read;
 - recursive behavior composition: the director spawns a visible probe whose
   separate Lua asset attaches itself through the same ECS component;
+- asset-event-driven behavior hot reload, retaining the previous VM when a
+  replacement script cannot load;
 - `LuaBehaviorPlugin` replacing game-specific Dart scheduler systems with one
   configurable default-plugin member;
 - serialized Lua frame and fixed schedules, with the frame clock sampled by a
@@ -82,8 +84,10 @@ drives the engine's `TimeControl` while zero-delta frame schedules remain live,
 Step advances exactly one 60 Hz simulation frame, and the 0.25×/1×/2× controls
 change scaled time without affecting wall time. Spawn Scene creates a reusable
 archive instance and adds a visible render presentation; Despawn removes the
-newest demo instance. The upper-right HUD reports the live ECS, scheduler, Lua,
-sub-app, and scene-spawner state.
+newest demo instance. Reload Lua asks `AssetServer` to reload the visible
+probe's script and lets component reconciliation hot-replace its VM. The
+upper-right HUD reports the live ECS, scheduler, Lua, hot-reload, sub-app, and
+scene-spawner state.
 
 Run on web:
 

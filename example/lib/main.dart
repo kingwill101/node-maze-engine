@@ -41,6 +41,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
   bool luaReady = false;
   bool showEngineMap = true;
   int spawnedSeeds = 0;
+  int luaReloads = 0;
 
   void _advance(double delta) {
     game.update(delta);
@@ -115,6 +116,15 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
     if (instances.length <= 1) return;
     spawner.despawn(instances.last.id);
     _advance(0);
+  }
+
+  Future<void> _reloadProbeBehavior() async {
+    final assets = game.context.resources.get<AssetServer>();
+    await assets.reloadPath('assets/orbiting_probe.lua');
+    await game.context.resources.get<LuaBehaviorAttachments>().synchronize(
+      game.context,
+    );
+    if (mounted) setState(() => luaReloads++);
   }
 
   @override
@@ -213,6 +223,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                     fixedPlan: fixedPlan,
                     sceneInstances: sceneInstances,
                     luaDiagnostics: luaDiagnostics,
+                    luaReloads: luaReloads,
                   ),
                 ],
               ),
@@ -258,6 +269,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
               onTimeScale: _setTimeScale,
               onSpawn: _spawnArchivedSeed,
               onDespawn: _despawnLastSeed,
+              onReloadLua: () => unawaited(_reloadProbeBehavior()),
             ),
           ),
         ],
@@ -483,6 +495,7 @@ class _StatsCard extends StatelessWidget {
     required this.fixedPlan,
     required this.sceneInstances,
     required this.luaDiagnostics,
+    required this.luaReloads,
   });
 
   final GardenStats stats;
@@ -491,6 +504,7 @@ class _StatsCard extends StatelessWidget {
   final GardenExecutionPlan fixedPlan;
   final int sceneInstances;
   final LuaBehaviorSchedulerDiagnostics luaDiagnostics;
+  final int luaReloads;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -551,6 +565,15 @@ class _StatsCard extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         Text(
+          'ASSET HOT RELOAD  $luaReloads COMPLETED',
+          style: const TextStyle(
+            color: Color(0xffffc96b),
+            fontSize: 9,
+            letterSpacing: 1.1,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
           'SCENE SPAWNER  $sceneInstances TRACKED INSTANCES',
           style: const TextStyle(
             color: Color(0xffff86d7),
@@ -572,6 +595,7 @@ class _DemoControls extends StatelessWidget {
     required this.onTimeScale,
     required this.onSpawn,
     required this.onDespawn,
+    required this.onReloadLua,
   });
 
   final bool paused;
@@ -581,6 +605,7 @@ class _DemoControls extends StatelessWidget {
   final ValueChanged<double> onTimeScale;
   final VoidCallback onSpawn;
   final VoidCallback onDespawn;
+  final VoidCallback onReloadLua;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -618,6 +643,11 @@ class _DemoControls extends StatelessWidget {
           icon: Icons.remove_circle_outline,
           label: 'DESPAWN',
           onPressed: onDespawn,
+        ),
+        _DemoButton(
+          icon: Icons.refresh,
+          label: 'RELOAD LUA',
+          onPressed: onReloadLua,
         ),
       ],
     ),

@@ -66,7 +66,10 @@ it also settles behaviors spawned by another script's `ready` hook. Inline sourc
 generated behaviors and tests, while asset paths keep authored scenes compact.
 An attached asset-backed behavior retains its source and dependency closure;
 the retention is released when the component is removed, disabled, replaced
-with inline source, or detached after a runtime failure.
+with inline source, or detached after a runtime failure. A successful
+`AssetServer.reload` emits a modified event and hot-replaces every behavior
+using that path. If the new Lua source fails to load, the previous VM remains
+attached and receives subsequent frame/fixed ticks.
 
 ## Lua plugins
 

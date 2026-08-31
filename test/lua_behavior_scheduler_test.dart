@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/assets/assets.dart';
@@ -547,4 +548,72 @@ void main() {
       await app.dispose();
     },
   );
+
+  test('modified behavior assets hot-replace their attached VM', () async {
+    final source = MemoryAssetSource({
+      'scripts/hot.lua': utf8.encode('''
+        function ready(entity)
+          entity_set_property(entity, 'asset_version', 1)
+          entity_set_property(entity, 'asset_ticks', 0)
+        end
+        function update(entity, delta)
+          entity_set_property(
+            entity,
+            'asset_ticks',
+            entity_get_property(entity, 'asset_ticks') + 1
+          )
+        end
+        function exit(entity)
+          entity_set_property(entity, 'asset_v1_exited', true)
+        end
+      '''),
+    });
+    final scheduler = LuaBehaviorScheduler();
+    final app = GameApp()
+      ..addPlugin(AssetPlugin(source: source))
+      ..addPlugin(LuaBehaviorPlugin(scheduler: scheduler));
+    final entity = app.context.world.create([
+      ScriptProperties(),
+      const LuaBehaviorScript.asset('scripts/hot.lua'),
+    ]);
+    final attachments = app.context.resources.get<LuaBehaviorAttachments>();
+    await attachments.synchronize(app.context);
+    final values = app.context.world.get<ScriptProperties>(entity).values;
+    expect(values['asset_version'], 1);
+
+    final assets = app.context.resources.get<AssetServer>();
+    final handle = assets.handles<TextAsset>().single;
+    source.assets['scripts/hot.lua'] = Uint8List.fromList(
+      utf8.encode('function ready('),
+    );
+    await assets.reload(handle);
+    await attachments.synchronize(app.context);
+
+    expect(values['asset_version'], 1);
+    expect(values['asset_v1_exited'], isNull);
+    expect(scheduler.length, 1);
+    app.update(.01);
+    await scheduler.idle;
+    expect(values['asset_ticks'], 1);
+    final failures = app.context.events.readSince<LuaBehaviorFailure>(0).events;
+    expect(
+      failures.where((event) => event.phase == LuaBehaviorFailurePhase.load),
+      hasLength(1),
+    );
+
+    source.assets['scripts/hot.lua'] = Uint8List.fromList(
+      utf8.encode('''
+        function ready(entity)
+          entity_set_property(entity, 'asset_version', 2)
+        end
+      '''),
+    );
+    await assets.reload(handle);
+    await attachments.synchronize(app.context);
+
+    expect(values['asset_v1_exited'], isTrue);
+    expect(values['asset_version'], 2);
+    expect(scheduler.length, 1);
+    await app.dispose();
+  });
 }

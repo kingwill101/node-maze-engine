@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../assets/assets.dart';
 import '../engine/entity.dart';
+import '../engine/events.dart';
 import '../engine/system.dart';
 import 'lua_behavior_runtime.dart';
 import 'lua_behavior_scheduler.dart';
@@ -43,6 +44,7 @@ class LuaBehaviorAttachments {
   final Map<Entity, int> _revisions = {};
   final Map<Entity, Future<void>> _pending = {};
   final Map<Entity, AssetRetentionScope> _assetScopes = {};
+  final EventReader<AssetEvent<TextAsset>> _assetEvents = EventReader();
 
   int get pending => _pending.length;
   Set<Entity> get entities => Set.unmodifiable(_seen.keys);
@@ -72,6 +74,10 @@ class LuaBehaviorAttachments {
 
   void reconcile(EngineContext context) {
     final scheduler = context.resources.get<LuaBehaviorScheduler>();
+    final modifiedAssets = {
+      for (final event in context.events.read(_assetEvents))
+        if (event.kind == AssetEventKind.modified) event.handle.path,
+    };
     final current = <Entity, LuaBehaviorScript>{
       for (final (entity, script) in context.world.query<LuaBehaviorScript>())
         entity: script,
@@ -83,7 +89,10 @@ class LuaBehaviorAttachments {
       _replaceTask(entity, _detach(context, scheduler, entity));
     }
     for (final entry in current.entries) {
-      if (_seen[entry.key] == entry.value) {
+      final assetPath = entry.value.assetPath;
+      final assetModified =
+          assetPath != null && modifiedAssets.contains(assetPath);
+      if (_seen[entry.key] == entry.value && !assetModified) {
         if (!scheduler.contains(entry.key)) _releaseAssetScope(entry.key);
         continue;
       }
