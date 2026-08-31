@@ -3262,9 +3262,9 @@ class LuaBehaviorRuntime {
                   [
                     DocParam('name', 'string', 'Stable plugin identity.'),
                     DocParam(
-                      'build',
-                      'fun()',
-                      'Registers components, resources, schedules, and systems.',
+                      'plugin',
+                      'fun()|LuaPlugin',
+                      'Builder or full lifecycle definition.',
                     ),
                   ],
                   returns: 'True when installed; false when already present.',
@@ -6923,8 +6923,11 @@ local __node_system_sets = {
 local __node_active_schedules = {}
 local __node_schedule_diagnostics = {}
 local __node_plugins = {}
+local __node_plugin_definitions = {}
 local __node_plugin_order = {}
 local __node_plugin_stack = {}
+local __node_plugins_sealed = false
+local __node_plugins_cleaned = false
 
 local function __node_diagnostic(name)
   local diagnostic = __node_schedule_diagnostics[name]
@@ -7857,13 +7860,24 @@ local function __node_apply_states()
   end
 end
 
-local function __node_plugin_definition(plugin)
+local function __node_plugin_definition(plugin, explicit_name)
+  if type(plugin) == "function" then
+    plugin = { name = explicit_name, build = plugin }
+  end
   if type(plugin) ~= "table" or type(plugin.name) ~= "string" or
       plugin.name == "" or type(plugin.build) ~= "function" then
     error("Plugin group members require non-empty name and build function")
   end
-  return { name = plugin.name, build = plugin.build,
-    enabled = plugin.enabled ~= false }
+  if plugin.finish ~= nil and type(plugin.finish) ~= "function" then
+    error("Plugin finish hook must be a function: " .. plugin.name)
+  end
+  if plugin.cleanup ~= nil and type(plugin.cleanup) ~= "function" then
+    error("Plugin cleanup hook must be a function: " .. plugin.name)
+  end
+  return {
+    name = plugin.name, build = plugin.build, finish = plugin.finish,
+    cleanup = plugin.cleanup, enabled = plugin.enabled ~= false,
+  }
 end
 
 local function __node_plugin_group(name, members)
@@ -7957,12 +7971,16 @@ function PluginGroup.members(group)
 end
 
 App = { api_version = 2 }
-function App.add_plugin(name, build)
+function App.add_plugin(name, plugin)
+  if __node_plugins_sealed then
+    error("Lua plugins are sealed before startup")
+  end
   if type(name) ~= "string" or name == "" then
     error("Plugin name must be a non-empty string")
   end
-  if type(build) ~= "function" then
-    error("Plugin builder must be a function: " .. tostring(name))
+  local definition = __node_plugin_definition(plugin, name)
+  if definition.name ~= name then
+    error("Plugin definition name does not match " .. name)
   end
   local state = __node_plugins[name]
   if state == "installed" then return false end
@@ -7976,13 +7994,14 @@ function App.add_plugin(name, build)
   end
   __node_plugins[name] = "installing"
   table.insert(__node_plugin_stack, name)
-  local ok, failure = pcall(build)
+  local ok, failure = pcall(definition.build)
   table.remove(__node_plugin_stack)
   if not ok then
     __node_plugins[name] = nil
     error("Failed to install Lua plugin '" .. name .. "': " .. tostring(failure))
   end
   __node_plugins[name] = "installed"
+  __node_plugin_definitions[name] = definition
   table.insert(__node_plugin_order, name)
   return true
 end
@@ -7998,9 +8017,32 @@ function App.add_plugin_group(group)
   local validated = __node_plugin_group(group.name, group.members)
   return App.add_plugin(validated.name, function()
     for _, plugin in ipairs(validated.members) do
-      if plugin.enabled then App.add_plugin(plugin.name, plugin.build) end
+      if plugin.enabled then App.add_plugin(plugin.name, plugin) end
     end
   end)
+end
+
+local function __node_finish_plugins()
+  if __node_plugins_sealed then return end
+  __node_plugins_sealed = true
+  for _, name in ipairs(__node_plugin_order) do
+    local finish = __node_plugin_definitions[name].finish
+    if finish ~= nil then finish() end
+  end
+end
+
+local function __node_cleanup_plugins()
+  if __node_plugins_cleaned then return end
+  __node_plugins_cleaned = true
+  local first_failure = nil
+  for index = #__node_plugin_order, 1, -1 do
+    local cleanup = __node_plugin_definitions[__node_plugin_order[index]].cleanup
+    if cleanup ~= nil then
+      local ok, failure = pcall(cleanup)
+      if not ok and first_failure == nil then first_failure = failure end
+    end
+  end
+  if first_failure ~= nil then error(first_failure) end
 end
 function App.set_error_handler(handler)
   if handler ~= nil and handler ~= "continue" and type(handler) ~= "function" then
@@ -8138,6 +8180,7 @@ function __node_dispatch(callback, entity, delta)
 end
 
 function __node_ready(entity)
+  __node_finish_plugins()
   __node_run_systems("startup", entity, 0)
   local result = __node_dispatch("ready", entity, 0)
   __node_apply_states()
@@ -8160,9 +8203,17 @@ function __node_run_schedule(schedule, entity, delta)
 end
 
 function __node_exit(entity)
-  __node_run_systems("shutdown", entity, 0)
-  local result = __node_dispatch("exit", entity, 0)
-  __node_apply_states()
+  local first_failure = nil
+  local result = nil
+  local ok, failure = pcall(__node_run_systems, "shutdown", entity, 0)
+  if not ok then first_failure = failure end
+  ok, result = pcall(__node_dispatch, "exit", entity, 0)
+  if not ok and first_failure == nil then first_failure = result end
+  ok, failure = pcall(__node_apply_states)
+  if not ok and first_failure == nil then first_failure = failure end
+  ok, failure = pcall(__node_cleanup_plugins)
+  if not ok and first_failure == nil then first_failure = failure end
+  if first_failure ~= nil then error(first_failure) end
   return result
 end
 

@@ -273,6 +273,8 @@
 ---
 ---@field name string # Stable plugin identity.
 ---@field build fun() # Composition builder executed at most once.
+---@field finish? fun() # Optional hook run after the full plugin graph builds.
+---@field cleanup? fun() # Optional reverse-order shutdown hook.
 
 ---@class LuaPluginGroup
 ---Immutable ordered and configurable Lua plugin bundle.
@@ -3410,9 +3412,9 @@ function App.configure_set(name, schedule, options) end
 ---@nodiscard
 ---Installs an idempotent Lua composition plugin.
 ---@param name string # Stable plugin identity.
----@param build fun() # Registers components, resources, schedules, and systems.
+---@param plugin fun()|LuaPlugin # Builder or full lifecycle definition.
 ---@return boolean # True when installed; false when already present.
-function App.add_plugin(name, build) end
+function App.add_plugin(name, plugin) end
 
 ---@nodiscard
 ---Tests whether a Lua plugin is installed.

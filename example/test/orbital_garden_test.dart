@@ -118,6 +118,10 @@ void main() {
       app.context.resources.get<ScriptResources>().get('lua_plugin_name'),
       'orbital_garden.director',
     );
+    expect(
+      app.context.resources.get<ScriptResources>().get('lua_plugin_finished'),
+      isTrue,
+    );
     final renderedOrbiters = app.context.world
         .query<OrbitMotion>()
         .where((row) => app.context.world.has<SceneMesh3d>(row.$1))
@@ -319,6 +323,8 @@ void main() {
           as Map<Object?, Object?>)['observed'],
       isTrue,
     );
+    final scriptResources = app.context.resources.get<ScriptResources>();
     await app.dispose();
+    expect(scriptResources.get('lua_plugin_cleaned'), isTrue);
   });
 }

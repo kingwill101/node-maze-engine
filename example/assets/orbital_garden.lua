@@ -77,7 +77,16 @@ end)
 end
 
 local garden_plugins = PluginGroup.new('orbital_garden.defaults', {
-  { name = 'orbital_garden.director', build = install_director },
+  {
+    name = 'orbital_garden.director',
+    build = install_director,
+    finish = function()
+      Resource.insert('lua_plugin_finished', true)
+    end,
+    cleanup = function()
+      Resource.insert('lua_plugin_cleaned', true)
+    end,
+  },
   {
     name = 'orbital_garden.verbose_diagnostics',
     build = function()

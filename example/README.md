@@ -43,7 +43,8 @@ It demonstrates:
 - a Lua behavior attached to an ECS entity;
 - an immutable Lua default-plugin group that packages the director's
   components, custom schedule, system sets, observers, and systems while
-  disabling optional verbose diagnostics without editing the plugin;
+  disabling optional verbose diagnostics without editing the plugin, plus
+  finish/cleanup hooks around startup and teardown;
 - a Lua batch spawn that creates two rendered orbiters through one host call
   and one deferred world command;
 - a native component requirement that lets Lua add `orbit_motion` and receive

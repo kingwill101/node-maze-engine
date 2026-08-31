@@ -268,7 +268,10 @@ void main() {
     expect(annotations, contains('---@alias SystemSchedule'));
     expect(annotations, contains('---@alias SystemHandler'));
     expect(annotations, contains('function App.add_system('));
-    expect(annotations, contains('function App.add_plugin(name, build)'));
+    expect(annotations, contains('function App.add_plugin(name, plugin)'));
+    expect(annotations, contains('---@class LuaPlugin'));
+    expect(annotations, contains('---@field finish? fun()'));
+    expect(annotations, contains('---@field cleanup? fun()'));
     expect(annotations, contains('function App.has_plugin(name)'));
     expect(annotations, contains('function App.plugins()'));
     expect(annotations, contains('function App.add_plugin_group(group)'));
@@ -2508,6 +2511,65 @@ void main() {
           ),
         ),
       ),
+    );
+  });
+
+  test('Lua plugins finish in order and clean up in reverse order', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      local function record(value)
+        Resource.insert(
+          'plugin_lifecycle',
+          (Resource.get('plugin_lifecycle') or '') .. value .. ','
+        )
+      end
+      App.add_plugin('outer', {
+        name = 'outer',
+        build = function()
+          record('outer.build')
+          App.add_plugin('inner', {
+            name = 'inner',
+            build = function() record('inner.build') end,
+            finish = function() record('inner.finish') end,
+            cleanup = function() record('inner.cleanup') end,
+          })
+        end,
+        finish = function() record('outer.finish') end,
+        cleanup = function() record('outer.cleanup') end,
+      })
+      function ready(entity)
+        local ok, message = pcall(function()
+          App.add_plugin('late', function() end)
+        end)
+        Resource.insert('plugins_sealed', not ok)
+        Resource.insert('plugins_sealed_error', tostring(message))
+      end
+    ''');
+
+    await lua.ready(root);
+    final resources = engine.resources.get<ScriptResources>();
+    expect(
+      resources.get('plugin_lifecycle'),
+      'outer.build,inner.build,inner.finish,outer.finish,',
+    );
+    expect(resources.get('plugins_sealed'), isTrue);
+    expect(
+      resources.get('plugins_sealed_error').toString(),
+      contains('Lua plugins are sealed before startup'),
+    );
+
+    await lua.exit(root);
+    expect(
+      resources.get('plugin_lifecycle'),
+      'outer.build,inner.build,inner.finish,outer.finish,'
+      'outer.cleanup,inner.cleanup,',
+    );
+    await lua.exit(root);
+    expect(
+      resources.get('plugin_lifecycle'),
+      endsWith('outer.cleanup,inner.cleanup,'),
     );
   });
 

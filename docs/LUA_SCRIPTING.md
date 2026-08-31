@@ -25,7 +25,16 @@ local function install_health()
   end)
 end
 
-App.add_plugin('combat.health', install_health)
+App.add_plugin('combat.health', {
+  name = 'combat.health',
+  build = install_health,
+  finish = function()
+    -- Runs after every nested plugin has built, before startup systems.
+  end,
+  cleanup = function()
+    -- Runs during behavior teardown after shutdown systems and exit().
+  end,
+})
 
 App.add_plugin('game.player', function()
   App.add_plugin('combat.health', install_health) -- dependency
@@ -40,6 +49,15 @@ complete plugin chain. `App.has_plugin(name)` tests one identity and
 `App.plugins()` returns successful installations in deterministic completion
 order. Like native plugin building, Lua installation is a composition boundary,
 not a mutation transaction; a failing builder aborts script loading.
+
+A function remains the compact build-only form. A `LuaPlugin` table adds
+optional `finish` and `cleanup` hooks. Finish hooks run in successful
+installation-completion order after the complete graph has built and before
+startup. Plugin registration is sealed at that boundary. Cleanup hooks run
+exactly once in reverse order after shutdown systems and the script's `exit`
+callback; cleanup continues through every hook and then reports the first
+failure. This matches native finalization and cleanup without forcing reusable
+plugins to coordinate through global lifecycle callbacks.
 
 Games can package a conventional feature suite and derive configurations
 without mutating the original group:

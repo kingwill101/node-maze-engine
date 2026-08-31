@@ -135,8 +135,9 @@ Mutable parent components must never be retained across this boundary.
   dependencies. Immutable `PluginGroup` configurations provide replace,
   enable/disable, append, and before/after insertion semantics matching the
   native plugin-group surface. Installation order is inspectable and dependency
-  cycles report their complete chain, letting games stay modular without Dart
-  glue.
+  cycles report their complete chain. Optional finish hooks run after the graph
+  is sealed and before startup; cleanup hooks run once in reverse order after
+  scripted shutdown. Games can therefore stay modular without Dart glue.
 - `StateMachine<T>`: deferred typed state changes with automatic enter, exit,
   and exact-transition schedules plus transition events.
 - `SceneTree`: optional stable paths over flat ECS entities for Lua and tools.

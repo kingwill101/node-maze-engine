@@ -972,6 +972,18 @@
               "type": "fun()",
               "description": "Composition builder executed at most once.",
               "required": true
+            },
+            {
+              "key": "finish",
+              "type": "fun()",
+              "description": "Optional hook run after the full plugin graph builds.",
+              "required": false
+            },
+            {
+              "key": "cleanup",
+              "type": "fun()",
+              "description": "Optional reverse-order shutdown hook.",
+              "required": false
             }
           ]
         },
@@ -14157,7 +14169,7 @@
           "kind": "function",
           "library": "App",
           "category": "scripting",
-          "signature": "add_plugin name build",
+          "signature": "add_plugin name plugin",
           "summary": "Installs an idempotent Lua composition plugin.",
           "params": [
             {
@@ -14167,9 +14179,9 @@
               "optional": false
             },
             {
-              "name": "build",
-              "type": "fun()",
-              "description": "Registers components, resources, schedules, and systems.",
+              "name": "plugin",
+              "type": "fun()|LuaPlugin",
+              "description": "Builder or full lifecycle definition.",
               "optional": false
             }
           ],

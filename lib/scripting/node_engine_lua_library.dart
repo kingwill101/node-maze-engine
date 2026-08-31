@@ -1695,6 +1695,16 @@ class NodeEngineLuaLibrary extends Library {
           description: 'Composition builder executed at most once.',
           required: true,
         ),
+        FieldDoc(
+          key: 'finish',
+          type: 'fun()',
+          description: 'Optional hook run after the full plugin graph builds.',
+        ),
+        FieldDoc(
+          key: 'cleanup',
+          type: 'fun()',
+          description: 'Optional reverse-order shutdown hook.',
+        ),
       ],
     ),
     TableDoc(
