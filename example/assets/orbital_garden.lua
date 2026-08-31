@@ -154,10 +154,6 @@ function ready(entity)
     })
   end
   Resource.insert('lua_batch_orbiter_count', #batch_orbiters)
-  Commands.spawn({
-    properties = { kind = 'asset_behavior_probe' },
-    lua_behavior = { asset = 'assets/orbiting_probe.lua' },
-  })
   Commands.add(entity, 'garden_director', { signal = 'verdant', samples = 0 })
   Commands.add(entity, 'orbit_motion', {
     radius = 4.7,

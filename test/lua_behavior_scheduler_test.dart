@@ -4,11 +4,14 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/assets/assets.dart';
+import 'package:node/assets/scene_archive_asset.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/events.dart';
 import 'package:node/engine/event_binding.dart';
 import 'package:node/engine/entity.dart';
 import 'package:node/engine/schedule.dart';
+import 'package:node/engine/scene_archive.dart';
+import 'package:node/engine/scene_tree.dart';
 import 'package:node/engine/system.dart';
 import 'package:node/engine/world.dart';
 import 'package:node/game/components.dart';
@@ -707,6 +710,58 @@ void main() {
     expect(scheduler.length, 1);
     await app.dispose();
   });
+
+  test(
+    'scene archive instances automatically attach restored behaviors',
+    () async {
+      final source = MemoryAssetSource({
+        'scripts/archived.lua': utf8.encode('''
+        function ready(entity)
+          entity_set_property(entity, 'archive_behavior_ready', true)
+        end
+      '''),
+      });
+      final scheduler = LuaBehaviorScheduler();
+      final app = GameApp()
+        ..addPlugin(AssetPlugin(source: source))
+        ..addPlugin(const SceneArchiveAssetPlugin())
+        ..addPlugin(LuaBehaviorPlugin(scheduler: scheduler));
+      final authoredWorld = World();
+      final authoredTree = SceneTree();
+      final authored = authoredWorld.create([
+        const LuaBehaviorScript.asset('scripts/archived.lua'),
+      ]);
+      authoredTree.register('/root/archived-agent', authored);
+      final snapshot = SceneArchive(
+        app.context.resources.get<SceneArchiveCodecRegistry>(),
+      ).capture(authoredWorld, authoredTree);
+      final entityRecord =
+          (snapshot['entities']! as List<Object?>).single
+              as Map<String, Object?>;
+      expect(
+        (entityRecord['native_components']! as Map)['lua_behavior'],
+        containsPair('asset', 'scripts/archived.lua'),
+      );
+
+      final instance = app.context.resources.get<SceneArchiveSpawner>().spawn(
+        SceneArchiveAsset(snapshot),
+        pathPrefix: '/root/instance',
+      );
+      await app.context.resources.get<LuaBehaviorAttachments>().synchronize(
+        app.context,
+      );
+
+      final restored = instance.entities.single;
+      expect(scheduler.contains(restored), isTrue);
+      expect(
+        app.context.world
+            .get<ScriptProperties>(restored)
+            .values['archive_behavior_ready'],
+        isTrue,
+      );
+      await app.dispose();
+    },
+  );
 }
 
 class _SerialProbeScheduler extends LuaBehaviorScheduler {

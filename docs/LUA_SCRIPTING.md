@@ -71,6 +71,12 @@ with inline source, or detached after a runtime failure. A successful
 using that path. If the new Lua source fails to load, the previous VM remains
 attached and receives subsequent frame/fixed ticks.
 
+Because `lua_behavior` is a reflected native component, `SceneArchive`
+captures its inline source or asset path like any other registered component.
+Instances restored through `SceneArchiveSpawner` are observed by the same
+incremental attachment system and start their VMs at the next reconciliation
+or explicit `LuaBehaviorAttachments.synchronize(context)` loading boundary.
+
 ## Lua plugins
 
 Reusable Lua features can install through the same composition boundary as

@@ -134,6 +134,13 @@ void main() {
       isTrue,
     );
     final probe = probes.single.$1;
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_scene_asset_entity',
+      ),
+      probe.id,
+      reason: 'the visible probe is the behavior-bearing archive instance',
+    );
     expect(app.context.world.get<SceneMeshParticle3d>(probe).particle.rate, 18);
     expect(app.context.world.get<SceneTrail3d>(probe).maxPoints, 80);
     expect(

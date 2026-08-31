@@ -75,6 +75,12 @@ class OrbitalGardenPlugin implements GamePlugin {
               'transform': {'x': 0, 'y': 0, 'z': 0},
               'properties': {'kind': 'archive-seed'},
               'groups': ['garden-template'],
+              'native_components': {
+                'lua_behavior': {
+                  'asset': 'assets/orbiting_probe.lua',
+                  'enabled': true,
+                },
+              },
             },
           ],
         }),

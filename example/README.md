@@ -43,8 +43,9 @@ It demonstrates:
 - an asset-backed Lua behavior attached through the reflected
   `LuaBehaviorScript` ECS component rather than a host-owned runtime
   constructor or direct bundle read;
-- recursive behavior composition: the director spawns a visible probe whose
-  separate Lua asset attaches itself through the same ECS component;
+- recursive behavior composition: the director instantiates a scene archive
+  whose reflected `lua_behavior` component loads a separate Lua asset and
+  turns the restored entity into a visible probe;
 - a Lua-authored Flutter Scene capability probe combining an emissive PBR
   icosphere, deterministic 3D mesh particles, a renderer-owned ribbon trail,
   and a dynamic point light on one ECS entity;
