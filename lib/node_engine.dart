@@ -36,6 +36,7 @@ export 'scene/render_plugin.dart';
 export 'scene/flutter_scene_adapter.dart';
 export 'scripting/node_engine_lua_library.dart';
 export 'scripting/lua_behavior_runtime.dart';
+export 'scripting/lua_behavior_plugin.dart';
 export 'scripting/lua_behavior_scheduler.dart';
 export 'scripting/lua_events.dart';
 export 'scripting/script_resources.dart';

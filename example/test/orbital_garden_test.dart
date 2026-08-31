@@ -12,6 +12,7 @@ void main() {
       app.plugins,
       containsAll([
         'node.default_plugins',
+        'node.lua_behavior',
         'node.scene_render',
         'example.orbital_garden',
       ]),
@@ -39,7 +40,7 @@ void main() {
       (batch) => batch.any((system) => system.label == 'garden.orbit'),
     );
     final luaBatch = fixedPlan.indexWhere(
-      (batch) => batch.any((system) => system.label == 'garden.lua'),
+      (batch) => batch.any((system) => system.label == 'lua_behavior.fixed'),
     );
     expect(orbitBatch, greaterThanOrEqualTo(0));
     expect(luaBatch, greaterThan(orbitBatch));

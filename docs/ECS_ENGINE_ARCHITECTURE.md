@@ -590,7 +590,9 @@ therefore does not need to masquerade as deterministic simulation.
   non-negative relative speed, and fixed schedules stop consuming time while
   paused;
 - `InputPlugin`: platform-neutral button transitions and named action maps;
-- `TransformPlugin`: local/global transforms plus parent/children propagation.
+- `TransformPlugin`: local/global transforms plus parent/children propagation;
+- `LuaBehaviorPlugin`: a shared behavior scheduler wired to both frame and
+  fixed schedules, with automatic VM teardown during plugin cleanup.
 
 Platform adapters feed stable button codes into `ButtonInput<String>` before
 `GameApp.update`. Game code consumes named actions through `ActionInput`, so

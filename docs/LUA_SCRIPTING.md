@@ -7,8 +7,30 @@ queued until the next safe scripting tick.
 Scripts may register systems on the `shutdown` schedule and define an
 `exit(entity)` callback. Shutdown systems run first. Explicit scheduler
 detach, hot replacement, and clear operations wait for any in-flight fixed
-tick before invoking this lifecycle, so save data and script-owned effects are
-not abandoned midway through a callback.
+or frame tick before invoking this lifecycle, so save data and script-owned
+effects are not abandoned midway through a callback.
+
+`DefaultPlugins` installs `LuaBehaviorPlugin`, which owns the shared scheduler
+resource and drives both standard clocks. A custom game can replace that
+member to declare ordering against native systems while retaining a scheduler
+used by its loader:
+
+```dart
+final scripts = LuaBehaviorScheduler();
+final app = GameApp()
+  ..addPlugin(
+    DefaultPlugins().set(
+      LuaBehaviorPlugin(
+        scheduler: scripts,
+        fixedAfter: const {'physics.step'},
+        frameBefore: const {'camera.follow'},
+      ),
+    ),
+  );
+```
+
+Disposing the app clears every attached VM through its shutdown lifecycle.
+Games therefore do not need scheduler driver or cleanup systems of their own.
 
 ## Lua plugins
 

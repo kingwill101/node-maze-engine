@@ -20,8 +20,17 @@ GameApp createOrbitalGarden(LuaBehaviorScheduler scripts) {
       ),
     );
   return GameApp()
-    ..addPlugin(DefaultPlugins().disable('node.input'))
-    ..insertResource(scripts)
+    ..addPlugin(
+      DefaultPlugins()
+          .disable('node.input')
+          .set(
+            LuaBehaviorPlugin(
+              scheduler: scripts,
+              fixedAfter: const {'garden.orbit'},
+              frameBefore: const {'garden.events'},
+            ),
+          ),
+    )
     ..addPlugin(const SceneRenderPlugin())
     ..addPlugin(const OrbitalGardenPlugin())
     ..addSubApp(
@@ -164,13 +173,6 @@ class OrbitalGardenPlugin implements GamePlugin {
           resourceWrites: {'event:orbit_completed'},
         ),
       )
-      ..addSystem(
-        ScheduleLabel.fixedUpdate,
-        const LuaGardenSystem(),
-        label: 'garden.lua',
-        after: const {'garden.orbit'},
-        access: const SystemAccess(exclusive: true),
-      )
       ..addLocalSystem<EventReader<OrbitCompleted>>(
         ScheduleLabel.update,
         create: EventReader<OrbitCompleted>.new,
@@ -180,13 +182,6 @@ class OrbitalGardenPlugin implements GamePlugin {
           resourceReads: {'event:orbit_completed'},
           resourceWrites: {'garden_stats'},
         ),
-      )
-      ..addSystem(
-        ScheduleLabel.update,
-        const LuaGardenFrameSystem(),
-        label: 'garden.lua_frame',
-        before: const {'garden.events'},
-        access: const SystemAccess(exclusive: true),
       )
       ..addSystem(
         ScheduleLabel.update,
@@ -436,20 +431,4 @@ void countCompletedOrbits(
   final events = context.events.read(reader);
   if (events.isEmpty) return;
   context.resources.getMut<GardenStats>().orbitsCompleted += events.length;
-}
-
-class LuaGardenSystem implements EngineSystem {
-  const LuaGardenSystem();
-
-  @override
-  void update(EngineContext context, double deltaSeconds) =>
-      context.resources.get<LuaBehaviorScheduler>().fixedUpdate(deltaSeconds);
-}
-
-class LuaGardenFrameSystem implements EngineSystem {
-  const LuaGardenFrameSystem();
-
-  @override
-  void update(EngineContext context, double deltaSeconds) =>
-      context.resources.get<LuaBehaviorScheduler>().update(deltaSeconds);
 }

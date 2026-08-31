@@ -3,6 +3,7 @@ import 'package:vector_math/vector_math.dart';
 import '../assets/assets.dart';
 import '../assets/scene_archive_asset.dart';
 import '../audio/audio_components.dart';
+import '../scripting/lua_behavior_plugin.dart';
 import 'app.dart';
 import 'entity.dart';
 import 'hierarchy.dart';
@@ -330,5 +331,6 @@ class DefaultPlugins extends PluginGroup {
         TimePlugin(),
         InputPlugin(),
         TransformPlugin(),
+        LuaBehaviorPlugin(),
       ]);
 }

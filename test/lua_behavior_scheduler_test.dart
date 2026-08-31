@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:node/engine/app.dart';
+import 'package:node/engine/schedule.dart';
 import 'package:node/engine/system.dart';
 import 'package:node/game/components.dart';
+import 'package:node/scripting/lua_behavior_plugin.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:node/scripting/lua_behavior_scheduler.dart';
 
@@ -185,4 +188,65 @@ void main() {
       expect(values['frame_runs'], 1);
     },
   );
+
+  test('Lua behavior plugin owns both clocks and teardown', () async {
+    final scheduler = LuaBehaviorScheduler();
+    final app = GameApp(fixedDelta: .05)
+      ..addPlugin(LuaBehaviorPlugin(scheduler: scheduler));
+    final entity = app.context.world.create([ScriptProperties()]);
+
+    await scheduler.attach(
+      entity: entity,
+      runtime: LuaBehaviorRuntime(app.context),
+      source: '''
+        function ready(entity)
+          entity_set_property(entity, 'frame_total', 0)
+          entity_set_property(entity, 'fixed_total', 0)
+        end
+        function update(entity, delta)
+          entity_set_property(
+            entity,
+            'frame_total',
+            entity_get_property(entity, 'frame_total') + delta
+          )
+        end
+        function fixed_update(entity, delta)
+          entity_set_property(
+            entity,
+            'fixed_total',
+            entity_get_property(entity, 'fixed_total') + delta
+          )
+        end
+        function exit(entity)
+          entity_set_property(entity, 'exited', true)
+        end
+      ''',
+    );
+
+    app.update(.1);
+    await scheduler.idle;
+    final values = app.context.world.get<ScriptProperties>(entity).values;
+    expect(values['frame_total'], closeTo(.1, 1e-9));
+    expect(values['fixed_total'], closeTo(.1, 1e-9));
+    expect(
+      app
+          .executionPlan(ScheduleLabel.update)
+          .expand((batch) => batch)
+          .single
+          .label,
+      'lua_behavior.frame',
+    );
+    expect(
+      app
+          .executionPlan(ScheduleLabel.fixedUpdate)
+          .expand((batch) => batch)
+          .single
+          .label,
+      'lua_behavior.fixed',
+    );
+
+    await app.dispose();
+    expect(values['exited'], isTrue);
+    expect(scheduler.length, 0);
+  });
 }

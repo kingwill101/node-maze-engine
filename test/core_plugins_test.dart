@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/core_plugins.dart';
 import 'package:node/engine/entity.dart';
+import 'package:node/scripting/lua_behavior_scheduler.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
@@ -17,6 +18,8 @@ void main() {
     expect(frame.frame, 1);
     expect(fixed.tick, 2);
     expect(fixed.elapsed, closeTo(.2, 1e-10));
+    expect(app.plugins, contains('node.lua_behavior'));
+    expect(app.context.resources.contains<LuaBehaviorScheduler>(), isTrue);
   });
 
   test('input actions preserve transitions for one application frame', () {

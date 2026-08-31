@@ -4,6 +4,7 @@ import '../engine/system.dart';
 import '../engine/schedule.dart';
 import '../engine/scene_tree.dart';
 import '../scripting/lua_behavior_scheduler.dart';
+import '../scripting/lua_behavior_plugin.dart';
 import '../scripting/lua_behavior_runtime.dart';
 import '../platformer/platformer_components.dart';
 import '../platformer/platformer_system.dart';
@@ -45,6 +46,7 @@ class MazeGame {
       )
       ..addSystem(ScheduleLabel.fixedUpdate, _ParticleLifetimeSystem())
       ..addSystem(ScheduleLabel.fixedUpdate, _GhostCollisionSystem());
+    app.addPlugin(LuaBehaviorPlugin(scheduler: scripts));
     _buildWorld();
     if (this.level.cameraMode == CameraMode.firstPerson) {
       _initializeFirstPersonFacing();
@@ -521,7 +523,6 @@ $autoloadSource
 
   void advance(double deltaSeconds) {
     app.update(deltaSeconds);
-    scripts.fixedUpdate(deltaSeconds);
   }
 }
 
