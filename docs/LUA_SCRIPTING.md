@@ -831,6 +831,9 @@ local updated = Assets.reload(dialogue)
 for _, event in ipairs(Assets.events()) do
   print(event.kind, event.handle, event.path, event.error)
 end
+for _, dependency in ipairs(Assets.dependencies(dialogue)) do
+  print(dependency.type, dependency.path)
+end
 Assets.remove(dialogue)
 ```
 
@@ -839,7 +842,10 @@ bundles, web delivery, native files, or editor-managed sources. Lifecycle
 events are retained independently per Lua VM and report added, loaded,
 modified, failed, and removed transitions. Removing an in-flight asset cancels
 its waiters and suppresses late completion; overlapping reload requests share
-one generation rather than orphaning either caller.
+one generation rather than orphaning either caller. Loaders also form a typed,
+cycle-checked dependency graph. Reloading a path rebuilds transitive dependents
+in dependency order; `Assets.dependencies` and `Assets.dependents` expose the
+direct graph around a text handle for diagnostics and editor tooling.
 
 ## Spatial audio
 

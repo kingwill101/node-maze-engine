@@ -163,6 +163,13 @@
 ---@field removed boolean # Removed since the supplied cursor.
 ---@field cursor ResourceChangeCursor # Cursor to provide to the next read.
 
+---@class AssetDependency
+---Type-erased identity in the asset dependency graph.
+---
+---@field handle integer # Stable asset identifier.
+---@field path string # Normalized logical path.
+---@field type string # Registered Dart asset type name.
+
 ---@class TextAssetEvent
 ---One retained text-asset lifecycle transition.
 ---
@@ -2680,6 +2687,16 @@ function Assets.remove(handle) end
 ---@nodiscard
 ---Returns text-asset lifecycle events not yet read by this VM.
 function Assets.events() end
+
+---@nodiscard
+---Returns direct assets requested by this asset loader.
+---@param handle integer # Text asset handle.
+function Assets.dependencies(handle) end
+
+---@nodiscard
+---Returns loaded assets that directly depend on this asset.
+---@param handle integer # Text asset handle.
+function Assets.dependents(handle) end
 
 ---@type table
 EnvironmentAssets = EnvironmentAssets or {}

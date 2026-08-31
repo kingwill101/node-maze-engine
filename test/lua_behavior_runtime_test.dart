@@ -108,6 +108,9 @@ void main() {
     expect(annotations, contains('function Assets.load_text(path)'));
     expect(annotations, contains('function Assets.events()'));
     expect(annotations, contains('function Assets.remove(handle)'));
+    expect(annotations, contains('function Assets.dependencies(handle)'));
+    expect(annotations, contains('function Assets.dependents(handle)'));
+    expect(annotations, contains('---@class AssetDependency'));
     expect(annotations, contains('---@class TextAssetEvent'));
     expect(annotations, contains('---@alias AssetEventKind'));
     expect(annotations, contains('---@alias AssetLoadState'));
@@ -1384,6 +1387,8 @@ void main() {
         local loaded = Assets.events()
         entity_set_property(entity, 'asset_loaded_events', #loaded)
         entity_set_property(entity, 'asset_loaded_kind', loaded[1].kind)
+        entity_set_property(entity, 'asset_dependency_count', #Assets.dependencies(handle))
+        entity_set_property(entity, 'asset_dependent_count', #Assets.dependents(handle))
         Assets.remove(handle)
         local removed = Assets.events()
         entity_set_property(entity, 'asset_removed_events', #removed)
@@ -1399,6 +1404,8 @@ void main() {
     expect(properties['asset_state'], 'loaded');
     expect(properties['asset_loaded_events'], 1);
     expect(properties['asset_loaded_kind'], 'loaded');
+    expect(properties['asset_dependency_count'], 0);
+    expect(properties['asset_dependent_count'], 0);
     expect(properties['asset_removed_events'], 1);
     expect(properties['asset_removed_kind'], 'removed');
     expect(properties['asset_removed_state'], 'not_loaded');

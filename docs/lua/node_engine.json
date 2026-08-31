@@ -544,6 +544,30 @@
           ]
         },
         {
+          "name": "AssetDependency",
+          "description": "Type-erased identity in the asset dependency graph.",
+          "fields": [
+            {
+              "key": "handle",
+              "type": "integer",
+              "description": "Stable asset identifier.",
+              "required": true
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "description": "Normalized logical path.",
+              "required": true
+            },
+            {
+              "key": "type",
+              "type": "string",
+              "description": "Registered Dart asset type name.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "TextAssetEvent",
           "description": "One retained text-asset lifecycle transition.",
           "fields": [
@@ -11408,6 +11432,44 @@
           "summary": "Returns text-asset lifecycle events not yet read by this VM.",
           "params": [],
           "returnType": "TextAssetEvent[]",
+          "nodiscard": true
+        },
+        {
+          "name": "dependencies",
+          "qualifiedName": "Assets.dependencies",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "dependencies handle",
+          "summary": "Returns direct assets requested by this asset loader.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ],
+          "returnType": "AssetDependency[]",
+          "nodiscard": true
+        },
+        {
+          "name": "dependents",
+          "qualifiedName": "Assets.dependents",
+          "kind": "function",
+          "library": "Assets",
+          "category": "scripting",
+          "signature": "dependents handle",
+          "summary": "Returns loaded assets that directly depend on this asset.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle.",
+              "optional": false
+            }
+          ],
+          "returnType": "AssetDependency[]",
           "nodiscard": true
         }
       ]

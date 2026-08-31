@@ -615,6 +615,11 @@ failure, and removal. Concurrent reload callers share the active generation.
 Removal or server shutdown invalidates that generation, completes waiters with
 `AssetLoadCancelledException`, disposes any late result, and cannot emit a
 stale loaded event after removal.
+Loader calls through `AssetLoadContext.load` form a typed dependency graph.
+Cycles fail explicitly instead of deadlocking two `wait` calls, dependencies
+and dependents are inspectable through type-erased `AssetReference` values,
+and `reloadPath` rebuilds transitive dependents in deterministic dependency
+order after the changed asset succeeds.
 
 Fieldless native tags use `ReflectedNativeMarker<T>`, which supplies the empty
 schema and portable codec automatically. Core gameplay components such as

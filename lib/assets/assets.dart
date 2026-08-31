@@ -27,6 +27,19 @@ class AssetHandle<T extends Object> {
   String toString() => 'AssetHandle<$T>($id, $path)';
 }
 
+/// Type-erased asset identity used by dependency inspectors and tooling.
+class AssetReference {
+  const AssetReference({
+    required this.id,
+    required this.path,
+    required this.type,
+  });
+
+  final int id;
+  final String path;
+  final Type type;
+}
+
 enum AssetEventKind { added, loaded, modified, failed, removed }
 
 /// Delivered to waiters when an in-flight load cannot complete because its
@@ -96,13 +109,16 @@ abstract interface class AssetLoader<T extends Object> {
 }
 
 class AssetLoadContext {
-  const AssetLoadContext(this.server, this.source);
+  const AssetLoadContext(this.server, this.source) : _owner = null;
+  const AssetLoadContext._(this.server, this.source, this._owner);
 
   final AssetServer server;
   final AssetSource source;
+  final _AssetKey? _owner;
 
   Future<Uint8List> read(String path) => source.read(path);
-  AssetHandle<T> load<T extends Object>(String path) => server.load<T>(path);
+  AssetHandle<T> load<T extends Object>(String path) =>
+      server._loadDependency<T>(_owner, path);
   Future<T> wait<T extends Object>(AssetHandle<T> handle) =>
       server.wait(handle);
 }
@@ -150,6 +166,8 @@ class AssetServer implements DisposableResource {
   final AssetSource source;
   final Map<Type, List<Object>> _loaders = {};
   final Map<_AssetKey, _AssetRecord<Object>> _records = {};
+  final Map<_AssetKey, Set<_AssetKey>> _dependencies = {};
+  final Map<_AssetKey, Set<_AssetKey>> _dependents = {};
   int _nextId = 1;
   bool _disposed = false;
 
@@ -228,16 +246,66 @@ class AssetServer implements DisposableResource {
 
   Future<void> reloadPath(String path) async {
     final normalized = _normalize(path);
-    final matching = _records.values
-        .where((record) => record.handle.path == normalized)
-        .toList();
-    await Future.wait([for (final record in matching) _reloadUntyped(record)]);
+    var frontier = <_AssetKey>[
+      for (final entry in _records.entries)
+        if (entry.value.handle.path == normalized) entry.key,
+    ];
+    final visited = <_AssetKey>{};
+    while (frontier.isNotEmpty) {
+      frontier.sort(
+        (first, second) =>
+            _records[first]!.handle.id.compareTo(_records[second]!.handle.id),
+      );
+      for (final key in frontier) {
+        if (visited.add(key)) await _reloadUntyped(_records[key]!);
+      }
+      final next = <_AssetKey>{};
+      for (final key in frontier) {
+        for (final dependent in _dependents[key] ?? const <_AssetKey>{}) {
+          if (!visited.contains(dependent) && _records.containsKey(dependent)) {
+            next.add(dependent);
+          }
+        }
+      }
+      frontier = next.toList();
+    }
+  }
+
+  /// Returns direct dependencies captured during the handle's latest load.
+  List<AssetReference> dependencies<T extends Object>(AssetHandle<T> handle) {
+    final key = _AssetKey(T, handle.path);
+    if (_record(handle) == null) return const [];
+    return List.unmodifiable([
+      for (final dependency in _dependencies[key] ?? const <_AssetKey>{})
+        if (_records[dependency] case final record?)
+          AssetReference(
+            id: record.handle.id,
+            path: record.handle.path,
+            type: dependency.type,
+          ),
+    ]);
+  }
+
+  /// Returns direct loaded assets whose loaders requested [handle].
+  List<AssetReference> dependents<T extends Object>(AssetHandle<T> handle) {
+    final key = _AssetKey(T, handle.path);
+    if (_record(handle) == null) return const [];
+    return List.unmodifiable([
+      for (final dependent in _dependents[key] ?? const <_AssetKey>{})
+        if (_records[dependent] case final record?)
+          AssetReference(
+            id: record.handle.id,
+            path: record.handle.path,
+            type: dependent.type,
+          ),
+    ]);
   }
 
   Future<void> remove<T extends Object>(AssetHandle<T> handle) async {
     final key = _AssetKey(T, handle.path);
     final record = _records.remove(key) as _AssetRecord<T>?;
     if (record == null || record.handle.id != handle.id) return;
+    _clearDependencies(key);
     record.generation++;
     if (!record.completer.isCompleted) {
       record.completer.completeError(
@@ -265,6 +333,8 @@ class AssetServer implements DisposableResource {
     required bool modified,
   }) {
     final completer = record.completer;
+    final owner = _AssetKey(T, record.handle.path);
+    _clearDependencies(owner);
     final loaders = (_loaders[T] ?? const <Object>[]).cast<AssetLoader<T>>();
     final loader = loaders
         .where((candidate) => candidate.canLoad(record.handle.path))
@@ -287,7 +357,10 @@ class AssetServer implements DisposableResource {
       ..error = null;
     final generation = ++record.generation;
     Future<T>.sync(
-      () => loader.load(record.handle.path, AssetLoadContext(this, source)),
+      () => loader.load(
+        record.handle.path,
+        AssetLoadContext._(this, source, owner),
+      ),
     ).then(
       (asset) async {
         if (_disposed || record.generation != generation) {
@@ -326,6 +399,49 @@ class AssetServer implements DisposableResource {
     await record.reload();
   }
 
+  AssetHandle<T> _loadDependency<T extends Object>(
+    _AssetKey? owner,
+    String path,
+  ) {
+    final handle = load<T>(path);
+    if (owner != null) {
+      _linkDependency(owner, _AssetKey(T, handle.path));
+    }
+    return handle;
+  }
+
+  void _linkDependency(_AssetKey owner, _AssetKey dependency) {
+    if (owner == dependency || _reaches(dependency, owner)) {
+      throw StateError(
+        'Asset dependency cycle: ${owner.path} -> ${dependency.path}',
+      );
+    }
+    (_dependencies[owner] ??= {}).add(dependency);
+    (_dependents[dependency] ??= {}).add(owner);
+  }
+
+  bool _reaches(_AssetKey from, _AssetKey target) {
+    final pending = <_AssetKey>[from];
+    final visited = <_AssetKey>{};
+    while (pending.isNotEmpty) {
+      final current = pending.removeLast();
+      if (!visited.add(current)) continue;
+      if (current == target) return true;
+      pending.addAll(_dependencies[current] ?? const <_AssetKey>{});
+    }
+    return false;
+  }
+
+  void _clearDependencies(_AssetKey owner) {
+    final dependencies = _dependencies.remove(owner);
+    if (dependencies == null) return;
+    for (final dependency in dependencies) {
+      final dependents = _dependents[dependency];
+      dependents?.remove(owner);
+      if (dependents?.isEmpty ?? false) _dependents.remove(dependency);
+    }
+  }
+
   static String _normalize(String path) {
     final parts = <String>[];
     for (final part in path.replaceAll('\\', '/').split('/')) {
@@ -362,6 +478,8 @@ class AssetServer implements DisposableResource {
     }
     _records.clear();
     _loaders.clear();
+    _dependencies.clear();
+    _dependents.clear();
   }
 }
 

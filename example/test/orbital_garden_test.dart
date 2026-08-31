@@ -116,6 +116,12 @@ void main() {
       app.context.resources.get<ScriptResources>().get('lua_asset_event_kind'),
       'added',
     );
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_asset_dependency_count',
+      ),
+      0,
+    );
     final luaPlan = app.context.resources.get<ScriptResources>().get(
       'lua_schedule_plan',
     );

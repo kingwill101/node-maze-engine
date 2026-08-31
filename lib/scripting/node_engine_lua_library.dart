@@ -1284,6 +1284,30 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'AssetDependency',
+      description: 'Type-erased identity in the asset dependency graph.',
+      fields: [
+        FieldDoc(
+          key: 'handle',
+          type: 'integer',
+          description: 'Stable asset identifier.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'path',
+          type: 'string',
+          description: 'Normalized logical path.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'type',
+          type: 'string',
+          description: 'Registered Dart asset type name.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'TextAssetEvent',
       description: 'One retained text-asset lifecycle transition.',
       fields: [

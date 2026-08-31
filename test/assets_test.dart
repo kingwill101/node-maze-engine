@@ -59,6 +59,36 @@ void main() {
     final campaign = assets.load<_ReferenceAsset>('campaign.ref');
     expect((await assets.wait(campaign)).value, 'chapter one');
     expect(assets.handles<TextAsset>(), hasLength(1));
+    final chapter = assets.handles<TextAsset>().single;
+    expect(assets.dependencies(campaign).single.id, chapter.id);
+    expect(assets.dependencies(campaign).single.path, 'chapter.txt');
+    expect(assets.dependents(chapter).single.id, campaign.id);
+    expect(assets.dependents(chapter).single.path, 'campaign.ref');
+
+    source.assets['chapter.txt'] = utf8.encode('chapter two');
+    await assets.reloadPath('chapter.txt');
+    expect(assets.get(campaign)?.value, 'chapter two');
+    await app.dispose();
+  });
+
+  test('asset dependency cycles fail instead of deadlocking', () async {
+    final source = MemoryAssetSource({
+      'a.cycle': utf8.encode('b.cycle'),
+      'b.cycle': utf8.encode('a.cycle'),
+    });
+    final app = GameApp()..addPlugin(AssetPlugin(source: source));
+    final assets = app.context.resources.get<AssetServer>()
+      ..registerLoader(const _CyclicLoader());
+
+    final handle = assets.load<_CyclicAsset>('a.cycle');
+    await expectLater(
+      assets.wait(handle),
+      throwsA(
+        predicate(
+          (error) => error.toString().contains('Asset dependency cycle'),
+        ),
+      ),
+    );
     await app.dispose();
   });
 
@@ -185,5 +215,24 @@ class _ReferenceLoader implements AssetLoader<_ReferenceAsset> {
     final dependencyPath = utf8.decode(await context.read(path));
     final dependency = context.load<TextAsset>(dependencyPath);
     return _ReferenceAsset((await context.wait(dependency)).text);
+  }
+}
+
+class _CyclicAsset {
+  const _CyclicAsset();
+}
+
+class _CyclicLoader implements AssetLoader<_CyclicAsset> {
+  const _CyclicLoader();
+
+  @override
+  bool canLoad(String path) => path.endsWith('.cycle');
+
+  @override
+  Future<_CyclicAsset> load(String path, AssetLoadContext context) async {
+    final dependencyPath = utf8.decode(await context.read(path));
+    final dependency = context.load<_CyclicAsset>(dependencyPath);
+    await context.wait(dependency);
+    return const _CyclicAsset();
   }
 }

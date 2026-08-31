@@ -2056,6 +2056,20 @@ class LuaBehaviorRuntime {
               returnType: 'TextAssetEvent[]',
             ),
           ),
+          'dependencies': (
+            callback: native('asset_dependencies'),
+            doc: doc('Returns direct assets requested by this asset loader.', [
+              DocParam('handle', 'integer', 'Text asset handle.'),
+            ], returnType: 'AssetDependency[]'),
+          ),
+          'dependents': (
+            callback: native('asset_dependents'),
+            doc: doc(
+              'Returns loaded assets that directly depend on this asset.',
+              [DocParam('handle', 'integer', 'Text asset handle.')],
+              returnType: 'AssetDependency[]',
+            ),
+          ),
         },
       ),
     );
@@ -5493,6 +5507,23 @@ class LuaBehaviorRuntime {
             'path': event.handle.path,
             'error': event.error?.toString(),
           },
+      ];
+    });
+    Map<String, Object?> assetReference(AssetReference reference) => {
+      'handle': reference.id,
+      'path': reference.path,
+      'type': reference.type.toString(),
+    };
+    _expose('asset_dependencies', (args) {
+      return [
+        for (final reference in _assets.dependencies(_textAssetHandle(args)))
+          assetReference(reference),
+      ];
+    });
+    _expose('asset_dependents', (args) {
+      return [
+        for (final reference in _assets.dependents(_textAssetHandle(args)))
+          assetReference(reference),
       ];
     });
     _expose('environment_asset_preload', (args) async {
