@@ -580,6 +580,10 @@ one serialized dispatcher. Each clock accumulates independently while a VM is
 busy, signals are delivered at the next safe dispatch, and deferred commands
 flush after every completed behavior batch. Frame-driven presentation logic
 therefore does not need to masquerade as deterministic simulation.
+`LuaBehaviorScheduler.diagnostics` snapshots request and coalescing counts,
+submitted versus dispatched time, batch failures, and last/total/maximum wall
+time separately for each clock. It also reports live behavior, busy, and
+pending-batch state. These measurements can be cleared without detaching VMs.
 
 ## Plugin boundary
 

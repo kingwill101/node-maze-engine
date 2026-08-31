@@ -216,6 +216,8 @@ void main() {
     ) as Map;
     expect(frameClock['frames'], greaterThanOrEqualTo(1));
     expect(frameClock['elapsed'], greaterThan(0));
+    expect(scripts.diagnostics.frame.batches, greaterThanOrEqualTo(1));
+    expect(scripts.diagnostics.frame.failures, 0);
     scripts.fixedUpdate(1 / 60);
     await scripts.clear();
     final targetedSignal = app.context.resources.get<ScriptResources>().get(

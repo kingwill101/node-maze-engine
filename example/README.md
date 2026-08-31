@@ -45,6 +45,7 @@ It demonstrates:
   configurable default-plugin member;
 - serialized Lua frame and fixed schedules, with the frame clock sampled by a
   Lua system and the fixed clock driving deterministic orbit behavior;
+- live Lua scheduler batch/coalescing diagnostics rendered in the host HUD;
 - an immutable Lua default-plugin group that packages the director's
   components, custom schedule, system sets, observers, and systems while
   disabling optional verbose diagnostics without editing the plugin, plus

@@ -186,8 +186,50 @@ void main() {
       expect(values['fixed_total'], closeTo(.02, 1e-9));
       expect(values['frame_total'], closeTo(.06, 1e-9));
       expect(values['frame_runs'], 1);
+      final diagnostics = scheduler.diagnostics;
+      expect(diagnostics.behaviors, 1);
+      expect(diagnostics.busy, isFalse);
+      expect(diagnostics.pendingBatches, 0);
+      expect(diagnostics.fixed.requests, 1);
+      expect(diagnostics.fixed.coalescedRequests, 0);
+      expect(diagnostics.fixed.batches, 1);
+      expect(diagnostics.fixed.dispatchedSeconds, closeTo(.02, 1e-9));
+      expect(diagnostics.frame.requests, 3);
+      expect(diagnostics.frame.coalescedRequests, 2);
+      expect(diagnostics.frame.batches, 1);
+      expect(diagnostics.frame.submittedSeconds, closeTo(.06, 1e-9));
+      expect(diagnostics.frame.dispatchedSeconds, closeTo(.06, 1e-9));
+      expect(diagnostics.frame.failures, 0);
+
+      scheduler.clearDiagnostics();
+      expect(scheduler.diagnostics.frame.requests, 0);
+      expect(scheduler.diagnostics.fixed.batches, 0);
     },
   );
+
+  test('scheduler diagnostics retain failed behavior batches', () async {
+    final engine = EngineContext();
+    final scheduler = LuaBehaviorScheduler();
+    final entity = engine.world.create();
+    await scheduler.attach(
+      entity: entity,
+      runtime: LuaBehaviorRuntime(engine),
+      source: '''
+        function update(entity, delta)
+          error('frame exploded')
+        end
+      ''',
+    );
+
+    scheduler.update(.25);
+    await expectLater(scheduler.idle, throwsA(anything));
+
+    final frame = scheduler.diagnostics.frame;
+    expect(frame.requests, 1);
+    expect(frame.batches, 1);
+    expect(frame.failures, 1);
+    expect(frame.dispatchedSeconds, .25);
+  });
 
   test('Lua behavior plugin owns both clocks and teardown', () async {
     final scheduler = LuaBehaviorScheduler();

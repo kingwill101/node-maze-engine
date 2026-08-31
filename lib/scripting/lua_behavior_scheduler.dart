@@ -4,6 +4,48 @@ import '../engine/entity.dart';
 import '../game/components.dart';
 import 'lua_behavior_runtime.dart';
 
+/// Immutable measurements for one Lua behavior clock.
+class LuaBehaviorClockDiagnostics {
+  const LuaBehaviorClockDiagnostics({
+    required this.requests,
+    required this.coalescedRequests,
+    required this.batches,
+    required this.failures,
+    required this.submittedSeconds,
+    required this.dispatchedSeconds,
+    required this.lastBatch,
+    required this.totalBatch,
+    required this.maxBatch,
+  });
+
+  final int requests;
+  final int coalescedRequests;
+  final int batches;
+  final int failures;
+  final double submittedSeconds;
+  final double dispatchedSeconds;
+  final Duration lastBatch;
+  final Duration totalBatch;
+  final Duration maxBatch;
+}
+
+/// Point-in-time state of the shared Lua behavior dispatcher.
+class LuaBehaviorSchedulerDiagnostics {
+  const LuaBehaviorSchedulerDiagnostics({
+    required this.behaviors,
+    required this.busy,
+    required this.pendingBatches,
+    required this.frame,
+    required this.fixed,
+  });
+
+  final int behaviors;
+  final bool busy;
+  final int pendingBatches;
+  final LuaBehaviorClockDiagnostics frame;
+  final LuaBehaviorClockDiagnostics fixed;
+}
+
 /// Reusable scheduler for entity-bound Lua behavior VMs.
 ///
 /// Calls are serialized so an asynchronous Lua callback never overlaps its
@@ -18,11 +60,28 @@ class LuaBehaviorScheduler {
   double _frameAccumulator = 0;
   double _fixedAccumulator = 0;
   final List<LuaSignal> _pendingSignals = [];
+  final _LuaClockMetrics _frameMetrics = _LuaClockMetrics();
+  final _LuaClockMetrics _fixedMetrics = _LuaClockMetrics();
 
   int get length => _behaviors.length;
 
   /// Completes after every frame/fixed callback currently queued has flushed.
   Future<void> get idle => _drainTask ?? Future<void>.value();
+
+  LuaBehaviorSchedulerDiagnostics get diagnostics =>
+      LuaBehaviorSchedulerDiagnostics(
+        behaviors: _behaviors.length,
+        busy: _busy,
+        pendingBatches: _pendingTicks.length,
+        frame: _frameMetrics.snapshot(),
+        fixed: _fixedMetrics.snapshot(),
+      );
+
+  /// Clears retained measurements without disturbing attached behaviors.
+  void clearDiagnostics() {
+    _frameMetrics.clear();
+    _fixedMetrics.clear();
+  }
 
   Future<void> attach({
     required Entity entity,
@@ -96,12 +155,19 @@ class LuaBehaviorScheduler {
   void _enqueue(_LuaTickKind kind, double deltaSeconds) {
     _behaviors.removeWhere((entity, runtime) => !runtime.isEntityAlive(entity));
     if (_behaviors.isEmpty) return;
+    final metrics = _metrics(kind);
+    metrics.requests++;
+    metrics.submittedSeconds += deltaSeconds;
     if (kind == _LuaTickKind.frame) {
       _frameAccumulator += deltaSeconds;
     } else {
       _fixedAccumulator += deltaSeconds;
     }
-    if (_queuedTicks.add(kind)) _pendingTicks.add(kind);
+    if (_queuedTicks.add(kind)) {
+      _pendingTicks.add(kind);
+    } else {
+      metrics.coalescedRequests++;
+    }
     _startDrain();
   }
 
@@ -125,16 +191,26 @@ class LuaBehaviorScheduler {
         _LuaTickKind.frame => _takeFrameDelta(),
         _LuaTickKind.fixed => _takeFixedDelta(),
       };
+      final metrics = _metrics(kind)..dispatchedSeconds += delta;
       final snapshot = _behaviors.entries.toList(growable: false);
       final worlds = {for (final entry in snapshot) entry.value.engine.world};
       final signals = List<LuaSignal>.of(_pendingSignals);
       _pendingSignals.clear();
-      await Future.wait([
-        for (final entry in snapshot)
-          _runBehavior(entry.key, entry.value, signals, delta, kind),
-      ]);
-      for (final world in worlds) {
-        world.flush();
+      final stopwatch = Stopwatch()..start();
+      try {
+        await Future.wait([
+          for (final entry in snapshot)
+            _runBehavior(entry.key, entry.value, signals, delta, kind),
+        ]);
+        for (final world in worlds) {
+          world.flush();
+        }
+      } catch (_) {
+        metrics.failures++;
+        rethrow;
+      } finally {
+        stopwatch.stop();
+        metrics.recordBatch(stopwatch.elapsed);
       }
     }
   }
@@ -150,6 +226,11 @@ class LuaBehaviorScheduler {
     _fixedAccumulator = 0;
     return delta;
   }
+
+  _LuaClockMetrics _metrics(_LuaTickKind kind) => switch (kind) {
+    _LuaTickKind.frame => _frameMetrics,
+    _LuaTickKind.fixed => _fixedMetrics,
+  };
 
   Future<void> _runBehavior(
     Entity entity,
@@ -173,3 +254,46 @@ class LuaBehaviorScheduler {
 }
 
 enum _LuaTickKind { frame, fixed }
+
+class _LuaClockMetrics {
+  int requests = 0;
+  int coalescedRequests = 0;
+  int batches = 0;
+  int failures = 0;
+  double submittedSeconds = 0;
+  double dispatchedSeconds = 0;
+  Duration lastBatch = Duration.zero;
+  Duration totalBatch = Duration.zero;
+  Duration maxBatch = Duration.zero;
+
+  void recordBatch(Duration elapsed) {
+    batches++;
+    lastBatch = elapsed;
+    totalBatch += elapsed;
+    if (elapsed > maxBatch) maxBatch = elapsed;
+  }
+
+  LuaBehaviorClockDiagnostics snapshot() => LuaBehaviorClockDiagnostics(
+    requests: requests,
+    coalescedRequests: coalescedRequests,
+    batches: batches,
+    failures: failures,
+    submittedSeconds: submittedSeconds,
+    dispatchedSeconds: dispatchedSeconds,
+    lastBatch: lastBatch,
+    totalBatch: totalBatch,
+    maxBatch: maxBatch,
+  );
+
+  void clear() {
+    requests = 0;
+    coalescedRequests = 0;
+    batches = 0;
+    failures = 0;
+    submittedSeconds = 0;
+    dispatchedSeconds = 0;
+    lastBatch = Duration.zero;
+    totalBatch = Duration.zero;
+    maxBatch = Duration.zero;
+  }
+}

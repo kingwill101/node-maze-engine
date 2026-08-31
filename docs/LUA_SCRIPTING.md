@@ -405,6 +405,13 @@ busy, elapsed time is accumulated for the next callback of that clock.
 Use `update` for presentation, camera, and HUD reactions; use `fixed_update`
 for deterministic simulation.
 
+Native hosts inspect `LuaBehaviorScheduler.diagnostics` to see whether either
+clock is coalescing requests, how much simulation time has been submitted and
+dispatched, and the last/total/maximum wall time of completed VM batches. This
+complements per-VM `App.schedule_diagnostics`: the scheduler snapshot measures
+cross-VM dispatch pressure, while the Lua API identifies the expensive system
+inside a VM.
+
 ## Node, SceneTree, and component API
 
 The preferred surface resembles Godot scripting while keeping entity ids as

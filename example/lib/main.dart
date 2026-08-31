@@ -157,6 +157,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
         .get<GardenTelemetry>();
     final fixedPlan = GardenExecutionPlan.from(game, ScheduleLabel.fixedUpdate);
     final time = game.context.resources.get<TimeControl>();
+    final luaDiagnostics = scripts.diagnostics;
     final scriptResources = game.context.resources.maybeGet<ScriptResources>();
     adapter.configureEnvironment(
       scene,
@@ -206,6 +207,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                     luaReady: luaReady,
                     fixedPlan: fixedPlan,
                     sceneInstances: sceneInstances,
+                    luaDiagnostics: luaDiagnostics,
                   ),
                 ],
               ),
@@ -475,6 +477,7 @@ class _StatsCard extends StatelessWidget {
     required this.luaReady,
     required this.fixedPlan,
     required this.sceneInstances,
+    required this.luaDiagnostics,
   });
 
   final GardenStats stats;
@@ -482,6 +485,7 @@ class _StatsCard extends StatelessWidget {
   final bool luaReady;
   final GardenExecutionPlan fixedPlan;
   final int sceneInstances;
+  final LuaBehaviorSchedulerDiagnostics luaDiagnostics;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -526,6 +530,16 @@ class _StatsCard extends StatelessWidget {
           'FIXED PLAN  ${fixedPlan.systems} SYSTEMS  ·  ${fixedPlan.batches} SAFE BATCHES',
           style: const TextStyle(
             color: Color(0xff70d7ff),
+            fontSize: 9,
+            letterSpacing: 1.1,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          'LUA QUEUE  ${luaDiagnostics.frame.batches + luaDiagnostics.fixed.batches} BATCHES  ·  '
+          '${luaDiagnostics.frame.coalescedRequests + luaDiagnostics.fixed.coalescedRequests} COALESCED',
+          style: const TextStyle(
+            color: Color(0xffb89cff),
             fontSize: 9,
             letterSpacing: 1.1,
           ),
