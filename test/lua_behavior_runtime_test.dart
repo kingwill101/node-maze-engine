@@ -271,6 +271,9 @@ void main() {
     expect(annotations, contains('function App.add_plugin(name, build)'));
     expect(annotations, contains('function App.has_plugin(name)'));
     expect(annotations, contains('function App.plugins()'));
+    expect(annotations, contains('function App.add_plugin_group(group)'));
+    expect(annotations, contains('function PluginGroup.disable(group, name)'));
+    expect(annotations, contains('---@class LuaPluginGroup'));
     expect(annotations, contains('function App.add_apply_deferred('));
     expect(annotations, contains('function App.configure_set('));
     expect(annotations, contains('function App.add_schedule('));
@@ -2505,6 +2508,52 @@ void main() {
           ),
         ),
       ),
+    );
+  });
+
+  test('Lua plugin groups configure immutable ordered feature sets', () async {
+    final engine = EngineContext();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      local function plugin(name)
+        return {
+          name = name,
+          build = function()
+            local order = Resource.get('group_order') or ''
+            Resource.insert('group_order', order .. name .. ',')
+          end,
+        }
+      end
+      local base = PluginGroup.new('example.defaults', {
+        plugin('render'), plugin('audio'), plugin('debug'),
+      })
+      local configured = PluginGroup.disable(base, 'debug')
+      configured = PluginGroup.set(configured, plugin('audio'))
+      configured = PluginGroup.add_before(configured, 'audio', plugin('physics'))
+      configured = PluginGroup.add_after(configured, 'audio', plugin('ui'))
+      configured = PluginGroup.add(configured, plugin('save'))
+      local base_members = PluginGroup.members(base)
+      local members = PluginGroup.members(configured)
+      assert(base_members[3].enabled)
+      assert(not members[5].enabled)
+      assert(App.add_plugin_group(configured))
+      assert(not App.add_plugin_group(configured))
+      Resource.insert('group_members', table.concat({
+        members[1].name, members[2].name, members[3].name,
+        members[4].name, members[5].name, members[6].name,
+      }, ','))
+      Resource.insert('group_plugins', table.concat(App.plugins(), ','))
+    ''');
+
+    final resources = engine.resources.get<ScriptResources>();
+    expect(
+      resources.get('group_members'),
+      'render,physics,audio,ui,debug,save',
+    );
+    expect(resources.get('group_order'), 'render,physics,audio,ui,save,');
+    expect(
+      resources.get('group_plugins'),
+      'render,physics,audio,ui,save,example.defaults',
     );
   });
 

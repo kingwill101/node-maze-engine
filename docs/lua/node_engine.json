@@ -958,6 +958,60 @@
           ]
         },
         {
+          "name": "LuaPlugin",
+          "description": "Named reusable Lua application feature.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Stable plugin identity.",
+              "required": true
+            },
+            {
+              "key": "build",
+              "type": "fun()",
+              "description": "Composition builder executed at most once.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "LuaPluginGroup",
+          "description": "Immutable ordered and configurable Lua plugin bundle.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Stable group identity.",
+              "required": true
+            },
+            {
+              "key": "members",
+              "type": "LuaPlugin[]",
+              "description": "Internal ordered plugin members.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "LuaPluginMemberState",
+          "description": "Inspectable plugin-group member state.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Plugin identity.",
+              "required": true
+            },
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Whether installation includes this member.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "SystemOptions",
           "description": "Query, ordering, set membership, and condition for a Lua system.",
           "fields": [
@@ -14155,6 +14209,26 @@
           "nodiscard": true
         },
         {
+          "name": "add_plugin_group",
+          "qualifiedName": "App.add_plugin_group",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "add_plugin_group group",
+          "summary": "Installs enabled members of a configured Lua plugin group.",
+          "params": [
+            {
+              "name": "group",
+              "type": "LuaPluginGroup",
+              "description": "Configured immutable plugin group.",
+              "optional": false
+            }
+          ],
+          "returns": "True when installed; false when already present.",
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
           "name": "add_apply_deferred",
           "qualifiedName": "App.add_apply_deferred",
           "kind": "function",
@@ -14314,6 +14388,218 @@
               "optional": true
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "PluginGroup",
+      "description": "Immutable configurable bundles of Lua composition plugins.",
+      "functions": [
+        {
+          "name": "new",
+          "qualifiedName": "PluginGroup.new",
+          "kind": "function",
+          "library": "PluginGroup",
+          "category": "scripting",
+          "signature": "new name members",
+          "summary": "Creates a validated plugin group.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Stable group identity.",
+              "optional": false
+            },
+            {
+              "name": "members",
+              "type": "LuaPlugin[]",
+              "description": "Ordered plugin definitions.",
+              "optional": false
+            }
+          ],
+          "returnType": "LuaPluginGroup",
+          "nodiscard": true
+        },
+        {
+          "name": "disable",
+          "qualifiedName": "PluginGroup.disable",
+          "kind": "function",
+          "library": "PluginGroup",
+          "category": "scripting",
+          "signature": "disable group name",
+          "summary": "Disables one member in a copied group.",
+          "params": [
+            {
+              "name": "group",
+              "type": "LuaPluginGroup",
+              "description": "Source group.",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Existing member identity.",
+              "optional": false
+            }
+          ],
+          "returnType": "LuaPluginGroup",
+          "nodiscard": true
+        },
+        {
+          "name": "enable",
+          "qualifiedName": "PluginGroup.enable",
+          "kind": "function",
+          "library": "PluginGroup",
+          "category": "scripting",
+          "signature": "enable group name",
+          "summary": "Enables one member in a copied group.",
+          "params": [
+            {
+              "name": "group",
+              "type": "LuaPluginGroup",
+              "description": "Source group.",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Existing member identity.",
+              "optional": false
+            }
+          ],
+          "returnType": "LuaPluginGroup",
+          "nodiscard": true
+        },
+        {
+          "name": "set",
+          "qualifiedName": "PluginGroup.set",
+          "kind": "function",
+          "library": "PluginGroup",
+          "category": "scripting",
+          "signature": "set group plugin",
+          "summary": "Replaces a member while preserving position and state.",
+          "params": [
+            {
+              "name": "group",
+              "type": "LuaPluginGroup",
+              "description": "Source group.",
+              "optional": false
+            },
+            {
+              "name": "plugin",
+              "type": "LuaPlugin",
+              "description": "Replacement with matching name.",
+              "optional": false
+            }
+          ],
+          "returnType": "LuaPluginGroup",
+          "nodiscard": true
+        },
+        {
+          "name": "add",
+          "qualifiedName": "PluginGroup.add",
+          "kind": "function",
+          "library": "PluginGroup",
+          "category": "scripting",
+          "signature": "add group plugin",
+          "summary": "Appends a uniquely named member.",
+          "params": [
+            {
+              "name": "group",
+              "type": "LuaPluginGroup",
+              "description": "Source group.",
+              "optional": false
+            },
+            {
+              "name": "plugin",
+              "type": "LuaPlugin",
+              "description": "New member.",
+              "optional": false
+            }
+          ],
+          "returnType": "LuaPluginGroup",
+          "nodiscard": true
+        },
+        {
+          "name": "add_before",
+          "qualifiedName": "PluginGroup.add_before",
+          "kind": "function",
+          "library": "PluginGroup",
+          "category": "scripting",
+          "signature": "add_before group target plugin",
+          "summary": "Inserts a uniquely named member before a target.",
+          "params": [
+            {
+              "name": "group",
+              "type": "LuaPluginGroup",
+              "description": "Source group.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "string",
+              "description": "Existing member identity.",
+              "optional": false
+            },
+            {
+              "name": "plugin",
+              "type": "LuaPlugin",
+              "description": "New member.",
+              "optional": false
+            }
+          ],
+          "returnType": "LuaPluginGroup",
+          "nodiscard": true
+        },
+        {
+          "name": "add_after",
+          "qualifiedName": "PluginGroup.add_after",
+          "kind": "function",
+          "library": "PluginGroup",
+          "category": "scripting",
+          "signature": "add_after group target plugin",
+          "summary": "Inserts a uniquely named member after a target.",
+          "params": [
+            {
+              "name": "group",
+              "type": "LuaPluginGroup",
+              "description": "Source group.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "string",
+              "description": "Existing member identity.",
+              "optional": false
+            },
+            {
+              "name": "plugin",
+              "type": "LuaPlugin",
+              "description": "New member.",
+              "optional": false
+            }
+          ],
+          "returnType": "LuaPluginGroup",
+          "nodiscard": true
+        },
+        {
+          "name": "members",
+          "qualifiedName": "PluginGroup.members",
+          "kind": "function",
+          "library": "PluginGroup",
+          "category": "scripting",
+          "signature": "members group",
+          "summary": "Returns ordered member identities and enabled states.",
+          "params": [
+            {
+              "name": "group",
+              "type": "LuaPluginGroup",
+              "description": "Configured group.",
+              "optional": false
+            }
+          ],
+          "returnType": "LuaPluginMemberState[]",
+          "nodiscard": true
         }
       ]
     },

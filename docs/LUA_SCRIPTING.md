@@ -41,6 +41,31 @@ complete plugin chain. `App.has_plugin(name)` tests one identity and
 order. Like native plugin building, Lua installation is a composition boundary,
 not a mutation transaction; a failing builder aborts script loading.
 
+Games can package a conventional feature suite and derive configurations
+without mutating the original group:
+
+```lua
+local defaults = PluginGroup.new('game.defaults', {
+  { name = 'game.render', build = install_rendering },
+  { name = 'game.audio', build = install_audio },
+  { name = 'game.debug', build = install_debug_tools },
+})
+
+local release = PluginGroup.disable(defaults, 'game.debug')
+release = PluginGroup.set(release, {
+  name = 'game.audio', build = install_mobile_audio,
+})
+release = PluginGroup.add_after(release, 'game.render', {
+  name = 'game.post_fx', build = install_post_fx,
+})
+App.add_plugin_group(release)
+```
+
+`enable`, `disable`, `set`, `add`, `add_before`, and `add_after` all return a
+validated copy. Member identities are unique, replacement preserves enabled
+state and position, and unknown targets fail immediately. `PluginGroup.members`
+provides ordered `{name, enabled}` records for launchers and editor tooling.
+
 `Observer.add(name, component, lifecycle, schedule, handler)` is the compact
 form for Lua component reactions. Lifecycles are `added`, `changed`, and
 `removed`; each observer has its own cursor, so one system never consumes

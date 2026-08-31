@@ -268,6 +268,24 @@
 ---@field max_microseconds integer # Longest schedule duration.
 ---@field systems SystemExecutionDiagnostic[] # Systems in registration order.
 
+---@class LuaPlugin
+---Named reusable Lua application feature.
+---
+---@field name string # Stable plugin identity.
+---@field build fun() # Composition builder executed at most once.
+
+---@class LuaPluginGroup
+---Immutable ordered and configurable Lua plugin bundle.
+---
+---@field name string # Stable group identity.
+---@field members LuaPlugin[] # Internal ordered plugin members.
+
+---@class LuaPluginMemberState
+---Inspectable plugin-group member state.
+---
+---@field name string # Plugin identity.
+---@field enabled boolean # Whether installation includes this member.
+
 ---@class SystemOptions
 ---Query, ordering, set membership, and condition for a Lua system.
 ---
@@ -3405,6 +3423,12 @@ function App.has_plugin(name) end
 ---Returns installed Lua plugins in completion order.
 function App.plugins() end
 
+---@nodiscard
+---Installs enabled members of a configured Lua plugin group.
+---@param group LuaPluginGroup # Configured immutable plugin group.
+---@return boolean # True when installed; false when already present.
+function App.add_plugin_group(group) end
+
 ---Registers an exclusive deferred-command synchronization point.
 ---@param name string # Unique synchronization name.
 ---@param schedule SystemSchedule # Execution schedule.
@@ -3444,6 +3468,58 @@ function App.schedule_diagnostics(name) end
 ---Clears retained execution measurements.
 ---@param name? SystemSchedule|nil # One schedule, or nil for every schedule.
 function App.clear_schedule_diagnostics(name) end
+
+---@type table
+PluginGroup = PluginGroup or {}
+
+---@nodiscard
+---Creates a validated plugin group.
+---@param name string # Stable group identity.
+---@param members LuaPlugin[] # Ordered plugin definitions.
+function PluginGroup.new(name, members) end
+
+---@nodiscard
+---Disables one member in a copied group.
+---@param group LuaPluginGroup # Source group.
+---@param name string # Existing member identity.
+function PluginGroup.disable(group, name) end
+
+---@nodiscard
+---Enables one member in a copied group.
+---@param group LuaPluginGroup # Source group.
+---@param name string # Existing member identity.
+function PluginGroup.enable(group, name) end
+
+---@nodiscard
+---Replaces a member while preserving position and state.
+---@param group LuaPluginGroup # Source group.
+---@param plugin LuaPlugin # Replacement with matching name.
+function PluginGroup.set(group, plugin) end
+
+---@nodiscard
+---Appends a uniquely named member.
+---@param group LuaPluginGroup # Source group.
+---@param plugin LuaPlugin # New member.
+function PluginGroup.add(group, plugin) end
+
+---@nodiscard
+---Inserts a uniquely named member before a target.
+---@param group LuaPluginGroup # Source group.
+---@param target string # Existing member identity.
+---@param plugin LuaPlugin # New member.
+function PluginGroup.add_before(group, target, plugin) end
+
+---@nodiscard
+---Inserts a uniquely named member after a target.
+---@param group LuaPluginGroup # Source group.
+---@param target string # Existing member identity.
+---@param plugin LuaPlugin # New member.
+function PluginGroup.add_after(group, target, plugin) end
+
+---@nodiscard
+---Returns ordered member identities and enabled states.
+---@param group LuaPluginGroup # Configured group.
+function PluginGroup.members(group) end
 
 ---@type table
 Prefab = Prefab or {}

@@ -1680,6 +1680,60 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'LuaPlugin',
+      description: 'Named reusable Lua application feature.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Stable plugin identity.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'build',
+          type: 'fun()',
+          description: 'Composition builder executed at most once.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'LuaPluginGroup',
+      description: 'Immutable ordered and configurable Lua plugin bundle.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Stable group identity.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'members',
+          type: 'LuaPlugin[]',
+          description: 'Internal ordered plugin members.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'LuaPluginMemberState',
+      description: 'Inspectable plugin-group member state.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Plugin identity.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'enabled',
+          type: 'boolean',
+          description: 'Whether installation includes this member.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SystemOptions',
       description:
           'Query, ordering, set membership, and condition for a Lua system.',

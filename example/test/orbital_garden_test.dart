@@ -112,7 +112,7 @@ void main() {
     );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_plugin_count'),
-      1,
+      2,
     );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_plugin_name'),

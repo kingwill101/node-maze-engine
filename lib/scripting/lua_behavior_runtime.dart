@@ -3288,6 +3288,22 @@ class LuaBehaviorRuntime {
                 ),
               ),
             if (namespace == 'App')
+              'add_plugin_group': (
+                callback: placeholder('App.add_plugin_group'),
+                doc: doc(
+                  'Installs enabled members of a configured Lua plugin group.',
+                  [
+                    DocParam(
+                      'group',
+                      'LuaPluginGroup',
+                      'Configured immutable plugin group.',
+                    ),
+                  ],
+                  returns: 'True when installed; false when already present.',
+                  returnType: 'boolean',
+                ),
+              ),
+            if (namespace == 'App')
               'add_apply_deferred': (
                 callback: placeholder('App.add_apply_deferred'),
                 doc: doc(
@@ -3385,6 +3401,70 @@ class LuaBehaviorRuntime {
         ),
       );
     }
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'PluginGroup',
+        summary: 'Immutable configurable bundles of Lua composition plugins.',
+        functions: {
+          'new': (
+            callback: placeholder('PluginGroup.new'),
+            doc: doc('Creates a validated plugin group.', [
+              DocParam('name', 'string', 'Stable group identity.'),
+              DocParam('members', 'LuaPlugin[]', 'Ordered plugin definitions.'),
+            ], returnType: 'LuaPluginGroup'),
+          ),
+          for (final operation in const ['disable', 'enable'])
+            operation: (
+              callback: placeholder('PluginGroup.$operation'),
+              doc: doc(
+                '${operation == 'disable' ? 'Disables' : 'Enables'} one member in a copied group.',
+                [
+                  DocParam('group', 'LuaPluginGroup', 'Source group.'),
+                  DocParam('name', 'string', 'Existing member identity.'),
+                ],
+                returnType: 'LuaPluginGroup',
+              ),
+            ),
+          'set': (
+            callback: placeholder('PluginGroup.set'),
+            doc: doc('Replaces a member while preserving position and state.', [
+              DocParam('group', 'LuaPluginGroup', 'Source group.'),
+              DocParam(
+                'plugin',
+                'LuaPlugin',
+                'Replacement with matching name.',
+              ),
+            ], returnType: 'LuaPluginGroup'),
+          ),
+          'add': (
+            callback: placeholder('PluginGroup.add'),
+            doc: doc('Appends a uniquely named member.', [
+              DocParam('group', 'LuaPluginGroup', 'Source group.'),
+              DocParam('plugin', 'LuaPlugin', 'New member.'),
+            ], returnType: 'LuaPluginGroup'),
+          ),
+          for (final operation in const ['add_before', 'add_after'])
+            operation: (
+              callback: placeholder('PluginGroup.$operation'),
+              doc: doc(
+                'Inserts a uniquely named member ${operation == 'add_before' ? 'before' : 'after'} a target.',
+                [
+                  DocParam('group', 'LuaPluginGroup', 'Source group.'),
+                  DocParam('target', 'string', 'Existing member identity.'),
+                  DocParam('plugin', 'LuaPlugin', 'New member.'),
+                ],
+                returnType: 'LuaPluginGroup',
+              ),
+            ),
+          'members': (
+            callback: placeholder('PluginGroup.members'),
+            doc: doc('Returns ordered member identities and enabled states.', [
+              DocParam('group', 'LuaPluginGroup', 'Configured group.'),
+            ], returnType: 'LuaPluginMemberState[]'),
+          ),
+        },
+      ),
+    );
     _lua.register(
       NodeEngineFacadeLibrary(
         namespace: 'Prefab',
@@ -7777,6 +7857,105 @@ local function __node_apply_states()
   end
 end
 
+local function __node_plugin_definition(plugin)
+  if type(plugin) ~= "table" or type(plugin.name) ~= "string" or
+      plugin.name == "" or type(plugin.build) ~= "function" then
+    error("Plugin group members require non-empty name and build function")
+  end
+  return { name = plugin.name, build = plugin.build,
+    enabled = plugin.enabled ~= false }
+end
+
+local function __node_plugin_group(name, members)
+  if type(name) ~= "string" or name == "" then
+    error("Plugin group name must be a non-empty string")
+  end
+  local result, names = { name = name, members = {} }, {}
+  for _, raw in ipairs(members or {}) do
+    local plugin = __node_plugin_definition(raw)
+    if plugin.name == name then
+      error("Plugin group " .. name .. " cannot contain itself")
+    end
+    if names[plugin.name] then
+      error("Plugin group " .. name .. " contains " .. plugin.name .. " twice")
+    end
+    names[plugin.name] = true
+    table.insert(result.members, plugin)
+  end
+  return result
+end
+
+local function __node_plugin_group_index(group, name)
+  for index, plugin in ipairs(group.members) do
+    if plugin.name == name then return index end
+  end
+  error("Plugin group " .. group.name .. " has no member " .. tostring(name))
+end
+
+local function __node_plugin_group_copy(group)
+  return __node_plugin_group(group.name, group.members)
+end
+
+local function __node_plugin_group_new_member(group, plugin)
+  plugin = __node_plugin_definition(plugin)
+  for _, member in ipairs(group.members) do
+    if member.name == plugin.name then
+      error("Plugin group " .. group.name .. " already contains " .. plugin.name)
+    end
+  end
+  return plugin
+end
+
+PluginGroup = {}
+function PluginGroup.new(name, members)
+  return __node_plugin_group(name, members)
+end
+function PluginGroup.disable(group, name)
+  local result = __node_plugin_group_copy(group)
+  result.members[__node_plugin_group_index(result, name)].enabled = false
+  return result
+end
+function PluginGroup.enable(group, name)
+  local result = __node_plugin_group_copy(group)
+  result.members[__node_plugin_group_index(result, name)].enabled = true
+  return result
+end
+function PluginGroup.set(group, plugin)
+  local result = __node_plugin_group_copy(group)
+  local replacement = __node_plugin_definition(plugin)
+  local index = __node_plugin_group_index(result, replacement.name)
+  local enabled = result.members[index].enabled
+  result.members[index] = replacement
+  result.members[index].enabled = enabled
+  return result
+end
+function PluginGroup.add(group, plugin)
+  local result = __node_plugin_group_copy(group)
+  table.insert(result.members, __node_plugin_group_new_member(result, plugin))
+  return result
+end
+function PluginGroup.add_before(group, target, plugin)
+  local result = __node_plugin_group_copy(group)
+  local index = __node_plugin_group_index(result, target)
+  table.insert(result.members, index,
+    __node_plugin_group_new_member(result, plugin))
+  return result
+end
+function PluginGroup.add_after(group, target, plugin)
+  local result = __node_plugin_group_copy(group)
+  local index = __node_plugin_group_index(result, target)
+  table.insert(result.members, index + 1,
+    __node_plugin_group_new_member(result, plugin))
+  return result
+end
+function PluginGroup.members(group)
+  local result = {}
+  for index, plugin in ipairs(group.members) do
+    result[index] = { name = plugin.name, enabled = plugin.enabled }
+  end
+  return result
+end
+
 App = { api_version = 2 }
 function App.add_plugin(name, build)
   if type(name) ~= "string" or name == "" then
@@ -7814,6 +7993,14 @@ function App.plugins()
   local result = {}
   for index, name in ipairs(__node_plugin_order) do result[index] = name end
   return result
+end
+function App.add_plugin_group(group)
+  local validated = __node_plugin_group(group.name, group.members)
+  return App.add_plugin(validated.name, function()
+    for _, plugin in ipairs(validated.members) do
+      if plugin.enabled then App.add_plugin(plugin.name, plugin.build) end
+    end
+  end)
 end
 function App.set_error_handler(handler)
   if handler ~= nil and handler ~= "continue" and type(handler) ~= "function" then

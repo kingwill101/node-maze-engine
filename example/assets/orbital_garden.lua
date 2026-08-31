@@ -1,6 +1,6 @@
 -- Lua supplies behavior while Dart owns the hot orbit simulation.
 -- `orbit_motion` requires `local_transform`; adding it here installs both.
-App.add_plugin('orbital_garden.director', function()
+local function install_director()
 Component.define('garden_director', { signal = 'verdant', samples = 0 })
 Component.define('ritual_stamp', { tick = 0 })
 App.add_schedule('garden_ritual')
@@ -74,7 +74,21 @@ App.add_system('receive_director_signal', 'fixed_update', {
     message = events[1].payload.message,
   })
 end)
-end)
+end
+
+local garden_plugins = PluginGroup.new('orbital_garden.defaults', {
+  { name = 'orbital_garden.director', build = install_director },
+  {
+    name = 'orbital_garden.verbose_diagnostics',
+    build = function()
+      Resource.insert('lua_verbose_diagnostics', true)
+    end,
+  },
+})
+garden_plugins = PluginGroup.disable(
+  garden_plugins, 'orbital_garden.verbose_diagnostics'
+)
+App.add_plugin_group(garden_plugins)
 
 function ready(entity)
   local installed_plugins = App.plugins()

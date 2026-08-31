@@ -132,8 +132,11 @@ Mutable parent components must never be retained across this boundary.
   copying a default bundle into application code.
 - Lua plugins: `App.add_plugin` provides an idempotent composition boundary for
   script-defined components, resources, schedules, systems, and nested plugin
-  dependencies. Installation order is inspectable and dependency cycles report
-  their complete chain, letting games stay modular without Dart glue.
+  dependencies. Immutable `PluginGroup` configurations provide replace,
+  enable/disable, append, and before/after insertion semantics matching the
+  native plugin-group surface. Installation order is inspectable and dependency
+  cycles report their complete chain, letting games stay modular without Dart
+  glue.
 - `StateMachine<T>`: deferred typed state changes with automatic enter, exit,
   and exact-transition schedules plus transition events.
 - `SceneTree`: optional stable paths over flat ECS entities for Lua and tools.
