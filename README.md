@@ -76,6 +76,10 @@ come through an `AssetSource`, so the same server works with Flutter bundles,
 files, HTTP, tests, or an editor asset database. Renderer plugins register
 Flutter Scene loaders for models, textures, materials, shaders, skies, and
 other GPU resources without coupling the ECS kernel to `dart:ui`.
+`SceneArchiveAssetPlugin` adds immutable `.scene.json` and `.node-scene`
+templates to the same cache. Lua can preload, retain, inspect, and repeatedly
+instantiate these portable ECS scenes under remapped `SceneTree` paths without
+adding Dart glue for each scene.
 
 The ECS core includes typed components, generational entities, archetype-indexed
 structural queries, change detection, fixed and frame schedules, an event bus,

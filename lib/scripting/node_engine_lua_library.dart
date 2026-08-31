@@ -1025,6 +1025,18 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'SceneArchiveInstance',
+      description: 'Entities created from one reusable scene asset.',
+      fields: [
+        FieldDoc(
+          key: 'entities',
+          type: 'integer[]',
+          description: 'Created entities in archive-local id order.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SceneArchiveRuntimeComponent',
       description: 'One independently stored Lua/runtime ECS component.',
       fields: [

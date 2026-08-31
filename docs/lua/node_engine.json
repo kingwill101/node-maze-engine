@@ -262,6 +262,18 @@
           ]
         },
         {
+          "name": "SceneArchiveInstance",
+          "description": "Entities created from one reusable scene asset.",
+          "fields": [
+            {
+              "key": "entities",
+              "type": "integer[]",
+              "description": "Created entities in archive-local id order.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "SceneArchiveRuntimeComponent",
           "description": "One independently stored Lua/runtime ECS component.",
           "fields": [
@@ -11584,12 +11596,12 @@
           "library": "Assets",
           "category": "scripting",
           "signature": "group handles",
-          "summary": "Creates a recursive preload group from text asset handles.",
+          "summary": "Creates a recursive preload group from typed asset handles.",
           "params": [
             {
               "name": "handles",
               "type": "integer[]|nil",
-              "description": "Optional initial handles.",
+              "description": "Optional text or scene handles.",
               "optional": false
             }
           ],
@@ -11604,7 +11616,7 @@
           "library": "Assets",
           "category": "scripting",
           "signature": "group_add group handle",
-          "summary": "Adds a text asset to an existing preload group.",
+          "summary": "Adds a typed asset to an existing preload group.",
           "params": [
             {
               "name": "group",
@@ -11615,7 +11627,7 @@
             {
               "name": "handle",
               "type": "integer",
-              "description": "Text asset handle.",
+              "description": "Text or scene asset handle.",
               "optional": false
             }
           ]
@@ -11713,7 +11725,7 @@
             {
               "name": "handle",
               "type": "integer",
-              "description": "Text asset handle.",
+              "description": "Text or scene asset handle.",
               "optional": false
             }
           ]
@@ -11736,7 +11748,7 @@
             {
               "name": "handle",
               "type": "integer",
-              "description": "Text asset handle.",
+              "description": "Text or scene asset handle.",
               "optional": false
             }
           ],
@@ -13465,6 +13477,90 @@
       "name": "SceneArchive",
       "description": "Portable save states, editor copies, and scene restoration.",
       "functions": [
+        {
+          "name": "load",
+          "qualifiedName": "SceneArchive.load",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "load path",
+          "summary": "Starts loading a reusable JSON scene archive asset.",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Scene asset path.",
+              "optional": false
+            }
+          ],
+          "returns": "Stable scene archive handle.",
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "state",
+          "qualifiedName": "SceneArchive.state",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "state handle",
+          "summary": "Returns the asynchronous scene asset state.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Scene archive handle.",
+              "optional": false
+            }
+          ],
+          "returnType": "AssetLoadState",
+          "nodiscard": true
+        },
+        {
+          "name": "data",
+          "qualifiedName": "SceneArchive.data",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "data handle",
+          "summary": "Waits for and returns immutable-template scene data.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Scene archive handle.",
+              "optional": false
+            }
+          ],
+          "returnType": "SceneArchiveData",
+          "nodiscard": true
+        },
+        {
+          "name": "instantiate",
+          "qualifiedName": "SceneArchive.instantiate",
+          "kind": "function",
+          "library": "SceneArchive",
+          "category": "scripting",
+          "signature": "instantiate handle [options]",
+          "summary": "Waits for a scene asset and restores a new ECS instance.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Scene archive handle.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneArchiveRestoreOptions|nil",
+              "description": "Path remapping options.",
+              "optional": true
+            }
+          ],
+          "returns": "Created entities in archive-local id order.",
+          "returnType": "SceneArchiveInstance",
+          "nodiscard": true
+        },
         {
           "name": "capture",
           "qualifiedName": "SceneArchive.capture",

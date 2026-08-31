@@ -416,6 +416,14 @@ values into the entity's final archetype. Consequently `SceneArchive.capture`,
 JSON encode/decode, restore, and clone retain components created with
 `Component.define` as true structural ECS components rather than flattening
 them into an aggregate container.
+`SceneArchiveAsset` makes the same versioned data a typed, immutable asset.
+`SceneArchiveAssetPlugin` is installed immediately after `AssetPlugin` in the
+default group and loads `.scene.json` or `.node-scene` templates. Lua can load,
+inspect, preload, retain, and repeatedly instantiate those handles through
+`SceneArchive.load`, `state`, `data`, and `instantiate`; restoration still uses
+the world-owned codec and runtime-component registries. Every `EngineContext`
+also owns a default `SceneTree`, so standalone packages get path remapping
+without host-specific setup while an injected tree remains authoritative.
 
 Components may declare Bevy-style requirements. Spawning or adding the root
 component recursively installs missing dependencies with their declared

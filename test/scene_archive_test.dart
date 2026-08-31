@@ -6,6 +6,53 @@ import 'package:node/game/components.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('scene archive assets load once and instantiate repeatedly', () async {
+    final source = MemoryAssetSource({
+      'scenes/garden.scene.json': utf8.encode(
+        jsonEncode({
+          'format': SceneArchive.format,
+          'version': SceneArchive.version,
+          'entities': [
+            {
+              'id': 1,
+              'path': '/root/flower',
+              'transform': {'x': 2, 'y': 3, 'z': 4},
+            },
+          ],
+        }),
+      ),
+    });
+    final app = GameApp()
+      ..addPlugin(AssetPlugin(source: source))
+      ..addPlugin(const SceneArchiveAssetPlugin());
+    final assets = app.context.resources.get<AssetServer>();
+    final handle = assets.load<SceneArchiveAsset>('scenes/garden.scene.json');
+    final asset = await assets.wait(handle);
+    expect(
+      () => asset.archive['version'] = 9,
+      throwsUnsupportedError,
+      reason: 'loaded scene data is an immutable reusable template',
+    );
+
+    final firstTree = SceneTree();
+    final first = SceneArchive(
+      app.context.resources.get<SceneArchiveCodecRegistry>(),
+    ).restore(app.context.world, firstTree, asset.archive);
+    final secondTree = SceneTree();
+    final secondWorld = World();
+    final second = const SceneArchive().restore(
+      secondWorld,
+      secondTree,
+      asset.archive,
+    );
+
+    expect(firstTree.getNode('/root/flower'), first.entities.single);
+    expect(app.context.world.get<Transform3>(first.entities.single).y, 3);
+    expect(secondTree.getNode('/root/flower'), second.entities.single);
+    expect(secondWorld.get<Transform3>(second.entities.single).z, 4);
+    await app.dispose();
+  });
+
   test('engine preserves a plugin-configured archive codec registry', () {
     final registry = SceneArchiveCodecRegistry();
     final resources = Resources()..insert(registry);

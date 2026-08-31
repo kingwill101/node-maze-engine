@@ -123,12 +123,26 @@ void main() {
     ) as Map;
     expect(assetGroupProgress['state'], 'loaded');
     expect(assetGroupProgress['fraction'], 1);
-    expect(assetGroupProgress['total'], 1);
+    expect(assetGroupProgress['total'], 2);
     final assetCollection = app.context.resources.get<ScriptResources>().get(
       'lua_asset_collection',
     ) as Map;
-    expect(assetCollection['retained'], 1);
+    expect(assetCollection['retained'], 2);
     expect(assetCollection['removed'], isEmpty);
+    expect(
+      app.context.resources.get<ScriptResources>().get('lua_scene_asset_state'),
+      'loaded',
+    );
+    final sceneAssetEntity = Entity(
+      app.context.resources.get<ScriptResources>().get('lua_scene_asset_entity')
+          as int,
+    );
+    expect(
+      app.context.resources.get<SceneTree>().getNode(
+        '/root/lua-template/seed-marker',
+      ),
+      sceneAssetEntity,
+    );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_asset_event_kind'),
       'added',

@@ -46,10 +46,27 @@ class OrbitalGardenPlugin implements GamePlugin {
 
   @override
   void build(GameApp app) {
-    app.context.resources.get<AssetServer>().add(
-      const TextAsset('The garden remembers every completed orbit.'),
-      label: 'orbital_garden/lore.txt',
-    );
+    app.context.resources.get<AssetServer>()
+      ..add(
+        const TextAsset('The garden remembers every completed orbit.'),
+        label: 'orbital_garden/lore.txt',
+      )
+      ..add(
+        SceneArchiveAsset({
+          'format': SceneArchive.format,
+          'version': SceneArchive.version,
+          'entities': [
+            {
+              'id': 1,
+              'path': '/root/seed-marker',
+              'transform': {'x': 0, 'y': 0, 'z': 0},
+              'properties': {'kind': 'archive-seed'},
+              'groups': ['garden-template'],
+            },
+          ],
+        }),
+        label: 'orbital_garden/seed.scene.json',
+      );
     app
       ..registerComponent(
         ReflectedNativeComponent<OrbitMotion>(

@@ -1,6 +1,7 @@
 import 'package:vector_math/vector_math.dart';
 
 import '../assets/assets.dart';
+import '../assets/scene_archive_asset.dart';
 import '../audio/audio_components.dart';
 import 'app.dart';
 import 'entity.dart';
@@ -324,6 +325,7 @@ class DefaultPlugins extends PluginGroup {
   DefaultPlugins()
     : super('node.default_plugins', [
         AssetPlugin(),
+        SceneArchiveAssetPlugin(),
         AudioPlugin(),
         TimePlugin(),
         InputPlugin(),

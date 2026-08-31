@@ -2,6 +2,7 @@
 library;
 
 export 'assets/assets.dart';
+export 'assets/scene_archive_asset.dart';
 export 'audio/audio_components.dart';
 export 'engine/app.dart';
 export 'engine/behavior.dart';

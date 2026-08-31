@@ -14,6 +14,7 @@ import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
 
 import '../assets/assets.dart';
+import '../assets/scene_archive_asset.dart';
 import '../audio/audio_components.dart';
 import '../engine/core_plugins.dart';
 import '../engine/component_binding.dart';
@@ -54,8 +55,8 @@ class LuaBehaviorRuntime {
     this.chooseDirection,
     this.isPowerActive,
     this.emitSignal,
-    this.sceneTree,
-  }) {
+    SceneTree? sceneTree,
+  }) : sceneTree = sceneTree ?? engine.resources.maybeGet<SceneTree>() {
     _installInputResources();
     _installNativeComponentBindings();
     _synchronizeScriptRuntimeComponents();
@@ -88,6 +89,7 @@ class LuaBehaviorRuntime {
   RuntimeComponentRegistry? _loadingRuntimeComponents;
   final _LuaTimeState _time = _LuaTimeState();
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
+  final Map<int, AssetHandle<SceneArchiveAsset>> _luaSceneAssets = {};
   final Map<int, AssetLoadGroup> _luaAssetGroups = {};
   final Map<int, AssetRetentionScope> _luaAssetScopes = {};
   final EventReader<AssetEvent<TextAsset>> _textAssetEvents = EventReader();
@@ -2093,12 +2095,12 @@ class LuaBehaviorRuntime {
           'group': (
             callback: native('asset_group'),
             doc: doc(
-              'Creates a recursive preload group from text asset handles.',
+              'Creates a recursive preload group from typed asset handles.',
               [
                 DocParam(
                   'handles',
                   'integer[]|nil',
-                  'Optional initial handles.',
+                  'Optional text or scene handles.',
                 ),
               ],
               returns: 'VM-local asset group identifier.',
@@ -2107,9 +2109,9 @@ class LuaBehaviorRuntime {
           ),
           'group_add': (
             callback: native('asset_group_add'),
-            doc: doc('Adds a text asset to an existing preload group.', [
+            doc: doc('Adds a typed asset to an existing preload group.', [
               DocParam('group', 'integer', 'Asset group identifier.'),
-              DocParam('handle', 'integer', 'Text asset handle.'),
+              DocParam('handle', 'integer', 'Text or scene asset handle.'),
             ]),
           ),
           'group_progress': (
@@ -2149,7 +2151,7 @@ class LuaBehaviorRuntime {
               'Retains an asset and its dependency graph during collection.',
               [
                 DocParam('scope', 'integer', 'Retention scope identifier.'),
-                DocParam('handle', 'integer', 'Text asset handle.'),
+                DocParam('handle', 'integer', 'Text or scene asset handle.'),
               ],
             ),
           ),
@@ -2157,7 +2159,7 @@ class LuaBehaviorRuntime {
             callback: native('asset_unretain'),
             doc: doc('Removes one asset from a retention scope.', [
               DocParam('scope', 'integer', 'Retention scope identifier.'),
-              DocParam('handle', 'integer', 'Text asset handle.'),
+              DocParam('handle', 'integer', 'Text or scene asset handle.'),
             ], returnType: 'boolean'),
           ),
           'scope_members': (
@@ -2981,6 +2983,44 @@ class LuaBehaviorRuntime {
         namespace: 'SceneArchive',
         summary: 'Portable save states, editor copies, and scene restoration.',
         functions: {
+          'load': (
+            callback: native('scene_archive_load'),
+            doc: doc(
+              'Starts loading a reusable JSON scene archive asset.',
+              [DocParam('path', 'string', 'Scene asset path.')],
+              returns: 'Stable scene archive handle.',
+              returnType: 'integer',
+            ),
+          ),
+          'state': (
+            callback: native('scene_archive_asset_state'),
+            doc: doc('Returns the asynchronous scene asset state.', [
+              DocParam('handle', 'integer', 'Scene archive handle.'),
+            ], returnType: 'AssetLoadState'),
+          ),
+          'data': (
+            callback: native('scene_archive_asset_data'),
+            doc: doc('Waits for and returns immutable-template scene data.', [
+              DocParam('handle', 'integer', 'Scene archive handle.'),
+            ], returnType: 'SceneArchiveData'),
+          ),
+          'instantiate': (
+            callback: native('scene_archive_instantiate'),
+            doc: doc(
+              'Waits for a scene asset and restores a new ECS instance.',
+              [
+                DocParam('handle', 'integer', 'Scene archive handle.'),
+                DocParam(
+                  'options',
+                  'SceneArchiveRestoreOptions|nil',
+                  'Path remapping options.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Created entities in archive-local id order.',
+              returnType: 'SceneArchiveInstance',
+            ),
+          ),
           'capture': (
             callback: native('scene_archive_capture'),
             doc: doc('Captures portable data for selected or all entities.', [
@@ -3452,6 +3492,37 @@ class LuaBehaviorRuntime {
     });
     _expose('module_available', (_) => moduleNames);
     _expose('module_path', (args) => modulePath(_string(args, 0)));
+    _expose('scene_archive_load', (args) {
+      final handle = _assets.load<SceneArchiveAsset>(_string(args, 0));
+      _luaSceneAssets[handle.id] = handle;
+      return handle.id;
+    });
+    _expose('scene_archive_asset_state', (args) {
+      return _assetStateName(_assets.state(_sceneAssetHandle(args)));
+    });
+    _expose('scene_archive_asset_data', (args) async {
+      final asset = await _assets.waitRecursive(_sceneAssetHandle(args));
+      return _deepUnwrap(asset.archive);
+    });
+    _expose('scene_archive_instantiate', (args) async {
+      final tree = sceneTree;
+      if (tree == null) throw StateError('SceneArchive requires a SceneTree');
+      final asset = await _assets.waitRecursive(_sceneAssetHandle(args));
+      final options = args.length > 1
+          ? _stringObjectMap(_argument(args, 1))
+          : const <String, Object?>{};
+      final entities = _sceneArchive
+          .restore(
+            engine.world,
+            tree,
+            asset.archive,
+            pathPrefix: options['path_prefix']?.toString(),
+          )
+          .entities
+          .map((entity) => entity.id)
+          .toList(growable: false);
+      return {'entities': entities};
+    });
     _expose('scene_archive_capture', (args) {
       final tree = sceneTree;
       if (tree == null) throw StateError('SceneArchive requires a SceneTree');
@@ -5653,10 +5724,7 @@ class LuaBehaviorRuntime {
       final group = _assets.createGroup();
       for (final raw in _objectList(_argument(args, 0))) {
         final id = (raw as num).toInt();
-        group.add(
-          _luaTextAssets[id] ??
-              (throw StateError('Unknown Lua text asset handle $id')),
-        );
+        _addLuaAssetToGroup(group, id);
       }
       final id = _nextLuaAssetGroup++;
       _luaAssetGroups[id] = group;
@@ -5665,10 +5733,7 @@ class LuaBehaviorRuntime {
     _expose('asset_group_add', (args) {
       final group = _assetGroup(args);
       final handleId = (_argument(args, 1) as num).toInt();
-      group.add(
-        _luaTextAssets[handleId] ??
-            (throw StateError('Unknown Lua text asset handle $handleId')),
-      );
+      _addLuaAssetToGroup(group, handleId);
       return null;
     });
     _expose('asset_group_progress', (args) {
@@ -5706,19 +5771,13 @@ class LuaBehaviorRuntime {
     _expose('asset_retain', (args) {
       final scope = _assetScope(args);
       final handleId = (_argument(args, 1) as num).toInt();
-      scope.retain(
-        _luaTextAssets[handleId] ??
-            (throw StateError('Unknown Lua text asset handle $handleId')),
-      );
+      _retainLuaAsset(scope, handleId);
       return null;
     });
     _expose('asset_unretain', (args) {
       final scope = _assetScope(args);
       final handleId = (_argument(args, 1) as num).toInt();
-      return scope.unretain(
-        _luaTextAssets[handleId] ??
-            (throw StateError('Unknown Lua text asset handle $handleId')),
-      );
+      return _unretainLuaAsset(scope, handleId);
     });
     _expose('asset_scope_members', (args) {
       return [
@@ -9042,6 +9101,49 @@ end
     final id = (_argument(arguments, 0) as num).toInt();
     return _luaTextAssets[id] ??
         (throw StateError('Unknown Lua text asset handle $id'));
+  }
+
+  AssetHandle<SceneArchiveAsset> _sceneAssetHandle(List<Object?> arguments) {
+    final id = (_argument(arguments, 0) as num).toInt();
+    return _luaSceneAssets[id] ??
+        (throw StateError('Unknown Lua scene asset handle $id'));
+  }
+
+  static String _assetStateName(AssetLoadState state) => switch (state) {
+    AssetLoadState.notLoaded => 'not_loaded',
+    AssetLoadState.loading => 'loading',
+    AssetLoadState.loaded => 'loaded',
+    AssetLoadState.failed => 'failed',
+  };
+
+  void _addLuaAssetToGroup(AssetLoadGroup group, int id) {
+    if (_luaTextAssets[id] case final handle?) {
+      group.add(handle);
+      return;
+    }
+    if (_luaSceneAssets[id] case final handle?) {
+      group.add(handle);
+      return;
+    }
+    throw StateError('Unknown Lua asset handle $id');
+  }
+
+  void _retainLuaAsset(AssetRetentionScope scope, int id) {
+    if (_luaTextAssets[id] case final handle?) {
+      scope.retain(handle);
+      return;
+    }
+    if (_luaSceneAssets[id] case final handle?) {
+      scope.retain(handle);
+      return;
+    }
+    throw StateError('Unknown Lua asset handle $id');
+  }
+
+  bool _unretainLuaAsset(AssetRetentionScope scope, int id) {
+    if (_luaTextAssets[id] case final handle?) return scope.unretain(handle);
+    if (_luaSceneAssets[id] case final handle?) return scope.unretain(handle);
+    throw StateError('Unknown Lua asset handle $id');
   }
 
   AssetLoadGroup _assetGroup(List<Object?> arguments) {

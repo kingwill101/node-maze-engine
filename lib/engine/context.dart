@@ -5,6 +5,7 @@ import 'event_binding.dart';
 import 'resources.dart';
 import 'resource_binding.dart';
 import 'scene_archive.dart';
+import 'scene_tree.dart';
 import 'world.dart';
 
 /// The world, resources, events, and deferred commands owned by one app.
@@ -19,6 +20,9 @@ class EngineContext {
         SceneArchiveCodecRegistry();
     if (!this.resources.contains<SceneArchiveCodecRegistry>()) {
       this.resources.insert(archiveCodecs);
+    }
+    if (!this.resources.contains<SceneTree>()) {
+      this.resources.insert(SceneTree());
     }
     final nativeBindings =
         this.resources.maybeGet<NativeComponentBindingRegistry>() ??

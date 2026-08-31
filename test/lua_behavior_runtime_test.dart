@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/assets/assets.dart';
+import 'package:node/assets/scene_archive_asset.dart';
 import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/component_binding.dart';
@@ -120,6 +121,11 @@ void main() {
     expect(annotations, contains('function Assets.retain(scope, handle)'));
     expect(annotations, contains('function Assets.collect_unused()'));
     expect(annotations, contains('---@class AssetCollectionResult'));
+    expect(annotations, contains('function SceneArchive.load(path)'));
+    expect(
+      annotations,
+      contains('function SceneArchive.instantiate(handle, options)'),
+    );
     expect(annotations, contains('---@class AssetDependency'));
     expect(annotations, contains('---@class TextAssetEvent'));
     expect(annotations, contains('---@alias AssetEventKind'));
@@ -1479,6 +1485,67 @@ void main() {
     await lua.exit(entity);
     final collection = await assets.collectUnused();
     expect(collection.removed.map((asset) => asset.path), ['scene.txt']);
+    await app.dispose();
+  });
+
+  test('Lua loads and repeatedly instantiates typed scene assets', () async {
+    final archiveJson = jsonEncode({
+      'format': SceneArchive.format,
+      'version': SceneArchive.version,
+      'entities': [
+        {
+          'id': 1,
+          'path': '/root/flower',
+          'transform': {'x': 3, 'y': 4, 'z': 5},
+        },
+      ],
+    });
+    final engine = EngineContext();
+    final app = GameApp(context: engine)
+      ..addPlugin(
+        AssetPlugin(
+          source: MemoryAssetSource({
+            'garden.scene.json': utf8.encode(archiveJson),
+          }),
+        ),
+      )
+      ..addPlugin(const SceneArchiveAssetPlugin());
+    final tree = SceneTree();
+    final director = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      function ready(entity)
+        local scene = SceneArchive.load('garden.scene.json')
+        local preload = Assets.group({scene})
+        Assets.group_wait(preload)
+        local scope = Assets.scope('garden-instance')
+        Assets.retain(scope, scene)
+        local data = SceneArchive.data(scene)
+        local created = SceneArchive.instantiate(scene, {
+          path_prefix = '/root/instances/one',
+        })
+        entity_set_property(entity, 'scene_state', SceneArchive.state(scene))
+        entity_set_property(entity, 'scene_records', #data.entities)
+        entity_set_property(entity, 'scene_entity', created.entities[1])
+        entity_set_property(
+          entity,
+          'scene_group_state',
+          Assets.group_progress(preload).state
+        )
+        Assets.group_release(preload)
+        Assets.scope_release(scope)
+      end
+    ''');
+
+    await lua.ready(director);
+
+    final properties = engine.world.get<ScriptProperties>(director).values;
+    final spawned = Entity(properties['scene_entity']! as int);
+    expect(properties['scene_state'], 'loaded');
+    expect(properties['scene_records'], 1);
+    expect(properties['scene_group_state'], 'loaded');
+    expect(tree.getNode('/root/instances/one/flower'), spawned);
+    expect(engine.world.get<Transform3>(spawned).z, 5);
     await app.dispose();
   });
 

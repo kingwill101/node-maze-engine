@@ -92,6 +92,11 @@
 ---
 ---@field path_prefix? string # Destination root prepended to archived /root paths.
 
+---@class SceneArchiveInstance
+---Entities created from one reusable scene asset.
+---
+---@field entities integer[] # Created entities in archive-local id order.
+
 ---@class SceneArchiveRuntimeComponent
 ---One independently stored Lua/runtime ECS component.
 ---
@@ -2727,14 +2732,14 @@ function Assets.dependencies(handle) end
 function Assets.dependents(handle) end
 
 ---@nodiscard
----Creates a recursive preload group from text asset handles.
----@param handles integer[]|nil # Optional initial handles.
+---Creates a recursive preload group from typed asset handles.
+---@param handles integer[]|nil # Optional text or scene handles.
 ---@return integer # VM-local asset group identifier.
 function Assets.group(handles) end
 
----Adds a text asset to an existing preload group.
+---Adds a typed asset to an existing preload group.
 ---@param group integer # Asset group identifier.
----@param handle integer # Text asset handle.
+---@param handle integer # Text or scene asset handle.
 function Assets.group_add(group, handle) end
 
 ---@nodiscard
@@ -2759,13 +2764,13 @@ function Assets.scope(label) end
 
 ---Retains an asset and its dependency graph during collection.
 ---@param scope integer # Retention scope identifier.
----@param handle integer # Text asset handle.
+---@param handle integer # Text or scene asset handle.
 function Assets.retain(scope, handle) end
 
 ---@nodiscard
 ---Removes one asset from a retention scope.
 ---@param scope integer # Retention scope identifier.
----@param handle integer # Text asset handle.
+---@param handle integer # Text or scene asset handle.
 function Assets.unretain(scope, handle) end
 
 ---@nodiscard
@@ -3232,6 +3237,29 @@ function Module.reload(name) end
 
 ---@type table
 SceneArchive = SceneArchive or {}
+
+---@nodiscard
+---Starts loading a reusable JSON scene archive asset.
+---@param path string # Scene asset path.
+---@return integer # Stable scene archive handle.
+function SceneArchive.load(path) end
+
+---@nodiscard
+---Returns the asynchronous scene asset state.
+---@param handle integer # Scene archive handle.
+function SceneArchive.state(handle) end
+
+---@nodiscard
+---Waits for and returns immutable-template scene data.
+---@param handle integer # Scene archive handle.
+function SceneArchive.data(handle) end
+
+---@nodiscard
+---Waits for a scene asset and restores a new ECS instance.
+---@param handle integer # Scene archive handle.
+---@param options? SceneArchiveRestoreOptions|nil # Path remapping options.
+---@return SceneArchiveInstance # Created entities in archive-local id order.
+function SceneArchive.instantiate(handle, options) end
 
 ---@nodiscard
 ---Captures portable data for selected or all entities.
