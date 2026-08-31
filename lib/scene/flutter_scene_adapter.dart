@@ -64,6 +64,26 @@ FlutterSceneNodeTransform sceneMeshNodeTransform({
   return (position: null, transform: resolved, scale: null);
 }
 
+/// Builds the Flutter widget for an optional retained offscreen target.
+///
+/// Keeping the absent-target branch independent of [FlutterSceneAdapter]
+/// allows loading and placeholder UI to remain GPU-free in widget tests.
+Widget? sceneRenderTextureView(
+  RenderTexture? target, {
+  Key? key,
+  BoxFit fit = BoxFit.contain,
+  ui.FilterQuality filterQuality = ui.FilterQuality.medium,
+  bool followLayout = false,
+}) => target == null
+    ? null
+    : RenderTextureView(
+        target,
+        key: key,
+        fit: fit,
+        filterQuality: filterQuality,
+        followLayout: followLayout,
+      );
+
 /// Applies backend-neutral values to a reflected Flutter Scene FMAT block.
 ///
 /// Lua arrays become vectors/matrices, hex strings become source-color-aware
@@ -1913,6 +1933,28 @@ class FlutterSceneAdapter {
   }
 
   RenderTexture? renderTexture(String name) => _renderTargets[name]?.texture;
+
+  /// Displays a named offscreen ECS render target in the Flutter widget tree.
+  ///
+  /// The target is retained by this adapter and is created when [views]
+  /// realizes a [SceneRenderView3d] with the same non-null target name. Until
+  /// then this returns null, which lets hosts build optional mirrors, portals,
+  /// security cameras, and minimaps without owning Flutter Scene resources.
+  Widget? renderTextureView(
+    String name, {
+    Key? key,
+    BoxFit fit = BoxFit.contain,
+    ui.FilterQuality filterQuality = ui.FilterQuality.medium,
+    bool followLayout = false,
+  }) {
+    return sceneRenderTextureView(
+      renderTexture(name),
+      key: key,
+      fit: fit,
+      filterQuality: filterQuality,
+      followLayout: followLayout,
+    );
+  }
 
   RenderTexture _renderTarget(SceneRenderView3d spec) {
     final name = spec.target!;

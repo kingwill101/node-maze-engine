@@ -208,8 +208,10 @@ fvm dart run tool/generate_lua_api_docs.dart --check
 Flutter Scene API coverage is audited in the same way. The committed manifest
 contains a coverage ledger for every public symbol exported by its rendering,
 physics, and audio barrels, including the coverage boundary chosen by the
-engine. A separate explicit symbol-review lock prevents a newly exported
-symbol from inheriting an existing file's classification unnoticed:
+engine. Portable and host-extension exports must each name distinct engine,
+Lua/editor-schema, and regression-test evidence. A separate explicit
+symbol-review lock prevents a newly exported symbol from inheriting an existing
+file's classification unnoticed:
 
 ```sh
 fvm dart run tool/audit_flutter_scene_api.dart --check

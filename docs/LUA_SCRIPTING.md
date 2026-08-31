@@ -1215,6 +1215,12 @@ Scene.material(screen, {
 `clamp_to_edge`, `repeat`, or `mirror`. Screen views retain their independent
 composition `filter_quality` setting.
 
+When a named target belongs in Flutter UI rather than on an in-world material,
+the thin host can request `adapter.renderTextureView('portal_a')`. It returns
+null until render extraction realizes the target, then returns Flutter Scene's
+live `RenderTextureView` backed by the adapter-owned retained texture. Lua still
+owns the camera, sizing, update policy, layers, and sampling configuration.
+
 ## Particle emitters
 
 Lua can attach deterministic, renderer-side particle fields without owning GPU

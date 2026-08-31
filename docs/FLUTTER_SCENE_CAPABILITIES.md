@@ -22,12 +22,13 @@ The current `0.23.0` inventory contains 353 symbols. “Portable” includes
 capabilities realized through imported models or assets; it does not imply that
 raw Flutter Scene objects cross into gameplay code.
 
-Every portable export carries machine-checked `engineEvidence` anchors in the
-JSON inventory. The audit requires three distinct layers for each capability
-area: an engine implementation file, a LuaLike LibraryBuilder schema file, and
-a regression-test file. Missing areas, stale areas, duplicate evidence paths,
-or deleted anchors fail generation. Host-extension and low-level exports remain
-explicitly classified but do not pretend to be portable gameplay APIs.
+Every portable and host-extension export carries machine-checked
+`engineEvidence` anchors in the JSON inventory. The audit requires three
+distinct layers for each capability area: an engine implementation file, a
+LuaLike LibraryBuilder schema file, and a regression-test file. Missing areas,
+stale areas, duplicate evidence paths, or deleted anchors fail generation.
+Low-level exports remain explicitly classified because renderer utilities are
+not gameplay APIs.
 
 | Flutter Scene area | Engine status | Portable surface |
 |---|---|---|
@@ -55,7 +56,7 @@ explicitly classified but do not pretend to be portable gameplay APIs.
 | Antialiasing | Supported | MSAA, FXAA, SMAA and TAA settings |
 | AO, SSR and GI | Supported | detailed settings, debug modes, probes, irradiance volumes, host-registered `IrradianceFieldBake` seeds, and Flutter Scene diffuse-SH evaluation/diagnostics from Lua; progressive bake stepping remains renderer-owned |
 | Reflection and planar probes | Supported | local captures, refresh requests and planar reflectors |
-| Multiple views/render textures | Supported | viewports, layer masks, culling planes, update policies, explicit physical sizing, material-addressable named targets, linear/nearest filters and clamp/repeat/mirror sampling, ECS + Lua |
+| Multiple views/render textures | Supported | viewports, layer masks, culling planes, update policies, explicit physical sizing, material-addressable named targets, linear/nearest filters and clamp/repeat/mirror sampling, ECS + Lua; hosts can display a retained named target with `FlutterSceneAdapter.renderTextureView` |
 | Instancing and LOD | Supported | mutable GPU instance batches and screen-size LOD |
 | Particles | Supported | billboard and instanced-mesh particles; deterministic seeds/fixed steps/prewarming, scalar ranges/curves, color gradients, bursts, detailed point/sphere/box/cone shapes, gravity/acceleration/drag/size/color/flipbook/turbulence/rotation modules, transport controls, ECS + Lua |
 | Trails and swept geometry | Supported | ribbon/tube/extrude paths and mutable trail emitters |

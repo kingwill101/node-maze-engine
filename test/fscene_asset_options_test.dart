@@ -11,6 +11,10 @@ import 'package:node/scene/render_components.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('named render texture views are absent until target realization', () {
+    expect(sceneRenderTextureView(null), isNull);
+  });
+
   test('mesh transform uses either a matrix or decomposed fields', () {
     final mesh = SceneMesh3d(
       primitive: ScenePrimitive.box,

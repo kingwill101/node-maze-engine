@@ -161,7 +161,7 @@ Map<String, Object> _buildManifest(Directory packageRoot) {
     'version': versionMatch?.group(1) ?? 'unknown',
     'generatedBy': 'tool/audit_flutter_scene_api.dart',
     'reviewPolicy': 'explicit-export-allowlist',
-    'evidencePolicy': 'every-portable-export-has-implementation-schema-test',
+    'evidencePolicy': 'every-portable-and-host-extension-export-has-implementation-schema-test',
     'reviewedExportCount': observedExports.length,
     'reviewedSymbolCount': observedSymbols.length,
     'symbolCount': symbolCount,
@@ -244,14 +244,16 @@ List<Map<String, Object>> _exports(String source, String barrel) {
             .toList()
           ..sort();
     final classification = _classify(barrel, uri);
+    final requiresEvidence = classification.coverage != 'low-level';
     final evidence =
         _coverageEvidence[uri] ??
         (classification.coverage == 'portable'
             ? _portableAreaEvidence[classification.area]
             : null);
-    if (classification.coverage == 'portable' && evidence == null) {
+    if (requiresEvidence && evidence == null) {
       throw StateError(
-        'Portable Flutter Scene export `$reviewKey` has no engine evidence.',
+        '${classification.coverage} Flutter Scene export `$reviewKey` has no '
+        'engine evidence.',
       );
     }
     exports.add({
@@ -415,6 +417,162 @@ const _reviewedExports = <String>{
 };
 
 const _coverageEvidence = <String, List<({String path, String anchor})>>{
+  'src/fmat/material_registry.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'class SceneShaderMaterialRegistry',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'SceneMaterialOptions'",
+    ),
+    (
+      path: 'test/fscene_asset_options_test.dart',
+      anchor: 'portable FMAT values honor reflected scalar and aggregate types',
+    ),
+  ],
+  'src/material/preprocessed_material.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'class SceneShaderMaterialRegistry',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: 'FmatParameterValue',
+    ),
+    (
+      path: 'test/fscene_asset_options_test.dart',
+      anchor: 'portable shader raster state maps to Flutter Scene GPU state',
+    ),
+  ],
+  'src/material/preprocessed_sky.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'class SceneShaderMaterialRegistry',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'SceneEnvironmentOptions'",
+    ),
+    (
+      path: 'test/render_plugin_test.dart',
+      anchor:
+          'scene plugin extracts an immutable backend-neutral render snapshot',
+    ),
+  ],
+  'src/render/custom_render_pass.dart': [
+    (
+      path: 'lib/scene/custom_effects.dart',
+      anchor: 'class SceneCustomPassSpec',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'CustomRenderPassOptions'",
+    ),
+    (
+      path: 'test/lua_behavior_runtime_test.dart',
+      anchor: 'Lua authors post effects and depth-aware custom passes',
+    ),
+  ],
+  'src/texture/external_texture.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'class SceneLiveTextureRegistry',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'SceneTextureOptions'",
+    ),
+    (
+      path: 'test/scene_texture_registry_test.dart',
+      anchor: 'live texture slots can be replaced and removed by stable name',
+    ),
+  ],
+  'src/texture/texture2d.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'class SceneLiveTextureRegistry',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'SceneTextureOptions'",
+    ),
+    (
+      path: 'test/scene_texture_registry_test.dart',
+      anchor: 'static texture cache distinguishes sampling policy',
+    ),
+  ],
+  'src/widget_texture.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'class SceneWidgetRegistry',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'SceneWidgetSurfaceOptions'",
+    ),
+    (
+      path: 'test/lua_behavior_runtime_test.dart',
+      anchor: 'Lua authors widget surfaces, splats, and model variants',
+    ),
+  ],
+  'src/widgets/camera_controls.dart': [
+    (
+      path: 'lib/scene/camera_plugin.dart',
+      anchor: 'class SceneCameraController3d',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'CameraControllerOptions'",
+    ),
+    (
+      path: 'test/lua_behavior_runtime_test.dart',
+      anchor: 'Lua authors and drives a portable fly camera',
+    ),
+  ],
+  'src/widgets/declarative.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'class FlutterSceneAdapter',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'SceneMeshOptions'",
+    ),
+    (
+      path: 'test/fscene_asset_options_test.dart',
+      anchor: 'mesh transform uses either a matrix or decomposed fields',
+    ),
+  ],
+  'src/widgets/render_texture_view.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'Widget? renderTextureView(',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'SceneRenderViewOptions'",
+    ),
+    (
+      path: 'test/fscene_asset_options_test.dart',
+      anchor: 'named render texture views are absent until target realization',
+    ),
+  ],
+  'src/widgets/scene_view.dart': [
+    (
+      path: 'lib/scene/flutter_scene_adapter.dart',
+      anchor: 'List<RenderView> views(ExtractedScene scene)',
+    ),
+    (
+      path: 'lib/scripting/node_engine_lua_library.dart',
+      anchor: "name: 'SceneRendererOptions'",
+    ),
+    (
+      path: 'test/render_plugin_test.dart',
+      anchor:
+          'scene plugin extracts an immutable backend-neutral render snapshot',
+    ),
+  ],
   'src/material/material_parameters.dart': [
     (
       path: 'lib/scene/flutter_scene_adapter.dart',
