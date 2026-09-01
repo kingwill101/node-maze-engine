@@ -189,15 +189,18 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: NodeSceneView(
+              child: FlutterCameraInput(
                 app: game,
-                environment: game.context.resources
-                    .get<GardenEnvironment>()
-                    .value,
-                onTick: (_, _) {
-                  if (mounted) setState(() {});
-                },
-                onExitRequested: _handleExit,
+                child: NodeSceneView(
+                  app: game,
+                  environment: game.context.resources
+                      .get<GardenEnvironment>()
+                      .value,
+                  onTick: (_, _) {
+                    if (mounted) setState(() {});
+                  },
+                  onExitRequested: _handleExit,
+                ),
               ),
             ),
             SafeArea(
@@ -250,7 +253,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
               left: 24,
               bottom: 22,
               child: Text(
-                'WASD / ARROWS MOVE  ·  DART PLUGINS  ·  LUA  ·  FLUTTER SCENE',
+                'WASD MOVE  ·  DRAG LOOK  ·  RIGHT-DRAG PAN  ·  SCROLL DOLLY',
                 style: TextStyle(
                   color: Color(0xff7d8fb7),
                   fontSize: 11,

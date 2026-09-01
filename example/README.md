@@ -27,6 +27,8 @@ It demonstrates:
   extraction, Flutter Scene realization, and scene-wide renderer setup;
 - an active ECS `SceneCamera3d` and follow controller consumed automatically by
   `NodeSceneView`, with no host-owned Flutter Scene camera construction;
+- `FlutterCameraInput` routing mouse and trackpad look, pan, and dolly gestures
+  into that active ECS camera controller;
 - explicit `GameApp.start()` initialization, separating one-time startup and
   initial state entry from ordinary frame advancement;
 - native/Lua `AppLifecycle` exit requests handed to the Flutter host through

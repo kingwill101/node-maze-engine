@@ -166,6 +166,9 @@ Mutable parent components must never be retained across this boundary.
 - `FlutterVirtualStick`: a reusable circular pointer/touch adapter for any two
   named axes, with dead-zone correction, multi-pointer ownership, and automatic
   release on cancellation, app replacement, axis remapping, or unmount.
+- `FlutterCameraInput`: a reusable pointer/trackpad adapter that resolves an
+  explicit controller or the active ECS camera and accumulates look, pan, and
+  dolly intent without making Flutter widgets part of simulation state.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,
