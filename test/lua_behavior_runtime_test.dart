@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/assets/assets.dart';
@@ -324,9 +325,15 @@ void main() {
     expect(annotations, contains('function Resource.changes('));
     expect(annotations, contains('function Module.available('));
     expect(annotations, contains('function Module.unload('));
+    expect(annotations, contains('function Json.encode('));
+    expect(annotations, contains('function Json.decode('));
     expect(annotations, contains('function Commands.add('));
     expect(annotations, contains('function Commands.set_error_handler('));
     expect(annotations, contains('function Prefab.instantiate('));
+    expect(annotations, contains('function Prefab.define_all('));
+    expect(annotations, contains('function Prefab.load('));
+    expect(annotations, contains('function Prefab.reload('));
+    expect(annotations, contains('---@class PrefabCatalogLoadResult'));
     expect(annotations, contains('---@class ScriptEvent'));
     expect(annotations, contains('---@class EventReadResult'));
     expect(annotations, contains('function Event.send('));
@@ -4269,6 +4276,110 @@ void main() {
     await expectLater(lua.ready(root), throwsA(anything));
     expect(engine.world.entityCount, 1);
     expect(tree.hasNode('/root/broken'), isFalse);
+  });
+
+  test('Lua loads and hot reloads versioned prefab catalog assets', () async {
+    final source = MemoryAssetSource({
+      'actors.prefabs.json': utf8.encode('''
+        {"version":1,"prefabs":{"scout":{"components":{"stats":{"health":12,"damage":2}}}}}
+      '''),
+    });
+    final engine = EngineContext();
+    final app = GameApp(context: engine)
+      ..addPlugin(AssetPlugin(source: source));
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Component.define('stats', { health = 1, damage = 1 })
+      local catalog_handle = nil
+      local phase = 0
+
+      function ready(root)
+        local loaded = Prefab.load('actors.prefabs.json')
+        catalog_handle = loaded.handle
+        local first = Prefab.instantiate('scout', '/root/first', 0, 0, 0)
+        entity_set_property(root, 'catalog_version', loaded.version)
+        entity_set_property(root, 'catalog_name', loaded.names[1])
+        entity_set_property(root, 'first', first)
+      end
+
+      function update(root, delta)
+        if phase == 0 then
+          phase = 1
+          local loaded = Prefab.reload(catalog_handle)
+          local second = Prefab.instantiate('scout', '/root/second', 1, 0, 0)
+          entity_set_property(root, 'reloaded_name', loaded.names[1])
+          entity_set_property(root, 'second', second)
+        elseif phase == 1 then
+          phase = 2
+          local valid = pcall(Prefab.reload, catalog_handle)
+          local third = Prefab.instantiate('scout', '/root/third', 2, 0, 0)
+          entity_set_property(root, 'invalid_reload_rejected', not valid)
+          entity_set_property(root, 'third', third)
+        end
+      end
+    ''');
+
+    await lua.ready(root);
+    final first = tree.getNode('/root/first')!;
+    expect(
+      engine.world.getRuntime(
+        first,
+        const RuntimeComponentKey('node.lua', 'stats'),
+      ),
+      {'health': 12, 'damage': 2},
+    );
+
+    source.assets['actors.prefabs.json'] = Uint8List.fromList(
+      utf8.encode('''
+        {"version":1,"prefabs":{"scout":{"components":{"stats":{"health":20,"damage":7}}}}}
+      '''),
+    );
+    await lua.update(root, 0);
+
+    final second = tree.getNode('/root/second')!;
+    expect(
+      engine.world.getRuntime(
+        second,
+        const RuntimeComponentKey('node.lua', 'stats'),
+      ),
+      {'health': 20, 'damage': 7},
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('catalog_version', 1),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('catalog_name', 'scout'),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('reloaded_name', 'scout'),
+    );
+
+    source.assets['actors.prefabs.json'] = Uint8List.fromList(
+      utf8.encode('''
+        {"version":1,"prefabs":{"scout":{"extends":"broken"},"broken":{"extends":"scout"}}}
+      '''),
+    );
+    await lua.update(root, 0);
+
+    final third = tree.getNode('/root/third')!;
+    expect(
+      engine.world.getRuntime(
+        third,
+        const RuntimeComponentKey('node.lua', 'stats'),
+      ),
+      {'health': 20, 'damage': 7},
+      reason: 'a rejected catalog reload retains the previous definitions',
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('invalid_reload_rejected', true),
+    );
+    await app.dispose();
   });
 
   test('Godot-like Lua API creates and queries game components', () async {

@@ -1839,6 +1839,30 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'PrefabCatalogLoadResult',
+      description: 'Result of loading or reloading a versioned prefab catalog.',
+      fields: [
+        FieldDoc(
+          key: 'handle',
+          type: 'integer',
+          description: 'Typed text-asset handle used for later reloads.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'version',
+          type: 'integer',
+          description: 'Validated prefab catalog format version.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'names',
+          type: 'string[]',
+          description: 'Registered prefab names in stable order.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SystemOptions',
       description:
           'Query, ordering, set membership, and condition for a Lua system.',

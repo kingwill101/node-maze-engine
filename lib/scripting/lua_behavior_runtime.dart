@@ -2974,6 +2974,26 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'Json',
+        summary: 'Portable JSON encoding for data-driven game content.',
+        functions: {
+          'encode': (
+            callback: native('json_encode'),
+            doc: doc('Encodes a portable Lua value as JSON.', [
+              DocParam('value', 'any', 'JSON-compatible value.'),
+            ], returnType: 'string'),
+          ),
+          'decode': (
+            callback: native('json_decode'),
+            doc: doc('Decodes JSON into portable Lua tables and scalars.', [
+              DocParam('source', 'string', 'JSON source text.'),
+            ], returnType: 'any'),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Module',
         summary:
             'Engine-managed source modules loaded by standard Lua require.',
@@ -3517,6 +3537,32 @@ class LuaBehaviorRuntime {
               DocParam('name', 'string', 'Prefab name.'),
             ], returnType: 'PrefabDefinition|nil'),
           ),
+          'define_all': (
+            callback: placeholder('Prefab.define_all'),
+            doc: doc('Atomically registers a named table of data prefabs.', [
+              DocParam(
+                'definitions',
+                '{[string]:PrefabDefinition}',
+                'Prefab definitions keyed by name.',
+              ),
+            ], returnType: 'string[]'),
+          ),
+          'load': (
+            callback: placeholder('Prefab.load'),
+            doc: doc('Loads and atomically registers a JSON prefab catalog.', [
+              DocParam('path', 'string', 'Text asset path.'),
+            ], returnType: 'PrefabCatalogLoadResult'),
+          ),
+          'reload': (
+            callback: placeholder('Prefab.reload'),
+            doc: doc('Reloads a previously loaded JSON prefab catalog.', [
+              DocParam(
+                'handle',
+                'integer',
+                'Text asset handle returned by load.',
+              ),
+            ], returnType: 'PrefabCatalogLoadResult'),
+          ),
         },
       ),
     );
@@ -3524,6 +3570,14 @@ class LuaBehaviorRuntime {
 
   void _registerApi() {
     _expose('diagnostic_now', (_) => _diagnosticClock.elapsedMicroseconds);
+    _expose(
+      'json_encode',
+      (args) => jsonEncode(_deepUnwrap(_argument(args, 0))),
+    );
+    _expose(
+      'json_decode',
+      (args) => _portableScriptValue(jsonDecode(_string(args, 0))),
+    );
     _expose(
       'native_component_has',
       (args) => _nativeBindings.byName(_string(args, 0)) != null,
@@ -6960,6 +7014,7 @@ class LuaBehaviorRuntime {
     try {
       await _lua.execute('''
 local __node_prefabs = {}
+local __node_prefab_asset_scope = nil
 local __node_component_schemas = {}
 local __node_states = {}
 local __node_state_scopes = {}
@@ -8209,7 +8264,7 @@ function Node.set_value(entity, component, key, value)
 end
 
 Prefab = {}
-function Prefab.define(name, definition)
+local function __node_validate_prefab_definition(name, definition)
   if type(name) ~= 'string' or name == '' then
     error('Prefab name must be a non-empty string')
   end
@@ -8231,9 +8286,12 @@ function Prefab.define(name, definition)
     if definition.setup ~= nil and type(definition.setup) ~= 'function' then
       error('Prefab ' .. name .. ' setup must be a function')
     end
-    definition = __node_copy(definition)
   end
-  __node_prefabs[name] = definition
+end
+function Prefab.define(name, definition)
+  __node_validate_prefab_definition(name, definition)
+  __node_prefabs[name] = type(definition) == 'table' and
+    __node_copy(definition) or definition
 end
 function Prefab.has(name) return __node_prefabs[name] ~= nil end
 function Prefab.names()
@@ -8290,6 +8348,76 @@ local function __node_validate_prefab_graph(name, visiting, visited)
   end
   visiting[name] = nil
   visited[name] = true
+end
+local function __node_validate_prefab_data(name, overrides)
+  local definition = __node_prefabs[name]
+  if type(definition) == 'function' then return end
+  local resolved = { components = {}, children = {}, setups = {} }
+  __node_resolve_prefab(name, {}, resolved)
+  for component, values in pairs(overrides or {}) do
+    resolved.components[component] = __node_merge(
+      resolved.components[component], values
+    )
+  end
+  __node_expand_bundle(resolved.components)
+  for _, child in ipairs(resolved.children) do
+    __node_validate_prefab_data(child.prefab, child.components)
+  end
+end
+function Prefab.define_all(definitions)
+  if type(definitions) ~= 'table' then
+    error('Prefab definitions must be a table')
+  end
+  local names, staged, previous, existed = {}, {}, {}, {}
+  for name, definition in pairs(definitions) do
+    __node_validate_prefab_definition(name, definition)
+    table.insert(names, name)
+    staged[name] = __node_copy(definition)
+    previous[name] = __node_prefabs[name]
+    existed[name] = __node_prefabs[name] ~= nil
+  end
+  table.sort(names)
+  for _, name in ipairs(names) do __node_prefabs[name] = staged[name] end
+  local valid, failure = pcall(function()
+    local visited = {}
+    for _, name in ipairs(names) do
+      __node_validate_prefab_graph(name, {}, visited)
+      __node_validate_prefab_data(name)
+    end
+  end)
+  if not valid then
+    for _, name in ipairs(names) do
+      __node_prefabs[name] = existed[name] and previous[name] or nil
+    end
+    error(failure)
+  end
+  return names
+end
+local function __node_register_prefab_catalog(source, handle)
+  local catalog = Json.decode(source)
+  if type(catalog) ~= 'table' then error('Prefab catalog must contain an object') end
+  if catalog.version ~= 1 then
+    error('Unsupported prefab catalog version: ' .. tostring(catalog.version))
+  end
+  if type(catalog.prefabs) ~= 'table' then
+    error('Prefab catalog requires a prefabs object')
+  end
+  return {
+    handle = handle,
+    version = catalog.version,
+    names = Prefab.define_all(catalog.prefabs),
+  }
+end
+function Prefab.load(path)
+  local handle = Assets.load_text(path)
+  if __node_prefab_asset_scope == nil then
+    __node_prefab_asset_scope = Assets.scope('lua-prefab-catalogs')
+  end
+  Assets.retain(__node_prefab_asset_scope, handle)
+  return __node_register_prefab_catalog(Assets.text_recursive(handle), handle)
+end
+function Prefab.reload(handle)
+  return __node_register_prefab_catalog(Assets.reload(handle), handle)
 end
 function Prefab.instantiate(name, path, x, y, z, overrides)
   local definition = __node_prefabs[name]

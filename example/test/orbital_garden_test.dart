@@ -90,6 +90,9 @@ void main() {
         'assets/orbiting_probe.lua': utf8.encode(
           File('assets/orbiting_probe.lua').readAsStringSync(),
         ),
+        'assets/orbital_garden.prefabs.json': File(
+          'assets/orbital_garden.prefabs.json',
+        ).readAsBytesSync(),
       }),
     )..update(0);
     final director = app.context.resources.get<GardenScene>().director;
@@ -164,13 +167,25 @@ void main() {
     );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_prefab_base'),
-      'garden_orbiter',
+      'garden_orbiter_reverse_data',
     );
     expect(
       (app.context.resources.get<ScriptResources>().get(
         'lua_prefab_catalog',
       ) as Map).values,
       containsAll(['garden_orbiter', 'garden_orbiter_reverse']),
+    );
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_prefab_asset_version',
+      ),
+      1,
+    );
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_prefab_asset_handle',
+      ),
+      isA<int>(),
     );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_plugin_count'),
@@ -214,8 +229,8 @@ void main() {
     ) as Map;
     expect(
       assetCollection['retained'],
-      3,
-      reason: 'the live behavior retains its own Lua source asset',
+      4,
+      reason: 'the behavior source and prefab catalog remain reloadable',
     );
     expect(assetCollection['removed'], isEmpty);
     expect(

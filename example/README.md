@@ -61,7 +61,8 @@ It demonstrates:
   disabling optional verbose diagnostics without editing the plugin, plus
   finish/cleanup hooks around startup and teardown;
 - inherited, inspectable Lua data prefabs that create two rendered orbiters
-  from reflected component bundles while retaining optional visual setup hooks;
+  from a versioned JSON catalog and reflected component bundles while retaining
+  optional Lua visual setup hooks;
 - a native component requirement that lets Lua add `orbit_motion` and receive
   `local_transform` automatically;
 - a thin Flutter host that owns only the render scene, camera, and HUD.

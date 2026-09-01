@@ -317,6 +317,13 @@
 ---@field children? PrefabChild[] # Child instances parented to the created entity.
 ---@field setup? PrefabFactory # Optional imperative setup after component insertion.
 
+---@class PrefabCatalogLoadResult
+---Result of loading or reloading a versioned prefab catalog.
+---
+---@field handle integer # Typed text-asset handle used for later reloads.
+---@field version integer # Validated prefab catalog format version.
+---@field names string[] # Registered prefab names in stable order.
+
 ---@class SystemOptions
 ---Query, ordering, set membership, and condition for a Lua system.
 ---
@@ -3273,6 +3280,19 @@ function Reflect.names(kind) end
 function Reflect.schema(kind, name) end
 
 ---@type table
+Json = Json or {}
+
+---@nodiscard
+---Encodes a portable Lua value as JSON.
+---@param value any # JSON-compatible value.
+function Json.encode(value) end
+
+---@nodiscard
+---Decodes JSON into portable Lua tables and scalars.
+---@param source string # JSON source text.
+function Json.decode(source) end
+
+---@type table
 Module = Module or {}
 
 ---@nodiscard
@@ -3583,4 +3603,19 @@ function Prefab.names() end
 ---Returns an immutable copy of a data template.
 ---@param name string # Prefab name.
 function Prefab.inspect(name) end
+
+---@nodiscard
+---Atomically registers a named table of data prefabs.
+---@param definitions {[string]:PrefabDefinition} # Prefab definitions keyed by name.
+function Prefab.define_all(definitions) end
+
+---@nodiscard
+---Loads and atomically registers a JSON prefab catalog.
+---@param path string # Text asset path.
+function Prefab.load(path) end
+
+---@nodiscard
+---Reloads a previously loaded JSON prefab catalog.
+---@param handle integer # Text asset handle returned by load.
+function Prefab.reload(handle) end
 

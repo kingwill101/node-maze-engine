@@ -1137,6 +1137,30 @@
           ]
         },
         {
+          "name": "PrefabCatalogLoadResult",
+          "description": "Result of loading or reloading a versioned prefab catalog.",
+          "fields": [
+            {
+              "key": "handle",
+              "type": "integer",
+              "description": "Typed text-asset handle used for later reloads.",
+              "required": true
+            },
+            {
+              "key": "version",
+              "type": "integer",
+              "description": "Validated prefab catalog format version.",
+              "required": true
+            },
+            {
+              "key": "names",
+              "type": "string[]",
+              "description": "Registered prefab names in stable order.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "SystemOptions",
           "description": "Query, ordering, set membership, and condition for a Lua system.",
           "fields": [
@@ -13647,6 +13671,50 @@
       ]
     },
     {
+      "name": "Json",
+      "description": "Portable JSON encoding for data-driven game content.",
+      "functions": [
+        {
+          "name": "encode",
+          "qualifiedName": "Json.encode",
+          "kind": "function",
+          "library": "Json",
+          "category": "scripting",
+          "signature": "encode value",
+          "summary": "Encodes a portable Lua value as JSON.",
+          "params": [
+            {
+              "name": "value",
+              "type": "any",
+              "description": "JSON-compatible value.",
+              "optional": false
+            }
+          ],
+          "returnType": "string",
+          "nodiscard": true
+        },
+        {
+          "name": "decode",
+          "qualifiedName": "Json.decode",
+          "kind": "function",
+          "library": "Json",
+          "category": "scripting",
+          "signature": "decode source",
+          "summary": "Decodes JSON into portable Lua tables and scalars.",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "description": "JSON source text.",
+              "optional": false
+            }
+          ],
+          "returnType": "any",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
       "name": "Module",
       "description": "Engine-managed source modules loaded by standard Lua require.",
       "functions": [
@@ -14852,6 +14920,63 @@
             }
           ],
           "returnType": "PrefabDefinition|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "define_all",
+          "qualifiedName": "Prefab.define_all",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "define_all definitions",
+          "summary": "Atomically registers a named table of data prefabs.",
+          "params": [
+            {
+              "name": "definitions",
+              "type": "{[string]:PrefabDefinition}",
+              "description": "Prefab definitions keyed by name.",
+              "optional": false
+            }
+          ],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "load",
+          "qualifiedName": "Prefab.load",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "load path",
+          "summary": "Loads and atomically registers a JSON prefab catalog.",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Text asset path.",
+              "optional": false
+            }
+          ],
+          "returnType": "PrefabCatalogLoadResult",
+          "nodiscard": true
+        },
+        {
+          "name": "reload",
+          "qualifiedName": "Prefab.reload",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "reload handle",
+          "summary": "Reloads a previously loaded JSON prefab catalog.",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer",
+              "description": "Text asset handle returned by load.",
+              "optional": false
+            }
+          ],
+          "returnType": "PrefabCatalogLoadResult",
           "nodiscard": true
         }
       ]

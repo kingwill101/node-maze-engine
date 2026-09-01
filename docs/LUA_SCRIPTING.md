@@ -446,6 +446,38 @@ local scout = Prefab.instantiate(
 )
 ```
 
+Data prefabs can live outside behavior source in a versioned JSON catalog. This
+is the preferred boundary for editor-authored actors, pickups, effects, and
+level pieces because it uses the normal typed asset cache and can be reloaded
+without recreating the behavior VM. Registration is transactional: the engine
+stages the complete catalog, validates inheritance and child references, then
+publishes every definition together. A malformed reload leaves the previous
+catalog active.
+
+```json
+{
+  "version": 1,
+  "prefabs": {
+    "scout": {
+      "components": {
+        "health": { "current": 20, "maximum": 20 }
+      }
+    }
+  }
+}
+```
+
+```lua
+local catalog = Prefab.load('actors.prefabs.json')
+local scout = Prefab.instantiate('scout', '/root/scout', 4, 0, 7)
+
+-- Development/editor refresh through the same retained text-asset handle.
+local refreshed = Prefab.reload(catalog.handle)
+```
+
+`Json.encode(value)` and `Json.decode(source)` are also available for other
+portable data pipelines. Values crossing this API must be JSON-compatible.
+
 Built-in visual recipes are `wisp`, `rune`, `orb`, `bolt`, `boss`, and `empty`. The demo
 autoload creates two guide wisps and a rotating spawn rune on every map.
 `entity_set_velocity(entity, vx, vy, vz, lifetime)` turns a spawned entity into

@@ -3,11 +3,11 @@
 local function install_director()
 Component.define('garden_director', { signal = 'verdant', samples = 0 })
 Component.define('ritual_stamp', { tick = 0 })
+local prefab_catalog = Prefab.load('assets/orbital_garden.prefabs.json')
+Resource.insert('lua_prefab_asset_handle', prefab_catalog.handle)
+Resource.insert('lua_prefab_asset_version', prefab_catalog.version)
 Prefab.define('garden_orbiter', {
-  components = {
-    orbit_motion = { radius = 1.65, speed = 1.15, phase = 0.0 },
-    properties = { authored_by = 'lua_data_prefab' },
-  },
+  extends = 'garden_orbiter_data',
   setup = function(orbiter)
     Scene.mesh(orbiter, {
       primitive = 'torus', width = 0.22, height = 0.22, depth = 0.22,
@@ -19,11 +19,11 @@ Prefab.define('garden_orbiter', {
   end,
 })
 Prefab.define('garden_orbiter_reverse', {
-  extends = 'garden_orbiter',
-  components = {
-    orbit_motion = { radius = 1.95, speed = -0.9, phase = 3.14159 },
-  },
+  extends = 'garden_orbiter_reverse_data',
   setup = function(orbiter)
+    Scene.mesh(orbiter, {
+      primitive = 'torus', width = 0.22, height = 0.22, depth = 0.22,
+    })
     Scene.material(orbiter, {
       kind = 'physically_based', color = '#ff86d7', emissive = 1.4,
       emissive_color = '#ff86d7', metallic = 0.35, roughness = 0.2,

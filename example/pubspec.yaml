@@ -23,4 +23,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/orbital_garden.lua
+    - assets/orbital_garden.prefabs.json
     - assets/orbiting_probe.lua

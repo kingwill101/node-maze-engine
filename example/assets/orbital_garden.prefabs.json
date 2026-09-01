@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "prefabs": {
+    "garden_orbiter_data": {
+      "components": {
+        "orbit_motion": {
+          "radius": 1.65,
+          "speed": 1.15,
+          "phase": 0.0
+        },
+        "properties": {
+          "authored_by": "json_prefab_catalog"
+        }
+      }
+    },
+    "garden_orbiter_reverse_data": {
+      "extends": "garden_orbiter_data",
+      "components": {
+        "orbit_motion": {
+          "radius": 1.95,
+          "speed": -0.9,
+          "phase": 3.14159
+        }
+      }
+    }
+  }
+}

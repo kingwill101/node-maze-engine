@@ -454,6 +454,11 @@ setup hooks. Base and derived component fields merge deterministically,
 instance overrides win last, inherited definitions are copied rather than
 mutated, and cycles fail before an entity is created. Factory-function prefabs
 remain supported for fully procedural construction.
+Versioned JSON prefab catalogs move those definitions into the typed asset
+pipeline. Lua's `Prefab.load` and `Prefab.reload` retain the text handle, decode
+portable data, validate the complete inheritance/composition graph, and commit
+all names transactionally. Failed loads or reloads preserve the previously
+usable registry, allowing editor refresh without leaving half-updated content.
 
 Components may declare Bevy-style requirements. Spawning or adding the root
 component recursively installs missing dependencies with their declared
