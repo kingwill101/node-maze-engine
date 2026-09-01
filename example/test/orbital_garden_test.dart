@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/node_engine.dart';
 import 'package:node_ecs_example/orbital_garden.dart';
+import 'package:vector_math/vector_math.dart';
 
 void main() {
   test('reference plugin builds and advances through public engine APIs', () {
@@ -189,6 +190,30 @@ void main() {
     expect(extractedProbe.meshParticle, isNotNull);
     expect(extractedProbe.trail, isNotNull);
     expect(extractedProbe.light, isNotNull);
+    final extractedScene = SceneRenderPlugin.sceneOf(app);
+    final extractedCamera = extractedScene.entities.singleWhere(
+      (entity) => entity.entity == extractedScene.activeCamera,
+    );
+    final cameraPosition = extractedCamera.transform.getTranslation();
+    final cameraForward = extractedCamera.transform.getRotation().transform(
+      Vector3(0, 0, 1),
+    );
+    final pilotPosition = app.context.world
+        .get<GlobalTransform>(app.context.resources.get<GardenScene>().pilot)
+        .matrix
+        .getTranslation();
+    expect(
+      [
+        ...cameraPosition.storage,
+        ...cameraForward.storage,
+      ].every((value) => value.isFinite),
+      isTrue,
+    );
+    expect(
+      cameraForward.dot(pilotPosition - cameraPosition),
+      greaterThan(0),
+      reason: 'the extracted camera must face the visible garden',
+    );
     expect(scripts.length, 2);
     expect(
       app.context.resources.get<ScriptResources>().get(

@@ -4473,7 +4473,11 @@ class _EcsCamera extends Camera {
   final CameraProjection projection;
 
   @override
-  Matrix4 getViewMatrix() => makeViewMatrix(position, position + forward, up);
+  Matrix4 getViewMatrix() => realizeSceneCameraViewMatrix(
+    position: position,
+    forward: forward,
+    up: up,
+  );
 }
 
 class _TransformedCamera extends Camera {
@@ -4497,7 +4501,53 @@ class _TransformedCamera extends Camera {
   CameraProjection get projection => source.projection;
 
   @override
-  Matrix4 getViewMatrix() => makeViewMatrix(position, position + forward, up);
+  Matrix4 getViewMatrix() => realizeSceneCameraViewMatrix(
+    position: position,
+    forward: forward,
+    up: up,
+  );
+}
+
+/// Builds Flutter Scene's positive-Z-forward world-to-view transform.
+///
+/// `vector_math.makeViewMatrix` uses the OpenGL negative-Z convention and
+/// therefore places geometry in front of a Flutter Scene camera behind its
+/// projection. Host camera adapters should use this function when realizing
+/// an ECS pose as a Flutter Scene [Camera].
+Matrix4 realizeSceneCameraViewMatrix({
+  required Vector3 position,
+  required Vector3 forward,
+  required Vector3 up,
+}) {
+  final viewForward = forward.normalized();
+  var right = up.cross(viewForward);
+  if (right.length2 <= 1e-12) {
+    throw ArgumentError.value(
+      up,
+      'up',
+      'must not be parallel to the camera forward direction',
+    );
+  }
+  right.normalize();
+  final viewUp = viewForward.cross(right)..normalize();
+  return Matrix4(
+    right.x,
+    viewUp.x,
+    viewForward.x,
+    0,
+    right.y,
+    viewUp.y,
+    viewForward.y,
+    0,
+    right.z,
+    viewUp.z,
+    viewForward.z,
+    0,
+    -right.dot(position),
+    -viewUp.dot(position),
+    -viewForward.dot(position),
+    1,
+  );
 }
 
 class _FlutterSceneCustomEffectsBackend implements SceneCustomEffectsBackend {

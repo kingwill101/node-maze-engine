@@ -13,6 +13,30 @@ import 'package:node/scene/render_plugin.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('scene camera view matrices preserve Flutter Scene positive Z', () {
+    final position = Vector3(0, 7.5, 13);
+    final target = Vector3(0, .4, 0);
+    final forward = (target - position)..normalize();
+    final view = realizeSceneCameraViewMatrix(
+      position: position,
+      forward: forward,
+      up: Vector3(0, 1, 0),
+    );
+
+    final targetInView = view.transform3(target.clone());
+    expect(targetInView.x, closeTo(0, 1e-6));
+    expect(targetInView.y, closeTo(0, 1e-6));
+    expect(targetInView.z, greaterThan(0));
+    expect(
+      () => realizeSceneCameraViewMatrix(
+        position: Vector3.zero(),
+        forward: Vector3(0, 1, 0),
+        up: Vector3(0, 1, 0),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('core visual components are reflected and archive portable', () async {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     final entity = app.context.world.create([

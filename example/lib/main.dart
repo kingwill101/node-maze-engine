@@ -173,6 +173,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
       body: FlutterKeyboardInput(
         app: game,
         child: Stack(
+          fit: StackFit.expand,
           children: [
             Positioned.fill(
               child: FlutterCameraInput(
@@ -250,6 +251,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
             ),
             Positioned(
               left: 24,
+              right: 164,
               bottom: 52,
               child: _DemoControls(
                 paused: time.paused,
@@ -653,8 +655,9 @@ class _DemoControls extends StatelessWidget {
       border: Border.all(color: const Color(0xff334c82)),
       borderRadius: BorderRadius.circular(12),
     ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
+    child: Wrap(
+      spacing: 0,
+      runSpacing: 2,
       children: [
         _DemoButton(
           icon: paused ? Icons.play_arrow : Icons.pause,
