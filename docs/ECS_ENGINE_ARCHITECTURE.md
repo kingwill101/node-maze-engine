@@ -184,6 +184,10 @@ Mutable parent components must never be retained across this boundary.
   manual-target revisions and custom culling planes. Render extraction retains
   policy-only entities so renderer policy is not contingent on another visual
   component being present.
+- `AudioSource3d` and `AudioListener3d` are reflected, archive-portable spatial
+  components, while `AudioBusSettings` is a reflected native resource. Generic
+  Lua prefabs can therefore carry transport, attenuation, rolloff, Doppler,
+  listener, and mixer configuration without audio-specific Dart glue.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

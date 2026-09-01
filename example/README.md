@@ -56,6 +56,8 @@ It demonstrates:
 - independent `EventReader` state and explicitly mutable resources;
 - native and Lua entity-targeted events, including a Lua system scoped to its
   behavior entity with `event_target = 'self'`;
+- reflected spatial-audio source/listener components and mixer resources,
+  available to generic Lua bundles, prefabs, inspectors, and scene archives;
 - an isolated telemetry sub-app with an explicit parent-world extraction step;
 - Bevy-style render extraction into a separate Flutter Scene sub-app world;
 - retained Lua schedule diagnostics used to profile the custom garden ritual;

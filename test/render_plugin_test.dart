@@ -581,4 +581,55 @@ void main() {
       AudioPlayback.stopped,
     );
   });
+
+  test('spatial audio components round-trip through scene archives', () async {
+    final app = GameApp()..addPlugin(const AudioPlugin());
+    final bindings = app.context.resources
+        .get<NativeComponentBindingRegistry>();
+    expect(bindings.byName('audio_source')?.componentType, AudioSource3d);
+    expect(bindings.byName('audio_listener')?.componentType, AudioListener3d);
+    final source = app.context.world.create([
+      LocalTransform(translation: Vector3(3, 2, 1)),
+      AudioSource3d(
+        asset: 'assets/audio/garden.ogg',
+        playback: AudioPlayback.paused,
+        autoplay: true,
+        looping: true,
+        volume: .65,
+        pitch: 1.2,
+        positional: true,
+        bus: 'ambience',
+        minDistance: 2,
+        maxDistance: 90,
+        rolloff: AudioRolloff3d.exponential,
+        rolloffFactor: 1.5,
+        dopplerFactor: .4,
+      ),
+      const AudioListener3d(),
+    ]);
+    final archiveCodec = SceneArchive(
+      app.context.resources.get<SceneArchiveCodecRegistry>(),
+    );
+    final archive = archiveCodec.capture(
+      app.context.world,
+      SceneTree(),
+      entities: [source],
+    );
+    final restoredWorld = World();
+    final restored = archiveCodec
+        .restore(restoredWorld, SceneTree(), archive)
+        .entities
+        .single;
+
+    final audio = restoredWorld.get<AudioSource3d>(restored);
+    expect(audio.asset, 'assets/audio/garden.ogg');
+    expect(audio.playback, AudioPlayback.paused);
+    expect(audio.looping, isTrue);
+    expect(audio.bus, 'ambience');
+    expect(audio.maxDistance, 90);
+    expect(audio.rolloff, AudioRolloff3d.exponential);
+    expect(audio.dopplerFactor, .4);
+    expect(restoredWorld.has<AudioListener3d>(restored), isTrue);
+    await app.dispose();
+  });
 }

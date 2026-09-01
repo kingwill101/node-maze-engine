@@ -1452,6 +1452,59 @@ void main() {
     await app.dispose();
   });
 
+  test(
+    'Lua data prefabs author reflected spatial audio and mixer data',
+    () async {
+      final engine = EngineContext();
+      final app = GameApp(context: engine)..addPlugin(const AudioPlugin());
+      final root = engine.world.create([ScriptProperties()]);
+      final tree = SceneTree()..register('/root', root);
+      final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+      await lua.load('''
+      Prefab.define('singing_orb', {
+        components = {
+          audio_source = {
+            asset = 'assets/audio/orb.ogg', playback = 'playing',
+            looping = true, volume = 0.55, pitch = 1.2,
+            bus = 'magic', min_distance = 2, max_distance = 70,
+            rolloff = 'linear', doppler_factor = 0.25,
+          },
+          audio_listener = {},
+        },
+      })
+
+      function ready(root)
+        Prefab.instantiate('singing_orb', '/root/orb', 1, 2, 3)
+        Resource.insert('audio_bus_settings', {
+          master_volume = 0.8,
+          volumes = { magic = 0.35, ambience = 0.6 },
+        })
+      end
+    ''');
+
+      await lua.ready(root);
+      final orb = tree.getNode('/root/orb')!;
+      final source = engine.world.get<AudioSource3d>(orb);
+      expect(source.asset, 'assets/audio/orb.ogg');
+      expect(source.playback, AudioPlayback.playing);
+      expect(source.rolloff, AudioRolloff3d.linear);
+      expect(source.dopplerFactor, .25);
+      expect(engine.world.has<AudioListener3d>(orb), isTrue);
+      final buses = engine.resources.get<AudioBusSettings>();
+      expect(buses.masterVolume, .8);
+      expect(buses.volumes, {'magic': .35, 'ambience': .6});
+      app.update(0);
+      expect(
+        SceneRenderPlugin.sceneOf(app).entities
+            .singleWhere((item) => item.entity == orb)
+            .audioSource
+            ?.bus,
+        'magic',
+      );
+      await app.dispose();
+    },
+  );
+
   test('Lua awaits typed text assets through AssetServer', () async {
     final engine = EngineContext();
     final app = GameApp(context: engine)
