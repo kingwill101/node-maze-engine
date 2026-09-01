@@ -206,6 +206,11 @@ Mutable parent components must never be retained across this boundary.
   components. Their codecs retain LOD thresholds, bias, hysteresis, blending,
   curve/profile settings, and live geometry revisions while preserving the
   native constructors' ordering and path-shape validation.
+- `SceneTrail3d`, `SceneInstancedMesh3d`, and `SceneBillboardBatch3d` use the
+  same reflected path for renderer-owned dynamic geometry. Archives and Lua
+  prefabs preserve trail resets, arbitrary per-instance matrices and custom
+  attributes, billboard flipbooks and velocity stretching, batch capacities,
+  and renderer synchronization revisions.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

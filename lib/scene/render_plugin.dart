@@ -119,7 +119,10 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_scenePlanarReflectorBinding())
       ..registerComponent(_sceneIrradianceVolumeBinding())
       ..registerComponent(_sceneLodBinding())
-      ..registerComponent(_sceneSweptGeometryBinding());
+      ..registerComponent(_sceneSweptGeometryBinding())
+      ..registerComponent(_sceneTrailBinding())
+      ..registerComponent(_sceneInstancedMeshBinding())
+      ..registerComponent(_sceneBillboardBatchBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -1498,6 +1501,324 @@ Vector2 _decodeVector2(Object? raw) {
     (data['y']! as num).toDouble(),
   );
 }
+
+ReflectedNativeComponent<SceneTrail3d> _sceneTrailBinding() =>
+    ReflectedNativeComponent<SceneTrail3d>(
+      name: 'scene_trail',
+      schema: _renderSchema(
+        const {
+          'width': .25,
+          'lifetime': .6,
+          'min_vertex_distance': .05,
+          'max_points': 48,
+          'emitting': true,
+          'clear_revision': 0,
+        },
+        const {
+          'width': {'type': 'number', 'min': 0.0},
+          'lifetime': {'type': 'number', 'min': 0.0},
+          'min_vertex_distance': {'type': 'number', 'min': 0.0},
+          'max_points': {'type': 'integer', 'min': 2},
+          'emitting': {'type': 'boolean'},
+          'clear_revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (value) => {
+        'width': value.width,
+        'lifetime': value.lifetime,
+        'min_vertex_distance': value.minVertexDistance,
+        'max_points': value.maxPoints,
+        'emitting': value.emitting,
+        'clear_revision': value.clearRevision,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'width': .25,
+          'lifetime': .6,
+          'min_vertex_distance': .05,
+          'max_points': 48,
+          'emitting': true,
+          'clear_revision': 0,
+          ...?(raw as Map?),
+        };
+        return SceneTrail3d(
+          width: (data['width']! as num).toDouble(),
+          lifetime: (data['lifetime']! as num).toDouble(),
+          minVertexDistance: (data['min_vertex_distance']! as num).toDouble(),
+          maxPoints: (data['max_points']! as num).toInt(),
+          emitting: data['emitting']! as bool,
+        )..clearRevision = (data['clear_revision']! as num).toInt();
+      },
+    );
+
+ReflectedNativeComponent<SceneInstancedMesh3d> _sceneInstancedMeshBinding() =>
+    ReflectedNativeComponent<SceneInstancedMesh3d>(
+      name: 'scene_instanced_mesh',
+      schema: _renderSchema(
+        const {
+          'primitive': 'box',
+          'material': 'default',
+          'width': 1.0,
+          'height': 1.0,
+          'depth': 1.0,
+          'visible': true,
+          'replaces_default': true,
+          'cast_shadows': true,
+          'receive_shadows': true,
+          'render_layer': 1,
+          'raycastable': true,
+          'instances': <Object?>[],
+          'cull_instances': false,
+          'sort_transparent_instances': true,
+          'revision': 0,
+        },
+        const {
+          'primitive': {'type': 'string'},
+          'material': {'type': 'string'},
+          'width': {'type': 'number', 'min': 0.0},
+          'height': {'type': 'number', 'min': 0.0},
+          'depth': {'type': 'number', 'min': 0.0},
+          'visible': {'type': 'boolean'},
+          'replaces_default': {'type': 'boolean'},
+          'cast_shadows': {'type': 'boolean'},
+          'receive_shadows': {'type': 'boolean'},
+          'render_layer': {'type': 'integer', 'min': 0},
+          'raycastable': {'type': 'boolean'},
+          'instances': {'type': 'table'},
+          'cull_instances': {'type': 'boolean'},
+          'sort_transparent_instances': {'type': 'boolean'},
+          'revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (value) => {
+        ..._sceneMeshMap(value.mesh),
+        'instances': [
+          for (final instance in value.instances) _sceneInstanceMap(instance),
+        ],
+        'cull_instances': value.cullInstances,
+        'sort_transparent_instances': value.sortTransparentInstances,
+        'revision': value.revision,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'primitive': 'box',
+          'material': 'default',
+          'width': 1.0,
+          'height': 1.0,
+          'depth': 1.0,
+          'visible': true,
+          'replaces_default': true,
+          'cast_shadows': true,
+          'receive_shadows': true,
+          'render_layer': 1,
+          'raycastable': true,
+          'instances': const <Object?>[],
+          'cull_instances': false,
+          'sort_transparent_instances': true,
+          'revision': 0,
+          ...?(raw as Map?),
+        };
+        return SceneInstancedMesh3d(
+          mesh: _decodeSceneMesh(data),
+          instances: [
+            for (final instance in data['instances']! as List)
+              _decodeSceneInstance(instance),
+          ],
+          cullInstances: data['cull_instances']! as bool,
+          sortTransparentInstances: data['sort_transparent_instances']! as bool,
+        )..revision = (data['revision']! as num).toInt();
+      },
+    );
+
+ReflectedNativeComponent<SceneBillboardBatch3d> _sceneBillboardBatchBinding() =>
+    ReflectedNativeComponent<SceneBillboardBatch3d>(
+      name: 'scene_billboard_batch',
+      schema: _renderSchema(
+        const {
+          'instances': <Object?>[],
+          'max_instances': 256,
+          'facing': 'spherical',
+          'world_up': {'x': 0.0, 'y': 1.0, 'z': 0.0},
+          'flipbook_columns': 1,
+          'flipbook_rows': 1,
+          'flipbook_blend': false,
+          'velocity_stretch': 0.0,
+          'visible': true,
+          'revision': 0,
+        },
+        const {
+          'instances': {'type': 'table'},
+          'max_instances': {'type': 'integer', 'min': 1},
+          'facing': {'type': 'string'},
+          'world_up': {'type': 'table'},
+          'flipbook_columns': {'type': 'integer', 'min': 1},
+          'flipbook_rows': {'type': 'integer', 'min': 1},
+          'flipbook_blend': {'type': 'boolean'},
+          'velocity_stretch': {'type': 'number', 'min': 0.0},
+          'visible': {'type': 'boolean'},
+          'revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (value) => {
+        'instances': [
+          for (final instance in value.instances)
+            _sceneBillboardInstanceMap(instance),
+        ],
+        'max_instances': value.capacity,
+        'facing': _billboardFacingName(value.facing),
+        'world_up': _vector3Map(value.worldUp),
+        'flipbook_columns': value.flipbookColumns,
+        'flipbook_rows': value.flipbookRows,
+        'flipbook_blend': value.flipbookBlend,
+        'velocity_stretch': value.velocityStretch,
+        'visible': value.visible,
+        'revision': value.revision,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'instances': const <Object?>[],
+          'max_instances': 256,
+          'facing': 'spherical',
+          'world_up': const {'x': 0.0, 'y': 1.0, 'z': 0.0},
+          'flipbook_columns': 1,
+          'flipbook_rows': 1,
+          'flipbook_blend': false,
+          'velocity_stretch': 0.0,
+          'visible': true,
+          'revision': 0,
+          ...?(raw as Map?),
+        };
+        return SceneBillboardBatch3d(
+          instances: [
+            for (final instance in data['instances']! as List)
+              _decodeSceneBillboardInstance(instance),
+          ],
+          capacity: (data['max_instances']! as num).toInt(),
+          facing: _decodeBillboardFacing(data['facing']! as String),
+          worldUp: _decodeVector3(data['world_up']),
+          flipbookColumns: (data['flipbook_columns']! as num).toInt(),
+          flipbookRows: (data['flipbook_rows']! as num).toInt(),
+          flipbookBlend: data['flipbook_blend']! as bool,
+          velocityStretch: (data['velocity_stretch']! as num).toDouble(),
+          visible: data['visible']! as bool,
+        )..revision = (data['revision']! as num).toInt();
+      },
+    );
+
+Map<String, Object?> _sceneMeshMap(SceneMesh3d value) => {
+  'primitive': value.primitive.name,
+  'material': value.material,
+  'width': value.width,
+  'height': value.height,
+  'depth': value.depth,
+  'visible': value.visible,
+  'replaces_default': value.replacesDefault,
+  'cast_shadows': value.castShadows,
+  'receive_shadows': value.receiveShadows,
+  'render_layer': value.renderLayer,
+  'raycastable': value.raycastable,
+};
+
+SceneMesh3d _decodeSceneMesh(Object? raw) {
+  final data = <Object?, Object?>{
+    'primitive': 'box',
+    'material': 'default',
+    'width': 1.0,
+    'height': 1.0,
+    'depth': 1.0,
+    'visible': true,
+    'replaces_default': true,
+    'cast_shadows': true,
+    'receive_shadows': true,
+    'render_layer': 1,
+    'raycastable': true,
+    ...?(raw as Map?),
+  };
+  return SceneMesh3d(
+    primitive: ScenePrimitive.values.byName(data['primitive']! as String),
+    material: data['material']! as String,
+    width: (data['width']! as num).toDouble(),
+    height: (data['height']! as num).toDouble(),
+    depth: (data['depth']! as num).toDouble(),
+    visible: data['visible']! as bool,
+    replacesDefault: data['replaces_default']! as bool,
+    castShadows: data['cast_shadows']! as bool,
+    receiveShadows: data['receive_shadows']! as bool,
+    renderLayer: (data['render_layer']! as num).toInt(),
+    raycastable: data['raycastable']! as bool,
+  );
+}
+
+Map<String, Object?> _sceneInstanceMap(SceneInstance3d value) => {
+  'matrix': value.transform.storage.toList(),
+  'color': _vector4List(value.color),
+  'attributes': {
+    for (final entry in value.attributes.entries)
+      entry.key: List<double>.of(entry.value),
+  },
+};
+
+SceneInstance3d _decodeSceneInstance(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneInstance3d(
+    _decodeSceneTransform(data),
+    color: data['color'] == null
+        ? Vector4.all(1)
+        : _decodeVector4(data['color']),
+    attributes: {
+      for (final entry in ((data['attributes'] as Map?) ?? const {}).entries)
+        entry.key.toString(): [
+          for (final value in entry.value as List) (value as num).toDouble(),
+        ],
+    },
+  );
+}
+
+Map<String, Object?> _sceneBillboardInstanceMap(
+  SceneBillboardInstance3d value,
+) => {
+  'center': _vector3Map(value.center),
+  'width': value.width,
+  'height': value.height,
+  'rotation': value.rotation,
+  'color': _vector4List(value.color),
+  'frame': value.frame,
+  'velocity': _vector3Map(value.velocity),
+};
+
+SceneBillboardInstance3d _decodeSceneBillboardInstance(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneBillboardInstance3d(
+    center: data['center'] == null
+        ? (data['position'] == null
+              ? Vector3.zero()
+              : _decodeVector3(data['position']))
+        : _decodeVector3(data['center']),
+    width: (data['width'] as num? ?? 1).toDouble(),
+    height: (data['height'] as num? ?? 1).toDouble(),
+    rotation: (data['rotation'] as num? ?? 0).toDouble(),
+    color: data['color'] == null
+        ? Vector4.all(1)
+        : _decodeVector4(data['color']),
+    frame: (data['frame'] as num? ?? 0).toDouble(),
+    velocity: data['velocity'] == null
+        ? Vector3.zero()
+        : _decodeVector3(data['velocity']),
+  );
+}
+
+String _billboardFacingName(SceneBillboardFacing value) => switch (value) {
+  SceneBillboardFacing.spherical => 'spherical',
+  SceneBillboardFacing.axisLocked => 'axis_locked',
+  SceneBillboardFacing.velocityStretched => 'velocity_stretched',
+};
+
+SceneBillboardFacing _decodeBillboardFacing(String value) => switch (value) {
+  'axis_locked' || 'axisLocked' => SceneBillboardFacing.axisLocked,
+  'velocity_stretched' ||
+  'velocityStretched' => SceneBillboardFacing.velocityStretched,
+  _ => SceneBillboardFacing.values.byName(value),
+};
 
 String _materialKindName(SceneMaterialKind value) => switch (value) {
   SceneMaterialKind.physicallyBased => 'physically_based',

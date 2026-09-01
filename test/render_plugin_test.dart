@@ -429,6 +429,120 @@ void main() {
     );
   });
 
+  test('trail and batched geometry round-trip retained state', () async {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final trail = SceneTrail3d(
+      width: .4,
+      lifetime: 1.5,
+      minVertexDistance: .02,
+      maxPoints: 96,
+      emitting: false,
+    )..clearRevision = 7;
+    final trailEntity = app.context.world.create([LocalTransform(), trail]);
+    final instances = SceneInstancedMesh3d(
+      mesh: SceneMesh3d(
+        primitive: ScenePrimitive.wedge,
+        material: 'crystal',
+        renderLayer: 3,
+      ),
+      instances: [
+        SceneInstance3d(
+          Matrix4.translationValues(2, 3, 4),
+          color: Vector4(.1, .2, .3, .4),
+          attributes: const {
+            'wind': [1, 2, 3],
+          },
+        ),
+      ],
+      cullInstances: true,
+      sortTransparentInstances: false,
+    )..revision = 11;
+    final instanceEntity = app.context.world.create([
+      LocalTransform(),
+      instances,
+    ]);
+    final billboards = SceneBillboardBatch3d(
+      capacity: 12,
+      facing: SceneBillboardFacing.velocityStretched,
+      worldUp: Vector3(0, 0, 1),
+      flipbookColumns: 4,
+      flipbookRows: 2,
+      flipbookBlend: true,
+      velocityStretch: 1.5,
+      visible: false,
+      instances: [
+        SceneBillboardInstance3d(
+          center: Vector3(5, 6, 7),
+          width: 2,
+          height: 3,
+          rotation: .25,
+          color: Vector4(.5, .6, .7, .8),
+          frame: 3.5,
+          velocity: Vector3(1, 2, 3),
+        ),
+      ],
+    )..revision = 13;
+    final billboardEntity = app.context.world.create([
+      LocalTransform(),
+      billboards,
+    ]);
+    final codec = SceneArchive(
+      app.context.resources.get<SceneArchiveCodecRegistry>(),
+    );
+    final archive = codec.capture(
+      app.context.world,
+      SceneTree(),
+      entities: [trailEntity, instanceEntity, billboardEntity],
+    );
+    final restoredWorld = World();
+    codec.restore(restoredWorld, SceneTree(), archive);
+
+    final restoredTrail = restoredWorld.query<SceneTrail3d>().single.$2;
+    expect(restoredTrail.clearRevision, 7);
+    expect(restoredTrail.emitting, isFalse);
+    final restoredInstances = restoredWorld
+        .query<SceneInstancedMesh3d>()
+        .single
+        .$2;
+    expect(restoredInstances.mesh.primitive, ScenePrimitive.wedge);
+    expect(
+      restoredInstances.instances.single.transform.getTranslation(),
+      Vector3(2, 3, 4),
+    );
+    expect(restoredInstances.instances.single.attributes['wind'], [1, 2, 3]);
+    expect(restoredInstances.revision, 11);
+    final restoredBillboards = restoredWorld
+        .query<SceneBillboardBatch3d>()
+        .single
+        .$2;
+    expect(restoredBillboards.capacity, 12);
+    expect(restoredBillboards.facing, SceneBillboardFacing.velocityStretched);
+    expect(restoredBillboards.instances.single.frame, 3.5);
+    expect(restoredBillboards.revision, 13);
+    await app.dispose();
+  });
+
+  test('reflected batched geometry retains capacity invariants', () {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final binding = app.context.resources
+        .get<NativeComponentBindingRegistry>()
+        .byName('scene_billboard_batch')!;
+    expect(
+      () => binding.decode({
+        'max_instances': 1,
+        'instances': [
+          {
+            'center': {'x': 0, 'y': 0, 'z': 0},
+          },
+          {
+            'center': {'x': 1, 'y': 0, 'z': 0},
+          },
+        ],
+      }),
+      throwsArgumentError,
+    );
+  });
+
   test('render-policy-only entities survive render extraction', () async {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     final entity = app.context.world.create([

@@ -2186,6 +2186,110 @@ void main() {
     await app.dispose();
   });
 
+  test(
+    'Lua data prefabs create reflected trails and geometry batches',
+    () async {
+      final engine = EngineContext();
+      final app = GameApp(context: engine)
+        ..addPlugin(const SceneRenderPlugin());
+      final root = engine.world.create([ScriptProperties()]);
+      final tree = SceneTree()..register('/root', root);
+      final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+      await lua.load('''
+      Prefab.define('trail_fx', {
+        components = {
+          scene_trail = {
+            width = 0.4, lifetime = 1.5, min_vertex_distance = 0.02,
+            max_points = 96, emitting = false, clear_revision = 7,
+          },
+        },
+      })
+      Prefab.define('instance_field', {
+        components = {
+          scene_instanced_mesh = {
+            primitive = 'wedge', material = 'crystal', render_layer = 3,
+            instances = {
+              {
+                position = { x = 2, y = 3, z = 4 },
+                color = { x = 0.1, y = 0.2, z = 0.3, w = 0.4 },
+                attributes = { wind = { 1, 2, 3 } },
+              },
+            },
+            cull_instances = true, sort_transparent_instances = false,
+            revision = 11,
+          },
+        },
+      })
+      Prefab.define('billboard_swarm', {
+        components = {
+          scene_billboard_batch = {
+            max_instances = 12, facing = 'velocity_stretched',
+            world_up = { x = 0, y = 0, z = 1 },
+            flipbook_columns = 4, flipbook_rows = 2,
+            flipbook_blend = true, velocity_stretch = 1.5,
+            instances = {
+              {
+                center = { x = 5, y = 6, z = 7 }, width = 2, height = 3,
+                frame = 3.5, velocity = { x = 1, y = 2, z = 3 },
+              },
+            },
+            revision = 13,
+          },
+        },
+      })
+      Prefab.define('render_batches', {
+        children = {
+          { name = 'trail', prefab = 'trail_fx' },
+          { name = 'instances', prefab = 'instance_field' },
+          { name = 'billboards', prefab = 'billboard_swarm' },
+        },
+      })
+
+      function ready(root)
+        Prefab.instantiate('render_batches', '/root/batches', 0, 0, 0)
+      end
+    ''');
+
+      await lua.ready(root);
+      final trailEntity = tree.getNode('/root/batches/trail')!;
+      final instanceEntity = tree.getNode('/root/batches/instances')!;
+      final billboardEntity = tree.getNode('/root/batches/billboards')!;
+      expect(engine.world.get<SceneTrail3d>(trailEntity).clearRevision, 7);
+      final instances = engine.world.get<SceneInstancedMesh3d>(instanceEntity);
+      expect(instances.mesh.primitive, ScenePrimitive.wedge);
+      expect(
+        instances.instances.single.transform.getTranslation(),
+        Vector3(2, 3, 4),
+      );
+      expect(instances.revision, 11);
+      final billboards = engine.world.get<SceneBillboardBatch3d>(
+        billboardEntity,
+      );
+      expect(billboards.facing, SceneBillboardFacing.velocityStretched);
+      expect(billboards.instances.single.frame, 3.5);
+      expect(billboards.revision, 13);
+      app.update(0);
+      final extracted = SceneRenderPlugin.sceneOf(app).entities;
+      expect(
+        extracted.singleWhere((item) => item.entity == trailEntity).trail,
+        isNotNull,
+      );
+      expect(
+        extracted
+            .singleWhere((item) => item.entity == instanceEntity)
+            .instancedMesh,
+        isNotNull,
+      );
+      expect(
+        extracted
+            .singleWhere((item) => item.entity == billboardEntity)
+            .billboards,
+        isNotNull,
+      );
+      await app.dispose();
+    },
+  );
+
   test('Lua resolves render-geometry picks to ECS entities', () async {
     final engine = EngineContext();
     final entity = engine.world.create([ScriptProperties()]);
