@@ -116,6 +116,7 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_sceneSplatBinding())
       ..registerComponent(_sceneLineSegmentsBinding())
       ..registerComponent(_scenePolylineBinding())
+      ..registerComponent(_sceneEnvironmentVolumeBinding())
       ..registerComponent(_sceneReflectionProbeBinding())
       ..registerComponent(_scenePlanarReflectorBinding())
       ..registerComponent(_sceneIrradianceVolumeBinding())
@@ -1223,6 +1224,62 @@ _sceneReflectionProbeBinding() =>
           faceResolution: (data['face_resolution']! as num).toInt(),
           captureOnActivate: data['capture_on_activate']! as bool,
         )..captureRevision = (data['capture_revision']! as num).toInt();
+      },
+    );
+
+ReflectedNativeComponent<SceneEnvironmentVolume3d>
+_sceneEnvironmentVolumeBinding() =>
+    ReflectedNativeComponent<SceneEnvironmentVolume3d>(
+      name: 'scene_environment_volume',
+      schema: _renderSchema(
+        const {
+          'settings': <Object?, Object?>{},
+          'shape': 'box',
+          'extents': {'x': 5.0, 'y': 5.0, 'z': 5.0},
+          'radius': 5.0,
+          'blend_distance': 1.0,
+          'priority': 0.0,
+          'weight': 1.0,
+        },
+        const {
+          'settings': {'type': 'table'},
+          'shape': {'type': 'string'},
+          'extents': {'type': 'table'},
+          'radius': {'type': 'number', 'min': 0.0},
+          'blend_distance': {'type': 'number', 'min': 0.0},
+          'priority': {'type': 'number'},
+          'weight': {'type': 'number', 'min': 0.0},
+        },
+      ),
+      encoder: (value) => {
+        'settings': _sceneEnvironmentMap(value.settings),
+        'shape': value.shape.name,
+        'extents': _vector3Map(value.extents),
+        'radius': value.radius,
+        'blend_distance': value.blendDistance,
+        'priority': value.priority,
+        'weight': value.weight,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'settings': const <Object?, Object?>{},
+          'shape': 'box',
+          'extents': const {'x': 5.0, 'y': 5.0, 'z': 5.0},
+          'radius': 5.0,
+          'blend_distance': 1.0,
+          'priority': 0.0,
+          'weight': 1.0,
+          ...?(raw as Map?),
+        };
+        return SceneEnvironmentVolume3d(
+          settings: _decodeSceneEnvironment(data['settings']),
+          shape: SceneVolumeShape.values.byName(data['shape']! as String),
+          extents: _decodeVector3(data['extents']),
+          radius: (data['radius']! as num).toDouble(),
+          blendDistance: (data['blend_distance']! as num).toDouble(),
+          priority: (data['priority']! as num).toDouble(),
+          weight: (data['weight']! as num).toDouble(),
+        );
       },
     );
 

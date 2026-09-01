@@ -234,6 +234,9 @@ Mutable parent components must never be retained across this boundary.
   sky assets, post-processing, color grading, TAA, fog, AO, SSR, GI, god rays,
   depth of field, auto exposure, physical-sky lighting and shadows, plus the
   reset and invalidation revisions used to synchronize live renderer state.
+- `SceneEnvironmentVolume3d` embeds that same reflected graph for box or sphere
+  volumes, so localized blends can also be authored, archived, and instantiated
+  entirely from Lua.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

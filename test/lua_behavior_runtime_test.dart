@@ -2568,10 +2568,29 @@ void main() {
         },
       })
 
+      Prefab.define('warm_cavern_volume', {
+        components = {
+          scene_environment_volume = {
+            shape = 'sphere', radius = 12, blend_distance = 3,
+            priority = 4, weight = 0.8,
+            settings = {
+              exposure = 0.7, fog = true,
+              fog_settings = {
+                enabled = true, mode = 'linear',
+                color = { x = 0.8, y = 0.3, z = 0.1 },
+                start = 2, ['end'] = 24,
+              },
+              sky_settings = { kind = 'gradient', horizon_color = '#ff7733' },
+            },
+          },
+        },
+      })
+
       function ready(root)
         Prefab.instantiate(
           'cinematic_environment', '/root/environment', 0, 0, 0
         )
+        Prefab.instantiate('warm_cavern_volume', '/root/cavern', 4, 2, 0)
       end
     ''');
 
@@ -2596,12 +2615,23 @@ void main() {
     expect(environment.depthOfFieldSettings.quality, SceneDofQuality.high);
     expect(environment.autoExposureSettings.resetRevision, 5);
     expect(environment.skySettings.invalidationRevision, 9);
+    final volumeEntity = tree.getNode('/root/cavern')!;
+    final volume = engine.world.get<SceneEnvironmentVolume3d>(volumeEntity);
+    expect(volume.shape, SceneVolumeShape.sphere);
+    expect(volume.radius, 12);
+    expect(volume.settings.fogSettings.mode, SceneFogMode.linear);
+    expect(volume.settings.skySettings.horizonColor, '#ff7733');
     app.update(0);
     final extracted = SceneRenderPlugin.sceneOf(app).entities
         .singleWhere((item) => item.entity == entity)
         .environment;
     expect(extracted?.environmentAsset, 'assets/skies/dusk.ktx2');
     expect(extracted?.skySettings.contactShadows, isTrue);
+    final extractedVolume = SceneRenderPlugin.sceneOf(app).entities
+        .singleWhere((item) => item.entity == volumeEntity)
+        .environmentVolume;
+    expect(extractedVolume?.blendDistance, 3);
+    expect(extractedVolume?.settings.exposure, .7);
     await app.dispose();
   });
 

@@ -99,7 +99,8 @@ It demonstrates:
   imported clip transport, authored animations, and named-node overrides;
 - reflected environment graphs with Lua-authored sky, fog, AO, SSR, GI, god
   rays, depth of field, exposure, color grading, post effects, shadow controls,
-  and renderer synchronization revisions;
+  and renderer synchronization revisions, including localized box and sphere
+  environment volumes;
 - tracked scene-instance IDs with engine-owned inspection and teardown;
 - an interactive lab HUD that pauses, single-steps, spawns visible archived
   scene instances, and deterministically despawns the newest instance;
