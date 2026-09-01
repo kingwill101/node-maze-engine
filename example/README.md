@@ -19,6 +19,9 @@ It demonstrates:
 - cached compiled schedule plans, allowing the HUD to inspect batches every
   frame without rebuilding the dependency graph;
 - fluent deferred `EntityCommands` used to seed the startup world;
+- immediate and deferred mixed-key component bundles that move entities
+  directly to their final archetype; the interactive **Spawn Scene** action is
+  the smallest visible example of `World.patchComponentKeys`;
 - `QueryState` for performance-critical native and mixed native/Lua systems;
 - independent `EventReader` state and explicitly mutable resources;
 - native and Lua entity-targeted events, including a Lua system scoped to its

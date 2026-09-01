@@ -1198,6 +1198,42 @@ class World {
     }
   }
 
+  /// Applies matching mixed-component patches with one transition per entity.
+  ///
+  /// Inputs are snapshotted before mutation, duplicate entities are rejected,
+  /// and each patch retains the validation and lifecycle semantics of
+  /// [patchComponentKeys]. This is useful for editor operations, streamed
+  /// chunks, and other type-erased plugin boundaries.
+  void patchComponentKeysBatch(
+    Iterable<Entity> entities, {
+    required Iterable<Map<Object, Object?>> upsert,
+    Iterable<Iterable<Object>>? remove,
+  }) {
+    final ids = List<Entity>.unmodifiable(entities);
+    final updates = [
+      for (final values in upsert) Map<Object, Object?>.unmodifiable(values),
+    ];
+    final removals = remove == null
+        ? List<List<Object>>.generate(ids.length, (_) => const <Object>[])
+        : [for (final keys in remove) List<Object>.unmodifiable(keys)];
+    if (ids.length != updates.length || ids.length != removals.length) {
+      throw ArgumentError(
+        'Batch has ${ids.length} entities, ${updates.length} updates, and '
+        '${removals.length} removal lists',
+      );
+    }
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Component patch batch contains duplicate entities');
+    }
+    for (var index = 0; index < ids.length; index++) {
+      patchComponentKeys(
+        ids[index],
+        upsert: updates[index],
+        remove: removals[index],
+      );
+    }
+  }
+
   /// Observes immediate lifecycle changes for one runtime component key.
   WorldObserver observeRuntime(
     RuntimeComponentKey key, {

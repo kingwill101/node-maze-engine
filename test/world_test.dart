@@ -756,6 +756,73 @@ void main() {
     expect(world.hasRuntime(entity, target), isFalse);
   });
 
+  test('mixed patch batches and deferred fluent patches retain snapshots', () {
+    final world = World();
+    final commands = Commands(world);
+    const mood = RuntimeComponentKey('game', 'mood');
+    final first = world.create();
+    final second = world.create();
+    final mutablePatch = <Object, Object?>{
+      Position: Position(1),
+      mood: 'queued',
+    };
+
+    commands.entity(first).patch(upsert: mutablePatch);
+    mutablePatch[mood] = 'mutated-after-queue';
+    commands.patchComponentKeysBatch(
+      [second],
+      upsert: [
+        {Position: Position(2), mood: 'batch'},
+      ],
+    );
+
+    expect(world.has<Position>(first), isFalse);
+    expect(world.validateStorage().pendingCommands, 2);
+    world.flush();
+
+    expect(world.get<Position>(first).x, 1);
+    expect(world.getRuntime(first, mood), 'queued');
+    expect(world.get<Position>(second).x, 2);
+    expect(world.getRuntime(second, mood), 'batch');
+    expect(world.archetypes, hasLength(2));
+  });
+
+  test('mixed patch batches reject mismatched and duplicate inputs', () {
+    final world = World();
+    final first = world.create();
+    final second = world.create();
+
+    expect(
+      () => world.patchComponentKeysBatch(
+        [first, second],
+        upsert: [
+          {Position: Position(1)},
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => world.patchComponentKeysBatch(
+        [first, first],
+        upsert: [
+          {Position: Position(1)},
+          {Position: Position(2)},
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => Commands(world).patchComponentKeysBatch(
+        [first, second],
+        upsert: [
+          {Position: Position(1)},
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(world.validateStorage().pendingCommands, 0);
+  });
+
   test(
     'runtime component requirements are enforced by every world mutation',
     () {

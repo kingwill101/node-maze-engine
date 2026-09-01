@@ -443,6 +443,11 @@ observer order, and performs no more than one archetype transition. Immediate
 `Node.add_component`, deferred `Commands.add`, writable query commits, and Lua
 batch patches therefore do not create temporary layouts when one authored
 bundle mixes plugin-native and game-defined data.
+`World.patchComponentKeysBatch`, `Commands.patchComponentKeys`, the matching
+command batch, and fluent `EntityCommands.patch` expose the same operation to
+native editor tools and systems without falling back to repeated type-erased
+insertion calls. Deferred methods snapshot caller-owned maps and lists before
+they enter the command buffer.
 Only identifiers reserved by a world may be materialized. Reused indices carry
 an incremented generation in the packed integer, while initial allocations
 remain the familiar `1, 2, 3...` sequence. Exhausted generations retire their

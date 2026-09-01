@@ -80,25 +80,19 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
       pathPrefix: '/root/demo-seed-$index',
     );
     final entity = instance.entities.single;
-    game.context.world
-      ..add(
-        entity,
-        LocalTransform(
+    game.context.world.patchComponentKeys(
+      entity,
+      upsert: {
+        LocalTransform: LocalTransform(
           translation: vm.Vector3(-3.6 + (index % 5) * 1.8, 1.2, -1.2),
         ),
-      )
-      ..add(
-        entity,
-        SceneMesh3d(
+        SceneMesh3d: SceneMesh3d(
           primitive: ScenePrimitive.icosphere,
           width: .55,
           height: .55,
           depth: .55,
         ),
-      )
-      ..add(
-        entity,
-        SceneMaterial3d(
+        SceneMaterial3d: SceneMaterial3d(
           kind: SceneMaterialKind.physicallyBased,
           color: '#ff78cf',
           emissive: 1.1,
@@ -106,7 +100,8 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
           metallic: .25,
           roughness: .2,
         ),
-      );
+      },
+    );
     _advance(0);
   }
 
@@ -386,12 +381,18 @@ class _EngineMapCard extends StatelessWidget {
         ),
         _EngineMapRow(
           number: '02',
+          title: 'ATOMIC BUNDLES',
+          value: 'mixed component keys → one archetype move',
+          file: 'World.patchComponentKeys()',
+        ),
+        _EngineMapRow(
+          number: '03',
           title: 'SCHEDULE + QUERY',
           value: '${fixedPlan.systems} systems · ${fixedPlan.batches} batches',
           file: 'updateOrbits()',
         ),
         _EngineMapRow(
-          number: '03',
+          number: '04',
           title: 'LUA BEHAVIOR',
           value:
               '$luaPlugins ${luaPlugins == 1 ? 'plugin' : 'plugins'} · '
@@ -399,19 +400,19 @@ class _EngineMapCard extends StatelessWidget {
           file: 'assets/orbital_garden.lua',
         ),
         const _EngineMapRow(
-          number: '04',
+          number: '05',
           title: 'EVENT FLOW',
           value: 'targeted orbit_completed → stats',
           file: 'EventReader<OrbitCompleted>',
         ),
         _EngineMapRow(
-          number: '05',
+          number: '06',
           title: 'SCENE ARCHIVES',
           value: '$sceneInstances tracked instances',
           file: 'SceneArchiveSpawner',
         ),
         const _EngineMapRow(
-          number: '06',
+          number: '07',
           title: 'RENDER EXTRACTION',
           value: 'ECS data → render sub-app → Flutter Scene',
           file: 'FlutterSceneAdapter',

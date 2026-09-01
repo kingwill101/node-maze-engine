@@ -119,6 +119,51 @@ class Commands {
         name: 'add ${key.name} to $entity',
       );
 
+  /// Defers one atomic patch containing native and runtime component keys.
+  void patchComponentKeys(
+    Entity entity, {
+    Map<Object, Object?> upsert = const {},
+    Iterable<Object> remove = const [],
+  }) {
+    final updates = Map<Object, Object?>.unmodifiable(upsert);
+    final removals = List<Object>.unmodifiable(remove);
+    world.defer(
+      (world) =>
+          world.patchComponentKeys(entity, upsert: updates, remove: removals),
+      name: 'patch component keys on $entity',
+    );
+  }
+
+  /// Defers a type-erased patch batch as one command-buffer entry.
+  void patchComponentKeysBatch(
+    Iterable<Entity> entities, {
+    required Iterable<Map<Object, Object?>> upsert,
+    Iterable<Iterable<Object>>? remove,
+  }) {
+    final ids = List<Entity>.unmodifiable(entities);
+    final updates = [
+      for (final values in upsert) Map<Object, Object?>.unmodifiable(values),
+    ];
+    final removals = remove == null
+        ? null
+        : [for (final keys in remove) List<Object>.unmodifiable(keys)];
+    final removalCount = removals?.length ?? ids.length;
+    if (ids.length != updates.length || ids.length != removalCount) {
+      throw ArgumentError(
+        'Batch has ${ids.length} entities, ${updates.length} updates, and '
+        '$removalCount removal lists',
+      );
+    }
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Component patch batch contains duplicate entities');
+    }
+    world.defer(
+      (world) =>
+          world.patchComponentKeysBatch(ids, upsert: updates, remove: removals),
+      name: 'patch component batch (${ids.length} entities)',
+    );
+  }
+
   void remove<T extends Object>(Entity entity) => world.defer(
     (world) => world.remove<T>(entity),
     name: 'remove $T from $entity',
@@ -182,6 +227,14 @@ class EntityCommands {
 
   EntityCommands insertAll(Iterable<Object> components) {
     _commands.addAll(id, components);
+    return this;
+  }
+
+  EntityCommands patch({
+    Map<Object, Object?> upsert = const {},
+    Iterable<Object> remove = const [],
+  }) {
+    _commands.patchComponentKeys(id, upsert: upsert, remove: remove);
     return this;
   }
 
