@@ -229,6 +229,11 @@ Mutable parent components must never be retained across this boundary.
   and subtree selection, material variants, imported clip transport and seek
   revisions, validated authored animation channels, and normalized named-node
   transform, visibility, and morph overrides.
+- `SceneEnvironment3d` exposes the complete renderer environment graph through
+  the same reflection path. Lua prefabs and archives retain environment and
+  sky assets, post-processing, color grading, TAA, fog, AO, SSR, GI, god rays,
+  depth of field, auto exposure, physical-sky lighting and shadows, plus the
+  reset and invalidation revisions used to synchronize live renderer state.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

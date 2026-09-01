@@ -2498,6 +2498,113 @@ void main() {
     await app.dispose();
   });
 
+  test('Lua data prefabs create reflected scene environments', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Prefab.define('cinematic_environment', {
+        components = {
+          scene_environment = {
+            environment_asset = 'assets/skies/dusk.ktx2',
+            environment_asset_kind = 'ktx2', environment_max_width = 2048,
+            environment_diffuse_sh_asset = 'assets/skies/dusk.sh.json',
+            environment_show_skybox = false,
+            fog = true, ambient_occlusion = true,
+            global_illumination = true, screen_space_reflections = true,
+            god_rays = true, depth_of_field = true,
+            auto_exposure = true, temporal_anti_aliasing = true,
+            exposure = 1.3, environment_intensity = 1.7,
+            tone_mapping = 'agx',
+            color_grading = {
+              enabled = true, lut_asset = 'assets/luts/dusk.cube',
+              lift = { x = 0.1, y = 0.2, z = 0.3 },
+              gamma = { x = 0.9, y = 1, z = 1.1 },
+              gain = { x = 1.2, y = 1.1, z = 1 },
+            },
+            bloom_settings = {
+              enabled = true, intensity = 0.8,
+              threshold = 0.7, scatter = 0.8,
+            },
+            lens_flare_settings = {
+              enabled = true, intensity = 1.4, ghost_count = 6,
+            },
+            vignette_settings = { enabled = true, intensity = 0.6 },
+            chromatic_aberration_settings = {
+              enabled = true, intensity = 0.3,
+            },
+            film_grain_settings = { enabled = true, intensity = 0.2 },
+            taa_settings = {
+              jitter_sequence_length = 16,
+              object_motion = true, skinned_motion = true,
+            },
+            fog_settings = {
+              enabled = true, mode = 'exponential_squared', density = 0.04,
+            },
+            ambient_occlusion_settings = {
+              enabled = true, method = 'ground_truth',
+              specular_mode = 'bent_cone', bent_normals = true,
+            },
+            screen_space_reflections_settings = {
+              enabled = true, debug_view = 'confidence',
+            },
+            global_illumination_settings = {
+              enabled = true, volume_mode = 'component',
+              injection_resolution = 'quarter',
+            },
+            god_rays_settings = { enabled = true, step_count = 32 },
+            depth_of_field_settings = {
+              enabled = true, quality = 'high', blade_count = 7,
+            },
+            auto_exposure_settings = { enabled = true, reset_revision = 5 },
+            sky_settings = {
+              kind = 'physical', refresh = 'interval',
+              refresh_interval = 0.75, invalidation_revision = 9,
+              contact_shadows = true,
+            },
+          },
+        },
+      })
+
+      function ready(root)
+        Prefab.instantiate(
+          'cinematic_environment', '/root/environment', 0, 0, 0
+        )
+      end
+    ''');
+
+    await lua.ready(root);
+    final entity = tree.getNode('/root/environment')!;
+    final environment = engine.world.get<SceneEnvironment3d>(entity);
+    expect(environment.environmentAssetKind, SceneEnvironmentAssetKind.ktx2);
+    expect(environment.toneMapping, SceneToneMapping.agx);
+    expect(environment.fogSettings.mode, SceneFogMode.exponentialSquared);
+    expect(
+      environment.ambientOcclusionSettings.method,
+      SceneAoMethod.groundTruth,
+    );
+    expect(
+      environment.screenSpaceReflectionsSettings.debugView,
+      SceneSsrDebugView.confidence,
+    );
+    expect(
+      environment.globalIlluminationSettings.injectionResolution,
+      SceneGiInjectionResolution.quarter,
+    );
+    expect(environment.depthOfFieldSettings.quality, SceneDofQuality.high);
+    expect(environment.autoExposureSettings.resetRevision, 5);
+    expect(environment.skySettings.invalidationRevision, 9);
+    app.update(0);
+    final extracted = SceneRenderPlugin.sceneOf(app).entities
+        .singleWhere((item) => item.entity == entity)
+        .environment;
+    expect(extracted?.environmentAsset, 'assets/skies/dusk.ktx2');
+    expect(extracted?.skySettings.contactShadows, isTrue);
+    await app.dispose();
+  });
+
   test('Lua resolves render-geometry picks to ECS entities', () async {
     final engine = EngineContext();
     final entity = engine.world.create([ScriptProperties()]);

@@ -7,6 +7,7 @@ import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/plugin.dart';
 import '../engine/system.dart';
+import 'environment_assets.dart';
 import 'render_components.dart';
 
 /// Immutable render-side view of one ECS entity.
@@ -126,7 +127,8 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_sceneProceduralMeshBinding())
       ..registerComponent(_sceneParticleBinding())
       ..registerComponent(_sceneMeshParticleBinding())
-      ..registerComponent(_sceneAssetBinding());
+      ..registerComponent(_sceneAssetBinding())
+      ..registerComponent(_sceneEnvironmentBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -2617,6 +2619,691 @@ Quaternion _decodeQuaternion(Object? raw) {
     (data['z']! as num).toDouble(),
     (data['w']! as num).toDouble(),
   );
+}
+
+ReflectedNativeComponent<SceneEnvironment3d> _sceneEnvironmentBinding() =>
+    ReflectedNativeComponent<SceneEnvironment3d>(
+      name: 'scene_environment',
+      schema: _renderSchema(
+        const {
+          'environment_asset_kind': 'auto',
+          'environment_max_width': 4096,
+          'environment_show_skybox': true,
+          'environment_sky_blur': 0.0,
+          'environment_rotation_y': 0.0,
+          'fog': false,
+          'ambient_occlusion': false,
+          'global_illumination': false,
+          'screen_space_reflections': false,
+          'god_rays': false,
+          'depth_of_field': false,
+          'auto_exposure': false,
+          'temporal_anti_aliasing': false,
+          'exposure': 1.0,
+          'environment_intensity': 1.0,
+          'bloom': false,
+          'bloom_intensity': .15,
+          'lens_flare': false,
+          'vignette': false,
+          'chromatic_aberration': false,
+          'film_grain': false,
+          'tone_mapping': 'pbr_neutral',
+          'agx_white': 16.29,
+          'agx_contrast': 1.25,
+          'highlight_thickness': 3.0,
+          'color_grading': <Object?, Object?>{},
+          'bloom_settings': <Object?, Object?>{},
+          'lens_flare_settings': <Object?, Object?>{},
+          'vignette_settings': <Object?, Object?>{},
+          'chromatic_aberration_settings': <Object?, Object?>{},
+          'film_grain_settings': <Object?, Object?>{},
+          'taa_settings': <Object?, Object?>{},
+          'fog_settings': <Object?, Object?>{},
+          'ambient_occlusion_settings': <Object?, Object?>{},
+          'screen_space_reflections_settings': <Object?, Object?>{},
+          'global_illumination_settings': <Object?, Object?>{},
+          'god_rays_settings': <Object?, Object?>{},
+          'depth_of_field_settings': <Object?, Object?>{},
+          'auto_exposure_settings': <Object?, Object?>{},
+          'sky_settings': <Object?, Object?>{},
+        },
+        const {
+          'environment_asset': {'type': 'string'},
+          'sky_asset': {'type': 'string'},
+          'environment_asset_kind': {'type': 'string'},
+          'environment_max_width': {'type': 'integer', 'min': 1},
+          'environment_diffuse_sh_asset': {'type': 'string'},
+          'environment_show_skybox': {'type': 'boolean'},
+          'environment_sky_blur': {'type': 'number'},
+          'environment_rotation_y': {'type': 'number'},
+          'fog': {'type': 'boolean'},
+          'ambient_occlusion': {'type': 'boolean'},
+          'global_illumination': {'type': 'boolean'},
+          'screen_space_reflections': {'type': 'boolean'},
+          'god_rays': {'type': 'boolean'},
+          'depth_of_field': {'type': 'boolean'},
+          'auto_exposure': {'type': 'boolean'},
+          'temporal_anti_aliasing': {'type': 'boolean'},
+          'exposure': {'type': 'number'},
+          'environment_intensity': {'type': 'number'},
+          'bloom': {'type': 'boolean'},
+          'bloom_intensity': {'type': 'number'},
+          'lens_flare': {'type': 'boolean'},
+          'vignette': {'type': 'boolean'},
+          'chromatic_aberration': {'type': 'boolean'},
+          'film_grain': {'type': 'boolean'},
+          'tone_mapping': {'type': 'string'},
+          'agx_white': {'type': 'number'},
+          'agx_contrast': {'type': 'number'},
+          'highlight_thickness': {'type': 'number'},
+          'color_grading': {'type': 'table'},
+          'bloom_settings': {'type': 'table'},
+          'lens_flare_settings': {'type': 'table'},
+          'vignette_settings': {'type': 'table'},
+          'chromatic_aberration_settings': {'type': 'table'},
+          'film_grain_settings': {'type': 'table'},
+          'taa_settings': {'type': 'table'},
+          'fog_settings': {'type': 'table'},
+          'ambient_occlusion_settings': {'type': 'table'},
+          'screen_space_reflections_settings': {'type': 'table'},
+          'global_illumination_settings': {'type': 'table'},
+          'god_rays_settings': {'type': 'table'},
+          'depth_of_field_settings': {'type': 'table'},
+          'auto_exposure_settings': {'type': 'table'},
+          'sky_settings': {'type': 'table'},
+        },
+      ),
+      encoder: _sceneEnvironmentMap,
+      decoder: _decodeSceneEnvironment,
+    );
+
+Map<String, Object?> _sceneEnvironmentMap(SceneEnvironment3d value) => {
+  if (value.environmentAsset != null)
+    'environment_asset': value.environmentAsset,
+  if (value.skyAsset != null) 'sky_asset': value.skyAsset,
+  'environment_asset_kind': value.environmentAssetKind.name,
+  'environment_max_width': value.environmentMaxWidth,
+  if (value.environmentDiffuseShAsset != null)
+    'environment_diffuse_sh_asset': value.environmentDiffuseShAsset,
+  'environment_show_skybox': value.environmentShowSkybox,
+  'environment_sky_blur': value.environmentSkyBlur,
+  'environment_rotation_y': value.environmentRotationY,
+  'fog': value.fog,
+  'ambient_occlusion': value.ambientOcclusion,
+  'global_illumination': value.globalIllumination,
+  'screen_space_reflections': value.screenSpaceReflections,
+  'god_rays': value.godRays,
+  'depth_of_field': value.depthOfField,
+  'auto_exposure': value.autoExposure,
+  'temporal_anti_aliasing': value.temporalAntiAliasing,
+  'exposure': value.exposure,
+  'environment_intensity': value.environmentIntensity,
+  'bloom': value.bloom,
+  'bloom_intensity': value.bloomIntensity,
+  'lens_flare': value.lensFlare,
+  'vignette': value.vignette,
+  'chromatic_aberration': value.chromaticAberration,
+  'film_grain': value.filmGrain,
+  'tone_mapping': value.toneMapping == SceneToneMapping.pbrNeutral
+      ? 'pbr_neutral'
+      : value.toneMapping.name,
+  'agx_white': value.agxWhite,
+  'agx_contrast': value.agxContrast,
+  'highlight_thickness': value.highlightThickness,
+  'color_grading': {
+    'enabled': value.colorGrading,
+    if (value.colorGradingLutAsset != null)
+      'lut_asset': value.colorGradingLutAsset,
+    'lut_blend': value.colorGradingLutBlend,
+    'brightness': value.brightness,
+    'contrast': value.contrast,
+    'saturation': value.saturation,
+    'temperature': value.temperature,
+    'tint': value.colorTint,
+    'lift': _vector3Map(value.lift),
+    'gamma': _vector3Map(value.gamma),
+    'gain': _vector3Map(value.gain),
+  },
+  'bloom_settings': {
+    'enabled': value.bloom,
+    'intensity': value.bloomIntensity,
+    'threshold': value.bloomThreshold,
+    'scatter': value.bloomScatter,
+  },
+  'lens_flare_settings': {
+    'enabled': value.lensFlare,
+    'intensity': value.lensFlareIntensity,
+    'ghost_count': value.lensFlareGhostCount,
+    'ghost_spacing': value.lensFlareGhostSpacing,
+    'halo_radius': value.lensFlareHaloRadius,
+    'halo_intensity': value.lensFlareHaloIntensity,
+    'chromatic_aberration': value.lensFlareChromaticAberration,
+  },
+  'vignette_settings': {
+    'enabled': value.vignette,
+    'intensity': value.vignetteIntensity,
+    'radius': value.vignetteRadius,
+    'smoothness': value.vignetteSmoothness,
+  },
+  'chromatic_aberration_settings': {
+    'enabled': value.chromaticAberration,
+    'intensity': value.chromaticAberrationIntensity,
+  },
+  'film_grain_settings': {
+    'enabled': value.filmGrain,
+    'intensity': value.filmGrainIntensity,
+  },
+  'taa_settings': _taaSettingsMap(value),
+  'fog_settings': _fogSettingsMap(value.fogSettings),
+  'ambient_occlusion_settings': _aoSettingsMap(value.ambientOcclusionSettings),
+  'screen_space_reflections_settings': _ssrSettingsMap(
+    value.screenSpaceReflectionsSettings,
+  ),
+  'global_illumination_settings': _giSettingsMap(
+    value.globalIlluminationSettings,
+  ),
+  'god_rays_settings': _godRaysSettingsMap(value.godRaysSettings),
+  'depth_of_field_settings': _dofSettingsMap(value.depthOfFieldSettings),
+  'auto_exposure_settings': _autoExposureSettingsMap(
+    value.autoExposureSettings,
+  ),
+  'sky_settings': _skySettingsMap(value.skySettings),
+};
+
+Map<String, Object?> _taaSettingsMap(SceneEnvironment3d value) => {
+  'jitter_sequence_length': value.taaJitterSequenceLength,
+  'jitter_scale': value.taaJitterScale,
+  'minimum_current_weight': value.taaMinimumCurrentWeight,
+  'variance_gamma': value.taaVarianceGamma,
+  'sharpness': value.taaSharpness,
+  'object_motion': value.taaObjectMotion,
+  'skinned_motion': value.taaSkinnedMotion,
+};
+
+Map<String, Object?> _fogSettingsMap(SceneFogSettings3d value) => {
+  'enabled': value.enabled,
+  'mode': value.mode == SceneFogMode.exponentialSquared
+      ? 'exponential_squared'
+      : value.mode.name,
+  'color': _vector3Map(value.color),
+  'sky_color_influence': value.skyColorInfluence,
+  'density': value.density,
+  'start': value.start,
+  'end': value.end,
+  'max_opacity': value.maxOpacity,
+  'cutoff_distance': value.cutoffDistance,
+  'height': value.height,
+  'height_falloff': value.heightFalloff,
+  'sun_in_scatter': value.sunInScatter,
+  'sun_in_scatter_exponent': value.sunInScatterExponent,
+};
+
+Map<String, Object?> _aoSettingsMap(SceneAmbientOcclusionSettings3d value) => {
+  'enabled': value.enabled,
+  'method': value.method == SceneAoMethod.groundTruth
+      ? 'ground_truth'
+      : 'obscurance',
+  'radius': value.radius,
+  'intensity': value.intensity,
+  'power': value.power,
+  'detail': value.detail,
+  'bias': value.bias,
+  'horizon_angle': value.horizonAngle,
+  'direct_light_affect': value.directLightAffect,
+  'multi_bounce': value.multiBounce,
+  'sample_count': value.sampleCount,
+  'slice_count': value.sliceCount,
+  'steps_per_slice': value.stepsPerSlice,
+  'indirect_light': value.indirectLight,
+  'visibility_bitmask': value.visibilityBitmask,
+  'thickness': value.thickness,
+  'thickness_heuristic': value.thicknessHeuristic,
+  'bent_normals': value.bentNormals,
+  'half_resolution': value.halfResolution,
+  'depth_mip_chain': value.depthMipChain,
+  'specular_mode': value.specularMode == SceneSpecularAoMode.bentCone
+      ? 'bent_cone'
+      : value.specularMode.name,
+};
+
+Map<String, Object?> _ssrSettingsMap(
+  SceneScreenSpaceReflectionsSettings3d value,
+) => {
+  'enabled': value.enabled,
+  'intensity': value.intensity,
+  'max_distance': value.maxDistance,
+  'thickness': value.thickness,
+  'stride': value.stride,
+  'max_steps': value.maxSteps,
+  'blur': value.blur,
+  'distance_fade_start': value.distanceFadeStart,
+  'resolution_scale': value.resolutionScale,
+  'debug_view': switch (value.debugView) {
+    SceneSsrDebugView.reflectedUv => 'reflected_uv',
+    SceneSsrDebugView.hitMask => 'hit_mask',
+    _ => value.debugView.name,
+  },
+};
+
+Map<String, Object?> _giSettingsMap(SceneGlobalIlluminationSettings3d value) =>
+    {
+      'enabled': value.enabled,
+      'volume_mode': switch (value.volumeMode) {
+        SceneGiVolumeMode.fitScene => 'fit_scene',
+        SceneGiVolumeMode.followCamera => 'follow_camera',
+        SceneGiVolumeMode.component => 'component',
+      },
+      'resolution': _vector3Map(value.resolution),
+      'extents': _vector3Map(value.extents),
+      'intensity': value.intensity,
+      'hysteresis': value.hysteresis,
+      'shadow_bias': value.shadowBias,
+      'visibility': value.visibility,
+      'visibility_bias': value.visibilityBias,
+      'probe_update_budget': value.probeUpdateBudget,
+      'injection_resolution': value.injectionResolution.name,
+      'firefly_clamp': value.fireflyClamp,
+      'emissive_boost': value.emissiveBoost,
+      'update_when_idle_only': value.updateWhenIdleOnly,
+      'bake_only': value.bakeOnly,
+    };
+
+Map<String, Object?> _godRaysSettingsMap(SceneGodRaysSettings3d value) => {
+  'enabled': value.enabled,
+  'intensity': value.intensity,
+  'density': value.density,
+  'anisotropy': value.anisotropy,
+  'step_count': value.stepCount,
+  'max_distance': value.maxDistance,
+  'jitter': value.jitter,
+  'color': _vector3Map(value.color),
+};
+
+Map<String, Object?> _dofSettingsMap(SceneDepthOfFieldSettings3d value) => {
+  'enabled': value.enabled,
+  'focus_distance': value.focusDistance,
+  'f_stop': value.fStop,
+  'focal_length': value.focalLength,
+  'sensor_height': value.sensorHeight,
+  'blur_scale': value.blurScale,
+  'max_foreground_blur': value.maxForegroundBlur,
+  'max_background_blur': value.maxBackgroundBlur,
+  'blade_count': value.bladeCount,
+  'blade_rotation': value.bladeRotation,
+  'blade_curvature': value.bladeCurvature,
+  'quality': value.quality.name,
+};
+
+Map<String, Object?> _autoExposureSettingsMap(
+  SceneAutoExposureSettings3d value,
+) => {
+  'enabled': value.enabled,
+  'strength': value.strength,
+  'compensation': value.compensation,
+  'min_ev': value.minEv,
+  'max_ev': value.maxEv,
+  'speed_up': value.speedUp,
+  'speed_down': value.speedDown,
+  'reset_revision': value.resetRevision,
+};
+
+Map<String, Object?> _skySettingsMap(SceneSkySettings3d value) => {
+  'kind': value.kind.name,
+  'zenith_color': value.zenithColor,
+  'horizon_color': value.horizonColor,
+  'ground_color': value.groundColor,
+  'sun_direction': _vector3Map(value.sunDirection),
+  'sun_color': value.sunColor,
+  'sun_sharpness': value.sunSharpness,
+  'sun_angular_radius': value.sunAngularRadius,
+  'rayleigh_coefficient': value.rayleighCoefficient,
+  'rayleigh_color': value.rayleighColor,
+  'mie_coefficient': value.mieCoefficient,
+  'mie_eccentricity': value.mieEccentricity,
+  'mie_color': value.mieColor,
+  'turbidity': value.turbidity,
+  'energy': value.energy,
+  'visible': value.visible,
+  'light_environment': value.lightEnvironment,
+  'refresh': value.refresh == SceneSkyRefresh.everyFrame
+      ? 'every_frame'
+      : value.refresh.name,
+  'refresh_interval': value.refreshInterval.inMicroseconds / 1000000,
+  'face_resolution': value.faceResolution,
+  'equirect_width': value.equirectWidth,
+  'sun_light': value.sunLight,
+  'sun_casts_shadows': value.sunCastsShadows,
+  'sun_intensity_scale': value.sunIntensityScale,
+  'sun_priority': value.sunPriority,
+  'shadow_softness': value.shadowSoftness,
+  'shadow_max_distance': value.shadowMaxDistance,
+  'shadow_cascade_count': value.shadowCascadeCount,
+  'shadow_map_resolution': value.shadowMapResolution,
+  'contact_shadows': value.contactShadows,
+  'contact_shadow_distance': value.contactShadowDistance,
+  'invalidation_revision': value.invalidationRevision,
+};
+
+SceneEnvironment3d _decodeSceneEnvironment(Object? raw) {
+  final data = (raw as Map?)?.cast<Object?, Object?>() ?? const {};
+  final grading = _envMap(data['color_grading']);
+  final bloom = _envMap(data['bloom_settings']);
+  final flare = _envMap(data['lens_flare_settings']);
+  final vignette = _envMap(data['vignette_settings']);
+  final chromatic = _envMap(data['chromatic_aberration_settings']);
+  final grain = _envMap(data['film_grain_settings']);
+  final taa = _envMap(data['taa_settings']);
+  final fog = _envMap(data['fog_settings']);
+  final ao = _envMap(data['ambient_occlusion_settings']);
+  final ssr = _envMap(data['screen_space_reflections_settings']);
+  final gi = _envMap(data['global_illumination_settings']);
+  final rays = _envMap(data['god_rays_settings']);
+  final dof = _envMap(data['depth_of_field_settings']);
+  final autoExposure = _envMap(data['auto_exposure_settings']);
+  final sky = _envMap(data['sky_settings']);
+  return SceneEnvironment3d(
+    environmentAsset: data['environment_asset'] as String?,
+    skyAsset: data['sky_asset'] as String?,
+    environmentAssetKind: SceneEnvironmentAssetKind.values.byName(
+      data['environment_asset_kind'] as String? ?? 'auto',
+    ),
+    environmentMaxWidth: _envInt(data, 'environment_max_width', 4096),
+    environmentDiffuseShAsset: data['environment_diffuse_sh_asset'] as String?,
+    environmentShowSkybox: _envBool(data, 'environment_show_skybox', true),
+    environmentSkyBlur: _envNumber(data, 'environment_sky_blur', 0),
+    environmentRotationY: _envNumber(data, 'environment_rotation_y', 0),
+    fog: _envBool(data, 'fog', false),
+    ambientOcclusion: _envBool(data, 'ambient_occlusion', false),
+    globalIllumination: _envBool(data, 'global_illumination', false),
+    screenSpaceReflections: _envBool(data, 'screen_space_reflections', false),
+    godRays: _envBool(data, 'god_rays', false),
+    depthOfField: _envBool(data, 'depth_of_field', false),
+    autoExposure: _envBool(data, 'auto_exposure', false),
+    temporalAntiAliasing: _envBool(data, 'temporal_anti_aliasing', false),
+    exposure: _envNumber(data, 'exposure', 1),
+    environmentIntensity: _envNumber(data, 'environment_intensity', 1),
+    bloom: _envBool(data, 'bloom', false) || _envBool(bloom, 'enabled', false),
+    bloomIntensity: bloom.containsKey('intensity')
+        ? _envNumber(bloom, 'intensity', .15)
+        : _envNumber(data, 'bloom_intensity', .15),
+    lensFlare:
+        _envBool(data, 'lens_flare', false) ||
+        _envBool(flare, 'enabled', false),
+    vignette:
+        _envBool(data, 'vignette', false) ||
+        _envBool(vignette, 'enabled', false),
+    chromaticAberration:
+        _envBool(data, 'chromatic_aberration', false) ||
+        _envBool(chromatic, 'enabled', false),
+    filmGrain:
+        _envBool(data, 'film_grain', false) ||
+        _envBool(grain, 'enabled', false),
+    toneMapping: _decodeToneMapping(data['tone_mapping'] as String?),
+    agxWhite: _envNumber(data, 'agx_white', 16.29),
+    agxContrast: _envNumber(data, 'agx_contrast', 1.25),
+    colorGrading:
+        data['color_grading'] == true || _envBool(grading, 'enabled', false),
+    colorGradingLutAsset: grading['lut_asset'] as String?,
+    colorGradingLutBlend: _envNumber(grading, 'lut_blend', 1),
+    brightness: _envNumber(grading, 'brightness', 1),
+    contrast: _envNumber(grading, 'contrast', 1),
+    saturation: _envNumber(grading, 'saturation', 1),
+    temperature: _envNumber(grading, 'temperature', 0),
+    colorTint: _envNumber(grading, 'tint', 0),
+    lift: _envVector(grading, 'lift', Vector3.zero()),
+    gamma: _envVector(grading, 'gamma', Vector3.all(1)),
+    gain: _envVector(grading, 'gain', Vector3.all(1)),
+    bloomThreshold: _envNumber(bloom, 'threshold', 1),
+    bloomScatter: _envNumber(bloom, 'scatter', .7),
+    lensFlareIntensity: _envNumber(flare, 'intensity', 1),
+    lensFlareGhostCount: _envInt(flare, 'ghost_count', 4),
+    lensFlareGhostSpacing: _envNumber(flare, 'ghost_spacing', .3),
+    lensFlareHaloRadius: _envNumber(flare, 'halo_radius', .35),
+    lensFlareHaloIntensity: _envNumber(flare, 'halo_intensity', 1),
+    lensFlareChromaticAberration: _envNumber(
+      flare,
+      'chromatic_aberration',
+      .005,
+    ),
+    vignetteIntensity: _envNumber(vignette, 'intensity', .5),
+    vignetteRadius: _envNumber(vignette, 'radius', .75),
+    vignetteSmoothness: _envNumber(vignette, 'smoothness', .5),
+    chromaticAberrationIntensity: _envNumber(chromatic, 'intensity', .2),
+    filmGrainIntensity: _envNumber(grain, 'intensity', .3),
+    taaJitterSequenceLength: _envInt(taa, 'jitter_sequence_length', 11),
+    taaJitterScale: _envNumber(taa, 'jitter_scale', .46),
+    taaMinimumCurrentWeight: _envNumber(taa, 'minimum_current_weight', .15),
+    taaVarianceGamma: _envNumber(taa, 'variance_gamma', 1.2),
+    taaSharpness: _envNumber(taa, 'sharpness', .15),
+    taaObjectMotion: _envBool(taa, 'object_motion', false),
+    taaSkinnedMotion: _envBool(taa, 'skinned_motion', false),
+    highlightThickness: _envNumber(data, 'highlight_thickness', 3),
+    fogSettings: _decodeFogSettings(fog),
+    ambientOcclusionSettings: _decodeAoSettings(ao),
+    screenSpaceReflectionsSettings: _decodeSsrSettings(ssr),
+    globalIlluminationSettings: _decodeGiSettings(gi),
+    godRaysSettings: _decodeGodRaysSettings(rays),
+    depthOfFieldSettings: _decodeDofSettings(dof),
+    autoExposureSettings: _decodeAutoExposureSettings(autoExposure),
+    skySettings: _decodeSkySettings(sky),
+  );
+}
+
+Map<Object?, Object?> _envMap(Object? raw) =>
+    (raw as Map?)?.cast<Object?, Object?>() ?? <Object?, Object?>{};
+
+double _envNumber(Map<Object?, Object?> data, String key, double fallback) =>
+    (data[key] as num?)?.toDouble() ?? fallback;
+
+int _envInt(Map<Object?, Object?> data, String key, int fallback) =>
+    (data[key] as num?)?.round() ?? fallback;
+
+bool _envBool(Map<Object?, Object?> data, String key, bool fallback) =>
+    data[key] as bool? ?? fallback;
+
+Vector3 _envVector(Map<Object?, Object?> data, String key, Vector3 fallback) =>
+    data[key] == null ? fallback : _decodeVector3(data[key]);
+
+SceneToneMapping _decodeToneMapping(String? value) => switch (value) {
+  null || 'pbr_neutral' || 'pbrNeutral' => SceneToneMapping.pbrNeutral,
+  _ => SceneToneMapping.values.byName(value),
+};
+
+SceneFogSettings3d _decodeFogSettings(Map<Object?, Object?> data) =>
+    SceneFogSettings3d(
+      enabled: _envBool(data, 'enabled', false),
+      mode: switch (data['mode']) {
+        'exponential_squared' ||
+        'exponentialSquared' => SceneFogMode.exponentialSquared,
+        null => SceneFogMode.exponential,
+        final String value => SceneFogMode.values.byName(value),
+        _ => SceneFogMode.exponential,
+      },
+      color: _envVector(data, 'color', Vector3(.6, .7, .8)),
+      skyColorInfluence: _envNumber(data, 'sky_color_influence', 0),
+      density: _envNumber(data, 'density', .02),
+      start: _envNumber(data, 'start', 0),
+      end: _envNumber(data, 'end', 200),
+      maxOpacity: _envNumber(data, 'max_opacity', 1),
+      cutoffDistance: _envNumber(data, 'cutoff_distance', 0),
+      height: _envNumber(data, 'height', 0),
+      heightFalloff: _envNumber(data, 'height_falloff', 0),
+      sunInScatter: _envNumber(data, 'sun_in_scatter', 0),
+      sunInScatterExponent: _envNumber(data, 'sun_in_scatter_exponent', 8),
+    );
+
+SceneAmbientOcclusionSettings3d _decodeAoSettings(Map<Object?, Object?> data) =>
+    SceneAmbientOcclusionSettings3d(
+      enabled: _envBool(data, 'enabled', false),
+      method: switch (data['method']) {
+        'ground_truth' || 'groundTruth' => SceneAoMethod.groundTruth,
+        _ => SceneAoMethod.obscurance,
+      },
+      radius: _envNumber(data, 'radius', .33),
+      intensity: _envNumber(data, 'intensity', 1),
+      power: _envNumber(data, 'power', 1.5),
+      detail: _envNumber(data, 'detail', .5),
+      bias: _envNumber(data, 'bias', .07),
+      horizonAngle: _envNumber(data, 'horizon_angle', .06),
+      directLightAffect: _envNumber(data, 'direct_light_affect', 0),
+      multiBounce: _envNumber(data, 'multi_bounce', 0),
+      sampleCount: _envInt(data, 'sample_count', 16),
+      sliceCount: _envInt(data, 'slice_count', 3),
+      stepsPerSlice: _envInt(data, 'steps_per_slice', 3),
+      indirectLight: _envNumber(data, 'indirect_light', 0),
+      visibilityBitmask: _envBool(data, 'visibility_bitmask', false),
+      thickness: _envNumber(data, 'thickness', .5),
+      thicknessHeuristic: _envNumber(data, 'thickness_heuristic', .004),
+      bentNormals: _envBool(data, 'bent_normals', false),
+      halfResolution: _envBool(data, 'half_resolution', true),
+      depthMipChain: _envBool(data, 'depth_mip_chain', false),
+      specularMode: switch (data['specular_mode']) {
+        'simple' => SceneSpecularAoMode.simple,
+        'bent_cone' || 'bentCone' => SceneSpecularAoMode.bentCone,
+        _ => SceneSpecularAoMode.none,
+      },
+    );
+
+SceneScreenSpaceReflectionsSettings3d _decodeSsrSettings(
+  Map<Object?, Object?> data,
+) => SceneScreenSpaceReflectionsSettings3d(
+  enabled: _envBool(data, 'enabled', false),
+  intensity: _envNumber(data, 'intensity', 1),
+  maxDistance: _envNumber(data, 'max_distance', 24.4),
+  thickness: _envNumber(data, 'thickness', .46),
+  stride: _envNumber(data, 'stride', 9),
+  maxSteps: _envInt(data, 'max_steps', 90),
+  blur: _envNumber(data, 'blur', .3),
+  distanceFadeStart: _envNumber(data, 'distance_fade_start', 0),
+  resolutionScale: _envNumber(data, 'resolution_scale', 1),
+  debugView: switch (data['debug_view']) {
+    'reflected_uv' || 'reflectedUv' => SceneSsrDebugView.reflectedUv,
+    'hit_mask' || 'hitMask' => SceneSsrDebugView.hitMask,
+    null => SceneSsrDebugView.composite,
+    final String value => SceneSsrDebugView.values.byName(value),
+    _ => SceneSsrDebugView.composite,
+  },
+);
+
+SceneGlobalIlluminationSettings3d _decodeGiSettings(
+  Map<Object?, Object?> data,
+) => SceneGlobalIlluminationSettings3d(
+  enabled: _envBool(data, 'enabled', false),
+  volumeMode: switch (data['volume_mode']) {
+    'fit_scene' || 'fitScene' => SceneGiVolumeMode.fitScene,
+    'component' => SceneGiVolumeMode.component,
+    _ => SceneGiVolumeMode.followCamera,
+  },
+  resolution: _envVector(data, 'resolution', Vector3(16, 8, 16)),
+  extents: _envVector(data, 'extents', Vector3(20, 10, 20)),
+  intensity: _envNumber(data, 'intensity', 1),
+  hysteresis: _envNumber(data, 'hysteresis', .95),
+  shadowBias: _envNumber(data, 'shadow_bias', .3),
+  visibility: _envNumber(data, 'visibility', .7),
+  visibilityBias: _envNumber(data, 'visibility_bias', .08),
+  probeUpdateBudget: _envInt(data, 'probe_update_budget', 0),
+  injectionResolution: switch (data['injection_resolution']) {
+    null => SceneGiInjectionResolution.eighth,
+    final String value => SceneGiInjectionResolution.values.byName(value),
+    _ => SceneGiInjectionResolution.eighth,
+  },
+  fireflyClamp: _envNumber(data, 'firefly_clamp', 8),
+  emissiveBoost: _envNumber(data, 'emissive_boost', 1),
+  updateWhenIdleOnly: _envBool(data, 'update_when_idle_only', false),
+  bakeOnly: _envBool(data, 'bake_only', false),
+);
+
+SceneGodRaysSettings3d _decodeGodRaysSettings(Map<Object?, Object?> data) =>
+    SceneGodRaysSettings3d(
+      enabled: _envBool(data, 'enabled', false),
+      intensity: _envNumber(data, 'intensity', 1),
+      density: _envNumber(data, 'density', .5),
+      anisotropy: _envNumber(data, 'anisotropy', .7),
+      stepCount: _envInt(data, 'step_count', 24),
+      maxDistance: _envNumber(data, 'max_distance', 200),
+      jitter: _envNumber(data, 'jitter', 1),
+      color: _envVector(data, 'color', Vector3.all(1)),
+    );
+
+SceneDepthOfFieldSettings3d _decodeDofSettings(Map<Object?, Object?> data) =>
+    SceneDepthOfFieldSettings3d(
+      enabled: _envBool(data, 'enabled', false),
+      focusDistance: _envNumber(data, 'focus_distance', 10),
+      fStop: _envNumber(data, 'f_stop', 2.8),
+      focalLength: _envNumber(data, 'focal_length', 0),
+      sensorHeight: _envNumber(data, 'sensor_height', .024),
+      blurScale: _envNumber(data, 'blur_scale', 1),
+      maxForegroundBlur: _envNumber(data, 'max_foreground_blur', 24),
+      maxBackgroundBlur: _envNumber(data, 'max_background_blur', 32),
+      bladeCount: _envInt(data, 'blade_count', 0),
+      bladeRotation: _envNumber(data, 'blade_rotation', 0),
+      bladeCurvature: _envNumber(data, 'blade_curvature', 0),
+      quality: switch (data['quality']) {
+        null => SceneDofQuality.medium,
+        final String value => SceneDofQuality.values.byName(value),
+        _ => SceneDofQuality.medium,
+      },
+    );
+
+SceneAutoExposureSettings3d _decodeAutoExposureSettings(
+  Map<Object?, Object?> data,
+) {
+  return SceneAutoExposureSettings3d(
+    enabled: _envBool(data, 'enabled', false),
+    strength: _envNumber(data, 'strength', .55),
+    compensation: _envNumber(data, 'compensation', 0),
+    minEv: _envNumber(data, 'min_ev', -4),
+    maxEv: _envNumber(data, 'max_ev', 4),
+    speedUp: _envNumber(data, 'speed_up', 3),
+    speedDown: _envNumber(data, 'speed_down', 1),
+  )..resetRevision = _envInt(data, 'reset_revision', 0);
+}
+
+SceneSkySettings3d _decodeSkySettings(Map<Object?, Object?> data) {
+  return SceneSkySettings3d(
+    kind: switch (data['kind']) {
+      null => SceneSkyKind.none,
+      final String value => SceneSkyKind.values.byName(value),
+      _ => SceneSkyKind.none,
+    },
+    zenithColor: data['zenith_color'] as String? ?? '#0d2e8c',
+    horizonColor: data['horizon_color'] as String? ?? '#739ee6',
+    groundColor: data['ground_color'] as String? ?? '#29231f',
+    sunDirection: _envVector(data, 'sun_direction', Vector3(.4, .5, .6)),
+    sunColor: data['sun_color'] as String? ?? '#fff0cc',
+    sunSharpness: _envNumber(data, 'sun_sharpness', 400),
+    sunAngularRadius: _envNumber(data, 'sun_angular_radius', .0175),
+    rayleighCoefficient: _envNumber(data, 'rayleigh_coefficient', 2),
+    rayleighColor: data['rayleigh_color'] as String? ?? '#426994',
+    mieCoefficient: _envNumber(data, 'mie_coefficient', .005),
+    mieEccentricity: _envNumber(data, 'mie_eccentricity', .8),
+    mieColor: data['mie_color'] as String? ?? '#b0bacf',
+    turbidity: _envNumber(data, 'turbidity', 10),
+    energy: _envNumber(data, 'energy', 1),
+    visible: _envBool(data, 'visible', true),
+    lightEnvironment: _envBool(data, 'light_environment', true),
+    refresh: switch (data['refresh']) {
+      'every_frame' || 'everyFrame' => SceneSkyRefresh.everyFrame,
+      null => SceneSkyRefresh.manual,
+      final String value => SceneSkyRefresh.values.byName(value),
+      _ => SceneSkyRefresh.manual,
+    },
+    refreshInterval: Duration(
+      microseconds: (_envNumber(data, 'refresh_interval', 1) * 1000000).round(),
+    ),
+    faceResolution: _envInt(data, 'face_resolution', 128),
+    equirectWidth: _envInt(data, 'equirect_width', 512),
+    sunLight: _envBool(data, 'sun_light', true),
+    sunCastsShadows: _envBool(data, 'sun_casts_shadows', true),
+    sunIntensityScale: _envNumber(data, 'sun_intensity_scale', 1),
+    sunPriority: _envInt(data, 'sun_priority', 0),
+    shadowSoftness: _envNumber(data, 'shadow_softness', .08),
+    shadowMaxDistance: _envNumber(data, 'shadow_max_distance', 150),
+    shadowCascadeCount: _envInt(data, 'shadow_cascade_count', 4),
+    shadowMapResolution: _envInt(data, 'shadow_map_resolution', 1024),
+    contactShadows: _envBool(data, 'contact_shadows', false),
+    contactShadowDistance: _envNumber(data, 'contact_shadow_distance', .3),
+  )..invalidationRevision = _envInt(data, 'invalidation_revision', 0);
 }
 
 String _materialKindName(SceneMaterialKind value) => switch (value) {
