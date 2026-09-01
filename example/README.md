@@ -25,6 +25,8 @@ It demonstrates:
   gameplay actions without a second movement path;
 - `NodeSceneView` owning the frame-to-frame ECS update, render-sub-app
   extraction, Flutter Scene realization, and scene-wide renderer setup;
+- explicit `GameApp.start()` initialization, separating one-time startup and
+  initial state entry from ordinary frame advancement;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
 - a typed `GardenPhase` with automatic `OnEnter` world seeding and an

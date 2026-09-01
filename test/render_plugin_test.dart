@@ -23,7 +23,11 @@ void main() {
     expect(app.subApp('render').context.world.entityCount, 0);
     expect(scene.entities.single.entity, entity);
     expect(scene.entities.single.transform.getTranslation(), Vector3(1, 2, 3));
-    expect(scene.revision, 1);
+    expect(
+      scene.revision,
+      2,
+      reason: 'startup extraction precedes the first frame extraction',
+    );
   });
 
   test('render sub-app supports a custom app name', () {
@@ -288,7 +292,11 @@ void main() {
 
       final scene = SceneRenderPlugin.sceneOf(app);
       expect(scene.activeCamera, camera);
-      expect(scene.revision, 1);
+      expect(
+        scene.revision,
+        2,
+        reason: 'startup extraction precedes the first frame extraction',
+      );
       expect(scene.entities, hasLength(2));
       final extractedCamera = scene.entities.singleWhere(
         (item) => item.entity == camera,

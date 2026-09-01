@@ -31,6 +31,9 @@ internal `lib/...` path.
 Fixed schedules consume accumulated time deterministically. Systems can carry a
 stable label, declare `before` and `after` constraints, and have a run
 condition. Invalid dependencies and cycles fail before gameplay proceeds.
+`GameApp.start()` explicitly seals plugin configuration, runs `startup`, enters
+initial states, and starts extracted sub-apps without executing an ordinary
+frame. It is idempotent; `update()` calls it automatically for concise hosts.
 Native `configureSet` groups systems into reusable phases with shared run
 conditions and ordering constraints. A system may belong to several sets; all
 set conditions and its own condition must pass. Dependencies may name either a

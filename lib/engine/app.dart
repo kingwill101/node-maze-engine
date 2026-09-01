@@ -79,6 +79,8 @@ class GameApp {
   });
   Schedules get schedules => context.resources.get<Schedules>();
   Map<String, GameSubApp> get subApps => Map.unmodifiable(_subApps);
+  bool get isStarted => _started;
+  bool get isDisposed => _disposed;
 
   GameSubApp subApp(String name) =>
       _subApps[name] ?? (throw StateError('Sub-app $name is not installed'));
@@ -333,15 +335,33 @@ class GameApp {
     return this;
   }
 
+  /// Finalizes configuration and initializes this application graph once.
+  ///
+  /// Startup systems and initial state-entry schedules run without advancing a
+  /// gameplay frame. Each sub-app receives one extraction pass before its own
+  /// startup. Calling [start] again is safe and has no effect.
+  GameApp start() {
+    if (_disposed) {
+      throw StateError('Cannot start a disposed GameApp');
+    }
+    if (_started) return this;
+    _finishPlugins();
+    _started = true;
+    _run(ScheduleLabel.startup, 0);
+    _applyStates(0);
+    for (final subApp in _subApps.values) {
+      subApp.extract?.call(context, subApp.context);
+      subApp.app.start();
+    }
+    return this;
+  }
+
+  /// Advances one frame, starting the application automatically if needed.
   void update(double frameDelta) {
     if (_disposed) {
       throw StateError('Cannot update a disposed GameApp');
     }
-    _finishPlugins();
-    if (!_started) {
-      _started = true;
-      _run(ScheduleLabel.startup, 0);
-    }
+    start();
     final realDelta = frameDelta.clamp(0.0, maxFrameDelta).toDouble();
     final delta = context.resources.get<TimeControl>().advance(realDelta);
     _applyStates(delta);

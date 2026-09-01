@@ -7,7 +7,7 @@ import 'package:node_ecs_example/orbital_garden.dart';
 
 void main() {
   test('reference plugin builds and advances through public engine APIs', () {
-    final app = createOrbitalGarden(LuaBehaviorScheduler())..update(0);
+    final app = createOrbitalGarden(LuaBehaviorScheduler())..start();
 
     expect(
       app.plugins,
@@ -53,6 +53,7 @@ void main() {
       GardenExecutionPlan.from(app, ScheduleLabel.fixedUpdate).batches,
       fixedPlan.length,
     );
+    app.update(0);
     expect(
       app
           .subApp('telemetry')
@@ -110,7 +111,7 @@ void main() {
           'assets/orbital_garden.prefabs.json',
         ).readAsBytesSync(),
       }),
-    )..update(0);
+    )..start();
     final director = app.context.resources.get<GardenScene>().director;
     const directorKey = RuntimeComponentKey('node.lua', 'garden_director');
     final directorChanges = RuntimeComponentChangeCursor();

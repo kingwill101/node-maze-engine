@@ -126,7 +126,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
     game = createOrbitalGarden(
       scripts,
       assetSource: const FlutterBundleAssetSource(),
-    )..update(0);
+    )..start();
     unawaited(_attachLuaDirector());
   }
 
@@ -230,6 +230,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                           ?.toInt() ??
                       0,
                   sceneInstances: sceneInstances,
+                  started: game.isStarted,
                 ),
               ),
             const Positioned(
@@ -333,6 +334,7 @@ class _EngineMapCard extends StatelessWidget {
     required this.luaResources,
     required this.luaPlugins,
     required this.sceneInstances,
+    required this.started,
   });
 
   final int entities;
@@ -341,6 +343,7 @@ class _EngineMapCard extends StatelessWidget {
   final int luaResources;
   final int luaPlugins;
   final int sceneInstances;
+  final bool started;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -374,24 +377,30 @@ class _EngineMapCard extends StatelessWidget {
         const SizedBox(height: 12),
         _EngineMapRow(
           number: '01',
+          title: 'APP LIFECYCLE',
+          value: started ? 'started · initial state entered' : 'configuring',
+          file: 'GameApp.start()',
+        ),
+        _EngineMapRow(
+          number: '02',
           title: 'PLUGIN + WORLD',
           value: '$entities entities · $archetypes archetypes',
           file: 'lib/orbital_garden.dart',
         ),
         _EngineMapRow(
-          number: '02',
+          number: '03',
           title: 'ATOMIC BUNDLES',
           value: 'mixed component keys → one archetype move',
           file: 'World.patchComponentKeys()',
         ),
         _EngineMapRow(
-          number: '03',
+          number: '04',
           title: 'SCHEDULE + QUERY',
           value: '${fixedPlan.systems} systems · ${fixedPlan.batches} batches',
           file: 'updateOrbits()',
         ),
         _EngineMapRow(
-          number: '04',
+          number: '05',
           title: 'LUA BEHAVIOR',
           value:
               '$luaPlugins ${luaPlugins == 1 ? 'plugin' : 'plugins'} · '
@@ -399,19 +408,19 @@ class _EngineMapCard extends StatelessWidget {
           file: 'assets/orbital_garden.lua',
         ),
         const _EngineMapRow(
-          number: '05',
+          number: '06',
           title: 'EVENT FLOW',
           value: 'targeted orbit_completed → stats',
           file: 'EventReader<OrbitCompleted>',
         ),
         _EngineMapRow(
-          number: '06',
+          number: '07',
           title: 'SCENE ARCHIVES',
           value: '$sceneInstances tracked instances',
           file: 'SceneArchiveSpawner',
         ),
         const _EngineMapRow(
-          number: '07',
+          number: '08',
           title: 'RENDER EXTRACTION',
           value: 'ECS data → render sub-app → Flutter Scene',
           file: 'FlutterSceneAdapter',

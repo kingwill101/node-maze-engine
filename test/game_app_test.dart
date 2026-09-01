@@ -758,6 +758,7 @@ void main() {
       parent.update(.01);
 
       expect(order, [
+        'extract:0',
         'main',
         'extract:1',
         'sub:1',
@@ -931,6 +932,58 @@ void main() {
       'update',
       'update',
     ]);
+  });
+
+  test('start initializes startup and state without running a frame', () {
+    final log = _Log();
+    final app = GameApp()
+      ..insertResource(log)
+      ..initState(_Mode.menu)
+      ..addSystem(ScheduleLabel.startup, const _LogSystem('startup'))
+      ..addSystem(OnEnter(_Mode.menu), const _LogSystem('enter'))
+      ..addSystem(ScheduleLabel.first, const _LogSystem('first'))
+      ..addSystem(ScheduleLabel.update, const _LogSystem('update'));
+
+    expect(app.isStarted, isFalse);
+    expect(app.start(), same(app));
+    expect(app.isStarted, isTrue);
+    expect(log.values, ['startup', 'enter']);
+
+    app.start();
+    expect(log.values, ['startup', 'enter']);
+
+    app.update(0);
+    expect(log.values, ['startup', 'enter', 'first', 'update']);
+  });
+
+  test('start extracts and initializes each sub-app exactly once', () {
+    final order = <String>[];
+    final parent = GameApp()
+      ..addSystem(
+        ScheduleLabel.startup,
+        _ClosureSystem((_) => order.add('parent:start')),
+      )
+      ..addSubApp(
+        'render',
+        GameApp()..addSystem(
+          ScheduleLabel.startup,
+          _ClosureSystem((_) => order.add('child:start')),
+        ),
+        extract: (_, _) => order.add('extract'),
+      );
+
+    parent.start().start();
+
+    expect(order, ['parent:start', 'extract', 'child:start']);
+    expect(parent.subApp('render').app.isStarted, isTrue);
+  });
+
+  test('start rejects disposed applications', () async {
+    final app = GameApp();
+    await app.dispose();
+
+    expect(app.isDisposed, isTrue);
+    expect(app.start, throwsStateError);
   });
 
   test('system sets order phases and combine shared run conditions', () {
