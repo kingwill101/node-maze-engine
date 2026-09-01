@@ -86,6 +86,8 @@ It demonstrates:
   dynamic revision state and arbitrary splat crop matrices;
 - reflected local reflection probes, planar reflectors, and irradiance volumes,
   including capture/invalidation revisions and optional pre-baked atlas names;
+- reflected LOD groups and swept ribbon, tube, and extrusion geometry, including
+  thresholds, transition controls, curve/profile data, and geometry revisions;
 - tracked scene-instance IDs with engine-owned inspection and teardown;
 - an interactive lab HUD that pauses, single-steps, spawns visible archived
   scene instances, and deterministically despawns the newest instance;

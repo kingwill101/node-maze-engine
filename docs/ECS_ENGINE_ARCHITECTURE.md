@@ -202,6 +202,10 @@ Mutable parent components must never be retained across this boundary.
   controls. Archive codecs retain probe capture and irradiance invalidation
   revisions, so restored scenes preserve pending renderer work rather than
   silently reverting to initial activation behavior.
+- `SceneLod3d` and `SceneSweptGeometry3d` are reflected geometry-orchestration
+  components. Their codecs retain LOD thresholds, bias, hysteresis, blending,
+  curve/profile settings, and live geometry revisions while preserving the
+  native constructors' ordering and path-shape validation.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

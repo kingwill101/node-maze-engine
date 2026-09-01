@@ -334,6 +334,101 @@ void main() {
     },
   );
 
+  test('LOD and swept geometry round-trip retained state', () async {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final lodEntity = app.context.world.create([
+      LocalTransform(),
+      SceneLod3d(
+        levels: const [
+          SceneLodLevel3d(primitive: ScenePrimitive.icosphere, screenSize: .5),
+          SceneLodLevel3d(primitive: ScenePrimitive.sphere, screenSize: .2),
+          SceneLodLevel3d(primitive: ScenePrimitive.box, screenSize: .05),
+        ],
+        width: 2,
+        height: 3,
+        depth: 4,
+        lodBias: 1.25,
+        hysteresis: .08,
+        blendRange: .04,
+        visible: false,
+      ),
+    ]);
+    final swept = SceneSweptGeometry3d(
+      kind: SceneSweptGeometryKind.extrude,
+      pathKind: ScenePathKind.bezier,
+      points: [
+        Vector3.zero(),
+        Vector3(1, 0, 0),
+        Vector3(1, 1, 0),
+        Vector3(2, 1, 0),
+      ],
+      profile: [Vector2(-.2, 0), Vector2(.2, 0), Vector2(0, .4)],
+      stations: 24,
+      radialSegments: 8,
+      caps: false,
+      ribbonAlignment: SceneRibbonAlignment.path,
+      up: Vector3(0, 0, 1),
+    )..revision = 31;
+    final sweptEntity = app.context.world.create([LocalTransform(), swept]);
+    final codec = SceneArchive(
+      app.context.resources.get<SceneArchiveCodecRegistry>(),
+    );
+    final archive = codec.capture(
+      app.context.world,
+      SceneTree(),
+      entities: [lodEntity, sweptEntity],
+    );
+    final restoredWorld = World();
+    codec.restore(restoredWorld, SceneTree(), archive);
+
+    final lod = restoredWorld.query<SceneLod3d>().single.$2;
+    expect(lod.levels.map((level) => level.primitive), [
+      ScenePrimitive.icosphere,
+      ScenePrimitive.sphere,
+      ScenePrimitive.box,
+    ]);
+    expect(lod.levels.map((level) => level.screenSize), [.5, .2, .05]);
+    expect(lod.lodBias, 1.25);
+    expect(lod.visible, isFalse);
+    final restoredSwept = restoredWorld.query<SceneSweptGeometry3d>().single.$2;
+    expect(restoredSwept.kind, SceneSweptGeometryKind.extrude);
+    expect(restoredSwept.pathKind, ScenePathKind.bezier);
+    expect(restoredSwept.profile, [
+      Vector2(-.2, 0),
+      Vector2(.2, 0),
+      Vector2(0, .4),
+    ]);
+    expect(restoredSwept.ribbonAlignment, SceneRibbonAlignment.path);
+    expect(restoredSwept.revision, 31);
+    await app.dispose();
+  });
+
+  test('reflected LOD and swept geometry retain native invariants', () {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final bindings = app.context.resources
+        .get<NativeComponentBindingRegistry>();
+    expect(
+      () => bindings.byName('scene_lod')!.decode({
+        'levels': [
+          {'primitive': 'sphere', 'screen_size': .2},
+          {'primitive': 'box', 'screen_size': .3},
+        ],
+      }),
+      throwsArgumentError,
+    );
+    expect(
+      () => bindings.byName('scene_swept_geometry')!.decode({
+        'kind': 'tube',
+        'path_kind': 'bezier',
+        'points': [
+          {'x': 0, 'y': 0, 'z': 0},
+          {'x': 1, 'y': 0, 'z': 0},
+        ],
+      }),
+      throwsArgumentError,
+    );
+  });
+
   test('render-policy-only entities survive render extraction', () async {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     final entity = app.context.world.create([

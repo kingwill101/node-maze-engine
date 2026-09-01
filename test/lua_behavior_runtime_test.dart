@@ -2115,6 +2115,77 @@ void main() {
     await app.dispose();
   });
 
+  test('Lua data prefabs create reflected LOD and swept geometry', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Prefab.define('lod_orb', {
+        components = {
+          scene_lod = {
+            levels = {
+              { primitive = 'icosphere', screen_size = 0.5 },
+              { primitive = 'sphere', screen_size = 0.2 },
+              { primitive = 'box', screen_size = 0.05 },
+            },
+            width = 2, height = 3, depth = 4,
+            lod_bias = 1.25, hysteresis = 0.08, blend_range = 0.04,
+          },
+        },
+      })
+      Prefab.define('swept_gate', {
+        components = {
+          scene_swept_geometry = {
+            kind = 'extrude', path_kind = 'bezier',
+            points = {
+              { x = 0, y = 0, z = 0 }, { x = 1, y = 0, z = 0 },
+              { x = 1, y = 1, z = 0 }, { x = 2, y = 1, z = 0 },
+            },
+            profile = {
+              { x = -0.2, y = 0 }, { x = 0.2, y = 0 },
+              { x = 0, y = 0.4 },
+            },
+            stations = 24, radial_segments = 8, caps = false,
+            alignment = 'path', up = { x = 0, y = 0, z = 1 },
+            revision = 6,
+          },
+        },
+      })
+
+      function ready(root)
+        Prefab.instantiate('lod_orb', '/root/lod', 0, 0, 0)
+        Prefab.instantiate('swept_gate', '/root/gate', 2, 0, 0)
+      end
+    ''');
+
+    await lua.ready(root);
+    final lodEntity = tree.getNode('/root/lod')!;
+    final gateEntity = tree.getNode('/root/gate')!;
+    final lod = engine.world.get<SceneLod3d>(lodEntity);
+    expect(lod.levels, hasLength(3));
+    expect(lod.levels.first.primitive, ScenePrimitive.icosphere);
+    expect(lod.lodBias, 1.25);
+    final swept = engine.world.get<SceneSweptGeometry3d>(gateEntity);
+    expect(swept.kind, SceneSweptGeometryKind.extrude);
+    expect(swept.pathKind, ScenePathKind.bezier);
+    expect(swept.profile, hasLength(3));
+    expect(swept.ribbonAlignment, SceneRibbonAlignment.path);
+    expect(swept.revision, 6);
+    app.update(0);
+    final extracted = SceneRenderPlugin.sceneOf(app).entities;
+    expect(
+      extracted.singleWhere((item) => item.entity == lodEntity).lod,
+      isNotNull,
+    );
+    expect(
+      extracted.singleWhere((item) => item.entity == gateEntity).sweptGeometry,
+      isNotNull,
+    );
+    await app.dispose();
+  });
+
   test('Lua resolves render-geometry picks to ECS entities', () async {
     final engine = EngineContext();
     final entity = engine.world.create([ScriptProperties()]);

@@ -117,7 +117,9 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_scenePolylineBinding())
       ..registerComponent(_sceneReflectionProbeBinding())
       ..registerComponent(_scenePlanarReflectorBinding())
-      ..registerComponent(_sceneIrradianceVolumeBinding());
+      ..registerComponent(_sceneIrradianceVolumeBinding())
+      ..registerComponent(_sceneLodBinding())
+      ..registerComponent(_sceneSweptGeometryBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -1314,6 +1316,188 @@ _sceneIrradianceVolumeBinding() =>
               .toInt();
       },
     );
+
+ReflectedNativeComponent<SceneLod3d> _sceneLodBinding() =>
+    ReflectedNativeComponent<SceneLod3d>(
+      name: 'scene_lod',
+      schema: _renderSchema(
+        const {
+          'levels': <Object?>[],
+          'width': 1.0,
+          'height': 1.0,
+          'depth': 1.0,
+          'lod_bias': 1.0,
+          'hysteresis': .1,
+          'blend_range': 0.0,
+          'visible': true,
+        },
+        const {
+          'levels': {'type': 'table'},
+          'width': {'type': 'number', 'min': 0.0},
+          'height': {'type': 'number', 'min': 0.0},
+          'depth': {'type': 'number', 'min': 0.0},
+          'lod_bias': {'type': 'number', 'min': 0.0},
+          'hysteresis': {'type': 'number', 'min': 0.0},
+          'blend_range': {'type': 'number', 'min': 0.0},
+          'visible': {'type': 'boolean'},
+        },
+      ),
+      encoder: (value) => {
+        'levels': [
+          for (final level in value.levels)
+            {
+              'primitive': level.primitive.name,
+              'screen_size': level.screenSize,
+            },
+        ],
+        'width': value.width,
+        'height': value.height,
+        'depth': value.depth,
+        'lod_bias': value.lodBias,
+        'hysteresis': value.hysteresis,
+        'blend_range': value.blendRange,
+        'visible': value.visible,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'levels': const <Object?>[],
+          'width': 1.0,
+          'height': 1.0,
+          'depth': 1.0,
+          'lod_bias': 1.0,
+          'hysteresis': .1,
+          'blend_range': 0.0,
+          'visible': true,
+          ...?(raw as Map?),
+        };
+        return SceneLod3d(
+          levels: [
+            for (final rawLevel in data['levels']! as List)
+              _decodeLodLevel(rawLevel),
+          ],
+          width: (data['width']! as num).toDouble(),
+          height: (data['height']! as num).toDouble(),
+          depth: (data['depth']! as num).toDouble(),
+          lodBias: (data['lod_bias']! as num).toDouble(),
+          hysteresis: (data['hysteresis']! as num).toDouble(),
+          blendRange: (data['blend_range']! as num).toDouble(),
+          visible: data['visible']! as bool,
+        );
+      },
+    );
+
+SceneLodLevel3d _decodeLodLevel(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneLodLevel3d(
+    primitive: ScenePrimitive.values.byName(data['primitive']! as String),
+    screenSize: (data['screen_size']! as num).toDouble(),
+  );
+}
+
+ReflectedNativeComponent<SceneSweptGeometry3d> _sceneSweptGeometryBinding() =>
+    ReflectedNativeComponent<SceneSweptGeometry3d>(
+      name: 'scene_swept_geometry',
+      schema: _renderSchema(
+        const {
+          'kind': 'ribbon',
+          'path_kind': 'polyline',
+          'points': <Object?>[],
+          'width': 1.0,
+          'radius': .5,
+          'profile': <Object?>[],
+          'stations': 64,
+          'radial_segments': 12,
+          'caps': true,
+          'alignment': 'ground',
+          'up': {'x': 0.0, 'y': 1.0, 'z': 0.0},
+          'visible': true,
+          'revision': 0,
+        },
+        const {
+          'kind': {'type': 'string'},
+          'path_kind': {'type': 'string'},
+          'points': {'type': 'table'},
+          'width': {'type': 'number', 'min': 0.000001},
+          'radius': {'type': 'number', 'min': 0.000001},
+          'profile': {'type': 'table'},
+          'stations': {'type': 'integer', 'min': 2},
+          'radial_segments': {'type': 'integer', 'min': 3},
+          'caps': {'type': 'boolean'},
+          'alignment': {'type': 'string'},
+          'up': {'type': 'table'},
+          'visible': {'type': 'boolean'},
+          'revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (value) => {
+        'kind': value.kind.name,
+        'path_kind': value.pathKind == ScenePathKind.catmullRom
+            ? 'catmull_rom'
+            : value.pathKind.name,
+        'points': [for (final point in value.points) _vector3Map(point)],
+        'width': value.width,
+        'radius': value.radius,
+        'profile': [for (final point in value.profile) _vector2Map(point)],
+        'stations': value.stations,
+        'radial_segments': value.radialSegments,
+        'caps': value.caps,
+        'alignment': value.ribbonAlignment.name,
+        'up': _vector3Map(value.up),
+        'visible': value.visible,
+        'revision': value.revision,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'kind': 'ribbon',
+          'path_kind': 'polyline',
+          'points': const <Object?>[],
+          'width': 1.0,
+          'radius': .5,
+          'profile': const <Object?>[],
+          'stations': 64,
+          'radial_segments': 12,
+          'caps': true,
+          'alignment': 'ground',
+          'up': const {'x': 0.0, 'y': 1.0, 'z': 0.0},
+          'visible': true,
+          'revision': 0,
+          ...?(raw as Map?),
+        };
+        return SceneSweptGeometry3d(
+          kind: SceneSweptGeometryKind.values.byName(data['kind']! as String),
+          pathKind: switch (data['path_kind']) {
+            'catmull_rom' || 'catmullRom' => ScenePathKind.catmullRom,
+            _ => ScenePathKind.values.byName(data['path_kind']! as String),
+          },
+          points: [
+            for (final point in data['points']! as List) _decodeVector3(point),
+          ],
+          width: (data['width']! as num).toDouble(),
+          radius: (data['radius']! as num).toDouble(),
+          profile: [
+            for (final point in data['profile']! as List) _decodeVector2(point),
+          ],
+          stations: (data['stations']! as num).toInt(),
+          radialSegments: (data['radial_segments']! as num).toInt(),
+          caps: data['caps']! as bool,
+          ribbonAlignment: SceneRibbonAlignment.values.byName(
+            data['alignment']! as String,
+          ),
+          up: _decodeVector3(data['up']),
+          visible: data['visible']! as bool,
+        )..revision = (data['revision']! as num).toInt();
+      },
+    );
+
+Map<String, double> _vector2Map(Vector2 value) => {'x': value.x, 'y': value.y};
+
+Vector2 _decodeVector2(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return Vector2(
+    (data['x']! as num).toDouble(),
+    (data['y']! as num).toDouble(),
+  );
+}
 
 String _materialKindName(SceneMaterialKind value) => switch (value) {
   SceneMaterialKind.physicallyBased => 'physically_based',
