@@ -29,6 +29,24 @@ void main() {
       ),
       SceneCamera3d(active: true, fovRadians: .8),
       SceneLight3d(kind: SceneLightKind.point, color: '#7cf6dc', intensity: 4),
+      SceneRenderPolicy3d(
+        frustumCulled: false,
+        lightChannelMask: 7,
+        shadowStatic: true,
+      ),
+      SceneHighlight3d(color: const [.2, .4, .8, 1]),
+      SceneRenderer3d(
+        antiAliasing: SceneAntiAliasing.taa,
+        renderScale: .75,
+        filterQuality: SceneFilterQuality.high,
+      ),
+      SceneRenderView3d(
+        target: 'moon-preview',
+        targetWidth: 320,
+        targetHeight: 180,
+        updatePolicy: SceneRenderUpdatePolicy.manual,
+        cullingPlanes: [SceneCullingPlane3d(Vector3(0, 1, 0), -2)],
+      )..requestRevision = 3,
     ]);
     final bindings = app.context.resources
         .get<NativeComponentBindingRegistry>();
@@ -36,6 +54,16 @@ void main() {
     expect(bindings.byName('scene_material')?.componentType, SceneMaterial3d);
     expect(bindings.byName('scene_camera')?.componentType, SceneCamera3d);
     expect(bindings.byName('scene_light')?.componentType, SceneLight3d);
+    expect(
+      bindings.byName('scene_render_policy')?.componentType,
+      SceneRenderPolicy3d,
+    );
+    expect(bindings.byName('scene_highlight')?.componentType, SceneHighlight3d);
+    expect(bindings.byName('scene_renderer')?.componentType, SceneRenderer3d);
+    expect(
+      bindings.byName('scene_render_view')?.componentType,
+      SceneRenderView3d,
+    );
 
     final archiveCodec = SceneArchive(
       app.context.resources.get<SceneArchiveCodecRegistry>(),
@@ -59,6 +87,37 @@ void main() {
     expect(restoredWorld.get<SceneMaterial3d>(restored).color, '#ff78cf');
     expect(restoredWorld.get<SceneCamera3d>(restored).active, isTrue);
     expect(restoredWorld.get<SceneLight3d>(restored).intensity, 4);
+    expect(
+      restoredWorld.get<SceneRenderPolicy3d>(restored).lightChannelMask,
+      7,
+    );
+    expect(restoredWorld.get<SceneHighlight3d>(restored).color, [
+      .2,
+      .4,
+      .8,
+      1,
+    ]);
+    expect(restoredWorld.get<SceneRenderer3d>(restored).renderScale, .75);
+    final view = restoredWorld.get<SceneRenderView3d>(restored);
+    expect(view.target, 'moon-preview');
+    expect(view.updatePolicy, SceneRenderUpdatePolicy.manual);
+    expect(view.requestRevision, 3);
+    expect(view.cullingPlanes.single.normal, Vector3(0, 1, 0));
+    expect(view.cullingPlanes.single.constant, -2);
+    await app.dispose();
+  });
+
+  test('render-policy-only entities survive render extraction', () async {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final entity = app.context.world.create([
+      SceneRenderPolicy3d(frustumCulled: false),
+    ]);
+
+    app.update(0);
+
+    final extracted = SceneRenderPlugin.sceneOf(app).entities
+        .singleWhere((item) => item.entity == entity);
+    expect(extracted.renderPolicy?.frustumCulled, isFalse);
     await app.dispose();
   });
 

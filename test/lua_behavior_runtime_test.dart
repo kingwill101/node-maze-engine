@@ -1865,11 +1865,22 @@ void main() {
             width = 0.6, height = 0.6, depth = 0.6,
           },
           scene_material = {
-            kind = 'physicallyBased', color = '#ff78cf',
+            kind = 'physically_based', color = '#ff78cf',
             emissive = 1.25, roughness = 0.2,
           },
           scene_light = {
             kind = 'point', color = '#7cf6dc', intensity = 3,
+          },
+          scene_render_policy = {
+            frustum_culled = false, light_channel_mask = 3,
+          },
+          scene_highlight = { color = { 1, 0.25, 0.7, 1 } },
+          scene_render_view = {
+            target = 'lua-orb-preview', target_width = 256,
+            target_height = 128, update_policy = 'manual',
+            culling_planes = {
+              { normal = { x = 0, y = 1, z = 0 }, constant = -1 },
+            },
           },
         },
       })
@@ -1889,6 +1900,9 @@ void main() {
     );
     expect(engine.world.get<SceneMaterial3d>(orb).emissive, 1.25);
     expect(engine.world.get<SceneLight3d>(orb).intensity, 3);
+    expect(engine.world.get<SceneRenderPolicy3d>(orb).lightChannelMask, 3);
+    expect(engine.world.get<SceneHighlight3d>(orb).color, [1, .25, .7, 1]);
+    expect(engine.world.get<SceneRenderView3d>(orb).target, 'lua-orb-preview');
     app.update(0);
     expect(
       SceneRenderPlugin.sceneOf(app).entities

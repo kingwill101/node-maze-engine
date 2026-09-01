@@ -105,7 +105,11 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_sceneMeshBinding())
       ..registerComponent(_sceneMaterialBinding())
       ..registerComponent(_sceneCameraBinding())
-      ..registerComponent(_sceneLightBinding());
+      ..registerComponent(_sceneLightBinding())
+      ..registerComponent(_sceneRenderPolicyBinding())
+      ..registerComponent(_sceneHighlightBinding())
+      ..registerComponent(_sceneRendererBinding())
+      ..registerComponent(_sceneRenderViewBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -245,7 +249,7 @@ ReflectedNativeComponent<SceneMaterial3d> _sceneMaterialBinding() =>
         },
       ),
       encoder: (v) => {
-        'kind': v.kind.name,
+        'kind': _materialKindName(v.kind),
         'color': v.color,
         if (v.asset != null) 'asset': v.asset,
         'metallic': v.metallic,
@@ -278,7 +282,7 @@ ReflectedNativeComponent<SceneMaterial3d> _sceneMaterialBinding() =>
           ...?(raw as Map?),
         };
         return SceneMaterial3d(
-          kind: SceneMaterialKind.values.byName(d['kind']! as String),
+          kind: _materialKind(d['kind']! as String),
           color: d['color']! as String,
           asset: d['asset'] as String?,
           metallic: (d['metallic']! as num).toDouble(),
@@ -413,6 +417,294 @@ ReflectedNativeComponent<SceneLight3d> _sceneLightBinding() =>
       },
     );
 
+ReflectedNativeComponent<SceneRenderPolicy3d> _sceneRenderPolicyBinding() =>
+    ReflectedNativeComponent<SceneRenderPolicy3d>(
+      name: 'scene_render_policy',
+      schema: _renderSchema(
+        const {
+          'frustum_culled': true,
+          'light_channel_mask': 255,
+          'shadow_static': false,
+          'casts_shadows': true,
+          'recursive': true,
+        },
+        const {
+          'frustum_culled': {'type': 'boolean'},
+          'light_channel_mask': {'type': 'integer', 'min': 0, 'max': 255},
+          'shadow_static': {'type': 'boolean'},
+          'casts_shadows': {'type': 'boolean'},
+          'recursive': {'type': 'boolean'},
+        },
+      ),
+      encoder: (v) => {
+        'frustum_culled': v.frustumCulled,
+        'light_channel_mask': v.lightChannelMask,
+        'shadow_static': v.shadowStatic,
+        'casts_shadows': v.castsShadows,
+        'recursive': v.recursive,
+      },
+      decoder: (raw) {
+        final d = <Object?, Object?>{
+          'frustum_culled': true,
+          'light_channel_mask': 255,
+          'shadow_static': false,
+          'casts_shadows': true,
+          'recursive': true,
+          ...?(raw as Map?),
+        };
+        return SceneRenderPolicy3d(
+          frustumCulled: d['frustum_culled']! as bool,
+          lightChannelMask: (d['light_channel_mask']! as num).toInt(),
+          shadowStatic: d['shadow_static']! as bool,
+          castsShadows: d['casts_shadows']! as bool,
+          recursive: d['recursive']! as bool,
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneHighlight3d> _sceneHighlightBinding() =>
+    ReflectedNativeComponent<SceneHighlight3d>(
+      name: 'scene_highlight',
+      schema: _renderSchema(
+        const {
+          'color': [0.0, 1.0, 1.0, 1.0],
+        },
+        const {
+          'color': {'type': 'table'},
+        },
+      ),
+      encoder: (v) => {'color': List<double>.from(v.color)},
+      decoder: (raw) {
+        final d = <Object?, Object?>{
+          'color': const [0.0, 1.0, 1.0, 1.0],
+          ...?(raw as Map?),
+        };
+        return SceneHighlight3d(
+          color: [
+            for (final value in d['color']! as List) (value as num).toDouble(),
+          ],
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneRenderer3d> _sceneRendererBinding() =>
+    ReflectedNativeComponent<SceneRenderer3d>(
+      name: 'scene_renderer',
+      schema: const {
+        'defaults': {
+          'anti_aliasing': 'auto',
+          'render_scale': 1.0,
+          'filter_quality': 'medium',
+        },
+        'fields': {
+          'anti_aliasing': {'type': 'string'},
+          'render_scale': {'type': 'number', 'min': 0.000001},
+          'filter_quality': {'type': 'string'},
+        },
+        'allow_extra': false,
+      },
+      encoder: (v) => {
+        'anti_aliasing': v.antiAliasing.name,
+        'render_scale': v.renderScale,
+        'filter_quality': v.filterQuality.name,
+      },
+      decoder: (raw) {
+        final d = <Object?, Object?>{
+          'anti_aliasing': 'auto',
+          'render_scale': 1.0,
+          'filter_quality': 'medium',
+          ...?(raw as Map?),
+        };
+        return SceneRenderer3d(
+          antiAliasing: SceneAntiAliasing.values.byName(
+            d['anti_aliasing']! as String,
+          ),
+          renderScale: (d['render_scale']! as num).toDouble(),
+          filterQuality: SceneFilterQuality.values.byName(
+            d['filter_quality']! as String,
+          ),
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneRenderView3d> _sceneRenderViewBinding() =>
+    ReflectedNativeComponent<SceneRenderView3d>(
+      name: 'scene_render_view',
+      schema: _renderSchema(
+        const {
+          'target_width': 512,
+          'target_height': 512,
+          'target_filter': 'linear',
+          'target_address_mode': 'clamp_to_edge',
+          'update_policy': 'every_frame',
+          'update_interval_micros': 100000,
+          'viewport_x': 0.0,
+          'viewport_y': 0.0,
+          'viewport_width': 1.0,
+          'viewport_height': 1.0,
+          'layer_mask': -1,
+          'order': 0,
+          'anti_aliasing': 'inherit',
+          'filter_quality': 'inherit',
+          'culling_planes': <Object?>[],
+          'request_revision': 0,
+        },
+        const {
+          'target': {'type': 'string'},
+          'target_width': {'type': 'integer', 'min': 1},
+          'target_height': {'type': 'integer', 'min': 1},
+          'target_filter': {'type': 'string'},
+          'target_address_mode': {'type': 'string'},
+          'update_policy': {'type': 'string'},
+          'update_interval_micros': {'type': 'integer', 'min': 1},
+          'viewport_x': {'type': 'number'},
+          'viewport_y': {'type': 'number'},
+          'viewport_width': {'type': 'number'},
+          'viewport_height': {'type': 'number'},
+          'layer_mask': {'type': 'integer'},
+          'order': {'type': 'integer'},
+          'anti_aliasing': {'type': 'string'},
+          'render_scale': {'type': 'number', 'min': 0.000001},
+          'filter_quality': {'type': 'string'},
+          'culling_planes': {'type': 'table'},
+          'request_revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (v) => {
+        if (v.target != null) 'target': v.target,
+        'target_width': v.targetWidth,
+        'target_height': v.targetHeight,
+        'target_filter': v.targetFilter.name,
+        'target_address_mode': _textureAddressModeName(v.targetAddressMode),
+        'update_policy': _renderUpdatePolicyName(v.updatePolicy),
+        'update_interval_micros': v.updateInterval.inMicroseconds,
+        'viewport_x': v.viewportX,
+        'viewport_y': v.viewportY,
+        'viewport_width': v.viewportWidth,
+        'viewport_height': v.viewportHeight,
+        'layer_mask': v.layerMask,
+        'order': v.order,
+        'anti_aliasing': v.antiAliasing.name,
+        if (v.renderScale != null) 'render_scale': v.renderScale,
+        'filter_quality': v.filterQuality.name,
+        'culling_planes': [
+          for (final plane in v.cullingPlanes)
+            {
+              'normal': {
+                'x': plane.normal.x,
+                'y': plane.normal.y,
+                'z': plane.normal.z,
+              },
+              'constant': plane.constant,
+            },
+        ],
+        'request_revision': v.requestRevision,
+      },
+      decoder: (raw) {
+        final d = <Object?, Object?>{
+          'target_width': 512,
+          'target_height': 512,
+          'target_filter': 'linear',
+          'target_address_mode': 'clamp_to_edge',
+          'update_policy': 'every_frame',
+          'update_interval_micros': 100000,
+          'viewport_x': 0.0,
+          'viewport_y': 0.0,
+          'viewport_width': 1.0,
+          'viewport_height': 1.0,
+          'layer_mask': -1,
+          'order': 0,
+          'anti_aliasing': 'inherit',
+          'filter_quality': 'inherit',
+          'culling_planes': const <Object?>[],
+          'request_revision': 0,
+          ...?(raw as Map?),
+        };
+        final view = SceneRenderView3d(
+          target: d['target'] as String?,
+          targetWidth: (d['target_width']! as num).toInt(),
+          targetHeight: (d['target_height']! as num).toInt(),
+          targetFilter: SceneTextureFilter3d.values.byName(
+            d['target_filter']! as String,
+          ),
+          targetAddressMode: _textureAddressMode(
+            d['target_address_mode']! as String,
+          ),
+          updatePolicy: _renderUpdatePolicy(d['update_policy']! as String),
+          updateInterval: Duration(
+            microseconds: (d['update_interval_micros']! as num).toInt(),
+          ),
+          viewportX: (d['viewport_x']! as num).toDouble(),
+          viewportY: (d['viewport_y']! as num).toDouble(),
+          viewportWidth: (d['viewport_width']! as num).toDouble(),
+          viewportHeight: (d['viewport_height']! as num).toDouble(),
+          layerMask: (d['layer_mask']! as num).toInt(),
+          order: (d['order']! as num).toInt(),
+          antiAliasing: SceneAntiAliasing.values.byName(
+            d['anti_aliasing']! as String,
+          ),
+          renderScale: (d['render_scale'] as num?)?.toDouble(),
+          filterQuality: SceneFilterQuality.values.byName(
+            d['filter_quality']! as String,
+          ),
+          cullingPlanes: [
+            for (final rawPlane in d['culling_planes']! as List)
+              _decodeCullingPlane(rawPlane),
+          ],
+        );
+        view.requestRevision = (d['request_revision']! as num).toInt();
+        return view;
+      },
+    );
+
+SceneCullingPlane3d _decodeCullingPlane(Object? raw) {
+  final plane = (raw! as Map).cast<Object?, Object?>();
+  final normal = (plane['normal']! as Map).cast<Object?, Object?>();
+  return SceneCullingPlane3d(
+    Vector3(
+      (normal['x']! as num).toDouble(),
+      (normal['y']! as num).toDouble(),
+      (normal['z']! as num).toDouble(),
+    ),
+    (plane['constant']! as num).toDouble(),
+  );
+}
+
+String _materialKindName(SceneMaterialKind value) => switch (value) {
+  SceneMaterialKind.physicallyBased => 'physically_based',
+  SceneMaterialKind.shadowCatcher => 'shadow_catcher',
+  _ => value.name,
+};
+
+SceneMaterialKind _materialKind(String value) => switch (value) {
+  'physically_based' || 'physicallyBased' => SceneMaterialKind.physicallyBased,
+  'shadow_catcher' || 'shadowCatcher' => SceneMaterialKind.shadowCatcher,
+  _ => SceneMaterialKind.values.byName(value),
+};
+
+String _textureAddressModeName(SceneTextureAddressMode3d value) =>
+    switch (value) {
+      SceneTextureAddressMode3d.clampToEdge => 'clamp_to_edge',
+      SceneTextureAddressMode3d.mirrorRepeat => 'mirror_repeat',
+      _ => value.name,
+    };
+
+SceneTextureAddressMode3d _textureAddressMode(String value) => switch (value) {
+  'clamp_to_edge' || 'clampToEdge' => SceneTextureAddressMode3d.clampToEdge,
+  'mirror' ||
+  'mirror_repeat' ||
+  'mirrorRepeat' => SceneTextureAddressMode3d.mirrorRepeat,
+  _ => SceneTextureAddressMode3d.values.byName(value),
+};
+
+String _renderUpdatePolicyName(SceneRenderUpdatePolicy value) =>
+    value == SceneRenderUpdatePolicy.everyFrame ? 'every_frame' : value.name;
+
+SceneRenderUpdatePolicy _renderUpdatePolicy(String value) => switch (value) {
+  'every_frame' || 'everyFrame' => SceneRenderUpdatePolicy.everyFrame,
+  _ => SceneRenderUpdatePolicy.values.byName(value),
+};
+
 class SceneExtractor {
   const SceneExtractor._();
 
@@ -492,6 +784,7 @@ class SceneExtractor {
           polyline == null &&
           highlight == null &&
           renderView == null &&
+          renderPolicy == null &&
           renderer == null) {
         continue;
       }

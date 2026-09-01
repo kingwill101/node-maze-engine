@@ -179,6 +179,11 @@ Mutable parent components must never be retained across this boundary.
   components use that same reflected-component path. Lua data prefabs and scene
   archives can therefore create rendered entities without a parallel Dart
   construction step.
+- `SceneRenderPolicy3d`, `SceneHighlight3d`, `SceneRenderer3d`, and
+  `SceneRenderView3d` are reflected and archive-portable as well, including
+  manual-target revisions and custom culling planes. Render extraction retains
+  policy-only entities so renderer policy is not contingent on another visual
+  component being present.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,
