@@ -114,7 +114,10 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_sceneWidgetSurfaceBinding())
       ..registerComponent(_sceneSplatBinding())
       ..registerComponent(_sceneLineSegmentsBinding())
-      ..registerComponent(_scenePolylineBinding());
+      ..registerComponent(_scenePolylineBinding())
+      ..registerComponent(_sceneReflectionProbeBinding())
+      ..registerComponent(_scenePlanarReflectorBinding())
+      ..registerComponent(_sceneIrradianceVolumeBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -1156,6 +1159,161 @@ SceneLineSegment3d _decodeLineSegment(Object? raw) {
         : _decodeVector3(data['end_normal']),
   );
 }
+
+ReflectedNativeComponent<SceneReflectionProbe3d>
+_sceneReflectionProbeBinding() =>
+    ReflectedNativeComponent<SceneReflectionProbe3d>(
+      name: 'scene_reflection_probe',
+      schema: _renderSchema(
+        const {
+          'extents': {'x': 5.0, 'y': 5.0, 'z': 5.0},
+          'blend_distance': 1.0,
+          'priority': 10.0,
+          'weight': 1.0,
+          'face_resolution': 128,
+          'capture_on_activate': true,
+          'capture_revision': 0,
+        },
+        const {
+          'extents': {'type': 'table'},
+          'blend_distance': {'type': 'number', 'min': 0.0},
+          'priority': {'type': 'number'},
+          'weight': {'type': 'number', 'min': 0.0},
+          'face_resolution': {'type': 'integer', 'min': 1},
+          'capture_on_activate': {'type': 'boolean'},
+          'capture_revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (value) => {
+        'extents': _vector3Map(value.extents),
+        'blend_distance': value.blendDistance,
+        'priority': value.priority,
+        'weight': value.weight,
+        'face_resolution': value.faceResolution,
+        'capture_on_activate': value.captureOnActivate,
+        'capture_revision': value.captureRevision,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'extents': const {'x': 5.0, 'y': 5.0, 'z': 5.0},
+          'blend_distance': 1.0,
+          'priority': 10.0,
+          'weight': 1.0,
+          'face_resolution': 128,
+          'capture_on_activate': true,
+          'capture_revision': 0,
+          ...?(raw as Map?),
+        };
+        return SceneReflectionProbe3d(
+          extents: _decodeVector3(data['extents']),
+          blendDistance: (data['blend_distance']! as num).toDouble(),
+          priority: (data['priority']! as num).toDouble(),
+          weight: (data['weight']! as num).toDouble(),
+          faceResolution: (data['face_resolution']! as num).toInt(),
+          captureOnActivate: data['capture_on_activate']! as bool,
+        )..captureRevision = (data['capture_revision']! as num).toInt();
+      },
+    );
+
+ReflectedNativeComponent<ScenePlanarReflector3d>
+_scenePlanarReflectorBinding() =>
+    ReflectedNativeComponent<ScenePlanarReflector3d>(
+      name: 'scene_planar_reflector',
+      schema: _renderSchema(
+        const {
+          'resolution_scale': .5,
+          'layer_mask': 4294967295,
+          'reflection_group_id': -1,
+          'clip_bias': .001,
+          'local_normal': {'x': 0.0, 'y': 1.0, 'z': 0.0},
+        },
+        const {
+          'resolution_scale': {'type': 'number', 'min': 0.000001},
+          'layer_mask': {'type': 'integer'},
+          'reflection_group_id': {'type': 'integer'},
+          'clip_bias': {'type': 'number', 'min': 0.0},
+          'local_normal': {'type': 'table'},
+        },
+      ),
+      encoder: (value) => {
+        'resolution_scale': value.resolutionScale,
+        'layer_mask': value.layerMask,
+        'reflection_group_id': value.reflectionGroupId,
+        'clip_bias': value.clipBias,
+        'local_normal': _vector3Map(value.localNormal),
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'resolution_scale': .5,
+          'layer_mask': 4294967295,
+          'reflection_group_id': -1,
+          'clip_bias': .001,
+          'local_normal': const {'x': 0.0, 'y': 1.0, 'z': 0.0},
+          ...?(raw as Map?),
+        };
+        return ScenePlanarReflector3d(
+          resolutionScale: (data['resolution_scale']! as num).toDouble(),
+          layerMask: (data['layer_mask']! as num).toInt(),
+          reflectionGroupId: (data['reflection_group_id']! as num).toInt(),
+          clipBias: (data['clip_bias']! as num).toDouble(),
+          localNormal: _decodeVector3(data['local_normal']),
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneIrradianceVolume3d>
+_sceneIrradianceVolumeBinding() =>
+    ReflectedNativeComponent<SceneIrradianceVolume3d>(
+      name: 'scene_irradiance_volume',
+      schema: _renderSchema(
+        const {
+          'extents': {'x': 10.0, 'y': 10.0, 'z': 10.0},
+          'resolution': {'x': 16.0, 'y': 8.0, 'z': 16.0},
+          'priority': 0.0,
+          'invalidation_revision': 0,
+        },
+        const {
+          'extents': {'type': 'table'},
+          'resolution': {'type': 'table'},
+          'priority': {'type': 'number'},
+          'intensity': {'type': 'number'},
+          'hysteresis': {'type': 'number'},
+          'visibility': {'type': 'number'},
+          'bake_source': {'type': 'string'},
+          'invalidation_revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (value) => {
+        'extents': _vector3Map(value.extents),
+        'resolution': _vector3Map(value.resolution),
+        'priority': value.priority,
+        if (value.intensity != null) 'intensity': value.intensity,
+        if (value.hysteresis != null) 'hysteresis': value.hysteresis,
+        if (value.visibility != null) 'visibility': value.visibility,
+        if (value.bakeSource != null) 'bake_source': value.bakeSource,
+        'invalidation_revision': value.invalidationRevision,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'extents': const {'x': 10.0, 'y': 10.0, 'z': 10.0},
+          'resolution': const {'x': 16.0, 'y': 8.0, 'z': 16.0},
+          'priority': 0.0,
+          'invalidation_revision': 0,
+          ...?(raw as Map?),
+        };
+        return SceneIrradianceVolume3d(
+            extents: _decodeVector3(data['extents']),
+            resolution: _decodeVector3(data['resolution']),
+            priority: (data['priority']! as num).toDouble(),
+            intensity: (data['intensity'] as num?)?.toDouble(),
+            hysteresis: (data['hysteresis'] as num?)?.toDouble(),
+            visibility: (data['visibility'] as num?)?.toDouble(),
+            bakeSource: data['bake_source'] as String?,
+          )
+          ..invalidationRevision = (data['invalidation_revision']! as num)
+              .toInt();
+      },
+    );
 
 String _materialKindName(SceneMaterialKind value) => switch (value) {
   SceneMaterialKind.physicallyBased => 'physically_based',

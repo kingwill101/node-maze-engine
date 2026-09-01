@@ -197,6 +197,11 @@ Mutable parent components must never be retained across this boundary.
   normals, per-vertex widths/colors, dashed-line controls, partial draw ranges,
   and live revision counters; generic Lua prefabs use the same option names as
   the specialized `Scene` library.
+- `SceneReflectionProbe3d`, `ScenePlanarReflector3d`, and
+  `SceneIrradianceVolume3d` expose reflected local-lighting capture and bake
+  controls. Archive codecs retain probe capture and irradiance invalidation
+  revisions, so restored scenes preserve pending renderer work rather than
+  silently reverting to initial activation behavior.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

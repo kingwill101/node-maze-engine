@@ -2061,6 +2061,60 @@ void main() {
     await app.dispose();
   });
 
+  test('Lua data prefabs create reflected lighting probes', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Prefab.define('reflection_lab', {
+        components = {
+          scene_reflection_probe = {
+            extents = { x = 4, y = 3, z = 2 }, blend_distance = 0.5,
+            priority = 20, weight = 0.75, face_resolution = 256,
+            capture_on_activate = false, capture_revision = 2,
+          },
+          scene_planar_reflector = {
+            resolution_scale = 0.6, layer_mask = 15,
+            reflection_group_id = 7, clip_bias = 0.002,
+            local_normal = { x = 0, y = 0, z = 1 },
+          },
+          scene_irradiance_volume = {
+            extents = { x = 8, y = 4, z = 6 },
+            resolution = { x = 18, y = 9, z = 12 },
+            priority = 3, intensity = 1.25, hysteresis = 0.9,
+            visibility = 0.8, bake_source = 'garden.dusk',
+            invalidation_revision = 4,
+          },
+        },
+      })
+
+      function ready(root)
+        Prefab.instantiate('reflection_lab', '/root/probes', 0, 2, -4)
+      end
+    ''');
+
+    await lua.ready(root);
+    final entity = tree.getNode('/root/probes')!;
+    final probe = engine.world.get<SceneReflectionProbe3d>(entity);
+    expect(probe.faceResolution, 256);
+    expect(probe.captureRevision, 2);
+    final reflector = engine.world.get<ScenePlanarReflector3d>(entity);
+    expect(reflector.reflectionGroupId, 7);
+    expect(reflector.localNormal, Vector3(0, 0, 1));
+    final irradiance = engine.world.get<SceneIrradianceVolume3d>(entity);
+    expect(irradiance.bakeSource, 'garden.dusk');
+    expect(irradiance.invalidationRevision, 4);
+    app.update(0);
+    final extracted = SceneRenderPlugin.sceneOf(app).entities
+        .singleWhere((item) => item.entity == entity);
+    expect(extracted.reflectionProbe?.weight, .75);
+    expect(extracted.planarReflector?.layerMask, 15);
+    expect(extracted.irradianceVolume?.intensity, 1.25);
+    await app.dispose();
+  });
+
   test('Lua resolves render-geometry picks to ECS entities', () async {
     final engine = EngineContext();
     final entity = engine.world.create([ScriptProperties()]);

@@ -84,6 +84,8 @@ It demonstrates:
 - reflected Gaussian-splat, disconnected-line, and continuous-polyline
   components for generic Lua prefabs and lossless scene archives, including
   dynamic revision state and arbitrary splat crop matrices;
+- reflected local reflection probes, planar reflectors, and irradiance volumes,
+  including capture/invalidation revisions and optional pre-baked atlas names;
 - tracked scene-instance IDs with engine-owned inspection and teardown;
 - an interactive lab HUD that pauses, single-steps, spawns visible archived
   scene instances, and deterministically despawns the newest instance;

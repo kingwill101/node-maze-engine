@@ -269,6 +269,71 @@ void main() {
     );
   });
 
+  test(
+    'lighting probes and reflectors round-trip live request state',
+    () async {
+      final app = GameApp()..addPlugin(const SceneRenderPlugin());
+      final probe = SceneReflectionProbe3d(
+        extents: Vector3(4, 3, 2),
+        blendDistance: .75,
+        priority: 12,
+        weight: .8,
+        faceResolution: 256,
+        captureOnActivate: false,
+      )..captureRevision = 5;
+      final irradiance = SceneIrradianceVolume3d(
+        extents: Vector3(8, 6, 4),
+        resolution: Vector3(20, 10, 8),
+        priority: 3,
+        intensity: 1.4,
+        hysteresis: .92,
+        visibility: .7,
+        bakeSource: 'garden.sunset',
+      )..invalidationRevision = 9;
+      final entity = app.context.world.create([
+        LocalTransform(),
+        probe,
+        ScenePlanarReflector3d(
+          resolutionScale: .65,
+          layerMask: 0x0F,
+          reflectionGroupId: 4,
+          clipBias: .003,
+          localNormal: Vector3(0, 0, 1),
+        ),
+        irradiance,
+      ]);
+      final codec = SceneArchive(
+        app.context.resources.get<SceneArchiveCodecRegistry>(),
+      );
+      final archive = codec.capture(
+        app.context.world,
+        SceneTree(),
+        entities: [entity],
+      );
+      final restoredWorld = World();
+      final restored = codec
+          .restore(restoredWorld, SceneTree(), archive)
+          .entities
+          .single;
+
+      final restoredProbe = restoredWorld.get<SceneReflectionProbe3d>(restored);
+      expect(restoredProbe.extents, Vector3(4, 3, 2));
+      expect(restoredProbe.captureRevision, 5);
+      expect(restoredProbe.captureOnActivate, isFalse);
+      final reflector = restoredWorld.get<ScenePlanarReflector3d>(restored);
+      expect(reflector.layerMask, 0x0F);
+      expect(reflector.reflectionGroupId, 4);
+      expect(reflector.localNormal, Vector3(0, 0, 1));
+      final restoredIrradiance = restoredWorld.get<SceneIrradianceVolume3d>(
+        restored,
+      );
+      expect(restoredIrradiance.resolution, Vector3(20, 10, 8));
+      expect(restoredIrradiance.bakeSource, 'garden.sunset');
+      expect(restoredIrradiance.invalidationRevision, 9);
+      await app.dispose();
+    },
+  );
+
   test('render-policy-only entities survive render extraction', () async {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     final entity = app.context.world.create([
