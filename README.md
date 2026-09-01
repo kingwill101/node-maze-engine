@@ -61,6 +61,9 @@ External games should import `package:node/node_engine.dart`; the umbrella
 library includes the ECS kernel plus every reusable rendering, diagnostics,
 environment-asset, custom-effect, and procedural-character contract covered by
 the Flutter Scene capability matrix.
+`createNodeApp` removes repeated standard-plugin setup, while
+`FlutterBundleAssetSource` and `FlutterKeyboardInput` provide the Flutter host
+boundary for bundled data and focus-safe physical keyboard state.
 
 ## Architecture
 

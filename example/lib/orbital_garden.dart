@@ -25,7 +25,6 @@ GameApp createOrbitalGarden(
   return createNodeApp(
     assetSource: assetSource,
     luaScheduler: scripts,
-    input: false,
     // OrbitalGardenPlugin declares this dependency itself. Keeping the
     // bootstrap switch off makes that dependency visible in this example.
     renderer: false,
@@ -57,6 +56,11 @@ class OrbitalGardenPlugin implements DependentGamePlugin {
 
   @override
   void build(GameApp app) {
+    app.context.resources.get<ActionInput>()
+      ..bind('garden_left', const ['KeyA', 'ArrowLeft'])
+      ..bind('garden_right', const ['KeyD', 'ArrowRight'])
+      ..bind('garden_forward', const ['KeyW', 'ArrowUp'])
+      ..bind('garden_back', const ['KeyS', 'ArrowDown']);
     app.context.resources.get<AssetServer>()
       ..add(
         const TextAsset('The garden remembers every completed orbit.'),
@@ -111,6 +115,24 @@ class OrbitalGardenPlugin implements DependentGamePlugin {
               phase: (data['phase']! as num).toDouble(),
             );
           },
+        ),
+      )
+      ..registerComponent(
+        ReflectedNativeComponent<GardenPilot>(
+          name: 'garden_pilot',
+          schema: const {
+            'defaults': {'speed': 4.5},
+            'fields': {
+              'speed': {'type': 'number', 'min': 0.1},
+            },
+            'allow_extra': false,
+            'requires': {'local_transform': true},
+          },
+          encoder: (value) => {'speed': value.speed},
+          decoder: (raw) => GardenPilot(
+            speed: ((raw! as Map<Object?, Object?>)['speed']! as num)
+                .toDouble(),
+          ),
         ),
       )
       ..registerResource(
@@ -179,6 +201,17 @@ class OrbitalGardenPlugin implements DependentGamePlugin {
         access: const SystemAccess(
           writes: {'orbit_motion', 'local_transform'},
           resourceWrites: {'event:orbit_completed'},
+        ),
+      )
+      ..addSystem(
+        ScheduleLabel.fixedUpdate,
+        const MoveGardenPilotSystem(),
+        label: 'garden.pilot_input',
+        after: const {'garden.orbit'},
+        access: const SystemAccess(
+          reads: {'garden_pilot'},
+          writes: {'local_transform'},
+          resourceReads: {'action_input'},
         ),
       )
       ..addLocalSystem<EventReader<OrbitCompleted>>(
@@ -296,8 +329,15 @@ class OrbitCompleted {
 }
 
 class GardenScene {
-  const GardenScene(this.director);
+  const GardenScene(this.director, this.pilot);
   final Entity director;
+  final Entity pilot;
+}
+
+class GardenPilot {
+  const GardenPilot({this.speed = 4.5});
+
+  final double speed;
 }
 
 class GardenEnvironment {
@@ -402,7 +442,45 @@ class SeedGardenSystem implements EngineSystem {
         roughness: .1,
       ),
     ]);
-    context.resources.insert(GardenScene(director.id));
+    final pilot = commands.spawnScoped(GardenPhase.orbiting, [
+      LocalTransform(translation: Vector3(0, .2, 3.4)),
+      const GardenPilot(),
+      SceneMesh3d(
+        primitive: ScenePrimitive.capsule,
+        width: .55,
+        height: .9,
+        depth: .55,
+      ),
+      SceneMaterial3d(
+        kind: SceneMaterialKind.physicallyBased,
+        color: '#ff78cf',
+        emissive: 1.4,
+        emissiveColor: '#ff78cf',
+        metallic: .2,
+        roughness: .18,
+      ),
+    ]);
+    context.resources.insert(GardenScene(director.id, pilot.id));
+  }
+}
+
+class MoveGardenPilotSystem implements EngineSystem {
+  const MoveGardenPilotSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    final input = context.resources.get<ActionInput>();
+    final x = input.axis('garden_left', 'garden_right');
+    final z = input.axis('garden_forward', 'garden_back');
+    if (x == 0 && z == 0) return;
+    final direction = Vector3(x, 0, z)..normalize();
+    for (final (entity, pilot) in context.world.query<GardenPilot>()) {
+      final transform = context.world.getMut<LocalTransform>(entity);
+      transform.translation.addScaled(direction, pilot.speed * deltaSeconds);
+      transform.translation
+        ..x = transform.translation.x.clamp(-4.1, 4.1)
+        ..z = transform.translation.z.clamp(-4.1, 4.1);
+    }
   }
 }
 

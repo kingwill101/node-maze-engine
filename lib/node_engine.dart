@@ -29,6 +29,7 @@ export 'engine/state.dart';
 export 'engine/system.dart';
 export 'engine/time.dart';
 export 'engine/world.dart';
+export 'input/flutter_keyboard_input.dart';
 export 'physics/physics_plugin.dart';
 export 'scene/render_components.dart';
 export 'scene/custom_effects.dart';

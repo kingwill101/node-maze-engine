@@ -178,96 +178,99 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
         .length;
     return Scaffold(
       backgroundColor: const Color(0xff040713),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: SceneView(
-              scene,
-              camera: PerspectiveCamera(
-                position: vm.Vector3(0, 7.5, 13),
-                target: vm.Vector3(0, .4, 0),
-                fovRadiansY: .78,
-                fovNear: .05,
-              ),
-              onTick: (_, delta) {
-                _advance(delta);
-              },
-              children: [
-                for (final entity in extracted.entities)
-                  ...adapter.entity(entity),
-              ],
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: FlutterKeyboardInput(
+        app: game,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: SceneView(
+                scene,
+                camera: PerspectiveCamera(
+                  position: vm.Vector3(0, 7.5, 13),
+                  target: vm.Vector3(0, .4, 0),
+                  fovRadiansY: .78,
+                  fovNear: .05,
+                ),
+                onTick: (_, delta) {
+                  _advance(delta);
+                },
                 children: [
-                  _TitleCard(
-                    showEngineMap: showEngineMap,
-                    onToggleEngineMap: () =>
-                        setState(() => showEngineMap = !showEngineMap),
-                  ),
-                  _StatsCard(
-                    stats: stats,
-                    telemetry: telemetry,
-                    luaReady: luaReady,
-                    fixedPlan: fixedPlan,
-                    sceneInstances: sceneInstances,
-                    luaDiagnostics: luaDiagnostics,
-                    attachmentDiagnostics: attachmentDiagnostics,
-                    luaReloads: luaReloads,
-                  ),
+                  for (final entity in extracted.entities)
+                    ...adapter.entity(entity),
                 ],
               ),
             ),
-          ),
-          if (showEngineMap)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _TitleCard(
+                      showEngineMap: showEngineMap,
+                      onToggleEngineMap: () =>
+                          setState(() => showEngineMap = !showEngineMap),
+                    ),
+                    _StatsCard(
+                      stats: stats,
+                      telemetry: telemetry,
+                      luaReady: luaReady,
+                      fixedPlan: fixedPlan,
+                      sceneInstances: sceneInstances,
+                      luaDiagnostics: luaDiagnostics,
+                      attachmentDiagnostics: attachmentDiagnostics,
+                      luaReloads: luaReloads,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (showEngineMap)
+              Positioned(
+                left: 24,
+                top: 112,
+                child: _EngineMapCard(
+                  entities: game.context.world.entityCount,
+                  archetypes: game.context.world.archetypes.length,
+                  fixedPlan: fixedPlan,
+                  luaResources: scriptResources?.names.length ?? 0,
+                  luaPlugins:
+                      (scriptResources?.get('lua_plugin_count') as num?)
+                          ?.toInt() ??
+                      0,
+                  sceneInstances: sceneInstances,
+                ),
+              ),
+            const Positioned(
+              left: 24,
+              bottom: 22,
+              child: Text(
+                'WASD / ARROWS MOVE  ·  DART PLUGINS  ·  LUA  ·  FLUTTER SCENE',
+                style: TextStyle(
+                  color: Color(0xff7d8fb7),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 2.2,
+                ),
+              ),
+            ),
             Positioned(
               left: 24,
-              top: 112,
-              child: _EngineMapCard(
-                entities: game.context.world.entityCount,
-                archetypes: game.context.world.archetypes.length,
-                fixedPlan: fixedPlan,
-                luaResources: scriptResources?.names.length ?? 0,
-                luaPlugins:
-                    (scriptResources?.get('lua_plugin_count') as num?)
-                        ?.toInt() ??
-                    0,
-                sceneInstances: sceneInstances,
+              bottom: 52,
+              child: _DemoControls(
+                paused: time.paused,
+                timeScale: time.relativeSpeed,
+                onPause: _togglePause,
+                onStep: _stepSimulation,
+                onTimeScale: _setTimeScale,
+                onSpawn: _spawnArchivedSeed,
+                onDespawn: _despawnLastSeed,
+                onReloadLua: () => unawaited(_reloadProbeBehavior()),
               ),
             ),
-          const Positioned(
-            left: 24,
-            bottom: 22,
-            child: Text(
-              'DART PLUGINS  ·  LUA BEHAVIOR  ·  FLUTTER SCENE',
-              style: TextStyle(
-                color: Color(0xff7d8fb7),
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 2.2,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 24,
-            bottom: 52,
-            child: _DemoControls(
-              paused: time.paused,
-              timeScale: time.relativeSpeed,
-              onPause: _togglePause,
-              onStep: _stepSimulation,
-              onTimeScale: _setTimeScale,
-              onSpawn: _spawnArchivedSeed,
-              onDespawn: _despawnLastSeed,
-              onReloadLua: () => unawaited(_reloadProbeBehavior()),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -141,6 +141,12 @@ Mutable parent components must never be retained across this boundary.
 - `PluginGroup`: an immutable ordered plugin bundle. Games can replace,
   disable, re-enable, append, or position members before installation without
   copying a default bundle into application code.
+- `createNodeApp`: the optional standard bootstrap for configuring clocks,
+  assets, input, Lua ordering, rendering, and game plugins without obscuring
+  their normal installation order. Flutter hosts can pair it with
+  `FlutterBundleAssetSource` and `FlutterKeyboardInput`; the latter translates
+  physical keys into stable `ButtonInput<String>` identifiers and releases
+  held keys whenever focus or application ownership changes.
 - Lua plugins: `App.add_plugin` provides an idempotent composition boundary for
   script-defined components, resources, schedules, systems, and nested plugin
   dependencies. Immutable `PluginGroup` configurations provide replace,

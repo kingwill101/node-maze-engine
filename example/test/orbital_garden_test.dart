@@ -35,7 +35,11 @@ void main() {
     expect(app.context.resources.contains<ExtractedScene>(), isFalse);
     expect(app.subApps.keys, contains('render'));
     expect(app.subApps.keys, contains('telemetry'));
-    expect(app.plugins, isNot(contains('node.input')));
+    expect(app.plugins, contains('node.input'));
+    expect(
+      app.context.resources.get<ActionInput>().bindingsFor('garden_right'),
+      containsAll(['KeyD', 'ArrowRight']),
+    );
     final fixedPlan = app.executionPlan(ScheduleLabel.fixedUpdate);
     final orbitBatch = fixedPlan.indexWhere(
       (batch) => batch.any((system) => system.label == 'garden.orbit'),
@@ -70,6 +74,13 @@ void main() {
     final after = app.context.world.query<OrbitMotion>().first.$2.phase;
     expect(after, greaterThan(before));
     expect(app.context.resources.get<GardenPulse>().ticks, pulseBefore + 1);
+
+    final pilot = app.context.resources.get<GardenScene>().pilot;
+    final pilotTransform = app.context.world.get<LocalTransform>(pilot);
+    final pilotBefore = pilotTransform.translation.x;
+    app.context.resources.get<ButtonInput<String>>().press('KeyD');
+    app.update(1 / 60);
+    expect(pilotTransform.translation.x, greaterThan(pilotBefore));
 
     app.context.resources.get<StateMachine<GardenPhase>>().setNext(
       GardenPhase.dormant,

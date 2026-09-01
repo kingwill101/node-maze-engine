@@ -15,9 +15,11 @@ It demonstrates:
   resource, and event;
 - native and Lua declarative plugin dependencies, with the renderer and Lua
   runtime prerequisite installed automatically before their owning features;
-- the reusable `createNodeApp` bootstrap, configured to remove unused input,
-  replace the asset source, order Lua relative to game systems, and let the
+- the reusable `createNodeApp` bootstrap, configured to replace the asset
+  source, order Lua relative to game systems, and let the
   game plugin's declared dependency install rendering;
+- `FlutterKeyboardInput` translating physical keys into named `ActionInput`
+  bindings, with a fixed-step ECS system moving the pink garden pilot;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
 - a typed `GardenPhase` with automatic `OnEnter` world seeding and an
@@ -113,6 +115,8 @@ probe's script and lets component reconciliation hot-replace its VM. The
 upper-right HUD reports the live ECS, scheduler, Lua, hot-reload, sub-app, and
 scene-spawner state. It also exposes behavior attachment change counts and
 overflow fallbacks, making the incremental reconciliation path observable.
+Move the pink pilot across the garden with WASD or the arrow keys; this is the
+shortest complete example of Flutter input crossing into an ECS schedule.
 
 Run on web:
 
