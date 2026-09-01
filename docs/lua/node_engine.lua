@@ -283,6 +283,7 @@
 ---
 ---@field name string # Stable plugin identity.
 ---@field build fun() # Composition builder executed at most once.
+---@field dependencies? LuaPlugin[] # Plugins installed before this plugin builds.
 ---@field finish? fun() # Optional hook run after the full plugin graph builds.
 ---@field cleanup? fun() # Optional reverse-order shutdown hook.
 

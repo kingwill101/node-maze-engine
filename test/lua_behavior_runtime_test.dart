@@ -2510,6 +2510,71 @@ void main() {
     expect(engine.world.get<ScriptProperties>(root).values['updates'], 1);
   });
 
+  test(
+    'Lua plugin dependencies install declaratively before builders',
+    () async {
+      final engine = EngineContext();
+      final lua = LuaBehaviorRuntime(engine);
+      await lua.load('''
+      local function record(name)
+        Resource.insert('declarative_plugin_order',
+          (Resource.get('declarative_plugin_order') or '') .. name .. ',')
+      end
+      local shared = {
+        name = 'shared',
+        build = function() record('shared') end,
+      }
+      local feature = {
+        name = 'feature',
+        dependencies = { shared },
+        build = function() record('feature') end,
+      }
+      App.add_plugin('game', {
+        name = 'game',
+        dependencies = { shared, feature },
+        build = function() record('game') end,
+      })
+      Resource.insert('declarative_plugins', table.concat(App.plugins(), ','))
+    ''');
+
+      final resources = engine.resources.get<ScriptResources>();
+      expect(resources.get('declarative_plugin_order'), 'shared,feature,game,');
+      expect(resources.get('declarative_plugins'), 'shared,feature,game');
+    },
+  );
+
+  test(
+    'Lua duplicate plugin dependencies fail before dependency build',
+    () async {
+      final engine = EngineContext();
+      final lua = LuaBehaviorRuntime(engine);
+      await expectLater(
+        lua.load('''
+        local dependency = {
+          name = 'shared',
+          build = function() Resource.insert('unexpected_build', true) end,
+        }
+        App.add_plugin('game', {
+          name = 'game',
+          dependencies = { dependency, dependency },
+          build = function() end,
+        })
+      '''),
+        throwsA(
+          predicate(
+            (error) => error.toString().contains(
+              'Plugin game declares duplicate dependency shared',
+            ),
+          ),
+        ),
+      );
+      expect(
+        engine.resources.get<ScriptResources>().contains('unexpected_build'),
+        isFalse,
+      );
+    },
+  );
+
   test('Lua plugin cycles report the complete installation chain', () async {
     final lua = LuaBehaviorRuntime(EngineContext());
 

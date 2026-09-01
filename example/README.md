@@ -8,6 +8,8 @@ It demonstrates:
 
 - a reusable `GamePlugin` that registers a reflected native component,
   resource, and event;
+- native and Lua declarative plugin dependencies, with the renderer and Lua
+  runtime prerequisite installed automatically before their owning features;
 - an immutable `DefaultPlugins` customization that removes unused input;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;

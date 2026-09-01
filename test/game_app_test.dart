@@ -57,6 +57,23 @@ class _NamedPlugin implements GamePlugin {
   void build(GameApp app) => log.add(value);
 }
 
+class _DependencyPlugin implements DependentGamePlugin {
+  _DependencyPlugin(this.name, this.log, [this.resolve = _noDependencies]);
+
+  @override
+  final String name;
+  final List<String> log;
+  final Iterable<GamePlugin> Function() resolve;
+
+  static Iterable<GamePlugin> _noDependencies() => const [];
+
+  @override
+  Iterable<GamePlugin> get dependencies => resolve();
+
+  @override
+  void build(GameApp app) => log.add(name);
+}
+
 class _LifecyclePlugin
     implements GamePlugin, FinalizableGamePlugin, CleanableGamePlugin {
   const _LifecyclePlugin(this.name, this.log);
@@ -229,6 +246,43 @@ void main() {
       _NamedPlugin('second', 'second', log),
     ]);
     expect(log, ['first', 'second']);
+  });
+
+  test('plugin dependencies install once in topological lifecycle order', () {
+    final log = <String>[];
+    final shared = _DependencyPlugin('shared', log);
+    final feature = _DependencyPlugin('feature', log, () => [shared]);
+    final game = _DependencyPlugin('game', log, () => [shared, feature]);
+    final app = GameApp()..addPlugin(game);
+
+    expect(log, ['shared', 'feature', 'game']);
+    expect(app.pluginOrder, ['shared', 'feature', 'game']);
+    expect(app.plugins, {'shared', 'feature', 'game'});
+    expect(app.pluginDependencies, {
+      'shared': <String>{},
+      'feature': {'shared'},
+      'game': {'shared', 'feature'},
+    });
+  });
+
+  test('plugin dependency cycles and duplicate edges fail before build', () {
+    final log = <String>[];
+    late _DependencyPlugin first;
+    late _DependencyPlugin second;
+    first = _DependencyPlugin('first', log, () => [second]);
+    second = _DependencyPlugin('second', log, () => [first]);
+    final cyclicApp = GameApp();
+
+    expect(() => cyclicApp.addPlugin(first), throwsStateError);
+    expect(log, isEmpty);
+    expect(cyclicApp.plugins, isEmpty);
+    expect(cyclicApp.pluginOrder, isEmpty);
+    expect(
+      () => GameApp().addPlugin(
+        _DependencyPlugin('duplicate', log, () => [first, first]),
+      ),
+      throwsStateError,
+    );
   });
 
   test(

@@ -8,6 +8,14 @@ abstract interface class GamePlugin {
   void build(GameApp app);
 }
 
+/// A plugin whose prerequisites are installed before its own build phase.
+///
+/// Dependencies are ordinary plugin values, so they remain configurable and
+/// idempotent. [GameApp] validates cycles and records the resolved graph.
+abstract interface class DependentGamePlugin implements GamePlugin {
+  Iterable<GamePlugin> get dependencies;
+}
+
 /// Optional plugin phase called after every plugin has built, before startup.
 abstract interface class FinalizableGamePlugin implements GamePlugin {
   void finish(GameApp app);

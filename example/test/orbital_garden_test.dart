@@ -189,11 +189,17 @@ void main() {
     );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_plugin_count'),
-      2,
+      3,
     );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_plugin_name'),
-      'orbital_garden.director',
+      'orbital_garden.runtime',
+    );
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_plugin_dependency_ready',
+      ),
+      isTrue,
     );
     expect(
       app.context.resources.get<ScriptResources>().get('lua_plugin_finished'),

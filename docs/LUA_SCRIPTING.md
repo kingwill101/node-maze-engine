@@ -107,12 +107,24 @@ App.add_plugin('game.player', function()
   App.add_plugin('combat.health', install_health) -- dependency
   -- install player-specific systems
 end)
+
+local movement = {
+  name = 'game.movement',
+  build = install_movement,
+}
+App.add_plugin('game.hero', {
+  name = 'game.hero',
+  dependencies = { movement }, -- declarative dependency
+  build = install_hero,
+})
 ```
 
 `App.add_plugin(name, build)` executes a builder once and returns false for a
 duplicate installation. Nested installation therefore provides dependency
-composition without duplicate components or systems. Cycles fail with the
-complete plugin chain. `App.has_plugin(name)` tests one identity and
+composition without duplicate components or systems. `LuaPlugin.dependencies`
+provides the declarative equivalent: dependency definitions build first,
+shared definitions install once, and duplicate dependency edges are rejected.
+Cycles fail with the complete plugin chain. `App.has_plugin(name)` tests one identity and
 `App.plugins()` returns successful installations in deterministic completion
 order. Like native plugin building, Lua installation is a composition boundary,
 not a mutation transaction; a failing builder aborts script loading.

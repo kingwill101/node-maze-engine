@@ -1009,6 +1009,12 @@
               "required": true
             },
             {
+              "key": "dependencies",
+              "type": "LuaPlugin[]",
+              "description": "Plugins installed before this plugin builds.",
+              "required": false
+            },
+            {
               "key": "finish",
               "type": "fun()",
               "description": "Optional hook run after the full plugin graph builds.",

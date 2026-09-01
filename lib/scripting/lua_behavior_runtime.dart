@@ -8288,9 +8288,13 @@ local function __node_plugin_definition(plugin, explicit_name)
   if plugin.cleanup ~= nil and type(plugin.cleanup) ~= "function" then
     error("Plugin cleanup hook must be a function: " .. plugin.name)
   end
+  if plugin.dependencies ~= nil and type(plugin.dependencies) ~= "table" then
+    error("Plugin dependencies must be a table: " .. plugin.name)
+  end
   return {
     name = plugin.name, build = plugin.build, finish = plugin.finish,
-    cleanup = plugin.cleanup, enabled = plugin.enabled ~= false,
+    cleanup = plugin.cleanup, dependencies = plugin.dependencies or {},
+    enabled = plugin.enabled ~= false,
   }
 end
 
@@ -8408,7 +8412,22 @@ function App.add_plugin(name, plugin)
   end
   __node_plugins[name] = "installing"
   table.insert(__node_plugin_stack, name)
-  local ok, failure = pcall(definition.build)
+  local ok, failure = pcall(function()
+    local dependencies, ordered_dependencies = {}, {}
+    for _, raw_dependency in ipairs(definition.dependencies) do
+      local dependency = __node_plugin_definition(raw_dependency)
+      if dependencies[dependency.name] then
+        error("Plugin " .. name .. " declares duplicate dependency " ..
+          dependency.name)
+      end
+      dependencies[dependency.name] = true
+      table.insert(ordered_dependencies, dependency)
+    end
+    for _, dependency in ipairs(ordered_dependencies) do
+      App.add_plugin(dependency.name, dependency)
+    end
+    definition.build()
+  end)
   table.remove(__node_plugin_stack)
   if not ok then
     __node_plugins[name] = nil

@@ -646,6 +646,17 @@ frame. Hosts may instead select continue or propagate policies globally.
 
 ## Plugin boundary
 
+Plugins may implement `DependentGamePlugin` to declare configured plugin
+values that must build first. `GameApp` installs the resulting graph once in
+topological order, reports the resolved `pluginOrder` and
+`pluginDependencies`, rejects duplicate edges and complete dependency cycles,
+then runs finish hooks forward and cleanup hooks in reverse. A plugin is not
+marked installed until its build succeeds.
+
+Lua `LuaPlugin.dependencies` provides the same declarative composition model.
+Dependencies install before the owning builder, remain idempotent when shared,
+participate in cycle detection, and appear in `App.plugins()` completion order.
+
 `DefaultPlugins` is the reusable baseline and currently installs:
 
 - `TimePlugin`: scaled and unscaled render-frame clocks plus deterministic

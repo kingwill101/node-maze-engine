@@ -60,6 +60,8 @@ class GameApp {
   final EngineContext context;
   final Set<String> _plugins = <String>{};
   final List<GamePlugin> _pluginOrder = <GamePlugin>[];
+  final List<String> _pluginStack = <String>[];
+  final Map<String, Set<String>> _pluginDependencies = <String, Set<String>>{};
   final Map<String, GameSubApp> _subApps = <String, GameSubApp>{};
   GameApp? _parentApp;
   bool _started = false;
@@ -69,6 +71,12 @@ class GameApp {
 
   double get interpolationAlpha => _accumulator / fixedDelta;
   Set<String> get plugins => Set.unmodifiable(_plugins);
+  List<String> get pluginOrder =>
+      List.unmodifiable(_pluginOrder.map((plugin) => plugin.name));
+  Map<String, Set<String>> get pluginDependencies => Map.unmodifiable({
+    for (final entry in _pluginDependencies.entries)
+      entry.key: Set.unmodifiable(entry.value),
+  });
   Schedules get schedules => context.resources.get<Schedules>();
   Map<String, GameSubApp> get subApps => Map.unmodifiable(_subApps);
 
@@ -104,9 +112,36 @@ class GameApp {
 
   GameApp addPlugin(GamePlugin plugin) {
     _ensureConfigurable('add plugin ${plugin.name}');
-    if (!_plugins.add(plugin.name)) return this;
-    _pluginOrder.add(plugin);
-    plugin.build(this);
+    final name = plugin.name;
+    if (name.trim().isEmpty) throw StateError('Plugin name is empty');
+    if (name != name.trim()) {
+      throw StateError('Plugin name has surrounding whitespace: `$name`');
+    }
+    if (_plugins.contains(name)) return this;
+    final cycleStart = _pluginStack.indexOf(name);
+    if (cycleStart >= 0) {
+      final cycle = [..._pluginStack.sublist(cycleStart), name];
+      throw StateError('Plugin dependency cycle: ${cycle.join(' -> ')}');
+    }
+    _pluginStack.add(name);
+    try {
+      final dependencies = plugin is DependentGamePlugin
+          ? plugin.dependencies.toList(growable: false)
+          : const <GamePlugin>[];
+      final dependencyNames = dependencies.map((value) => value.name).toList();
+      if (dependencyNames.toSet().length != dependencyNames.length) {
+        throw StateError('Plugin $name declares duplicate dependencies');
+      }
+      for (final dependency in dependencies) {
+        addPlugin(dependency);
+      }
+      plugin.build(this);
+      _plugins.add(name);
+      _pluginOrder.add(plugin);
+      _pluginDependencies[name] = dependencyNames.toSet();
+    } finally {
+      _pluginStack.removeLast();
+    }
     return this;
   }
 

@@ -35,7 +35,6 @@ GameApp createOrbitalGarden(
             ),
           ),
     )
-    ..addPlugin(const SceneRenderPlugin())
     ..addPlugin(const OrbitalGardenPlugin())
     ..addSubApp(
       'telemetry',
@@ -51,8 +50,11 @@ GameApp createOrbitalGarden(
     );
 }
 
-class OrbitalGardenPlugin implements GamePlugin {
+class OrbitalGardenPlugin implements DependentGamePlugin {
   const OrbitalGardenPlugin();
+
+  @override
+  Iterable<GamePlugin> get dependencies => const [SceneRenderPlugin()];
 
   @override
   String get name => 'example.orbital_garden';

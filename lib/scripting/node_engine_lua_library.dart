@@ -1722,6 +1722,11 @@ class NodeEngineLuaLibrary extends Library {
           required: true,
         ),
         FieldDoc(
+          key: 'dependencies',
+          type: 'LuaPlugin[]',
+          description: 'Plugins installed before this plugin builds.',
+        ),
+        FieldDoc(
           key: 'finish',
           type: 'fun()',
           description: 'Optional hook run after the full plugin graph builds.',

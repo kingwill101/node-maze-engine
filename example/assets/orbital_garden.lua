@@ -193,9 +193,17 @@ App.add_system('sample_frame_clock', 'update', {
 end)
 end
 
+local garden_runtime_plugin = {
+  name = 'orbital_garden.runtime',
+  build = function()
+    Resource.insert('lua_plugin_dependency_ready', true)
+  end,
+}
+
 local garden_plugins = PluginGroup.new('orbital_garden.defaults', {
   {
     name = 'orbital_garden.director',
+    dependencies = { garden_runtime_plugin },
     build = install_director,
     finish = function()
       Resource.insert('lua_plugin_finished', true)
