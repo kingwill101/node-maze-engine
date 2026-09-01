@@ -746,6 +746,137 @@ void main() {
     );
   });
 
+  test('scene assets round-trip streaming animation and node state', () async {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final asset = SceneAsset3d(
+      'assets/levels/forest.fscene',
+      kind: SceneAssetKind3d.fscene,
+      assetPackage: 'adventure_pack',
+      applyStage: true,
+      streamAllLazySubtrees: false,
+      lazySubtrees: const ['north_chunk', 'boss_room'],
+      modelSource: 'assets/models/forest.glb',
+      subtree: 'village',
+      materialVariant: 'moonlit',
+      animation: 'idle',
+      autoPlay: false,
+      renderLayer: 6,
+      raycastable: false,
+      animations: [
+        SceneAnimation3d(
+          'walk',
+          playing: false,
+          loop: false,
+          weight: .7,
+          speed: 1.5,
+          seekTime: 2.25,
+          seekRevision: 4,
+        ),
+      ],
+      authoredAnimations: [
+        SceneAuthoredAnimation3d(
+          'emote',
+          revision: 3,
+          channels: [
+            SceneAnimationChannel3d(
+              node: 'Face',
+              property: SceneAnimationProperty3d.weights,
+              times: const [0, .5],
+              values: const [
+                [0, 0],
+                [1, .5],
+              ],
+            ),
+            SceneAnimationChannel3d(
+              node: '',
+              property: SceneAnimationProperty3d.rotation,
+              times: const [0, 1],
+              values: const [
+                [0, 0, 0, 1],
+                [0, .382683, 0, .92388],
+              ],
+            ),
+          ],
+        ),
+      ],
+      nodeOverrides: {
+        'Hero/Hand.R': SceneModelNodeOverride3d(
+          visible: false,
+          position: Vector3(1, 2, 3),
+          rotation: Quaternion(0, .382683, 0, .92388),
+          scale: Vector3.all(1.2),
+          morphWeights: const [.25, .75],
+        ),
+      },
+    );
+    final entity = app.context.world.create([LocalTransform(), asset]);
+    final codec = SceneArchive(
+      app.context.resources.get<SceneArchiveCodecRegistry>(),
+    );
+    final archive = codec.capture(
+      app.context.world,
+      SceneTree(),
+      entities: [entity],
+    );
+    final restoredWorld = World();
+    codec.restore(restoredWorld, SceneTree(), archive);
+
+    final restored = restoredWorld.query<SceneAsset3d>().single.$2;
+    expect(restored.kind, SceneAssetKind3d.fscene);
+    expect(restored.lazySubtrees, ['north_chunk', 'boss_room']);
+    expect(restored.modelSource, 'assets/models/forest.glb');
+    expect(restored.materialVariant, 'moonlit');
+    expect(restored.animations.single.seekRevision, 4);
+    expect(restored.animations.single.seekTime, 2.25);
+    expect(restored.authoredAnimations.single.revision, 3);
+    expect(
+      restored.authoredAnimations.single.channels.first.property,
+      SceneAnimationProperty3d.weights,
+    );
+    expect(restored.authoredAnimations.single.channels.first.values.last, [
+      1,
+      .5,
+    ]);
+    final override = restored.nodeOverrides['Hero/Hand.R']!;
+    expect(override.visible, isFalse);
+    expect(override.position, Vector3(1, 2, 3));
+    expect(override.morphWeights, [.25, .75]);
+    await app.dispose();
+  });
+
+  test('reflected scene assets retain authored animation invariants', () {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final binding = app.context.resources
+        .get<NativeComponentBindingRegistry>()
+        .byName('scene_asset')!;
+    expect(
+      () => binding.decode({
+        'path': 'assets/hero.glb',
+        'authored_animations': [
+          {
+            'name': 'broken',
+            'channels': [
+              {
+                'property': 'translation',
+                'keys': [
+                  {
+                    'time': 1,
+                    'value': [0, 0, 0],
+                  },
+                  {
+                    'time': .5,
+                    'value': [1, 0, 0],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+      throwsArgumentError,
+    );
+  });
+
   test('render-policy-only entities survive render extraction', () async {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     final entity = app.context.world.create([

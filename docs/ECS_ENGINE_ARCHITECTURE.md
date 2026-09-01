@@ -223,6 +223,12 @@ Mutable parent components must never be retained across this boundary.
   gravity, turbulence, color/size evolution, flipbooks, deterministic seeds;
   and mesh geometry/facing/pause state. Both decoders reuse native timing,
   capacity, flipbook, and non-empty-geometry validation.
+- `SceneAsset3d` is reflected as the complete portable import request rather
+  than only an asset path. Lua prefabs and archives retain model versus
+  `.fscene` loading, package/stage options, lazy subtree streaming, model source
+  and subtree selection, material variants, imported clip transport and seek
+  revisions, validated authored animation channels, and normalized named-node
+  transform, visibility, and morph overrides.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

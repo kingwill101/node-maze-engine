@@ -2424,6 +2424,80 @@ void main() {
     await app.dispose();
   });
 
+  test('Lua data prefabs create reflected scene assets', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Prefab.define('streamed_forest', {
+        components = {
+          scene_asset = {
+            path = 'assets/levels/forest.fscene', kind = 'fscene',
+            package = 'adventure_pack', apply_stage = true,
+            lazy_subtrees = { 'north_chunk', 'boss_room' },
+            stream_all_lazy_subtrees = false,
+            source = 'assets/models/forest.glb', subtree = 'village',
+            material_variant = 'moonlit', animation = 'idle',
+            auto_play = false, render_layer = 6, raycastable = false,
+            animations = {
+              {
+                name = 'walk', playing = false, loop = false,
+                weight = 0.7, speed = 1.5, time = 2.25, seek_revision = 4,
+              },
+            },
+            authored_animations = {
+              {
+                name = 'emote', revision = 3, channels = {
+                  {
+                    node = 'Face', property = 'weights', keys = {
+                      { time = 0, value = { 0, 0 } },
+                      { time = 0.5, value = { 1, 0.5 } },
+                    },
+                  },
+                },
+              },
+            },
+            node_overrides = {
+              ['Hero/Hand.R'] = {
+                visible = false, position = { x = 1, y = 2, z = 3 },
+                rotation = { 0, 0.382683, 0, 0.92388 },
+                scale = { x = 1.2, y = 1.2, z = 1.2 },
+                morph_weights = { 0.25, 0.75 },
+              },
+            },
+          },
+        },
+      })
+
+      function ready(root)
+        Prefab.instantiate('streamed_forest', '/root/forest', 0, 0, 0)
+      end
+    ''');
+
+    await lua.ready(root);
+    final entity = tree.getNode('/root/forest')!;
+    final asset = engine.world.get<SceneAsset3d>(entity);
+    expect(asset.kind, SceneAssetKind3d.fscene);
+    expect(asset.lazySubtrees, ['north_chunk', 'boss_room']);
+    expect(asset.animations.single.seekRevision, 4);
+    expect(asset.authoredAnimations.single.revision, 3);
+    expect(asset.authoredAnimations.single.channels.single.values.last, [
+      1,
+      .5,
+    ]);
+    expect(asset.nodeOverrides['Hero/Hand.R']?.position, Vector3(1, 2, 3));
+    expect(asset.nodeOverrides['Hero/Hand.R']?.morphWeights, [.25, .75]);
+    app.update(0);
+    final extracted = SceneRenderPlugin.sceneOf(app).entities
+        .singleWhere((item) => item.entity == entity)
+        .asset;
+    expect(extracted?.materialVariant, 'moonlit');
+    expect(extracted?.nodeOverrides['Hero/Hand.R']?.visible, isFalse);
+    await app.dispose();
+  });
+
   test('Lua resolves render-geometry picks to ECS entities', () async {
     final engine = EngineContext();
     final entity = engine.world.create([ScriptProperties()]);

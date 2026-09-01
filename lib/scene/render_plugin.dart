@@ -125,7 +125,8 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_sceneBillboardBatchBinding())
       ..registerComponent(_sceneProceduralMeshBinding())
       ..registerComponent(_sceneParticleBinding())
-      ..registerComponent(_sceneMeshParticleBinding());
+      ..registerComponent(_sceneMeshParticleBinding())
+      ..registerComponent(_sceneAssetBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -2367,6 +2368,254 @@ SceneParticleColorStop3d _decodeParticleColorStop(Object? raw) {
   return SceneParticleColorStop3d(
     (data['time'] as num? ?? 0).toDouble(),
     data['color'] as String? ?? '#ffffff',
+  );
+}
+
+ReflectedNativeComponent<SceneAsset3d> _sceneAssetBinding() =>
+    ReflectedNativeComponent<SceneAsset3d>(
+      name: 'scene_asset',
+      schema: _renderSchema(
+        const {
+          'path': '',
+          'kind': 'model',
+          'apply_stage': false,
+          'stream_all_lazy_subtrees': false,
+          'lazy_subtrees': <Object?>[],
+          'auto_play': true,
+          'render_layer': 1,
+          'raycastable': true,
+          'animations': <Object?>[],
+          'authored_animations': <Object?>[],
+          'node_overrides': <Object?, Object?>{},
+        },
+        const {
+          'path': {'type': 'string'},
+          'kind': {'type': 'string'},
+          'package': {'type': 'string'},
+          'apply_stage': {'type': 'boolean'},
+          'stream_all_lazy_subtrees': {'type': 'boolean'},
+          'lazy_subtrees': {'type': 'table'},
+          'source': {'type': 'string'},
+          'subtree': {'type': 'string'},
+          'material_variant': {'type': 'string'},
+          'variant': {'type': 'string'},
+          'animation': {'type': 'string'},
+          'auto_play': {'type': 'boolean'},
+          'render_layer': {'type': 'integer', 'min': 0},
+          'raycastable': {'type': 'boolean'},
+          'animations': {'type': 'table'},
+          'authored_animations': {'type': 'table'},
+          'node_overrides': {'type': 'table'},
+        },
+      ),
+      encoder: (value) => {
+        'path': value.path,
+        'kind': value.kind.name,
+        if (value.assetPackage != null) 'package': value.assetPackage,
+        'apply_stage': value.applyStage,
+        'stream_all_lazy_subtrees': value.streamAllLazySubtrees,
+        'lazy_subtrees': List<String>.of(value.lazySubtrees),
+        if (value.modelSource != null) 'source': value.modelSource,
+        if (value.subtree != null) 'subtree': value.subtree,
+        if (value.materialVariant != null)
+          'material_variant': value.materialVariant,
+        if (value.animation != null) 'animation': value.animation,
+        'auto_play': value.autoPlay,
+        'render_layer': value.renderLayer,
+        'raycastable': value.raycastable,
+        'animations': [
+          for (final animation in value.animations)
+            _sceneAnimationMap(animation),
+        ],
+        'authored_animations': [
+          for (final animation in value.authoredAnimations)
+            _sceneAuthoredAnimationMap(animation),
+        ],
+        'node_overrides': {
+          for (final entry in value.nodeOverrides.entries)
+            entry.key: _sceneNodeOverrideMap(entry.value),
+        },
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'path': '',
+          'kind': 'model',
+          'apply_stage': false,
+          'stream_all_lazy_subtrees': false,
+          'lazy_subtrees': const <Object?>[],
+          'auto_play': true,
+          'render_layer': 1,
+          'raycastable': true,
+          'animations': const <Object?>[],
+          'authored_animations': const <Object?>[],
+          'node_overrides': const <Object?, Object?>{},
+          ...?(raw as Map?),
+        };
+        return SceneAsset3d(
+          data['path']! as String,
+          kind: SceneAssetKind3d.values.byName(data['kind']! as String),
+          assetPackage: data['package'] as String?,
+          applyStage: data['apply_stage']! as bool,
+          streamAllLazySubtrees: data['stream_all_lazy_subtrees']! as bool,
+          lazySubtrees: [
+            for (final subtree in _decodeObjectList(data['lazy_subtrees']))
+              subtree as String,
+          ],
+          modelSource: data['source'] as String?,
+          subtree: data['subtree'] as String?,
+          materialVariant:
+              data['material_variant'] as String? ?? data['variant'] as String?,
+          animation: data['animation'] as String?,
+          autoPlay: data['auto_play']! as bool,
+          renderLayer: (data['render_layer']! as num).toInt(),
+          raycastable: data['raycastable']! as bool,
+          animations: [
+            for (final animation in _decodeObjectList(data['animations']))
+              _decodeSceneAnimation(animation),
+          ],
+          authoredAnimations: [
+            for (final animation in _decodeObjectList(
+              data['authored_animations'],
+            ))
+              _decodeSceneAuthoredAnimation(animation),
+          ],
+          nodeOverrides: _decodeSceneNodeOverrides(data['node_overrides']),
+        );
+      },
+    );
+
+Map<String, Object?> _sceneAnimationMap(SceneAnimation3d value) => {
+  'name': value.name,
+  'playing': value.playing,
+  'loop': value.loop,
+  'weight': value.weight,
+  'speed': value.speed,
+  'time': value.seekTime,
+  'seek_revision': value.seekRevision,
+};
+
+SceneAnimation3d _decodeSceneAnimation(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneAnimation3d(
+    data['name'] as String? ?? '',
+    playing: data['playing'] as bool? ?? true,
+    loop: data['loop'] as bool? ?? true,
+    weight: (data['weight'] as num? ?? 1).toDouble(),
+    speed: (data['speed'] as num? ?? 1).toDouble(),
+    seekTime: (data['time'] as num? ?? 0).toDouble(),
+    seekRevision: (data['seek_revision'] as num? ?? 0).toInt(),
+  );
+}
+
+Map<String, Object?> _sceneAuthoredAnimationMap(
+  SceneAuthoredAnimation3d value,
+) => {
+  'name': value.name,
+  'revision': value.revision,
+  'channels': [
+    for (final channel in value.channels)
+      {
+        'node': channel.node,
+        'property': channel.property.name,
+        'keys': [
+          for (var index = 0; index < channel.times.length; index++)
+            {'time': channel.times[index], 'value': channel.values[index]},
+        ],
+      },
+  ],
+};
+
+SceneAuthoredAnimation3d _decodeSceneAuthoredAnimation(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneAuthoredAnimation3d(
+    data['name'] as String? ?? '',
+    revision: (data['revision'] as num? ?? 0).toInt(),
+    channels: [
+      for (final rawChannel in _decodeObjectList(data['channels']))
+        _decodeSceneAnimationChannel(rawChannel),
+    ],
+  );
+}
+
+SceneAnimationChannel3d _decodeSceneAnimationChannel(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  final keys = _decodeObjectList(data['keys']);
+  return SceneAnimationChannel3d(
+    node: data['node'] as String? ?? '',
+    property: SceneAnimationProperty3d.values.byName(
+      data['property'] as String? ?? 'translation',
+    ),
+    times: [
+      for (final rawKey in keys)
+        (((rawKey! as Map)['time'] as num?) ?? 0).toDouble(),
+    ],
+    values: [
+      for (final rawKey in keys) _decodeNumberList((rawKey! as Map)['value']),
+    ],
+  );
+}
+
+Map<String, Object?> _sceneNodeOverrideMap(SceneModelNodeOverride3d value) => {
+  if (value.visible != null) 'visible': value.visible,
+  if (value.position != null) 'position': _vector3Map(value.position!),
+  if (value.rotation != null)
+    'rotation': [
+      value.rotation!.x,
+      value.rotation!.y,
+      value.rotation!.z,
+      value.rotation!.w,
+    ],
+  if (value.scale != null) 'scale': _vector3Map(value.scale!),
+  if (value.morphWeights != null)
+    'morph_weights': List<double>.of(value.morphWeights!),
+};
+
+Map<String, SceneModelNodeOverride3d> _decodeSceneNodeOverrides(Object? raw) =>
+    {
+      for (final entry in ((raw as Map?) ?? const {}).entries)
+        entry.key.toString(): _decodeSceneNodeOverride(entry.value),
+    };
+
+SceneModelNodeOverride3d _decodeSceneNodeOverride(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  Quaternion? rotation;
+  if (data['rotation'] != null) {
+    rotation = _decodeQuaternion(data['rotation']);
+  } else if (data['rotation_euler'] != null) {
+    final euler = _decodeVector3(data['rotation_euler']);
+    rotation = Quaternion.euler(euler.y, euler.x, euler.z);
+  }
+  return SceneModelNodeOverride3d(
+    visible: data['visible'] as bool?,
+    position: data['position'] == null
+        ? null
+        : _decodeVector3(data['position']),
+    rotation: rotation,
+    scale: data['scale'] == null ? null : _decodeVector3(data['scale']),
+    morphWeights: data['morph_weights'] == null
+        ? null
+        : _decodeNumberList(data['morph_weights']),
+  );
+}
+
+Quaternion _decodeQuaternion(Object? raw) {
+  if (raw is List) {
+    if (raw.length != 4) {
+      throw ArgumentError.value(raw, 'rotation', 'Expected XYZW values');
+    }
+    return Quaternion(
+      (raw[0] as num).toDouble(),
+      (raw[1] as num).toDouble(),
+      (raw[2] as num).toDouble(),
+      (raw[3] as num).toDouble(),
+    );
+  }
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return Quaternion(
+    (data['x']! as num).toDouble(),
+    (data['y']! as num).toDouble(),
+    (data['z']! as num).toDouble(),
+    (data['w']! as num).toDouble(),
   );
 }
 
