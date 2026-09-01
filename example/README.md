@@ -4,6 +4,11 @@ Orbital Garden is the smallest complete example of the intended engine
 architecture. It is deliberately separate from the game center and only uses
 the public `package:node/node_engine.dart` API.
 
+That single import includes the reusable ECS, Lua, Flutter Scene adapter,
+custom effects, environment assets, render-graph and memory diagnostics, and
+procedural-character APIs; a game should not import files under `lib/engine`,
+`lib/scene`, or `lib/scripting` directly.
+
 It demonstrates:
 
 - a reusable `GamePlugin` that registers a reflected native component,

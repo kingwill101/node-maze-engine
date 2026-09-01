@@ -1,5 +1,14 @@
 name: node
-description: "A new Flutter project."
+description: A Lua-first, Bevy-inspired ECS and Flutter Scene game engine for Flutter.
+homepage: https://kingwill101.github.io/node-maze-engine/
+repository: https://github.com/kingwill101/node-maze-engine
+issue_tracker: https://github.com/kingwill101/node-maze-engine/issues
+topics:
+  - ecs
+  - game-engine
+  - flutter-scene
+  - lua
+  - flutter-gpu
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

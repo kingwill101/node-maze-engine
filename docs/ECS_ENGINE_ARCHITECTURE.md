@@ -4,6 +4,13 @@ Node is a Lua-first, Bevy-inspired ECS application framework hosted by Dart.
 Dart owns deterministic scheduling, data storage and performance-critical
 plugins. Lua owns game composition, components, prefabs, systems and rules.
 
+`package:node/node_engine.dart` is the supported external boundary. It exports
+the ECS, assets, physics, audio, Lua authoring, Flutter Scene adapter, portable
+custom-effect and environment contracts, render and memory diagnostics, and
+procedural-character surface. A public-import contract test prevents those
+capabilities from being documented while remaining reachable only through an
+internal `lib/...` path.
+
 ## Core application
 
 `GameApp` owns one `EngineContext` and the standard lifecycle schedules:

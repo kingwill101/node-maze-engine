@@ -57,6 +57,10 @@ For a small reference application without the game-center code, see
 [`example/`](example/README.md). Orbital Garden demonstrates the recommended
 plugin, schedule, query, event, resource, Lua behavior, render-extraction, and
 Flutter host boundaries using only the public engine package.
+External games should import `package:node/node_engine.dart`; the umbrella
+library includes the ECS kernel plus every reusable rendering, diagnostics,
+environment-asset, custom-effect, and procedural-character contract covered by
+the Flutter Scene capability matrix.
 
 ## Architecture
 
