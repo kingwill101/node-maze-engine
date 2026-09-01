@@ -1823,10 +1823,10 @@ void main() {
     await lua.load('''
       function ready(entity)
         Scene.camera(entity, { active = true })
-        Camera.controller(entity, {
+        Node.add_component(entity, 'camera_controller', {
           kind = 'fly', move_speed = 5, move_vertical = false
         })
-        Camera.action_map(entity, {
+        Node.add_component(entity, 'camera_action_map', {
           move_right = 'camera_test_right', look_horizontal = 'camera_test_look'
         })
         Input.bind('camera_test_right', 'KeyD')

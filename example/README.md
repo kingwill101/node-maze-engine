@@ -32,6 +32,9 @@ It demonstrates:
 - `SceneCameraActionMap3d` translating keyboard/gamepad `ActionInput` values
   into the same controller intent, authorable from Lua with
   `Camera.action_map`;
+- reflected camera-controller and action-map codecs, allowing the same camera
+  configuration to live in generic Lua bundles, prefabs, inspectors, and scene
+  archives;
 - explicit `GameApp.start()` initialization, separating one-time startup and
   initial state entry from ordinary frame advancement;
 - native/Lua `AppLifecycle` exit requests handed to the Flutter host through

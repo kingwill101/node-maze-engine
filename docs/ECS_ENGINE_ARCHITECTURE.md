@@ -172,6 +172,9 @@ Mutable parent components must never be retained across this boundary.
 - `SceneCameraActionMap3d`: portable action names and response rates consumed
   before camera controllers, allowing keyboard, gamepad, virtual, and Lua-bound
   inputs to share the same fly/orbit/follow movement path.
+  Both it and `SceneCameraController3d` are reflected native components with
+  archive codecs, so `Node.add_component`, data prefabs, editor schemas, and
+  scene serialization use the same configuration rather than special glue.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

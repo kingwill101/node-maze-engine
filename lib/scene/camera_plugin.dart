@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:vector_math/vector_math.dart';
 
 import '../engine/app.dart';
+import '../engine/component_binding.dart';
 import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/plugin.dart';
@@ -120,6 +121,8 @@ class SceneCameraControllerPlugin implements GamePlugin {
     app
       ..addPlugin(const TransformPlugin())
       ..addPlugin(const InputPlugin())
+      ..registerComponent(_cameraControllerBinding())
+      ..registerComponent(_cameraActionMapBinding())
       ..addSystem(
         ScheduleLabel.update,
         const _SceneCameraActionInputSystem(),
@@ -133,6 +136,201 @@ class SceneCameraControllerPlugin implements GamePlugin {
       );
   }
 }
+
+ReflectedNativeComponent<SceneCameraController3d> _cameraControllerBinding() =>
+    ReflectedNativeComponent<SceneCameraController3d>(
+      name: 'camera_controller',
+      schema: const {
+        'defaults': {
+          'kind': 'orbit',
+          'target': {'x': 0, 'y': 0, 'z': 0},
+          'distance': 6.0,
+          'yaw': 0.0,
+          'pitch': 0.3,
+          'min_distance': 0.1,
+          'max_distance': 1e308,
+          'min_pitch': -1.5,
+          'max_pitch': 1.5,
+          'look_height': 0.0,
+          'move_speed': 5.0,
+          'boost_multiplier': 4.0,
+          'smoothing': 0.12,
+          'movement_smoothing': 0.0,
+          'move_vertical': true,
+          'enabled': true,
+        },
+        'fields': {
+          'kind': {'type': 'string'},
+          'target_entity': {'type': 'integer'},
+          'target': {'type': 'table'},
+          'distance': {'type': 'number', 'min': 0.0},
+          'yaw': {'type': 'number'},
+          'pitch': {'type': 'number'},
+          'min_distance': {'type': 'number', 'min': 0.0},
+          'max_distance': {'type': 'number', 'min': 0.0},
+          'min_pitch': {'type': 'number'},
+          'max_pitch': {'type': 'number'},
+          'look_height': {'type': 'number'},
+          'move_speed': {'type': 'number', 'min': 0.0},
+          'boost_multiplier': {'type': 'number', 'min': 0.0},
+          'smoothing': {'type': 'number', 'min': 0.0},
+          'movement_smoothing': {'type': 'number', 'min': 0.0},
+          'move_vertical': {'type': 'boolean'},
+          'enabled': {'type': 'boolean'},
+        },
+        'allow_extra': false,
+        'requires': {'local_transform': true},
+      },
+      encoder: (value) => {
+        'kind': value.kind.name,
+        if (value.targetEntity case final target?) 'target_entity': target.id,
+        'target': _cameraVector(value.target),
+        'distance': value.distance,
+        'yaw': value.yaw,
+        'pitch': value.pitch,
+        'min_distance': value.minDistance,
+        'max_distance': value.maxDistance.isFinite ? value.maxDistance : 1e308,
+        'min_pitch': value.minPitch,
+        'max_pitch': value.maxPitch,
+        'look_height': value.lookHeight,
+        'move_speed': value.moveSpeed,
+        'boost_multiplier': value.boostMultiplier,
+        'smoothing': value.smoothing,
+        'movement_smoothing': value.movementSmoothing,
+        'move_vertical': value.moveVertical,
+        'enabled': value.enabled,
+      },
+      decoder: (raw) {
+        final data = (raw! as Map).cast<Object?, Object?>();
+        final target = (data['target']! as Map).cast<Object?, Object?>();
+        return SceneCameraController3d(
+          kind: switch (data['kind']) {
+            'fly' => SceneCameraControllerKind.fly,
+            'follow' => SceneCameraControllerKind.follow,
+            _ => SceneCameraControllerKind.orbit,
+          },
+          targetEntity: data['target_entity'] is num
+              ? Entity((data['target_entity']! as num).toInt())
+              : null,
+          target: Vector3(
+            (target['x']! as num).toDouble(),
+            (target['y']! as num).toDouble(),
+            (target['z']! as num).toDouble(),
+          ),
+          distance: (data['distance']! as num).toDouble(),
+          yaw: (data['yaw']! as num).toDouble(),
+          pitch: (data['pitch']! as num).toDouble(),
+          minDistance: (data['min_distance']! as num).toDouble(),
+          maxDistance: (data['max_distance']! as num).toDouble(),
+          minPitch: (data['min_pitch']! as num).toDouble(),
+          maxPitch: (data['max_pitch']! as num).toDouble(),
+          lookHeight: (data['look_height']! as num).toDouble(),
+          moveSpeed: (data['move_speed']! as num).toDouble(),
+          boostMultiplier: (data['boost_multiplier']! as num).toDouble(),
+          smoothing: (data['smoothing']! as num).toDouble(),
+          movementSmoothing: (data['movement_smoothing']! as num).toDouble(),
+          moveVertical: data['move_vertical']! as bool,
+          enabled: data['enabled']! as bool,
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneCameraActionMap3d> _cameraActionMapBinding() =>
+    ReflectedNativeComponent<SceneCameraActionMap3d>(
+      name: 'camera_action_map',
+      schema: const {
+        'defaults': {
+          'move_left': 'camera_left',
+          'move_right': 'camera_right',
+          'move_down': 'camera_down',
+          'move_up': 'camera_up',
+          'move_forward': 'camera_forward',
+          'move_back': 'camera_back',
+          'look_horizontal': 'camera_look_x',
+          'look_vertical': 'camera_look_y',
+          'pan_horizontal': 'camera_pan_x',
+          'pan_vertical': 'camera_pan_y',
+          'dolly_in': 'camera_dolly_in',
+          'dolly_out': 'camera_dolly_out',
+          'dolly': 'camera_dolly',
+          'boost': 'camera_boost',
+          'look_speed': 2.4,
+          'pan_speed': 1.0,
+          'dolly_speed': 2.0,
+          'enabled': true,
+        },
+        'fields': {
+          'move_left': {'type': 'string'},
+          'move_right': {'type': 'string'},
+          'move_down': {'type': 'string'},
+          'move_up': {'type': 'string'},
+          'move_forward': {'type': 'string'},
+          'move_back': {'type': 'string'},
+          'look_horizontal': {'type': 'string'},
+          'look_vertical': {'type': 'string'},
+          'pan_horizontal': {'type': 'string'},
+          'pan_vertical': {'type': 'string'},
+          'dolly_in': {'type': 'string'},
+          'dolly_out': {'type': 'string'},
+          'dolly': {'type': 'string'},
+          'boost': {'type': 'string'},
+          'look_speed': {'type': 'number', 'min': 0.0},
+          'pan_speed': {'type': 'number', 'min': 0.0},
+          'dolly_speed': {'type': 'number', 'min': 0.0},
+          'enabled': {'type': 'boolean'},
+        },
+        'allow_extra': false,
+      },
+      encoder: (value) => {
+        'move_left': value.moveLeft,
+        'move_right': value.moveRight,
+        'move_down': value.moveDown,
+        'move_up': value.moveUp,
+        'move_forward': value.moveForward,
+        'move_back': value.moveBack,
+        'look_horizontal': value.lookHorizontal,
+        'look_vertical': value.lookVertical,
+        'pan_horizontal': value.panHorizontal,
+        'pan_vertical': value.panVertical,
+        'dolly_in': value.dollyIn,
+        'dolly_out': value.dollyOut,
+        'dolly': value.dollyAnalog,
+        'boost': value.boost,
+        'look_speed': value.lookSpeed,
+        'pan_speed': value.panSpeed,
+        'dolly_speed': value.dollySpeed,
+        'enabled': value.enabled,
+      },
+      decoder: (raw) {
+        final data = (raw! as Map).cast<Object?, Object?>();
+        return SceneCameraActionMap3d(
+          moveLeft: data['move_left']! as String,
+          moveRight: data['move_right']! as String,
+          moveDown: data['move_down']! as String,
+          moveUp: data['move_up']! as String,
+          moveForward: data['move_forward']! as String,
+          moveBack: data['move_back']! as String,
+          lookHorizontal: data['look_horizontal']! as String,
+          lookVertical: data['look_vertical']! as String,
+          panHorizontal: data['pan_horizontal']! as String,
+          panVertical: data['pan_vertical']! as String,
+          dollyIn: data['dolly_in']! as String,
+          dollyOut: data['dolly_out']! as String,
+          dollyAnalog: data['dolly']! as String,
+          boost: data['boost']! as String,
+          lookSpeed: (data['look_speed']! as num).toDouble(),
+          panSpeed: (data['pan_speed']! as num).toDouble(),
+          dollySpeed: (data['dolly_speed']! as num).toDouble(),
+          enabled: data['enabled']! as bool,
+        );
+      },
+    );
+
+Map<String, double> _cameraVector(Vector3 value) => {
+  'x': value.x,
+  'y': value.y,
+  'z': value.z,
+};
 
 class _SceneCameraActionInputSystem implements EngineSystem {
   const _SceneCameraActionInputSystem();
