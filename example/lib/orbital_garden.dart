@@ -60,7 +60,9 @@ class OrbitalGardenPlugin implements DependentGamePlugin {
       ..bind('garden_left', const ['KeyA', 'ArrowLeft'])
       ..bind('garden_right', const ['KeyD', 'ArrowRight'])
       ..bind('garden_forward', const ['KeyW', 'ArrowUp'])
-      ..bind('garden_back', const ['KeyS', 'ArrowDown']);
+      ..bind('garden_back', const ['KeyS', 'ArrowDown'])
+      ..bindAxis('garden_horizontal', 'GamepadLeftX')
+      ..bindAxis('garden_depth', 'GamepadLeftY');
     app.context.resources.get<AssetServer>()
       ..add(
         const TextAsset('The garden remembers every completed orbit.'),
@@ -470,8 +472,14 @@ class MoveGardenPilotSystem implements EngineSystem {
   @override
   void update(EngineContext context, double deltaSeconds) {
     final input = context.resources.get<ActionInput>();
-    final x = input.axis('garden_left', 'garden_right');
-    final z = input.axis('garden_forward', 'garden_back');
+    final x =
+        (input.axis('garden_left', 'garden_right') +
+                input.value('garden_horizontal'))
+            .clamp(-1.0, 1.0);
+    final z =
+        (input.axis('garden_forward', 'garden_back') +
+                input.value('garden_depth'))
+            .clamp(-1.0, 1.0);
     if (x == 0 && z == 0) return;
     final direction = Vector3(x, 0, z)..normalize();
     for (final (entity, pilot) in context.world.query<GardenPilot>()) {

@@ -371,6 +371,8 @@ void main() {
     expect(annotations, contains('function Time.set_scale('));
     expect(annotations, contains('function Timer.start('));
     expect(annotations, contains('function Input.bind(action, buttons)'));
+    expect(annotations, contains('function Input.bind_axis('));
+    expect(annotations, contains('function Input.value('));
     expect(annotations, contains('function Input.axis2d('));
     expect(annotations, contains('---@alias ComponentLifecycle'));
     expect(annotations, contains('function Observer.add('));
@@ -386,14 +388,20 @@ void main() {
         Input.bind('move_right', {'KeyD', 'ArrowRight'})
         Input.bind('move_up', 'KeyW')
         Input.bind('move_down', 'KeyS')
+        Input.bind_axis('look', 'GamepadRightX', 0.5)
         Input.inject_press('KeyD')
         Input.inject_press('KeyW')
+        Input.inject_axis('GamepadRightX', 0.8)
         entity_set_property(entity, 'horizontal', Input.axis('move_left', 'move_right'))
         local movement = Input.axis2d('move_left', 'move_right', 'move_down', 'move_up')
         entity_set_property(entity, 'move_x', movement.x)
         entity_set_property(entity, 'move_y', movement.y)
         entity_set_property(entity, 'started', Input.just_pressed('move_right'))
+        entity_set_property(entity, 'look', Input.value('look'))
+        entity_set_property(entity, 'raw_look', Input.axis_value('GamepadRightX'))
+        entity_set_property(entity, 'look_scale', Input.axis_bindings('look').GamepadRightX)
         Input.inject_release('KeyD')
+        entity_set_property(entity, 'axis_cleared', Input.clear_axis('GamepadRightX'))
         entity_set_property(entity, 'stopped', Input.just_released('move_right'))
       end
     ''');
@@ -405,6 +413,10 @@ void main() {
     expect(properties['move_x'], closeTo(math.sqrt1_2, 1e-10));
     expect(properties['move_y'], closeTo(math.sqrt1_2, 1e-10));
     expect(properties['started'], isTrue);
+    expect(properties['look'], closeTo(.4, 1e-10));
+    expect(properties['raw_look'], closeTo(.8, 1e-10));
+    expect(properties['look_scale'], closeTo(.5, 1e-10));
+    expect(properties['axis_cleared'], isTrue);
     expect(properties['stopped'], isTrue);
     expect(engine.resources.get<ActionInput>().bindingsFor('move_left'), {
       'KeyA',

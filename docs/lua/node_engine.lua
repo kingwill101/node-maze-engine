@@ -2936,10 +2936,22 @@ Input = Input or {}
 ---@param buttons string|string[] # Host control names.
 function Input.bind(action, buttons) end
 
+---Binds a host analog axis to a gameplay action.
+---@param action string # Gameplay action name.
+---@param axis string # Host analog-axis name.
+---@param scale? number # Optional signed sensitivity.
+function Input.bind_axis(action, axis, scale) end
+
 ---@nodiscard
 ---Removes an action and all of its bindings.
 ---@param action string # Gameplay action name.
 function Input.unbind(action) end
+
+---@nodiscard
+---Removes one or every analog binding from an action.
+---@param action string # Gameplay action name.
+---@param axis? string|nil # Axis name; omit to clear every analog binding.
+function Input.unbind_axis(action, axis) end
 
 ---@nodiscard
 ---Returns all registered action names in stable order.
@@ -2949,6 +2961,11 @@ function Input.actions() end
 ---Returns the controls bound to an action.
 ---@param action string # Gameplay action name.
 function Input.bindings(action) end
+
+---@nodiscard
+---Returns analog control scales bound to an action.
+---@param action string # Gameplay action name.
+function Input.axis_bindings(action) end
 
 ---@nodiscard
 ---Tests whether an action is currently active.
@@ -2972,6 +2989,16 @@ function Input.just_released(action) end
 function Input.axis(negative, positive) end
 
 ---@nodiscard
+---Returns combined digital and analog action strength.
+---@param action string # Gameplay action name.
+function Input.value(action) end
+
+---@nodiscard
+---Returns one raw host analog axis.
+---@param axis string # Host analog-axis name.
+function Input.axis_value(axis) end
+
+---@nodiscard
 ---Combines four digital actions into a normalized vector.
 ---@param left string # Negative X action.
 ---@param right string # Positive X action.
@@ -2991,6 +3018,16 @@ function Input.inject_press(button) end
 ---Releases a virtual control for touch UI or tests.
 ---@param button string # Virtual control name.
 function Input.inject_release(button) end
+
+---Sets a virtual analog control for UI or tests.
+---@param axis string # Virtual axis name.
+---@param value number # Value clamped from -1 to 1.
+function Input.inject_axis(axis, value) end
+
+---@nodiscard
+---Clears a virtual or host analog control.
+---@param axis string # Analog axis name.
+function Input.clear_axis(axis) end
 
 ---@type table
 Time = Time or {}

@@ -19,7 +19,8 @@ It demonstrates:
   source, order Lua relative to game systems, and let the
   game plugin's declared dependency install rendering;
 - `FlutterKeyboardInput` translating physical keys into named `ActionInput`
-  bindings, with a fixed-step ECS system moving the pink garden pilot;
+  bindings, plus gamepad-axis action bindings feeding the same fixed-step ECS
+  system that moves the pink garden pilot;
 - `NodeSceneView` owning the frame-to-frame ECS update, render-sub-app
   extraction, Flutter Scene realization, and scene-wide renderer setup;
 - startup, fixed-update, update, transform-propagation, and render-extraction

@@ -12372,6 +12372,35 @@
           ]
         },
         {
+          "name": "bind_axis",
+          "qualifiedName": "Input.bind_axis",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "bind_axis action axis [scale]",
+          "summary": "Binds a host analog axis to a gameplay action.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            },
+            {
+              "name": "axis",
+              "type": "string",
+              "description": "Host analog-axis name.",
+              "optional": false
+            },
+            {
+              "name": "scale",
+              "type": "number",
+              "description": "Optional signed sensitivity.",
+              "optional": true
+            }
+          ]
+        },
+        {
           "name": "unbind",
           "qualifiedName": "Input.unbind",
           "kind": "function",
@@ -12385,6 +12414,31 @@
               "type": "string",
               "description": "Gameplay action name.",
               "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "unbind_axis",
+          "qualifiedName": "Input.unbind_axis",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "unbind_axis action [axis]",
+          "summary": "Removes one or every analog binding from an action.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            },
+            {
+              "name": "axis",
+              "type": "string|nil",
+              "description": "Axis name; omit to clear every analog binding.",
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -12419,6 +12473,25 @@
             }
           ],
           "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "axis_bindings",
+          "qualifiedName": "Input.axis_bindings",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "axis_bindings action",
+          "summary": "Returns analog control scales bound to an action.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            }
+          ],
+          "returnType": "table<string, number>",
           "nodiscard": true
         },
         {
@@ -12497,6 +12570,44 @@
               "name": "positive",
               "type": "string",
               "description": "Positive action name.",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "value",
+          "qualifiedName": "Input.value",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "value action",
+          "summary": "Returns combined digital and analog action strength.",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "description": "Gameplay action name.",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "axis_value",
+          "qualifiedName": "Input.axis_value",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "axis_value axis",
+          "summary": "Returns one raw host analog axis.",
+          "params": [
+            {
+              "name": "axis",
+              "type": "string",
+              "description": "Host analog-axis name.",
               "optional": false
             }
           ],
@@ -12592,6 +12703,48 @@
               "optional": false
             }
           ]
+        },
+        {
+          "name": "inject_axis",
+          "qualifiedName": "Input.inject_axis",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "inject_axis axis value",
+          "summary": "Sets a virtual analog control for UI or tests.",
+          "params": [
+            {
+              "name": "axis",
+              "type": "string",
+              "description": "Virtual axis name.",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "description": "Value clamped from -1 to 1.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "clear_axis",
+          "qualifiedName": "Input.clear_axis",
+          "kind": "function",
+          "library": "Input",
+          "category": "scripting",
+          "signature": "clear_axis axis",
+          "summary": "Clears a virtual or host analog control.",
+          "params": [
+            {
+              "name": "axis",
+              "type": "string",
+              "description": "Analog axis name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
         }
       ]
     },

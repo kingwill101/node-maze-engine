@@ -147,6 +147,12 @@ Mutable parent components must never be retained across this boundary.
   `FlutterBundleAssetSource` and `FlutterKeyboardInput`; the latter translates
   physical keys into stable `ButtonInput<String>` identifiers and releases
   held keys whenever focus or application ownership changes.
+- `ButtonInput<T>` and `AxisInput<T>`: host-fed digital and normalized analog
+  device state. `ActionInput` maps named gameplay actions to either surface,
+  combines scaled analog bindings from gamepads, pointer deltas, sensors, or
+  virtual controls, and preserves the existing two-action digital-axis API.
+  Lua exposes the same binding, raw-axis, action-value, and virtual-injection
+  operations through its generated `Input` library.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

@@ -183,14 +183,31 @@ class LuaBehaviorRuntime {
   }
 
   void _installInputResources() {
+    final actions = engine.resources.maybeGet<ActionInput>();
     final buttons =
         engine.resources.maybeGet<ButtonInput<String>>() ??
+        actions?.buttons ??
         ButtonInput<String>();
+    final axes =
+        engine.resources.maybeGet<AxisInput<String>>() ??
+        actions?.axes ??
+        AxisInput<String>();
+    if (actions != null &&
+        (!identical(actions.buttons, buttons) ||
+            !identical(actions.axes, axes))) {
+      throw StateError(
+        'Installed ActionInput does not share the installed button and axis '
+        'resources',
+      );
+    }
     if (!engine.resources.contains<ButtonInput<String>>()) {
       engine.resources.insert(buttons);
     }
+    if (!engine.resources.contains<AxisInput<String>>()) {
+      engine.resources.insert(axes);
+    }
     if (!engine.resources.contains<ActionInput>()) {
-      engine.resources.insert(ActionInput(buttons));
+      engine.resources.insert(ActionInput(buttons, axes));
     }
     if (!engine.resources.contains<ScriptResources>()) {
       engine.resources.insert(ScriptResources());
@@ -2309,10 +2326,35 @@ class LuaBehaviorRuntime {
               DocParam('buttons', 'string|string[]', 'Host control names.'),
             ]),
           ),
+          'bind_axis': (
+            callback: native('input_bind_axis'),
+            doc: doc('Binds a host analog axis to a gameplay action.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+              DocParam('axis', 'string', 'Host analog-axis name.'),
+              DocParam(
+                'scale',
+                'number',
+                'Optional signed sensitivity.',
+                optional: true,
+              ),
+            ]),
+          ),
           'unbind': (
             callback: native('input_unbind'),
             doc: doc('Removes an action and all of its bindings.', [
               DocParam('action', 'string', 'Gameplay action name.'),
+            ], returnType: 'boolean'),
+          ),
+          'unbind_axis': (
+            callback: native('input_unbind_axis'),
+            doc: doc('Removes one or every analog binding from an action.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+              DocParam(
+                'axis',
+                'string|nil',
+                'Axis name; omit to clear every analog binding.',
+                optional: true,
+              ),
             ], returnType: 'boolean'),
           ),
           'actions': (
@@ -2328,6 +2370,12 @@ class LuaBehaviorRuntime {
             doc: doc('Returns the controls bound to an action.', [
               DocParam('action', 'string', 'Gameplay action name.'),
             ], returnType: 'string[]'),
+          ),
+          'axis_bindings': (
+            callback: native('input_axis_bindings'),
+            doc: doc('Returns analog control scales bound to an action.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+            ], returnType: 'table<string, number>'),
           ),
           'pressed': (
             callback: native('input_pressed'),
@@ -2352,6 +2400,18 @@ class LuaBehaviorRuntime {
             doc: doc('Combines two digital actions into a signed axis.', [
               DocParam('negative', 'string', 'Negative action name.'),
               DocParam('positive', 'string', 'Positive action name.'),
+            ], returnType: 'number'),
+          ),
+          'value': (
+            callback: native('input_value'),
+            doc: doc('Returns combined digital and analog action strength.', [
+              DocParam('action', 'string', 'Gameplay action name.'),
+            ], returnType: 'number'),
+          ),
+          'axis_value': (
+            callback: native('input_axis_value'),
+            doc: doc('Returns one raw host analog axis.', [
+              DocParam('axis', 'string', 'Host analog-axis name.'),
             ], returnType: 'number'),
           ),
           'axis2d': (
@@ -2384,6 +2444,19 @@ class LuaBehaviorRuntime {
             doc: doc('Releases a virtual control for touch UI or tests.', [
               DocParam('button', 'string', 'Virtual control name.'),
             ]),
+          ),
+          'inject_axis': (
+            callback: native('input_inject_axis'),
+            doc: doc('Sets a virtual analog control for UI or tests.', [
+              DocParam('axis', 'string', 'Virtual axis name.'),
+              DocParam('value', 'number', 'Value clamped from -1 to 1.'),
+            ]),
+          ),
+          'clear_axis': (
+            callback: native('input_clear_axis'),
+            doc: doc('Clears a virtual or host analog control.', [
+              DocParam('axis', 'string', 'Analog axis name.'),
+            ], returnType: 'boolean'),
           ),
         },
       ),
@@ -6947,11 +7020,30 @@ class LuaBehaviorRuntime {
       _actionInput.bind(_string(args, 0), _stringList(_argument(args, 1)));
       return null;
     });
+    _expose('input_bind_axis', (args) {
+      _actionInput.bindAxis(
+        _string(args, 0),
+        _string(args, 1),
+        scale: args.length > 2 ? _number(args, 2) : 1,
+      );
+      return null;
+    });
     _expose('input_unbind', (args) => _actionInput.unbind(_string(args, 0)));
+    _expose(
+      'input_unbind_axis',
+      (args) => _actionInput.unbindAxis(
+        _string(args, 0),
+        args.length > 1 && args[1] != null ? _string(args, 1) : null,
+      ),
+    );
     _expose('input_actions', (args) => _actionInput.actions.toList()..sort());
     _expose(
       'input_bindings',
       (args) => _actionInput.bindingsFor(_string(args, 0)).toList()..sort(),
+    );
+    _expose(
+      'input_axis_bindings',
+      (args) => _actionInput.axisBindingsFor(_string(args, 0)),
     );
     _expose('input_pressed', (args) => _actionInput.pressed(_string(args, 0)));
     _expose(
@@ -6966,6 +7058,8 @@ class LuaBehaviorRuntime {
       'input_axis',
       (args) => _actionInput.axis(_string(args, 0), _string(args, 1)),
     );
+    _expose('input_value', (args) => _actionInput.value(_string(args, 0)));
+    _expose('input_axis_value', (args) => _axisInput.value(_string(args, 0)));
     _expose('input_axis2d', (args) {
       final x = _actionInput.axis(_string(args, 0), _string(args, 1));
       final y = _actionInput.axis(_string(args, 2), _string(args, 3));
@@ -6984,6 +7078,11 @@ class LuaBehaviorRuntime {
       _buttonInput.release(_string(args, 0));
       return null;
     });
+    _expose('input_inject_axis', (args) {
+      _axisInput.set(_string(args, 0), _number(args, 1));
+      return null;
+    });
+    _expose('input_clear_axis', (args) => _axisInput.remove(_string(args, 0)));
     _expose('time_delta', (args) => _time.delta);
     _expose('time_elapsed', (args) => _time.elapsed);
     _expose('time_unscaled_delta', (args) => _time.unscaledDelta);
@@ -7162,6 +7261,8 @@ class LuaBehaviorRuntime {
 
   ButtonInput<String> get _buttonInput =>
       engine.resources.get<ButtonInput<String>>();
+
+  AxisInput<String> get _axisInput => engine.resources.get<AxisInput<String>>();
 
   ActionInput get _actionInput => engine.resources.get<ActionInput>();
 

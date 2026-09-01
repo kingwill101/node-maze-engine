@@ -66,6 +66,9 @@ the Flutter Scene capability matrix.
 boundary for bundled data and focus-safe physical keyboard state.
 `NodeSceneView` provides the matching render host, advancing the ECS and
 realizing its extracted render world without per-game adapter boilerplate.
+Input plugins expose both `ButtonInput` and normalized `AxisInput` resources;
+named actions can combine scaled analog sources with keyboard-style digital
+bindings from Dart or the documented Lua `Input` library.
 
 ## Architecture
 

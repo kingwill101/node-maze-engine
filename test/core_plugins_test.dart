@@ -59,6 +59,46 @@ void main() {
     expect(actions.justReleased('jump'), isTrue);
   });
 
+  test('analog axes compose into scaled gameplay action values', () {
+    final buttons = ButtonInput<String>();
+    final axes = AxisInput<String>();
+    final actions = ActionInput(buttons, axes)
+      ..bindAxis('move', 'GamepadLeftX')
+      ..bindAxis('move', 'TiltX', scale: .5);
+
+    axes
+      ..set('GamepadLeftX', .6)
+      ..set('TiltX', -.4);
+    expect(actions.analog('move'), closeTo(.4, 1e-10));
+    expect(actions.value('move'), closeTo(.4, 1e-10));
+    expect(actions.axisBindingsFor('move'), {'GamepadLeftX': 1, 'TiltX': .5});
+    expect(actions.actions, contains('move'));
+
+    axes.set('GamepadLeftX', 8);
+    expect(axes.value('GamepadLeftX'), 1, reason: 'host values are clamped');
+    expect(() => axes.set('broken', double.nan), throwsArgumentError);
+    expect(actions.unbindAxis('move', 'TiltX'), isTrue);
+    expect(actions.unbind('move'), isTrue);
+    expect(actions.actions, isEmpty);
+  });
+
+  test('input plugin adopts matching host button and axis resources', () {
+    final buttons = ButtonInput<String>();
+    final axes = AxisInput<String>();
+    final actions = ActionInput(buttons, axes);
+    final app = GameApp();
+    app.context.resources
+      ..insert(buttons)
+      ..insert(axes)
+      ..insert(actions);
+
+    app.addPlugin(const InputPlugin());
+
+    expect(app.context.resources.get<ButtonInput<String>>(), same(buttons));
+    expect(app.context.resources.get<AxisInput<String>>(), same(axes));
+    expect(app.context.resources.get<ActionInput>(), same(actions));
+  });
+
   test('input plugin preserves resources installed by host adapters', () {
     final app = GameApp();
     final buttons = ButtonInput<String>()..press('TouchJump');

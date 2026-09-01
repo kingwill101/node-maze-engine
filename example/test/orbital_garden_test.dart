@@ -81,6 +81,11 @@ void main() {
     app.context.resources.get<ButtonInput<String>>().press('KeyD');
     app.update(1 / 60);
     expect(pilotTransform.translation.x, greaterThan(pilotBefore));
+    final analogBefore = pilotTransform.translation.x;
+    app.context.resources.get<ButtonInput<String>>().release('KeyD');
+    app.context.resources.get<AxisInput<String>>().set('GamepadLeftX', -.75);
+    app.update(1 / 60);
+    expect(pilotTransform.translation.x, lessThan(analogBefore));
 
     app.context.resources.get<StateMachine<GardenPhase>>().setNext(
       GardenPhase.dormant,

@@ -116,24 +116,78 @@ class ButtonInput<T extends Object> {
   }
 }
 
+/// Generic analog input state for gamepads, pointers, and virtual controls.
+class AxisInput<T extends Object> {
+  final Map<T, double> _values = <T, double>{};
+
+  Map<T, double> get values => Map.unmodifiable(_values);
+  double value(T axis) => _values[axis] ?? 0;
+
+  void set(T axis, double value) {
+    if (!value.isFinite) {
+      throw ArgumentError.value(value, 'value', 'must be finite');
+    }
+    final normalized = value.clamp(-1.0, 1.0);
+    if (normalized == 0) {
+      _values.remove(axis);
+    } else {
+      _values[axis] = normalized;
+    }
+  }
+
+  bool remove(T axis) => _values.remove(axis) != null;
+  void clear() => _values.clear();
+}
+
 /// Named gameplay actions decoupled from physical keyboard/gamepad codes.
 class ActionInput {
-  ActionInput(this.buttons);
+  ActionInput(this.buttons, [AxisInput<String>? axes])
+    : axes = axes ?? AxisInput<String>();
 
   final ButtonInput<String> buttons;
+  final AxisInput<String> axes;
   final Map<String, Set<String>> _bindings = <String, Set<String>>{};
+  final Map<String, Map<String, double>> _axisBindings =
+      <String, Map<String, double>>{};
 
   void bind(String action, Iterable<String> buttons) =>
       _bindings[action] = buttons.toSet();
 
-  bool unbind(String action) => _bindings.remove(action) != null;
+  void bindAxis(String action, String axis, {double scale = 1}) {
+    if (!scale.isFinite || scale == 0) {
+      throw ArgumentError.value(scale, 'scale', 'must be finite and non-zero');
+    }
+    _axisBindings.putIfAbsent(action, () => <String, double>{})[axis] = scale;
+  }
 
-  void clearBindings() => _bindings.clear();
+  bool unbindAxis(String action, [String? axis]) {
+    if (axis == null) return _axisBindings.remove(action) != null;
+    final bindings = _axisBindings[action];
+    if (bindings == null) return false;
+    final removed = bindings.remove(axis) != null;
+    if (bindings.isEmpty) _axisBindings.remove(action);
+    return removed;
+  }
+
+  bool unbind(String action) {
+    final buttonsRemoved = _bindings.remove(action) != null;
+    final axesRemoved = _axisBindings.remove(action) != null;
+    return buttonsRemoved || axesRemoved;
+  }
+
+  void clearBindings() {
+    _bindings.clear();
+    _axisBindings.clear();
+  }
 
   Set<String> bindingsFor(String action) =>
       Set.unmodifiable(_bindings[action] ?? const <String>{});
 
-  Set<String> get actions => Set.unmodifiable(_bindings.keys.toSet());
+  Map<String, double> axisBindingsFor(String action) =>
+      Map.unmodifiable(_axisBindings[action] ?? const <String, double>{});
+
+  Set<String> get actions =>
+      Set.unmodifiable({..._bindings.keys, ..._axisBindings.keys});
 
   bool pressed(String action) =>
       _bindings[action]?.any(buttons.pressed) ?? false;
@@ -143,8 +197,21 @@ class ActionInput {
       !pressed(action) &&
       (_bindings[action]?.any(buttons.justReleased) ?? false);
 
+  double analog(String action) {
+    final bindings = _axisBindings[action];
+    if (bindings == null) return 0;
+    var result = 0.0;
+    for (final entry in bindings.entries) {
+      result += axes.value(entry.key) * entry.value;
+    }
+    return result.clamp(-1.0, 1.0);
+  }
+
+  double value(String action) =>
+      ((pressed(action) ? 1.0 : 0.0) + analog(action)).clamp(-1.0, 1.0);
+
   double axis(String negative, String positive) =>
-      (pressed(positive) ? 1.0 : 0.0) - (pressed(negative) ? 1.0 : 0.0);
+      (value(positive) - value(negative)).clamp(-1.0, 1.0);
 }
 
 class InputPlugin implements GamePlugin {
@@ -157,6 +224,7 @@ class InputPlugin implements GamePlugin {
   void build(GameApp app) {
     final installedButtons = app.context.resources
         .maybeGet<ButtonInput<String>>();
+    final installedAxes = app.context.resources.maybeGet<AxisInput<String>>();
     final installedActions = app.context.resources.maybeGet<ActionInput>();
     if (installedButtons != null &&
         installedActions != null &&
@@ -165,11 +233,20 @@ class InputPlugin implements GamePlugin {
         'ActionInput is attached to a different ButtonInput resource',
       );
     }
+    if (installedAxes != null &&
+        installedActions != null &&
+        !identical(installedAxes, installedActions.axes)) {
+      throw StateError(
+        'ActionInput is attached to a different AxisInput resource',
+      );
+    }
     final buttons =
         installedButtons ?? installedActions?.buttons ?? ButtonInput<String>();
-    final actions = installedActions ?? ActionInput(buttons);
+    final axes = installedAxes ?? installedActions?.axes ?? AxisInput<String>();
+    final actions = installedActions ?? ActionInput(buttons, axes);
     app
       ..insertResource(buttons)
+      ..insertResource(axes)
       ..insertResource(actions)
       ..addSystem(
         ScheduleLabel.last,
