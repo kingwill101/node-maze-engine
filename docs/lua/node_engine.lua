@@ -333,6 +333,12 @@
 ---@field entity integer # Live entity to update.
 ---@field components ComponentBundle # Components to add or replace.
 
+---@class ComponentBatchRemoval
+---Named component removals for one entity in a batch.
+---
+---@field entity integer # Live entity to update.
+---@field components string[] # Component names removed together.
+
 ---@class PrefabCatalogLoadResult
 ---Result of loading or reloading a versioned prefab catalog.
 ---
@@ -3426,6 +3432,12 @@ function Commands.spawn_batch(bundles) end
 ---@param patches ComponentBatchPatch[] # Entity patches in deterministic order.
 ---@return integer[] # Updated entity identifiers in matching order.
 function Commands.add_batch(patches) end
+
+---@nodiscard
+---Queues named component-removal bundles as one command.
+---@param removals ComponentBatchRemoval[] # Entity removals in deterministic order.
+---@return integer[] # Updated entity identifiers in matching order.
+function Commands.remove_batch(removals) end
 
 ---Queues an entity and its components for destruction.
 ---@param entity integer # Entity identifier.

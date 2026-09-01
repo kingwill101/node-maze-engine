@@ -117,9 +117,10 @@ Mutable parent components must never be retained across this boundary.
   default with their original stack trace. `GameApp.addApplyDeferred` inserts
   an exclusive synchronization point so later systems in the same schedule
   can deterministically observe commands emitted by earlier systems.
-  Creation, bundle patching, flat destruction, and recursive hierarchy
-  destruction all have ordered batch forms so procedural worlds can express a
-  complete streaming lifecycle with one command entry per phase.
+  Creation, bundle patching, requirement-safe component removal, flat
+  destruction, and recursive hierarchy destruction all have ordered batch
+  forms so procedural worlds can express a complete streaming lifecycle with
+  one command entry per phase.
 - `EventBus`: typed immediate listeners plus bounded retained streams.
   `EventReader<T>` cursors are independent, so one system never consumes
   another system's events; slow readers receive an explicit missed-event
@@ -423,9 +424,14 @@ without weakening normal lifecycle hooks or deterministic ordering.
 before its first patch; deferred `Commands.addAllBatch` carries matching
 entity/bundle arrays through one command entry. Lua's `Commands.add_batch`
 performs the equivalent named reflected-component update in one host call and
-one deferred operation. Flat and hierarchy-aware batch despawn APIs complete
-the symmetry needed by chunk streaming and encounter cleanup, deduplicating
-overlapping recursive roots while preserving deterministic child-first order.
+one deferred operation. `World.removeTypes` removes a native component bundle
+with one archetype transition, allowing a requiring component and its
+requirement to leave together. Its world/command batch forms preflight every
+entity against its final type set before the first mutation; Lua
+`Commands.remove_batch` provides the same dependency-ordered named surface.
+Flat and hierarchy-aware batch despawn APIs complete the symmetry needed by
+chunk streaming and encounter cleanup, deduplicating overlapping recursive
+roots while preserving deterministic child-first order.
 `World.patchRuntime` provides the equivalent addition/replacement/removal batch
 for dynamic component keys. The Lua bridge uses it when mirroring a script
 bundle, so any number of Lua-defined component keys are synchronized with one

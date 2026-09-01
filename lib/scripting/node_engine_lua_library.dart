@@ -1884,6 +1884,24 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'ComponentBatchRemoval',
+      description: 'Named component removals for one entity in a batch.',
+      fields: [
+        FieldDoc(
+          key: 'entity',
+          type: 'integer',
+          description: 'Live entity to update.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'components',
+          type: 'string[]',
+          description: 'Component names removed together.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'PrefabCatalogLoadResult',
       description: 'Result of loading or reloading a versioned prefab catalog.',
       fields: [

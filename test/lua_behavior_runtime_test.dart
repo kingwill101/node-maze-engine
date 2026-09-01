@@ -300,12 +300,14 @@ void main() {
     expect(annotations, contains('function Commands.apply_deferred()'));
     expect(annotations, contains('function Commands.spawn_batch(bundles)'));
     expect(annotations, contains('function Commands.add_batch(patches)'));
+    expect(annotations, contains('function Commands.remove_batch(removals)'));
     expect(annotations, contains('function Commands.despawn_batch(entities)'));
     expect(
       annotations,
       contains('function Commands.despawn_recursive_batch(roots)'),
     );
     expect(annotations, contains('---@class ComponentBatchPatch'));
+    expect(annotations, contains('---@class ComponentBatchRemoval'));
     expect(annotations, contains('---@field reads? string|string[]'));
     expect(annotations, contains('---@field writes? string|string[]'));
     expect(annotations, contains('---@field resource_reads? string|string[]'));
@@ -2962,7 +2964,10 @@ void main() {
     final root = engine.world.create([ScriptProperties()]);
     final lua = LuaBehaviorRuntime(engine);
     await lua.load('''
-      Component.define('stream_tile', { state = 'cold' })
+      Component.define('stream_base', { loaded = true })
+      Component.define('stream_tile', { state = 'cold' }, {
+        requires = { stream_base = { loaded = true } },
+      })
       function ready(host)
         local entities = Commands.spawn_batch({
           { stream_tile = { state = 'cold' } },
@@ -2986,6 +2991,22 @@ void main() {
         entity_set_property(host, 'second_state',
           Node.get_component(entities[2], 'stream_tile').state)
 
+        local removals = {}
+        for index, entity in ipairs(entities) do
+          removals[index] = {
+            entity = entity, components = { 'stream_tile', 'stream_base' },
+          }
+        end
+        Commands.remove_batch(removals)
+        entity_set_property(host, 'removal_commands',
+          World.diagnostics().pending_commands)
+        Commands.apply_deferred()
+        entity_set_property(host, 'components_removed',
+          not World.has(entities[1], 'stream_tile') and
+          not World.has(entities[1], 'stream_base') and
+          not World.has(entities[3], 'stream_tile') and
+          not World.has(entities[3], 'stream_base'))
+
         Commands.despawn_recursive_batch({ entities[1], entities[3] })
         entity_set_property(host, 'despawn_commands',
           World.diagnostics().pending_commands)
@@ -3007,6 +3028,10 @@ void main() {
     );
     expect(
       engine.world.get<ScriptProperties>(root).values,
+      containsPair('removal_commands', 1),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
       containsPair('first_state', 'hot'),
     );
     expect(
@@ -3016,6 +3041,10 @@ void main() {
     expect(
       engine.world.get<ScriptProperties>(root).values,
       containsPair('chunk_unloaded', true),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('components_removed', true),
     );
   });
 

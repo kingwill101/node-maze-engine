@@ -52,6 +52,15 @@ App.add_system('advance_ritual', 'garden_ritual', {
   ritual.ticks = ritual.ticks + 1
   Resource.insert('lua_ritual', ritual)
   Commands.add(entity, 'ritual_stamp', { tick = ritual.ticks })
+  if ritual.ticks % 240 == 180 then
+    local removals = {}
+    for index, marker in ipairs(Resource.get('lua_deferred_prefab_ids') or {}) do
+      removals[index] = { entity = marker, components = { 'ritual_stamp' } }
+    end
+    Commands.remove_batch(removals)
+    Resource.insert('lua_deferred_prefab_removals',
+      (Resource.get('lua_deferred_prefab_removals') or 0) + #removals)
+  end
   if ritual.ticks % 240 == 0 then
     local markers = Resource.get('lua_deferred_prefab_ids')
     Commands.despawn_recursive_batch(markers)

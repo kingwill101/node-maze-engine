@@ -534,6 +534,15 @@ void main() {
       30,
     ]);
 
+    commands.removeTypesBatch(entities, const [
+      [Velocity],
+      [Velocity],
+      [Velocity],
+    ]);
+    expect(world.validateStorage().pendingCommands, 1);
+    world.flush();
+    expect(entities.every((entity) => !world.has<Velocity>(entity)), isTrue);
+
     commands.despawnBatch(entities);
     expect(world.validateStorage().pendingCommands, 1);
     world.flush();
@@ -561,6 +570,36 @@ void main() {
     );
     expect(world.has<Acceleration>(entities[0]), isFalse);
     expect(world.has<Position>(entities[1]), isFalse);
+  });
+
+  test('batch removals preflight requirements against final bundles', () {
+    final world = World(
+      componentRegistry: (ComponentRegistry()
+        ..register<Position>(requires: {Velocity: () => Velocity(0)})),
+    );
+    final entities = world.createBatch([
+      [Position(1)],
+      [Position(2)],
+    ]);
+
+    expect(
+      () => world.removeTypesBatch(entities, const [
+        [Position, Velocity],
+        [Velocity],
+      ]),
+      throwsStateError,
+    );
+    expect(world.has<Position>(entities[0]), isTrue);
+    expect(world.has<Velocity>(entities[0]), isTrue);
+
+    world.removeTypesBatch(entities, const [
+      [Position, Velocity],
+      [Position, Velocity],
+    ]);
+    expect(
+      entities.every((entity) => world.componentTypes(entity).isEmpty),
+      isTrue,
+    );
   });
 
   test('native bundles materialize and insert with one archetype move', () {

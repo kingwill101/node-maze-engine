@@ -598,11 +598,19 @@ Commands.add_batch({
   { entity = enemies[2], components = { enemy = { health = 80 } } },
 })
 
+Commands.remove_batch({
+  { entity = enemies[1], components = { 'enemy', 'ground_actor' } },
+  { entity = enemies[2], components = { 'enemy', 'ground_actor' } },
+})
+
 Commands.despawn_recursive_batch(enemies)
 ```
 
 `add_batch` validates and expands all component bundles before queuing one
-ordered deferred patch. `despawn_batch` removes only the listed entities;
+ordered deferred patch. `remove_batch` preflights requirement blockers for the
+complete request, then removes requiring components before their dependencies;
+components that require one another may therefore leave in the same bundle.
+`despawn_batch` removes only the listed entities;
 `despawn_recursive_batch` snapshots each root hierarchy at execution time,
 deduplicates overlapping roots, unregisters scene paths, and destroys children
 before parents. Together with `spawn_batch`, these are the primary primitives

@@ -1197,6 +1197,24 @@
           ]
         },
         {
+          "name": "ComponentBatchRemoval",
+          "description": "Named component removals for one entity in a batch.",
+          "fields": [
+            {
+              "key": "entity",
+              "type": "integer",
+              "description": "Live entity to update.",
+              "required": true
+            },
+            {
+              "key": "components",
+              "type": "string[]",
+              "description": "Component names removed together.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "PrefabCatalogLoadResult",
           "description": "Result of loading or reloading a versioned prefab catalog.",
           "fields": [
@@ -14188,6 +14206,26 @@
               "name": "patches",
               "type": "ComponentBatchPatch[]",
               "description": "Entity patches in deterministic order.",
+              "optional": false
+            }
+          ],
+          "returns": "Updated entity identifiers in matching order.",
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "remove_batch",
+          "qualifiedName": "Commands.remove_batch",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "remove_batch removals",
+          "summary": "Queues named component-removal bundles as one command.",
+          "params": [
+            {
+              "name": "removals",
+              "type": "ComponentBatchRemoval[]",
+              "description": "Entity removals in deterministic order.",
               "optional": false
             }
           ],

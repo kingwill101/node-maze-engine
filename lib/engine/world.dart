@@ -1228,6 +1228,89 @@ class World {
     return removed;
   }
 
+  /// Removes several native component types with one archetype transition.
+  ///
+  /// Requirement blockers are evaluated against the final component set, so a
+  /// requiring component and its requirement may be removed together.
+  void removeTypes(Entity entity, Iterable<Type> types) {
+    _requireStructuralMutationAllowed();
+    _requireAlive(entity);
+    final requested = types.toList(growable: false);
+    if (requested.toSet().length != requested.length) {
+      throw ArgumentError('Removal bundle contains duplicate component types');
+    }
+    final present = [
+      for (final type in requested)
+        if (hasType(entity, type)) type,
+    ];
+    if (present.isEmpty) return;
+    final remaining = <Type>{...componentTypes(entity)}..removeAll(present);
+    for (final type in present) {
+      final blockers = componentRegistry.removalBlockers(remaining, type);
+      if (blockers.isNotEmpty) {
+        throw StateError(
+          'Cannot remove component $type; required by ${blockers.join(', ')}',
+        );
+      }
+    }
+    final location = _entityLocations[entity]!;
+    final values = <Object, Object?>{
+      for (final key in location.archetype.key.keys)
+        key: location.archetype.columns[key]![location.row],
+    };
+    final removed = <(Type, Object)>[
+      for (final type in present) (type, values.remove(type)!),
+    ];
+    _replaceArchetype(entity, values);
+    for (final (type, value) in removed) {
+      _recordRemoved(type, entity);
+      _notifyRemoved(type, entity, value);
+    }
+  }
+
+  /// Removes matching component bundles after preflighting the complete batch.
+  void removeTypesBatch(
+    Iterable<Entity> entities,
+    Iterable<Iterable<Type>> removals,
+  ) {
+    _requireStructuralMutationAllowed();
+    final ids = entities.toList(growable: false);
+    final inputs = [
+      for (final types in removals) types.toList(growable: false),
+    ];
+    if (ids.length != inputs.length) {
+      throw ArgumentError(
+        'Batch has ${ids.length} entities but ${inputs.length} removals',
+      );
+    }
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Batch contains duplicate entity ids');
+    }
+    for (var index = 0; index < ids.length; index++) {
+      final entity = ids[index];
+      _requireAlive(entity);
+      final requested = inputs[index];
+      if (requested.toSet().length != requested.length) {
+        throw ArgumentError(
+          'Removal batch entry $index contains duplicate component types',
+        );
+      }
+      final present = requested.where((type) => hasType(entity, type)).toSet();
+      final remaining = <Type>{...componentTypes(entity)}..removeAll(present);
+      for (final type in present) {
+        final blockers = componentRegistry.removalBlockers(remaining, type);
+        if (blockers.isNotEmpty) {
+          throw StateError(
+            'Cannot remove component $type; required by ${blockers.join(', ')}',
+          );
+        }
+      }
+    }
+    for (var index = 0; index < ids.length; index++) {
+      removeTypes(ids[index], inputs[index]);
+    }
+  }
+
   /// Observes immediate lifecycle changes for one typed component.
   ///
   /// Observer callbacks may inspect the world and queue [defer] commands, but

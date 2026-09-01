@@ -109,10 +109,11 @@ insertion performs at most one structural transition.
 `World.createBatch`, deferred `Commands.spawnBatch`, and Lua
 `Commands.spawn_batch` reserve ordered entity sets and materialize a whole
 procedural wave through one command-buffer entry and one host call.
-`World.addAllBatch`/`Commands.addAllBatch` provide the matching native update
-boundary, while Lua `Commands.add_batch`, `despawn_batch`, and
-`despawn_recursive_batch` let streamed chunks cross the bridge once for
-creation, mutation, and hierarchy-aware unloading.
+`World.addAllBatch`/`Commands.addAllBatch` and requirement-aware batch removals
+provide the matching native update boundary, while Lua `Commands.add_batch`,
+`remove_batch`, `despawn_batch`, and `despawn_recursive_batch` let streamed
+chunks cross the bridge once for creation, mutation, component shedding, and
+hierarchy-aware unloading.
 Repeated single-component moves reuse cached reciprocal archetype edges; their
 counts are visible through Dart and Lua archetype diagnostics.
 `World.validateStorage()` and Lua `World.diagnostics()` verify the complete

@@ -3212,6 +3212,21 @@ class LuaBehaviorRuntime {
               returnType: 'integer[]',
             ),
           ),
+          'remove_batch': (
+            callback: placeholder('Commands.remove_batch'),
+            doc: doc(
+              'Queues named component-removal bundles as one command.',
+              [
+                DocParam(
+                  'removals',
+                  'ComponentBatchRemoval[]',
+                  'Entity removals in deterministic order.',
+                ),
+              ],
+              returns: 'Updated entity identifiers in matching order.',
+              returnType: 'integer[]',
+            ),
+          ),
           'despawn': (
             callback: placeholder('Commands.despawn'),
             doc: doc('Queues an entity and its components for destruction.', [
@@ -4168,6 +4183,58 @@ class LuaBehaviorRuntime {
         }
       }, name: 'lua add component batch (${patches.length} entities)');
       return [for (final patch in patches) patch.entity.id];
+    });
+    _expose('command_remove_batch', (args) {
+      final rawRemovals = _objectList(_argument(args, 0));
+      final removals =
+          <
+            ({
+              Entity entity,
+              List<String> order,
+              Map<String, List<String>> blockers,
+            })
+          >[];
+      for (final raw in rawRemovals) {
+        final request = _stringObjectMap(_portableScriptValue(raw));
+        final entity = Entity((request['entity'] as num).toInt());
+        if (!engine.world.isAlive(entity)) {
+          throw StateError('Batch removal entity $entity is not alive');
+        }
+        final order = _stringList(request['order']);
+        final rawBlockers = _stringObjectMap(request['blockers']);
+        removals.add((
+          entity: entity,
+          order: order,
+          blockers: {
+            for (final name in order) name: _stringList(rawBlockers[name]),
+          },
+        ));
+      }
+      engine.world.defer((_) {
+        for (final request in removals) {
+          final removing = request.order.toSet();
+          for (final name in request.order) {
+            final active = request.blockers[name]!
+                .where(
+                  (blocker) =>
+                      !removing.contains(blocker) &&
+                      _hasNamedComponent(request.entity, blocker),
+                )
+                .toList(growable: false);
+            if (active.isNotEmpty) {
+              throw StateError(
+                'Cannot remove component $name; required by ${active.join(', ')}',
+              );
+            }
+          }
+        }
+        for (final request in removals) {
+          for (final name in request.order) {
+            _removeNamedComponent(request.entity, name);
+          }
+        }
+      }, name: 'lua remove component batch (${removals.length} entities)');
+      return [for (final request in removals) request.entity.id];
     });
     _expose('remove_component', (args) {
       final entity = _entity(args);
@@ -7495,18 +7562,49 @@ local function __node_expand_bundle(components)
   return bundle, order
 end
 
-local function __node_requirement_blockers(component)
+local function __node_requirement_blockers(component, include_native)
   local blockers = {}
   for _, candidate in ipairs(Component.names()) do
     local schema = __node_component_schemas[candidate] or native_component_schema(candidate)
     if schema ~= nil and schema.requires ~= nil and
       schema.requires[component] ~= nil and
-      not (native_component_has(candidate) and native_component_has(component)) then
+      (include_native or
+        not (native_component_has(candidate) and native_component_has(component))) then
       table.insert(blockers, candidate)
     end
   end
   table.sort(blockers)
   return blockers
+end
+local function __node_removal_bundle(components)
+  local pending, names, blockers = {}, {}, {}
+  for _, name in ipairs(components or {}) do
+    if type(name) ~= 'string' or name == '' then
+      error('Component removal names must be non-empty strings')
+    end
+    if pending[name] then error('Duplicate component removal: ' .. name) end
+    pending[name] = true
+    table.insert(names, name)
+    blockers[name] = __node_requirement_blockers(name, true)
+  end
+  table.sort(names)
+  local order = {}
+  while #order < #names do
+    local selected = nil
+    for _, name in ipairs(names) do
+      if pending[name] then
+        local blocked = false
+        for _, blocker in ipairs(blockers[name]) do
+          if pending[blocker] then blocked = true end
+        end
+        if not blocked then selected = name break end
+      end
+    end
+    if selected == nil then error('Component removal dependencies contain a cycle') end
+    pending[selected] = nil
+    table.insert(order, selected)
+  end
+  return order, blockers
 end
 
 Resource = {}
@@ -7699,6 +7797,25 @@ function Commands.add_batch(patches)
     entities[index] = patch.entity
   end
   command_add_batch(expanded)
+  return entities
+end
+function Commands.remove_batch(removals)
+  if type(removals) ~= 'table' then
+    error('Commands.remove_batch removals must be an array')
+  end
+  local expanded, entities = {}, {}
+  for index, removal in ipairs(removals) do
+    if type(removal) ~= 'table' or type(removal.entity) ~= 'number' or
+      type(removal.components) ~= 'table' then
+      error('Component batch removal ' .. index .. ' requires entity and components')
+    end
+    local order, blockers = __node_removal_bundle(removal.components)
+    expanded[index] = {
+      entity = removal.entity, order = order, blockers = blockers,
+    }
+    entities[index] = removal.entity
+  end
+  command_remove_batch(expanded)
   return entities
 end
 function Commands.despawn(entity) return entity_destroy(entity) end

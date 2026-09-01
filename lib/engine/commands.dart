@@ -129,6 +129,29 @@ class Commands {
     name: 'remove $type from $entity',
   );
 
+  /// Defers matching native component-removal bundles as one command entry.
+  void removeTypesBatch(
+    Iterable<Entity> entities,
+    Iterable<Iterable<Type>> removals,
+  ) {
+    final ids = List<Entity>.unmodifiable(entities);
+    final snapshots = [
+      for (final types in removals) List<Type>.unmodifiable(types),
+    ];
+    if (ids.length != snapshots.length) {
+      throw ArgumentError(
+        'Batch has ${ids.length} entities but ${snapshots.length} removals',
+      );
+    }
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Batch contains duplicate entity ids');
+    }
+    world.defer(
+      (world) => world.removeTypesBatch(ids, snapshots),
+      name: 'remove component batch (${ids.length} entities)',
+    );
+  }
+
   void removeRuntime(Entity entity, RuntimeComponentKey key) => world.defer(
     (world) => world.removeRuntime(entity, key),
     name: 'remove ${key.name} from $entity',

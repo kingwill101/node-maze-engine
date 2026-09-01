@@ -31,8 +31,9 @@ It demonstrates:
   scheduled Lua system, with reserved identifiers becoming live and
   path-addressable together after `ApplyDeferred`, then receiving visible
   Flutter Scene mesh and emissive-material components plus a second batched ECS
-  patch from Lua; the complete group periodically unloads recursively and
-  regenerates to demonstrate a streaming lifecycle;
+  patch from Lua; marker components are later removed as a batch before the
+  complete group unloads recursively and regenerates, demonstrating the full
+  streamed lifecycle;
 - typed text-asset loading and retained lifecycle events consumed from Lua;
 - Lua inspection of the typed asset dependency graph;
 - recursive asset readiness before Lua consumes compound content;
