@@ -163,6 +163,112 @@ void main() {
     );
   });
 
+  test(
+    'portable line and splat geometry round-trip without data loss',
+    () async {
+      final app = GameApp()..addPlugin(const SceneRenderPlugin());
+      final crop = Matrix4.identity()
+        ..setEntry(0, 1, .25)
+        ..setTranslationRaw(2, 3, 4);
+      final splatEntity = app.context.world.create([
+        LocalTransform(),
+        SceneSplat3d(
+          asset: 'assets/scans/moon.splat',
+          opacity: .7,
+          scale: 1.4,
+          tint: Vector4(.8, .7, 1, .9),
+          shDegree: 3,
+          antialiased: false,
+          cropTransform: crop,
+          cropMode: SceneSplatCropMode.exclude,
+          visible: false,
+        ),
+      ]);
+      final linesEntity = app.context.world.create([
+        LocalTransform(),
+        SceneLineSegments3d.snapshot(
+          segments: [
+            SceneLineSegment3d(
+              Vector3(0, 0, 0),
+              Vector3(1, 2, 3),
+              startNormal: Vector3(0, 1, 0),
+              endNormal: Vector3(1, 0, 0),
+            ),
+          ],
+          width: .08,
+          normalOffset: .02,
+          visible: false,
+          revision: 17,
+        ),
+      ]);
+      final polylineEntity = app.context.world.create([
+        LocalTransform(),
+        ScenePolyline3d.snapshot(
+          points: [Vector3.zero(), Vector3(1, 2, 0), Vector3(3, 2, 1)],
+          width: .12,
+          widthMode: ScenePolylineWidthMode.worldUnits,
+          cap: ScenePolylineCap.round,
+          dashLength: .4,
+          gapLength: .2,
+          dashCap: ScenePolylineCap.round,
+          vertexWidths: const [.1, .2, .3],
+          vertexColors: [
+            Vector4(1, 0, 0, 1),
+            Vector4(0, 1, 0, .8),
+            Vector4(0, 0, 1, .6),
+          ],
+          drawStart: .15,
+          drawEnd: .85,
+          visible: true,
+          revision: 23,
+        ),
+      ]);
+      final codec = SceneArchive(
+        app.context.resources.get<SceneArchiveCodecRegistry>(),
+      );
+      final archive = codec.capture(
+        app.context.world,
+        SceneTree(),
+        entities: [splatEntity, linesEntity, polylineEntity],
+      );
+      final restoredWorld = World();
+      codec.restore(restoredWorld, SceneTree(), archive);
+
+      final splat = restoredWorld.query<SceneSplat3d>().single.$2;
+      expect(splat.cropTransform?.storage, crop.storage);
+      expect(splat.tint, Vector4(.8, .7, 1, .9));
+      expect(splat.cropMode, SceneSplatCropMode.exclude);
+      final lines = restoredWorld.query<SceneLineSegments3d>().single.$2;
+      expect(lines.revision, 17);
+      expect(lines.segments.single.end, Vector3(1, 2, 3));
+      expect(lines.segments.single.startNormal, Vector3(0, 1, 0));
+      final polyline = restoredWorld.query<ScenePolyline3d>().single.$2;
+      expect(polyline.revision, 23);
+      expect(polyline.widthMode, ScenePolylineWidthMode.worldUnits);
+      expect(polyline.vertexWidths, [.1, .2, .3]);
+      expect(polyline.vertexColors?[1], Vector4(0, 1, 0, .8));
+      expect(polyline.drawStart, .15);
+      expect(polyline.drawEnd, .85);
+      await app.dispose();
+    },
+  );
+
+  test('reflected polylines retain native geometry validation', () {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final binding = app.context.resources
+        .get<NativeComponentBindingRegistry>()
+        .byName('scene_polyline')!;
+
+    expect(
+      () => binding.decode({
+        'points': [
+          {'x': 0, 'y': 0, 'z': 0},
+        ],
+      }),
+      throwsArgumentError,
+    );
+  });
+
   test('render-policy-only entities survive render extraction', () async {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     final entity = app.context.world.create([

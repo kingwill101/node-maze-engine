@@ -111,7 +111,10 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_sceneRendererBinding())
       ..registerComponent(_sceneRenderViewBinding())
       ..registerComponent(_sceneSemanticsBinding())
-      ..registerComponent(_sceneWidgetSurfaceBinding());
+      ..registerComponent(_sceneWidgetSurfaceBinding())
+      ..registerComponent(_sceneSplatBinding())
+      ..registerComponent(_sceneLineSegmentsBinding())
+      ..registerComponent(_scenePolylineBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -864,6 +867,295 @@ SceneWidgetUpdatePolicy _widgetUpdatePolicy(String value) => switch (value) {
   'every_frame' || 'everyFrame' => SceneWidgetUpdatePolicy.everyFrame,
   _ => SceneWidgetUpdatePolicy.values.byName(value),
 };
+
+ReflectedNativeComponent<SceneSplat3d> _sceneSplatBinding() =>
+    ReflectedNativeComponent<SceneSplat3d>(
+      name: 'scene_splat',
+      schema: _renderSchema(
+        const {
+          'asset': '',
+          'opacity': 1.0,
+          'splat_scale': 1.0,
+          'tint': [1.0, 1.0, 1.0, 1.0],
+          'sh_degree': 2,
+          'antialiased': true,
+          'crop_mode': 'include',
+          'visible': true,
+        },
+        const {
+          'asset': {'type': 'string'},
+          'opacity': {'type': 'number'},
+          'splat_scale': {'type': 'number'},
+          'tint': {'type': 'table'},
+          'sh_degree': {'type': 'integer', 'min': 0, 'max': 3},
+          'antialiased': {'type': 'boolean'},
+          'crop': {'type': 'table'},
+          'crop_mode': {'type': 'string'},
+          'visible': {'type': 'boolean'},
+        },
+      ),
+      encoder: (value) => {
+        'asset': value.asset,
+        'opacity': value.opacity,
+        'splat_scale': value.scale,
+        'tint': _vector4List(value.tint),
+        'sh_degree': value.shDegree,
+        'antialiased': value.antialiased,
+        if (value.cropTransform != null)
+          'crop': {'matrix': value.cropTransform!.storage.toList()},
+        'crop_mode': value.cropMode.name,
+        'visible': value.visible,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'asset': '',
+          'opacity': 1.0,
+          'splat_scale': 1.0,
+          'tint': const [1.0, 1.0, 1.0, 1.0],
+          'sh_degree': 2,
+          'antialiased': true,
+          'crop_mode': 'include',
+          'visible': true,
+          ...?(raw as Map?),
+        };
+        return SceneSplat3d(
+          asset: data['asset']! as String,
+          opacity: (data['opacity']! as num).toDouble(),
+          scale: (data['splat_scale']! as num).toDouble(),
+          tint: _decodeVector4(data['tint']),
+          shDegree: (data['sh_degree']! as num).toInt(),
+          antialiased: data['antialiased']! as bool,
+          cropTransform: data['crop'] == null
+              ? null
+              : _decodeSceneTransform(data['crop']),
+          cropMode: SceneSplatCropMode.values.byName(
+            data['crop_mode']! as String,
+          ),
+          visible: data['visible']! as bool,
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneLineSegments3d> _sceneLineSegmentsBinding() =>
+    ReflectedNativeComponent<SceneLineSegments3d>(
+      name: 'scene_line_segments',
+      schema: _renderSchema(
+        const {
+          'segments': <Object?>[],
+          'width': .02,
+          'normal_offset': 0.0,
+          'visible': true,
+          'revision': 0,
+        },
+        const {
+          'segments': {'type': 'table'},
+          'width': {'type': 'number', 'min': 0.000001},
+          'normal_offset': {'type': 'number'},
+          'visible': {'type': 'boolean'},
+          'revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (value) => {
+        'segments': [
+          for (final segment in value.segments) _lineSegmentMap(segment),
+        ],
+        'width': value.width,
+        'normal_offset': value.normalOffset,
+        'visible': value.visible,
+        'revision': value.revision,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'segments': const <Object?>[],
+          'width': .02,
+          'normal_offset': 0.0,
+          'visible': true,
+          'revision': 0,
+          ...?(raw as Map?),
+        };
+        return SceneLineSegments3d.snapshot(
+          segments: [
+            for (final segment in data['segments']! as List)
+              _decodeLineSegment(segment),
+          ],
+          width: (data['width']! as num).toDouble(),
+          normalOffset: (data['normal_offset']! as num).toDouble(),
+          visible: data['visible']! as bool,
+          revision: (data['revision']! as num).toInt(),
+        );
+      },
+    );
+
+ReflectedNativeComponent<ScenePolyline3d> _scenePolylineBinding() =>
+    ReflectedNativeComponent<ScenePolyline3d>(
+      name: 'scene_polyline',
+      schema: _renderSchema(
+        const {
+          'points': <Object?>[],
+          'width': 8.0,
+          'width_mode': 'screen_pixels',
+          'cap': 'butt',
+          'dash_cap': 'butt',
+          'draw_start': 0.0,
+          'draw_end': 1.0,
+          'visible': true,
+          'revision': 0,
+        },
+        const {
+          'points': {'type': 'table'},
+          'width': {'type': 'number', 'min': 0.000001},
+          'width_mode': {'type': 'string'},
+          'cap': {'type': 'string'},
+          'dash_length': {'type': 'number', 'min': 0.000001},
+          'gap_length': {'type': 'number', 'min': 0.000001},
+          'dash_cap': {'type': 'string'},
+          'vertex_widths': {'type': 'table'},
+          'vertex_colors': {'type': 'table'},
+          'draw_start': {'type': 'number'},
+          'draw_end': {'type': 'number'},
+          'visible': {'type': 'boolean'},
+          'revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (value) => {
+        'points': [for (final point in value.points) _vector3Map(point)],
+        'width': value.width,
+        'width_mode': value.widthMode == ScenePolylineWidthMode.screenPixels
+            ? 'screen_pixels'
+            : 'world_units',
+        'cap': value.cap.name,
+        if (value.dashLength != null) 'dash_length': value.dashLength,
+        if (value.gapLength != null) 'gap_length': value.gapLength,
+        'dash_cap': value.dashCap.name,
+        if (value.vertexWidths != null)
+          'vertex_widths': List<double>.from(value.vertexWidths!),
+        if (value.vertexColors != null)
+          'vertex_colors': [
+            for (final color in value.vertexColors!) _vector4List(color),
+          ],
+        'draw_start': value.drawStart,
+        'draw_end': value.drawEnd,
+        'visible': value.visible,
+        'revision': value.revision,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'points': const <Object?>[],
+          'width': 8.0,
+          'width_mode': 'screen_pixels',
+          'cap': 'butt',
+          'dash_cap': 'butt',
+          'draw_start': 0.0,
+          'draw_end': 1.0,
+          'visible': true,
+          'revision': 0,
+          ...?(raw as Map?),
+        };
+        return ScenePolyline3d.snapshot(
+          points: [
+            for (final point in data['points']! as List) _decodeVector3(point),
+          ],
+          width: (data['width']! as num).toDouble(),
+          widthMode: switch (data['width_mode']) {
+            'world_units' || 'worldUnits' => ScenePolylineWidthMode.worldUnits,
+            _ => ScenePolylineWidthMode.screenPixels,
+          },
+          cap: ScenePolylineCap.values.byName(data['cap']! as String),
+          dashLength: (data['dash_length'] as num?)?.toDouble(),
+          gapLength: (data['gap_length'] as num?)?.toDouble(),
+          dashCap: ScenePolylineCap.values.byName(data['dash_cap']! as String),
+          vertexWidths: data['vertex_widths'] == null
+              ? null
+              : [
+                  for (final width in data['vertex_widths']! as List)
+                    (width as num).toDouble(),
+                ],
+          vertexColors: data['vertex_colors'] == null
+              ? null
+              : [
+                  for (final color in data['vertex_colors']! as List)
+                    _decodeVector4(color),
+                ],
+          drawStart: (data['draw_start']! as num).toDouble(),
+          drawEnd: (data['draw_end']! as num).toDouble(),
+          visible: data['visible']! as bool,
+          revision: (data['revision']! as num).toInt(),
+        );
+      },
+    );
+
+List<double> _vector4List(Vector4 value) => [
+  value.x,
+  value.y,
+  value.z,
+  value.w,
+];
+
+Vector4 _decodeVector4(Object? raw) {
+  if (raw is List) {
+    return Vector4(
+      (raw[0] as num).toDouble(),
+      (raw[1] as num).toDouble(),
+      (raw[2] as num).toDouble(),
+      (raw[3] as num).toDouble(),
+    );
+  }
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return Vector4(
+    (data['x']! as num).toDouble(),
+    (data['y']! as num).toDouble(),
+    (data['z']! as num).toDouble(),
+    (data['w']! as num).toDouble(),
+  );
+}
+
+Matrix4 _decodeSceneTransform(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  if (data['matrix'] case final List values) {
+    if (values.length != 16) {
+      throw ArgumentError.value(values, 'matrix', 'Expected 16 values');
+    }
+    return Matrix4.fromList([
+      for (final value in values) (value as num).toDouble(),
+    ]);
+  }
+  final position = data['position'] == null
+      ? Vector3.zero()
+      : _decodeVector3(data['position']);
+  final rotation = data['rotation'] == null
+      ? Vector3.zero()
+      : _decodeVector3(data['rotation']);
+  final scale = data['scale'] == null
+      ? Vector3.all(1)
+      : _decodeVector3(data['scale']);
+  return Matrix4.compose(
+    position,
+    Quaternion.euler(rotation.y, rotation.x, rotation.z),
+    scale,
+  );
+}
+
+Map<String, Object?> _lineSegmentMap(SceneLineSegment3d value) => {
+  'start': _vector3Map(value.start),
+  'end': _vector3Map(value.end),
+  if (value.startNormal != null)
+    'start_normal': _vector3Map(value.startNormal!),
+  if (value.endNormal != null) 'end_normal': _vector3Map(value.endNormal!),
+};
+
+SceneLineSegment3d _decodeLineSegment(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneLineSegment3d(
+    _decodeVector3(data['start']),
+    _decodeVector3(data['end']),
+    startNormal: data['start_normal'] == null
+        ? null
+        : _decodeVector3(data['start_normal']),
+    endNormal: data['end_normal'] == null
+        ? null
+        : _decodeVector3(data['end_normal']),
+  );
+}
 
 String _materialKindName(SceneMaterialKind value) => switch (value) {
   SceneMaterialKind.physicallyBased => 'physically_based',

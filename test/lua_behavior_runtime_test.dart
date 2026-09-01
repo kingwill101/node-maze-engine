@@ -1989,6 +1989,78 @@ void main() {
     await app.dispose();
   });
 
+  test('Lua data prefabs create reflected line and splat geometry', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Prefab.define('geometry_lab', {
+        components = {
+          scene_splat = {
+            asset = 'assets/scans/garden.splat', opacity = 0.75,
+            splat_scale = 1.3, tint = { 0.8, 0.9, 1, 0.95 },
+            sh_degree = 3, crop_mode = 'exclude',
+            crop = {
+              position = { x = 1, y = 2, z = 3 },
+              rotation = { x = 0, y = 0.2, z = 0 },
+              scale = { x = 2, y = 1, z = 2 },
+            },
+          },
+          scene_line_segments = {
+            width = 0.04, normal_offset = 0.01,
+            segments = {
+              {
+                start = { x = 0, y = 0, z = 0 },
+                ['end'] = { x = 1, y = 1, z = 0 },
+                start_normal = { x = 0, y = 1, z = 0 },
+              },
+            },
+          },
+          scene_polyline = {
+            points = {
+              { x = 0, y = 0, z = 0 },
+              { x = 1, y = 2, z = 0 },
+              { x = 3, y = 1, z = 1 },
+            },
+            width = 0.1, width_mode = 'world_units', cap = 'round',
+            dash_length = 0.5, gap_length = 0.2, dash_cap = 'round',
+            vertex_widths = { 0.1, 0.2, 0.3 },
+            vertex_colors = {
+              { 1, 0, 0, 1 }, { 0, 1, 0, 0.8 }, { 0, 0, 1, 0.6 },
+            },
+            draw_start = 0.1, draw_end = 0.9,
+          },
+        },
+      })
+
+      function ready(root)
+        Prefab.instantiate('geometry_lab', '/root/geometry', 0, 1, -2)
+      end
+    ''');
+
+    await lua.ready(root);
+    final entity = tree.getNode('/root/geometry')!;
+    expect(engine.world.get<SceneSplat3d>(entity).shDegree, 3);
+    expect(engine.world.get<SceneSplat3d>(entity).cropTransform, isNotNull);
+    expect(
+      engine.world.get<SceneLineSegments3d>(entity).segments,
+      hasLength(1),
+    );
+    final polyline = engine.world.get<ScenePolyline3d>(entity);
+    expect(polyline.widthMode, ScenePolylineWidthMode.worldUnits);
+    expect(polyline.vertexWidths, [.1, .2, .3]);
+    expect(polyline.vertexColors?[1], Vector4(0, 1, 0, .8));
+    app.update(0);
+    final extracted = SceneRenderPlugin.sceneOf(app).entities
+        .singleWhere((item) => item.entity == entity);
+    expect(extracted.splat?.asset, 'assets/scans/garden.splat');
+    expect(extracted.lineSegments?.segments, hasLength(1));
+    expect(extracted.polyline?.drawEnd, .9);
+    await app.dispose();
+  });
+
   test('Lua resolves render-geometry picks to ECS entities', () async {
     final engine = EngineContext();
     final entity = engine.world.create([ScriptProperties()]);

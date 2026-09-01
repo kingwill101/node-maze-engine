@@ -81,6 +81,9 @@ It demonstrates:
 - reflected projected semantics and world-space widget-surface components,
   including accessibility actions, occlusion bounds, input routing, and update
   policy; the archived seed supplies its accessible label directly as data;
+- reflected Gaussian-splat, disconnected-line, and continuous-polyline
+  components for generic Lua prefabs and lossless scene archives, including
+  dynamic revision state and arbitrary splat crop matrices;
 - tracked scene-instance IDs with engine-owned inspection and teardown;
 - an interactive lab HUD that pauses, single-steps, spawns visible archived
   scene instances, and deterministically despawns the newest instance;

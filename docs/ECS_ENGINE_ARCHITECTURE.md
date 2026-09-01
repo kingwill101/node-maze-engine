@@ -192,6 +192,11 @@ Mutable parent components must never be retained across this boundary.
   accessibility and host-widget surfaces. Their codecs retain semantic actions,
   optional occlusion bounds, text direction, widget input mode, and timed/manual
   update policy, allowing accessible 3D UI to live in Lua prefabs and archives.
+- `SceneSplat3d`, `SceneLineSegments3d`, and `ScenePolyline3d` are reflected
+  geometry components. Their archive codecs preserve arbitrary crop matrices,
+  normals, per-vertex widths/colors, dashed-line controls, partial draw ranges,
+  and live revision counters; generic Lua prefabs use the same option names as
+  the specialized `Scene` library.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,
