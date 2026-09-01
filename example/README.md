@@ -78,6 +78,9 @@ It demonstrates:
 - reflected mesh, material, camera, light, highlight, render-policy, renderer,
   and render-view codecs, so archived entities and generic Lua data prefabs
   carry presentation and render-control state without Dart-side reconstruction;
+- reflected projected semantics and world-space widget-surface components,
+  including accessibility actions, occlusion bounds, input routing, and update
+  policy; the archived seed supplies its accessible label directly as data;
 - tracked scene-instance IDs with engine-owned inspection and teardown;
 - an interactive lab HUD that pauses, single-steps, spawns visible archived
   scene instances, and deterministically despawns the newest instance;
@@ -135,8 +138,9 @@ Use the controls at the lower left to inspect engine behavior directly. Pause
 drives the engine's `TimeControl` while zero-delta frame schedules remain live,
 Step advances exactly one 60 Hz simulation frame, and the 0.25×/1×/2× controls
 change scaled time without affecting wall time. Spawn Scene creates a reusable
-archive instance whose reflected mesh, material, highlight, render policy, and
-Lua behavior are all declared in the archive; Despawn removes the newest demo
+archive instance whose reflected mesh, material, highlight, render policy,
+accessibility semantics, and Lua behavior are all declared in the archive;
+Despawn removes the newest demo
 instance. Reload Lua
 asks `AssetServer` to reload the visible
 probe's script and lets component reconciliation hot-replace its VM. The

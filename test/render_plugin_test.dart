@@ -47,6 +47,29 @@ void main() {
         updatePolicy: SceneRenderUpdatePolicy.manual,
         cullingPlanes: [SceneCullingPlane3d(Vector3(0, 1, 0), -2)],
       )..requestRevision = 3,
+      SceneSemantics3d(
+        label: 'Moon preview',
+        hint: 'Opens the lunar map',
+        button: true,
+        sortOrder: 2.5,
+        textDirection: SceneTextDirection.leftToRight,
+        occlusionHiding: false,
+        boundsMin: Vector3(-1, -.5, -.25),
+        boundsMax: Vector3(1, .5, .25),
+        actions: {SceneSemanticAction.tap, SceneSemanticAction.focusGained},
+      ),
+      SceneWidgetSurface3d(
+        slot: 'moon-map',
+        width: 640,
+        height: 360,
+        pixelRatio: 2,
+        worldHeight: 1.5,
+        updatePolicy: SceneWidgetUpdatePolicy.interval,
+        updateInterval: const Duration(milliseconds: 250),
+        input: SceneWidgetInput.manual,
+        occlusionHiding: true,
+        visible: false,
+      ),
     ]);
     final bindings = app.context.resources
         .get<NativeComponentBindingRegistry>();
@@ -63,6 +86,11 @@ void main() {
     expect(
       bindings.byName('scene_render_view')?.componentType,
       SceneRenderView3d,
+    );
+    expect(bindings.byName('scene_semantics')?.componentType, SceneSemantics3d);
+    expect(
+      bindings.byName('scene_widget_surface')?.componentType,
+      SceneWidgetSurface3d,
     );
 
     final archiveCodec = SceneArchive(
@@ -104,7 +132,35 @@ void main() {
     expect(view.requestRevision, 3);
     expect(view.cullingPlanes.single.normal, Vector3(0, 1, 0));
     expect(view.cullingPlanes.single.constant, -2);
+    final semantics = restoredWorld.get<SceneSemantics3d>(restored);
+    expect(semantics.label, 'Moon preview');
+    expect(semantics.boundsMin, Vector3(-1, -.5, -.25));
+    expect(semantics.actions, {
+      SceneSemanticAction.tap,
+      SceneSemanticAction.focusGained,
+    });
+    final surface = restoredWorld.get<SceneWidgetSurface3d>(restored);
+    expect(surface.slot, 'moon-map');
+    expect(surface.updatePolicy, SceneWidgetUpdatePolicy.interval);
+    expect(surface.updateInterval, const Duration(milliseconds: 250));
+    expect(surface.input, SceneWidgetInput.manual);
+    expect(surface.visible, isFalse);
     await app.dispose();
+  });
+
+  test('reflected semantics preserve paired-bounds validation', () {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final binding = app.context.resources
+        .get<NativeComponentBindingRegistry>()
+        .byName('scene_semantics')!;
+
+    expect(
+      () => binding.decode({
+        'label': 'Incomplete bounds',
+        'bounds_min': {'x': 0, 'y': 0, 'z': 0},
+      }),
+      throwsArgumentError,
+    );
   });
 
   test('render-policy-only entities survive render extraction', () async {

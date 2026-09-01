@@ -188,6 +188,10 @@ Mutable parent components must never be retained across this boundary.
   components, while `AudioBusSettings` is a reflected native resource. Generic
   Lua prefabs can therefore carry transport, attenuation, rolloff, Doppler,
   listener, and mixer configuration without audio-specific Dart glue.
+- `SceneSemantics3d` and `SceneWidgetSurface3d` provide reflected projected
+  accessibility and host-widget surfaces. Their codecs retain semantic actions,
+  optional occlusion bounds, text direction, widget input mode, and timed/manual
+  update policy, allowing accessible 3D UI to live in Lua prefabs and archives.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

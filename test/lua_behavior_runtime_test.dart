@@ -1935,6 +1935,19 @@ void main() {
               { normal = { x = 0, y = 1, z = 0 }, constant = -1 },
             },
           },
+          scene_semantics = {
+            label = 'Lua orb', hint = 'Activate the singing orb',
+            button = true, text_direction = 'ltr',
+            actions = { 'tap', 'long_press', 'focus_gained' },
+            bounds_min = { x = -0.3, y = -0.3, z = -0.3 },
+            bounds_max = { x = 0.3, y = 0.3, z = 0.3 },
+          },
+          scene_widget_surface = {
+            slot = 'orb-status', width = 480, height = 270,
+            pixel_ratio = 2, world_height = 1.2,
+            update = 'interval', interval_seconds = 0.25,
+            input = 'manual', occlusion_hiding = true,
+          },
         },
       })
 
@@ -1956,6 +1969,16 @@ void main() {
     expect(engine.world.get<SceneRenderPolicy3d>(orb).lightChannelMask, 3);
     expect(engine.world.get<SceneHighlight3d>(orb).color, [1, .25, .7, 1]);
     expect(engine.world.get<SceneRenderView3d>(orb).target, 'lua-orb-preview');
+    final semantics = engine.world.get<SceneSemantics3d>(orb);
+    expect(semantics.label, 'Lua orb');
+    expect(semantics.textDirection, SceneTextDirection.leftToRight);
+    expect(semantics.actions, contains(SceneSemanticAction.longPress));
+    expect(semantics.boundsMax, Vector3(.3, .3, .3));
+    final surface = engine.world.get<SceneWidgetSurface3d>(orb);
+    expect(surface.slot, 'orb-status');
+    expect(surface.updatePolicy, SceneWidgetUpdatePolicy.interval);
+    expect(surface.updateInterval, const Duration(milliseconds: 250));
+    expect(surface.input, SceneWidgetInput.manual);
     app.update(0);
     expect(
       SceneRenderPlugin.sceneOf(app).entities

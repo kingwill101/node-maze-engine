@@ -109,7 +109,9 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_sceneRenderPolicyBinding())
       ..registerComponent(_sceneHighlightBinding())
       ..registerComponent(_sceneRendererBinding())
-      ..registerComponent(_sceneRenderViewBinding());
+      ..registerComponent(_sceneRenderViewBinding())
+      ..registerComponent(_sceneSemanticsBinding())
+      ..registerComponent(_sceneWidgetSurfaceBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -669,6 +671,199 @@ SceneCullingPlane3d _decodeCullingPlane(Object? raw) {
     (plane['constant']! as num).toDouble(),
   );
 }
+
+ReflectedNativeComponent<SceneSemantics3d> _sceneSemanticsBinding() =>
+    ReflectedNativeComponent<SceneSemantics3d>(
+      name: 'scene_semantics',
+      schema: const {
+        'defaults': {
+          'button': false,
+          'text_direction': 'ambient',
+          'occlusion_hiding': true,
+          'actions': <Object?>[],
+        },
+        'fields': {
+          'label': {'type': 'string'},
+          'value': {'type': 'string'},
+          'hint': {'type': 'string'},
+          'button': {'type': 'boolean'},
+          'sort_order': {'type': 'number'},
+          'text_direction': {'type': 'string'},
+          'occlusion_hiding': {'type': 'boolean'},
+          'bounds_min': {'type': 'table'},
+          'bounds_max': {'type': 'table'},
+          'actions': {'type': 'table'},
+        },
+        'allow_extra': false,
+      },
+      encoder: (value) => {
+        if (value.label != null) 'label': value.label,
+        if (value.value != null) 'value': value.value,
+        if (value.hint != null) 'hint': value.hint,
+        'button': value.button,
+        if (value.sortOrder != null) 'sort_order': value.sortOrder,
+        'text_direction': _textDirectionName(value.textDirection),
+        'occlusion_hiding': value.occlusionHiding,
+        if (value.boundsMin != null)
+          'bounds_min': _vector3Map(value.boundsMin!),
+        if (value.boundsMax != null)
+          'bounds_max': _vector3Map(value.boundsMax!),
+        'actions': [
+          for (final action in SceneSemanticAction.values)
+            if (value.actions.contains(action)) _semanticActionName(action),
+        ],
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'button': false,
+          'text_direction': 'ambient',
+          'occlusion_hiding': true,
+          'actions': const <Object?>[],
+          ...?(raw as Map?),
+        };
+        return SceneSemantics3d(
+          label: data['label'] as String?,
+          value: data['value'] as String?,
+          hint: data['hint'] as String?,
+          button: data['button']! as bool,
+          sortOrder: (data['sort_order'] as num?)?.toDouble(),
+          textDirection: _textDirection(data['text_direction']! as String),
+          occlusionHiding: data['occlusion_hiding']! as bool,
+          boundsMin: data['bounds_min'] == null
+              ? null
+              : _decodeVector3(data['bounds_min']),
+          boundsMax: data['bounds_max'] == null
+              ? null
+              : _decodeVector3(data['bounds_max']),
+          actions: {
+            for (final action in data['actions']! as List)
+              _semanticAction(action.toString()),
+          },
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneWidgetSurface3d> _sceneWidgetSurfaceBinding() =>
+    ReflectedNativeComponent<SceneWidgetSurface3d>(
+      name: 'scene_widget_surface',
+      schema: _renderSchema(
+        const {
+          'slot': '',
+          'width': 320.0,
+          'height': 180.0,
+          'pixel_ratio': 1.0,
+          'world_height': 1.0,
+          'update': 'every_frame',
+          'interval_seconds': .1,
+          'input': 'automatic',
+          'occlusion_hiding': false,
+          'visible': true,
+        },
+        const {
+          'slot': {'type': 'string'},
+          'width': {'type': 'number', 'min': 0.000001},
+          'height': {'type': 'number', 'min': 0.000001},
+          'pixel_ratio': {'type': 'number', 'min': 0.000001},
+          'world_height': {'type': 'number', 'min': 0.000001},
+          'update': {'type': 'string'},
+          'interval_seconds': {'type': 'number', 'min': 0.000001},
+          'input': {'type': 'string'},
+          'occlusion_hiding': {'type': 'boolean'},
+          'visible': {'type': 'boolean'},
+        },
+      ),
+      encoder: (value) => {
+        'slot': value.slot,
+        'width': value.width,
+        'height': value.height,
+        'pixel_ratio': value.pixelRatio,
+        'world_height': value.worldHeight,
+        'update': _widgetUpdatePolicyName(value.updatePolicy),
+        'interval_seconds': value.updateInterval.inMicroseconds / 1000000,
+        'input': value.input.name,
+        'occlusion_hiding': value.occlusionHiding,
+        'visible': value.visible,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'slot': '',
+          'width': 320.0,
+          'height': 180.0,
+          'pixel_ratio': 1.0,
+          'world_height': 1.0,
+          'update': 'every_frame',
+          'interval_seconds': .1,
+          'input': 'automatic',
+          'occlusion_hiding': false,
+          'visible': true,
+          ...?(raw as Map?),
+        };
+        return SceneWidgetSurface3d(
+          slot: data['slot']! as String,
+          width: (data['width']! as num).toDouble(),
+          height: (data['height']! as num).toDouble(),
+          pixelRatio: (data['pixel_ratio']! as num).toDouble(),
+          worldHeight: (data['world_height']! as num).toDouble(),
+          updatePolicy: _widgetUpdatePolicy(data['update']! as String),
+          updateInterval: Duration(
+            microseconds: ((data['interval_seconds']! as num) * 1000000)
+                .round(),
+          ),
+          input: SceneWidgetInput.values.byName(data['input']! as String),
+          occlusionHiding: data['occlusion_hiding']! as bool,
+          visible: data['visible']! as bool,
+        );
+      },
+    );
+
+Map<String, double> _vector3Map(Vector3 value) => {
+  'x': value.x,
+  'y': value.y,
+  'z': value.z,
+};
+
+Vector3 _decodeVector3(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return Vector3(
+    (data['x']! as num).toDouble(),
+    (data['y']! as num).toDouble(),
+    (data['z']! as num).toDouble(),
+  );
+}
+
+String _textDirectionName(SceneTextDirection value) => switch (value) {
+  SceneTextDirection.leftToRight => 'ltr',
+  SceneTextDirection.rightToLeft => 'rtl',
+  SceneTextDirection.ambient => 'ambient',
+};
+
+SceneTextDirection _textDirection(String value) => switch (value) {
+  'ltr' || 'leftToRight' => SceneTextDirection.leftToRight,
+  'rtl' || 'rightToLeft' => SceneTextDirection.rightToLeft,
+  _ => SceneTextDirection.ambient,
+};
+
+String _semanticActionName(SceneSemanticAction value) => switch (value) {
+  SceneSemanticAction.longPress => 'long_press',
+  SceneSemanticAction.focusGained => 'focus_gained',
+  SceneSemanticAction.focusLost => 'focus_lost',
+  _ => value.name,
+};
+
+SceneSemanticAction _semanticAction(String value) => switch (value) {
+  'long_press' || 'longPress' => SceneSemanticAction.longPress,
+  'focus_gained' || 'focusGained' => SceneSemanticAction.focusGained,
+  'focus_lost' || 'focusLost' => SceneSemanticAction.focusLost,
+  _ => SceneSemanticAction.values.byName(value),
+};
+
+String _widgetUpdatePolicyName(SceneWidgetUpdatePolicy value) =>
+    value == SceneWidgetUpdatePolicy.everyFrame ? 'every_frame' : value.name;
+
+SceneWidgetUpdatePolicy _widgetUpdatePolicy(String value) => switch (value) {
+  'every_frame' || 'everyFrame' => SceneWidgetUpdatePolicy.everyFrame,
+  _ => SceneWidgetUpdatePolicy.values.byName(value),
+};
 
 String _materialKindName(SceneMaterialKind value) => switch (value) {
   SceneMaterialKind.physicallyBased => 'physically_based',

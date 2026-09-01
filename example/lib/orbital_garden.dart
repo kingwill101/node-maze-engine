@@ -111,6 +111,13 @@ class OrbitalGardenPlugin implements DependentGamePlugin {
                 'scene_highlight': {
                   'color': [0.49, 0.96, 0.86, 1.0],
                 },
+                'scene_semantics': {
+                  'label': 'Archived garden seed',
+                  'hint': 'A Lua-powered orbiting scene instance',
+                  'actions': ['tap'],
+                  'bounds_min': {'x': -.3, 'y': -.3, 'z': -.3},
+                  'bounds_max': {'x': .3, 'y': .3, 'z': .3},
+                },
                 'lua_behavior': {
                   'asset': 'assets/orbiting_probe.lua',
                   'enabled': true,
