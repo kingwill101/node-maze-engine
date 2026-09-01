@@ -4091,6 +4091,20 @@ class LuaBehaviorRuntime {
       final rawData = args.length > 2 ? _deepUnwrap(_argument(args, 2)) : null;
       return _addNamedComponent(entity, type, rawData);
     });
+    _expose('add_component_bundle', (args) {
+      final entity = _entity(args);
+      final bundle = _stringObjectMap(_portableScriptValue(_argument(args, 1)));
+      final order = _stringList(_argument(args, 2));
+      final roots = _stringList(_argument(args, 3)).toSet();
+      final selected = <String, Object?>{};
+      for (final name in order) {
+        if (roots.contains(name) || !_hasNamedComponent(entity, name)) {
+          selected[name] = bundle[name];
+        }
+      }
+      _patchNamedComponents(entity, upsert: selected);
+      return entity.id;
+    });
     _expose('command_add_component', (args) {
       final entity = _entity(args);
       final type = _string(args, 1);
@@ -4109,11 +4123,13 @@ class LuaBehaviorRuntime {
       final order = _stringList(_argument(args, 2));
       final root = _string(args, 3);
       engine.world.defer((_) {
+        final selected = <String, Object?>{};
         for (final name in order) {
           if (name == root || !_hasNamedComponent(entity, name)) {
-            _addNamedComponent(entity, name, bundle[name]);
+            selected[name] = bundle[name];
           }
         }
+        _patchNamedComponents(entity, upsert: selected);
       }, name: 'lua add bundle to $entity');
       return entity.id;
     });
@@ -4174,12 +4190,14 @@ class LuaBehaviorRuntime {
       }
       engine.world.defer((_) {
         for (final patch in patches) {
+          final selected = <String, Object?>{};
           for (final name in patch.order) {
             if (patch.roots.contains(name) ||
                 !_hasNamedComponent(patch.entity, name)) {
-              _addNamedComponent(patch.entity, name, patch.bundle[name]);
+              selected[name] = patch.bundle[name];
             }
           }
+          _patchNamedComponents(patch.entity, upsert: selected);
         }
       }, name: 'lua add component batch (${patches.length} entities)');
       return [for (final patch in patches) patch.entity.id];
@@ -4229,9 +4247,7 @@ class LuaBehaviorRuntime {
           }
         }
         for (final request in removals) {
-          for (final name in request.order) {
-            _removeNamedComponent(request.entity, name);
-          }
+          _patchNamedComponents(request.entity, remove: request.order);
         }
       }, name: 'lua remove component batch (${removals.length} entities)');
       return [for (final request in removals) request.entity.id];
@@ -4393,14 +4409,7 @@ class LuaBehaviorRuntime {
     _expose('commit_query_rows', (args) {
       final rows = _objectList(_argument(args, 0));
       final names = _stringList(_argument(args, 1));
-      final commits =
-          <
-            ({
-              Entity entity,
-              List<Object> native,
-              Map<RuntimeComponentKey, Object?> runtime,
-            })
-          >[];
+      final commits = <({Entity entity, Map<String, Object?> values})>[];
       for (final rawRow in rows) {
         final row = _stringObjectMap(rawRow);
         final entity = Entity((row['entity'] as num).toInt());
@@ -4408,8 +4417,7 @@ class LuaBehaviorRuntime {
           throw StateError('Cannot commit query row for dead entity $entity');
         }
         final values = _stringObjectMap(row['components']);
-        final native = <Object>[];
-        final runtime = <RuntimeComponentKey, Object?>{};
+        final selected = <String, Object?>{};
         for (final name in names) {
           if (!values.containsKey(name) || !_hasNamedComponent(entity, name)) {
             throw StateError(
@@ -4418,30 +4426,16 @@ class LuaBehaviorRuntime {
           }
           final binding = _nativeBindings.byName(name);
           if (binding != null) {
-            native.add(binding.decode(_deepUnwrap(values[name])));
+            binding.decode(_deepUnwrap(values[name]));
           } else {
-            runtime[_scriptComponentKey(name)] = _stringObjectMap(values[name]);
+            _stringObjectMap(values[name]);
           }
+          selected[name] = _deepUnwrap(values[name]);
         }
-        commits.add((entity: entity, native: native, runtime: runtime));
+        commits.add((entity: entity, values: selected));
       }
       for (final commit in commits) {
-        if (commit.native.isNotEmpty) {
-          engine.world.addAll(commit.entity, commit.native);
-        }
-        if (commit.runtime.isNotEmpty) {
-          engine.world.patchRuntime(commit.entity, upsert: commit.runtime);
-          final scriptComponents = engine.world.maybeGet<ScriptComponents>(
-            commit.entity,
-          );
-          if (scriptComponents != null) {
-            for (final entry in commit.runtime.entries) {
-              scriptComponents.values[entry.key.name] =
-                  entry.value! as Map<String, Object?>;
-            }
-            engine.world.markChanged<ScriptComponents>(commit.entity);
-          }
-        }
+        _patchNamedComponents(commit.entity, upsert: commit.values);
       }
       return rows.length;
     });
@@ -8529,12 +8523,7 @@ end
 
 function Node.add_component(entity, component, data)
   local bundle, order = __node_expand_bundle({ [component] = data or {} })
-  for _, name in ipairs(order) do
-    if name == component or not entity_has_component(entity, name) then
-      add_component(entity, name, bundle[name])
-    end
-  end
-  return entity
+  return add_component_bundle(entity, bundle, order, { component })
 end
 function Node.remove_component(entity, component)
   local active = {}
@@ -9813,6 +9802,48 @@ end
       ...nativeComponents,
       if (scriptComponents.isNotEmpty) ScriptComponents(scriptComponents),
     ];
+  }
+
+  void _patchNamedComponents(
+    Entity entity, {
+    Map<String, Object?> upsert = const {},
+    Iterable<String> remove = const [],
+  }) {
+    final removals = remove.toList(growable: false);
+    final values = <Object, Object?>{};
+    final removalKeys = <Object>[];
+    final scriptValues = <String, Map<String, Object?>>{
+      ...?engine.world.maybeGet<ScriptComponents>(entity)?.values,
+    };
+    var scriptMirrorChanged = false;
+    for (final entry in upsert.entries) {
+      final binding = _nativeBindings.byName(entry.key);
+      if (binding != null) {
+        values[binding.componentType] = binding.decode(entry.value);
+      } else {
+        final data = _stringObjectMap(entry.value);
+        values[_scriptComponentKey(entry.key)] = data;
+        scriptValues[entry.key] = data;
+        scriptMirrorChanged = true;
+      }
+    }
+    for (final name in removals) {
+      final binding = _nativeBindings.byName(name);
+      if (binding != null) {
+        removalKeys.add(binding.componentType);
+      } else {
+        removalKeys.add(_scriptComponentKey(name));
+        if (scriptValues.remove(name) != null) scriptMirrorChanged = true;
+      }
+    }
+    if (scriptMirrorChanged) {
+      values[ScriptComponents] = ScriptComponents(scriptValues);
+    }
+    engine.world.patchComponentKeys(
+      entity,
+      upsert: values,
+      remove: removalKeys,
+    );
   }
 
   void _removeNamedComponent(Entity entity, String name) {

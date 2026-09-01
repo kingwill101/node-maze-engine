@@ -3048,6 +3048,55 @@ void main() {
     );
   });
 
+  test('Lua mixed batch bundles land in one final archetype', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Component.define('alpha', { value = 0 })
+      Component.define('beta', { value = 0 })
+      function ready(host)
+        local target = Commands.spawn({})
+        Commands.apply_deferred()
+        local before = World.diagnostics().archetypes
+        Commands.add_batch({{
+          entity = target,
+          components = {
+            transform = { x = 3, y = 2, z = 1 },
+            alpha = { value = 4 },
+            beta = { value = 5 },
+          },
+        }})
+        Commands.apply_deferred()
+        entity_set_property(host, 'archetypes_added',
+          World.diagnostics().archetypes - before)
+        entity_set_property(host, 'mixed_target', target)
+      end
+    ''');
+
+    await lua.ready(root);
+    final properties = engine.world.get<ScriptProperties>(root).values;
+    expect(properties['archetypes_added'], 1);
+    final target = Entity((properties['mixed_target']! as num).toInt());
+    expect(engine.world.get<Transform3>(target).x, 3);
+    expect(engine.world.get<Transform3>(target).y, 2);
+    expect(engine.world.get<Transform3>(target).z, 1);
+    expect(
+      engine.world.getRuntime(
+        target,
+        const RuntimeComponentKey('node.lua', 'alpha'),
+      ),
+      {'value': 4},
+    );
+    expect(
+      engine.world.getRuntime(
+        target,
+        const RuntimeComponentKey('node.lua', 'beta'),
+      ),
+      {'value': 5},
+    );
+  });
+
   test('Lua system dependency cycles fail before handlers run', () async {
     final engine = EngineContext();
     final root = engine.world.create([Transform3(0, 0, 0)]);

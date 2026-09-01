@@ -1079,39 +1079,94 @@ class World {
     Entity entity, {
     Map<RuntimeComponentKey, Object?> upsert = const {},
     Iterable<RuntimeComponentKey> remove = const [],
+  }) => patchComponentKeys(entity, upsert: upsert, remove: remove);
+
+  /// Atomically patches reflected native and runtime component keys.
+  ///
+  /// Requirements are expanded per registry, removals are checked against the
+  /// final mixed layout, and all structural changes use at most one archetype
+  /// transition. This is the storage primitive used by Lua bundles containing
+  /// both plugin-native and game-defined components.
+  void patchComponentKeys(
+    Entity entity, {
+    Map<Object, Object?> upsert = const {},
+    Iterable<Object> remove = const [],
   }) {
     _requireStructuralMutationAllowed();
     _requireAlive(entity);
     final removals = remove.toList(growable: false);
+    if (removals.toSet().length != removals.length) {
+      throw ArgumentError('Component patch contains duplicate removals');
+    }
+    for (final key in [...upsert.keys, ...removals]) {
+      if (key is! Type && key is! RuntimeComponentKey) {
+        throw ArgumentError.value(
+          key,
+          'key',
+          'Expected a native Type or RuntimeComponentKey',
+        );
+      }
+    }
     final conflicts = upsert.keys.toSet().intersection(removals.toSet());
     if (conflicts.isNotEmpty) {
-      throw ArgumentError('Runtime patch both upserts and removes $conflicts');
+      throw ArgumentError(
+        'Component patch both upserts and removes $conflicts',
+      );
     }
+    final nativeInputs = <(Type, Object)>[];
+    final runtimeInputs = <RuntimeComponentKey, Object?>{};
+    for (final entry in upsert.entries) {
+      final key = entry.key;
+      if (key is Type) {
+        final value = entry.value;
+        if (value == null) {
+          throw ArgumentError('Native component $key cannot store null');
+        }
+        nativeInputs.add((key, value));
+      } else {
+        runtimeInputs[key as RuntimeComponentKey] = entry.value;
+      }
+    }
+    final expandedNative = <(Type, Object)>[];
+    for (final (type, value) in nativeInputs) {
+      expandedNative.addAll(componentRegistry.expandTyped(type, value));
+    }
+    final expandedRuntime = runtimeComponentRegistry
+        .expand(runtimeInputs)
+        .toList(growable: false);
     final location = _entityLocations[entity]!;
     final values = <Object, Object?>{
       for (final key in location.archetype.key.keys)
         key: location.archetype.columns[key]![location.row],
     };
-    final remainingRuntime = runtimeComponentKeys(entity)
-        .difference(removals.toSet());
+    final removalSet = removals.toSet();
+    final remainingNative = <Type>{...componentTypes(entity)}
+      ..removeAll(removalSet.whereType<Type>())
+      ..addAll(expandedNative.map((entry) => entry.$1));
+    final remainingRuntime =
+        <RuntimeComponentKey>{...runtimeComponentKeys(entity)}
+          ..removeAll(removalSet.whereType<RuntimeComponentKey>())
+          ..addAll(expandedRuntime.map((entry) => entry.$1));
     for (final key in removals) {
-      final blockers = runtimeComponentRegistry.removalBlockers(
-        remainingRuntime,
-        key,
-      );
+      final blockers = key is Type
+          ? componentRegistry.removalBlockers(remainingNative, key)
+          : runtimeComponentRegistry.removalBlockers(
+              remainingRuntime,
+              key as RuntimeComponentKey,
+            );
       if (blockers.isNotEmpty) {
         throw StateError(
-          'Cannot remove runtime component $key; required by ${blockers.join(', ')}',
+          'Cannot remove component $key; required by ${blockers.join(', ')}',
         );
       }
     }
-    final removed = <(RuntimeComponentKey, Object?)>[];
+    final removed = <(Object, Object?)>[];
     for (final key in removals) {
       if (!values.containsKey(key)) continue;
       removed.add((key, values.remove(key)));
     }
-    final updated = <(RuntimeComponentKey, Object?, Object?, bool)>[];
-    for (final (key, value) in runtimeComponentRegistry.expand(upsert)) {
+    final updated = <(Object, Object?, Object?, bool)>[];
+    for (final (key, value) in [...expandedNative, ...expandedRuntime]) {
       final explicit = upsert.containsKey(key);
       if (!explicit && values.containsKey(key)) continue;
       final added = !values.containsKey(key);

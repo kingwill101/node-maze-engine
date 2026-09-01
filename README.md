@@ -114,6 +114,10 @@ provide the matching native update boundary, while Lua `Commands.add_batch`,
 `remove_batch`, `despawn_batch`, and `despawn_recursive_batch` let streamed
 chunks cross the bridge once for creation, mutation, component shedding, and
 hierarchy-aware unloading.
+Mixed reflected-native and Lua-defined bundles use `World.patchComponentKeys`,
+which expands both registries, validates the final layout, updates the
+`ScriptComponents` archive mirror, and reaches the destination archetype with
+at most one structural transition per entity.
 Repeated single-component moves reuse cached reciprocal archetype edges; their
 counts are visible through Dart and Lua archetype diagnostics.
 `World.validateStorage()` and Lua `World.diagnostics()` verify the complete

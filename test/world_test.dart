@@ -729,6 +729,33 @@ void main() {
     );
   });
 
+  test('mixed native and runtime patches use one structural move', () {
+    final world = World();
+    const mood = RuntimeComponentKey('game', 'mood');
+    const target = RuntimeComponentKey('game', 'target');
+    final entity = world.create();
+
+    world.patchComponentKeys(
+      entity,
+      upsert: {Position: Position(4), mood: 'alert', target: null},
+    );
+
+    expect(world.archetypes, hasLength(2));
+    expect(world.get<Position>(entity).x, 4);
+    expect(world.getRuntime(entity, mood), 'alert');
+    expect(world.hasRuntime(entity, target), isTrue);
+
+    world.patchComponentKeys(
+      entity,
+      upsert: {Position: Position(8), mood: 'calm'},
+      remove: const [target],
+    );
+    expect(world.archetypes, hasLength(3));
+    expect(world.get<Position>(entity).x, 8);
+    expect(world.getRuntime(entity, mood), 'calm');
+    expect(world.hasRuntime(entity, target), isFalse);
+  });
+
   test(
     'runtime component requirements are enforced by every world mutation',
     () {

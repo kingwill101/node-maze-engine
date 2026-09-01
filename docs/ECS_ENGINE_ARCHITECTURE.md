@@ -436,6 +436,13 @@ roots while preserving deterministic child-first order.
 for dynamic component keys. The Lua bridge uses it when mirroring a script
 bundle, so any number of Lua-defined component keys are synchronized with one
 packed-row transition instead of one transition per key.
+`World.patchComponentKeys` generalizes that operation across native `Type` and
+`RuntimeComponentKey` identities. It expands native and runtime requirements,
+checks removals against the final mixed layout, preserves deterministic
+observer order, and performs no more than one archetype transition. Immediate
+`Node.add_component`, deferred `Commands.add`, writable query commits, and Lua
+batch patches therefore do not create temporary layouts when one authored
+bundle mixes plugin-native and game-defined data.
 Only identifiers reserved by a world may be materialized. Reused indices carry
 an incremented generation in the packed integer, while initial allocations
 remain the familiar `1, 2, 3...` sequence. Exhausted generations retire their

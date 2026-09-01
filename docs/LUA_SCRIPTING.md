@@ -616,6 +616,13 @@ deduplicates overlapping roots, unregisters scene paths, and destroys children
 before parents. Together with `spawn_batch`, these are the primary primitives
 for streamed Lua-authored chunks and encounter lifecycles.
 
+Native reflected and Lua-defined names may be freely mixed inside each bundle.
+The bridge decodes them into one `World.patchComponentKeys` operation, updates
+the portable scene-archive mirror, and moves each entity directly to its final
+archetype. The same one-transition path backs ordinary `Node.add_component`
+and deferred `Commands.add`, so choosing a batch API changes command/bridge
+amortization rather than component semantics.
+
 State-owned scene content can be created without a cleanup system:
 
 ```lua
