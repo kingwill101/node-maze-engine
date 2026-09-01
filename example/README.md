@@ -73,6 +73,9 @@ It demonstrates:
 - a Lua-owned preload group with recursive, deduplicated progress reporting;
 - explicit Lua asset ownership and dependency-aware unused-asset collection;
 - a typed reusable scene archive instantiated entirely from Lua by handle;
+- reflected mesh, material, camera, and light codecs, so archived entities and
+  generic Lua data prefabs carry their render presentation without Dart-side
+  reconstruction;
 - tracked scene-instance IDs with engine-owned inspection and teardown;
 - an interactive lab HUD that pauses, single-steps, spawns visible archived
   scene instances, and deterministically despawns the newest instance;
@@ -106,8 +109,8 @@ It demonstrates:
   optional Lua visual setup hooks;
 - a native component requirement that lets Lua add `orbit_motion` and receive
   `local_transform` automatically;
-- a thin Flutter host that owns only the camera and HUD while `NodeSceneView`
-  owns scene realization and frame advancement.
+- a thin Flutter host that owns only the HUD and interaction adapters while the
+  ECS owns the camera and `NodeSceneView` owns realization and frame advancement.
 
 The running demo also includes a collapsible **Live Engine Map**. Each row maps
 one visible runtime fact to the public engine concept and source location that
@@ -130,8 +133,9 @@ Use the controls at the lower left to inspect engine behavior directly. Pause
 drives the engine's `TimeControl` while zero-delta frame schedules remain live,
 Step advances exactly one 60 Hz simulation frame, and the 0.25×/1×/2× controls
 change scaled time without affecting wall time. Spawn Scene creates a reusable
-archive instance and adds a visible render presentation; Despawn removes the
-newest demo instance. Reload Lua asks `AssetServer` to reload the visible
+archive instance whose reflected mesh, material, and Lua behavior are all
+declared in the archive; Despawn removes the newest demo instance. Reload Lua
+asks `AssetServer` to reload the visible
 probe's script and lets component reconciliation hot-replace its VM. The
 upper-right HUD reports the live ECS, scheduler, Lua, hot-reload, sub-app, and
 scene-spawner state. It also exposes behavior attachment change counts and

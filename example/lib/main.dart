@@ -98,20 +98,6 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
         LocalTransform: LocalTransform(
           translation: vm.Vector3(-3.6 + (index % 5) * 1.8, 1.2, -1.2),
         ),
-        SceneMesh3d: SceneMesh3d(
-          primitive: ScenePrimitive.icosphere,
-          width: .55,
-          height: .55,
-          depth: .55,
-        ),
-        SceneMaterial3d: SceneMaterial3d(
-          kind: SceneMaterialKind.physicallyBased,
-          color: '#ff78cf',
-          emissive: 1.1,
-          emissiveColor: '#7cf6dc',
-          metallic: .25,
-          roughness: .2,
-        ),
       },
     );
     _advance(0);

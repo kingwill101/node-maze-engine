@@ -175,6 +175,10 @@ Mutable parent components must never be retained across this boundary.
   Both it and `SceneCameraController3d` are reflected native components with
   archive codecs, so `Node.add_component`, data prefabs, editor schemas, and
   scene serialization use the same configuration rather than special glue.
+- Core `SceneMesh3d`, `SceneMaterial3d`, `SceneCamera3d`, and `SceneLight3d`
+  components use that same reflected-component path. Lua data prefabs and scene
+  archives can therefore create rendered entities without a parallel Dart
+  construction step.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

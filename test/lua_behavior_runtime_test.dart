@@ -1851,6 +1851,54 @@ void main() {
     await app.dispose();
   });
 
+  test('Lua data prefabs create reflected render components', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Prefab.define('lua_orb', {
+        components = {
+          scene_mesh = {
+            primitive = 'icosphere', material = 'orb',
+            width = 0.6, height = 0.6, depth = 0.6,
+          },
+          scene_material = {
+            kind = 'physicallyBased', color = '#ff78cf',
+            emissive = 1.25, roughness = 0.2,
+          },
+          scene_light = {
+            kind = 'point', color = '#7cf6dc', intensity = 3,
+          },
+        },
+      })
+
+      function ready(root)
+        local orb = Prefab.instantiate('lua_orb', '/root/orb', 2, 1, -3)
+        entity_set_property(root, 'orb', orb)
+      end
+    ''');
+
+    await lua.ready(root);
+    engine.world.flush();
+    final orb = tree.getNode('/root/orb')!;
+    expect(
+      engine.world.get<SceneMesh3d>(orb).primitive,
+      ScenePrimitive.icosphere,
+    );
+    expect(engine.world.get<SceneMaterial3d>(orb).emissive, 1.25);
+    expect(engine.world.get<SceneLight3d>(orb).intensity, 3);
+    app.update(0);
+    expect(
+      SceneRenderPlugin.sceneOf(app).entities
+          .singleWhere((item) => item.entity == orb)
+          .mesh,
+      isNotNull,
+    );
+    await app.dispose();
+  });
+
   test('Lua resolves render-geometry picks to ECS entities', () async {
     final engine = EngineContext();
     final entity = engine.world.create([ScriptProperties()]);

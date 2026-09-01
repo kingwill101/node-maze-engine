@@ -89,6 +89,20 @@ class OrbitalGardenPlugin implements DependentGamePlugin {
               'properties': {'kind': 'archive-seed'},
               'groups': ['garden-template'],
               'native_components': {
+                'scene_mesh': {
+                  'primitive': 'icosphere',
+                  'width': .55,
+                  'height': .55,
+                  'depth': .55,
+                },
+                'scene_material': {
+                  'kind': 'physicallyBased',
+                  'color': '#ff78cf',
+                  'emissive': 1.1,
+                  'emissive_color': '#7cf6dc',
+                  'metallic': .25,
+                  'roughness': .2,
+                },
                 'lua_behavior': {
                   'asset': 'assets/orbiting_probe.lua',
                   'enabled': true,

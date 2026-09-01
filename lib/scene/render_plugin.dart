@@ -2,6 +2,7 @@ import 'package:vector_math/vector_math.dart';
 
 import '../audio/audio_components.dart';
 import '../engine/app.dart';
+import '../engine/component_binding.dart';
 import '../engine/core_plugins.dart';
 import '../engine/entity.dart';
 import '../engine/plugin.dart';
@@ -100,6 +101,11 @@ class SceneRenderPlugin implements GamePlugin {
     if (!app.plugins.contains('node.transform')) {
       app.addPlugin(const TransformPlugin());
     }
+    app
+      ..registerComponent(_sceneMeshBinding())
+      ..registerComponent(_sceneMaterialBinding())
+      ..registerComponent(_sceneCameraBinding())
+      ..registerComponent(_sceneLightBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -116,6 +122,296 @@ class SceneRenderPlugin implements GamePlugin {
     String subAppName = defaultSubAppName,
   }) => app.subApp(subAppName).context.resources.get<ExtractedScene>();
 }
+
+Map<String, Object?> _renderSchema(
+  Map<String, Object?> defaults,
+  Map<String, Object?> fields,
+) => {
+  'defaults': defaults,
+  'fields': fields,
+  'allow_extra': false,
+  'requires': const {'local_transform': true},
+};
+
+ReflectedNativeComponent<SceneMesh3d> _sceneMeshBinding() =>
+    ReflectedNativeComponent<SceneMesh3d>(
+      name: 'scene_mesh',
+      schema: _renderSchema(
+        const {
+          'primitive': 'box',
+          'material': 'default',
+          'width': 1.0,
+          'height': 1.0,
+          'depth': 1.0,
+          'visible': true,
+          'replaces_default': true,
+          'cast_shadows': true,
+          'receive_shadows': true,
+          'render_layer': 1,
+          'raycastable': true,
+        },
+        const {
+          'primitive': {'type': 'string'},
+          'material': {'type': 'string'},
+          'width': {'type': 'number', 'min': 0.0},
+          'height': {'type': 'number', 'min': 0.0},
+          'depth': {'type': 'number', 'min': 0.0},
+          'visible': {'type': 'boolean'},
+          'replaces_default': {'type': 'boolean'},
+          'cast_shadows': {'type': 'boolean'},
+          'receive_shadows': {'type': 'boolean'},
+          'render_layer': {'type': 'integer', 'min': 0},
+          'raycastable': {'type': 'boolean'},
+        },
+      ),
+      encoder: (v) => {
+        'primitive': v.primitive.name,
+        'material': v.material,
+        'width': v.width,
+        'height': v.height,
+        'depth': v.depth,
+        'visible': v.visible,
+        'replaces_default': v.replacesDefault,
+        'cast_shadows': v.castShadows,
+        'receive_shadows': v.receiveShadows,
+        'render_layer': v.renderLayer,
+        'raycastable': v.raycastable,
+      },
+      decoder: (raw) {
+        final d = <Object?, Object?>{
+          'primitive': 'box',
+          'material': 'default',
+          'width': 1.0,
+          'height': 1.0,
+          'depth': 1.0,
+          'visible': true,
+          'replaces_default': true,
+          'cast_shadows': true,
+          'receive_shadows': true,
+          'render_layer': 1,
+          'raycastable': true,
+          ...?(raw as Map?),
+        };
+        return SceneMesh3d(
+          primitive: ScenePrimitive.values.byName(d['primitive']! as String),
+          material: d['material']! as String,
+          width: (d['width']! as num).toDouble(),
+          height: (d['height']! as num).toDouble(),
+          depth: (d['depth']! as num).toDouble(),
+          visible: d['visible']! as bool,
+          replacesDefault: d['replaces_default']! as bool,
+          castShadows: d['cast_shadows']! as bool,
+          receiveShadows: d['receive_shadows']! as bool,
+          renderLayer: (d['render_layer']! as num).toInt(),
+          raycastable: d['raycastable']! as bool,
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneMaterial3d> _sceneMaterialBinding() =>
+    ReflectedNativeComponent<SceneMaterial3d>(
+      name: 'scene_material',
+      schema: _renderSchema(
+        const {
+          'kind': 'unlit',
+          'color': '#ffffff',
+          'metallic': 0.0,
+          'roughness': 1.0,
+          'emissive': 0.0,
+          'emissive_color': '#ffffff',
+          'opacity': 1.0,
+          'alpha_mode': 'opaque',
+          'alpha_cutoff': .5,
+          'use_environment': false,
+          'is_opaque': true,
+          'double_sided': false,
+          'depth_bias': 0.0,
+        },
+        const {
+          'kind': {'type': 'string'},
+          'color': {'type': 'string'},
+          'asset': {'type': 'string'},
+          'metallic': {'type': 'number'},
+          'roughness': {'type': 'number'},
+          'emissive': {'type': 'number'},
+          'emissive_color': {'type': 'string'},
+          'opacity': {'type': 'number'},
+          'alpha_mode': {'type': 'string'},
+          'alpha_cutoff': {'type': 'number'},
+          'use_environment': {'type': 'boolean'},
+          'is_opaque': {'type': 'boolean'},
+          'double_sided': {'type': 'boolean'},
+          'depth_bias': {'type': 'number'},
+        },
+      ),
+      encoder: (v) => {
+        'kind': v.kind.name,
+        'color': v.color,
+        if (v.asset != null) 'asset': v.asset,
+        'metallic': v.metallic,
+        'roughness': v.roughness,
+        'emissive': v.emissive,
+        'emissive_color': v.emissiveColor,
+        'opacity': v.opacity,
+        'alpha_mode': v.alphaMode.name,
+        'alpha_cutoff': v.alphaCutoff,
+        'use_environment': v.useEnvironment,
+        'is_opaque': v.isOpaque,
+        'double_sided': v.doubleSided,
+        'depth_bias': v.depthBias,
+      },
+      decoder: (raw) {
+        final d = <Object?, Object?>{
+          'kind': 'unlit',
+          'color': '#ffffff',
+          'metallic': 0.0,
+          'roughness': 1.0,
+          'emissive': 0.0,
+          'emissive_color': '#ffffff',
+          'opacity': 1.0,
+          'alpha_mode': 'opaque',
+          'alpha_cutoff': .5,
+          'use_environment': false,
+          'is_opaque': true,
+          'double_sided': false,
+          'depth_bias': 0.0,
+          ...?(raw as Map?),
+        };
+        return SceneMaterial3d(
+          kind: SceneMaterialKind.values.byName(d['kind']! as String),
+          color: d['color']! as String,
+          asset: d['asset'] as String?,
+          metallic: (d['metallic']! as num).toDouble(),
+          roughness: (d['roughness']! as num).toDouble(),
+          emissive: (d['emissive']! as num).toDouble(),
+          emissiveColor: d['emissive_color']! as String,
+          opacity: (d['opacity']! as num).toDouble(),
+          alphaMode: SceneAlphaMode.values.byName(d['alpha_mode']! as String),
+          alphaCutoff: (d['alpha_cutoff']! as num).toDouble(),
+          useEnvironment: d['use_environment']! as bool,
+          isOpaque: d['is_opaque']! as bool,
+          doubleSided: d['double_sided']! as bool,
+          depthBias: (d['depth_bias']! as num).toDouble(),
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneCamera3d> _sceneCameraBinding() =>
+    ReflectedNativeComponent<SceneCamera3d>(
+      name: 'scene_camera',
+      schema: _renderSchema(
+        const {
+          'active': false,
+          'projection': 'perspective',
+          'fov_radians': 1.0,
+          'orthographic_height': 10.0,
+          'near': .05,
+          'far': 500.0,
+        },
+        const {
+          'active': {'type': 'boolean'},
+          'projection': {'type': 'string'},
+          'fov_radians': {'type': 'number'},
+          'orthographic_height': {'type': 'number', 'min': 0.000001},
+          'near': {'type': 'number', 'min': 0.000001},
+          'far': {'type': 'number', 'min': 0.000001},
+        },
+      ),
+      encoder: (v) => {
+        'active': v.active,
+        'projection': v.projection.name,
+        'fov_radians': v.fovRadians,
+        'orthographic_height': v.orthographicHeight,
+        'near': v.near,
+        'far': v.far,
+      },
+      decoder: (raw) {
+        final d = <Object?, Object?>{
+          'active': false,
+          'projection': 'perspective',
+          'fov_radians': 1.0,
+          'orthographic_height': 10.0,
+          'near': .05,
+          'far': 500.0,
+          ...?(raw as Map?),
+        };
+        return SceneCamera3d(
+          active: d['active']! as bool,
+          projection: SceneCameraProjection3d.values.byName(
+            d['projection']! as String,
+          ),
+          fovRadians: (d['fov_radians']! as num).toDouble(),
+          orthographicHeight: (d['orthographic_height']! as num).toDouble(),
+          near: (d['near']! as num).toDouble(),
+          far: (d['far']! as num).toDouble(),
+        );
+      },
+    );
+
+ReflectedNativeComponent<SceneLight3d> _sceneLightBinding() =>
+    ReflectedNativeComponent<SceneLight3d>(
+      name: 'scene_light',
+      schema: _renderSchema(
+        const {
+          'kind': 'point',
+          'color': '#ffffff',
+          'intensity': 1.0,
+          'range': 10.0,
+          'inner_angle': .35,
+          'outer_angle': .65,
+          'cast_shadows': false,
+          'width': 1.0,
+          'height': 1.0,
+        },
+        const {
+          'kind': {'type': 'string'},
+          'color': {'type': 'string'},
+          'intensity': {'type': 'number'},
+          'range': {'type': 'number'},
+          'inner_angle': {'type': 'number'},
+          'outer_angle': {'type': 'number'},
+          'cast_shadows': {'type': 'boolean'},
+          'width': {'type': 'number'},
+          'height': {'type': 'number'},
+        },
+      ),
+      encoder: (v) => {
+        'kind': v.kind.name,
+        'color': v.color,
+        'intensity': v.intensity,
+        'range': v.range,
+        'inner_angle': v.innerAngle,
+        'outer_angle': v.outerAngle,
+        'cast_shadows': v.castShadows,
+        'width': v.width,
+        'height': v.height,
+      },
+      decoder: (raw) {
+        final d = <Object?, Object?>{
+          'kind': 'point',
+          'color': '#ffffff',
+          'intensity': 1.0,
+          'range': 10.0,
+          'inner_angle': .35,
+          'outer_angle': .65,
+          'cast_shadows': false,
+          'width': 1.0,
+          'height': 1.0,
+          ...?(raw as Map?),
+        };
+        return SceneLight3d(
+          kind: SceneLightKind.values.byName(d['kind']! as String),
+          color: d['color']! as String,
+          intensity: (d['intensity']! as num).toDouble(),
+          range: (d['range']! as num).toDouble(),
+          innerAngle: (d['inner_angle']! as num).toDouble(),
+          outerAngle: (d['outer_angle']! as num).toDouble(),
+          castShadows: d['cast_shadows']! as bool,
+          width: (d['width']! as num).toDouble(),
+          height: (d['height']! as num).toDouble(),
+        );
+      },
+    );
 
 class SceneExtractor {
   const SceneExtractor._();

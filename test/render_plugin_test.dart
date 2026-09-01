@@ -1,7 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
+import 'package:node/engine/component_binding.dart';
 import 'package:node/engine/core_plugins.dart';
+import 'package:node/engine/scene_archive.dart';
+import 'package:node/engine/scene_tree.dart';
+import 'package:node/engine/world.dart';
 import 'package:node/scene/environment_assets.dart';
 import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/render_components.dart';
@@ -9,6 +13,55 @@ import 'package:node/scene/render_plugin.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('core visual components are reflected and archive portable', () async {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final entity = app.context.world.create([
+      LocalTransform(translation: Vector3(1, 2, 3)),
+      SceneMesh3d(
+        primitive: ScenePrimitive.icosphere,
+        material: 'moon',
+        width: .5,
+      ),
+      SceneMaterial3d(
+        kind: SceneMaterialKind.physicallyBased,
+        color: '#ff78cf',
+        emissive: 1.1,
+      ),
+      SceneCamera3d(active: true, fovRadians: .8),
+      SceneLight3d(kind: SceneLightKind.point, color: '#7cf6dc', intensity: 4),
+    ]);
+    final bindings = app.context.resources
+        .get<NativeComponentBindingRegistry>();
+    expect(bindings.byName('scene_mesh')?.componentType, SceneMesh3d);
+    expect(bindings.byName('scene_material')?.componentType, SceneMaterial3d);
+    expect(bindings.byName('scene_camera')?.componentType, SceneCamera3d);
+    expect(bindings.byName('scene_light')?.componentType, SceneLight3d);
+
+    final archiveCodec = SceneArchive(
+      app.context.resources.get<SceneArchiveCodecRegistry>(),
+    );
+    final archive = archiveCodec.capture(
+      app.context.world,
+      SceneTree(),
+      entities: [entity],
+    );
+    final restoredWorld = World();
+    final restored = archiveCodec
+        .restore(restoredWorld, SceneTree(), archive)
+        .entities
+        .single;
+
+    expect(
+      restoredWorld.get<SceneMesh3d>(restored).primitive,
+      ScenePrimitive.icosphere,
+    );
+    expect(restoredWorld.get<SceneMesh3d>(restored).material, 'moon');
+    expect(restoredWorld.get<SceneMaterial3d>(restored).color, '#ff78cf');
+    expect(restoredWorld.get<SceneCamera3d>(restored).active, isTrue);
+    expect(restoredWorld.get<SceneLight3d>(restored).intensity, 4);
+    await app.dispose();
+  });
+
   test('render sub-app isolates extracted scene from gameplay resources', () {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     final entity = app.context.world.create([
