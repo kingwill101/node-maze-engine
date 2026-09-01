@@ -1179,6 +1179,24 @@
           ]
         },
         {
+          "name": "ComponentBatchPatch",
+          "description": "One entity and component bundle in a deferred batch patch.",
+          "fields": [
+            {
+              "key": "entity",
+              "type": "integer",
+              "description": "Live entity to update.",
+              "required": true
+            },
+            {
+              "key": "components",
+              "type": "ComponentBundle",
+              "description": "Components to add or replace.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "PrefabCatalogLoadResult",
           "description": "Result of loading or reloading a versioned prefab catalog.",
           "fields": [
@@ -14158,6 +14176,26 @@
           "nodiscard": true
         },
         {
+          "name": "add_batch",
+          "qualifiedName": "Commands.add_batch",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "add_batch patches",
+          "summary": "Queues component bundles for many live entities as one command.",
+          "params": [
+            {
+              "name": "patches",
+              "type": "ComponentBatchPatch[]",
+              "description": "Entity patches in deterministic order.",
+              "optional": false
+            }
+          ],
+          "returns": "Updated entity identifiers in matching order.",
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
           "name": "despawn",
           "qualifiedName": "Commands.despawn",
           "kind": "function",
@@ -14175,6 +14213,23 @@
           ]
         },
         {
+          "name": "despawn_batch",
+          "qualifiedName": "Commands.despawn_batch",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "despawn_batch entities",
+          "summary": "Queues many entities for destruction as one command.",
+          "params": [
+            {
+              "name": "entities",
+              "type": "integer[]",
+              "description": "Entity identifiers.",
+              "optional": false
+            }
+          ]
+        },
+        {
           "name": "despawn_recursive",
           "qualifiedName": "Commands.despawn_recursive",
           "kind": "function",
@@ -14187,6 +14242,23 @@
               "name": "entity",
               "type": "integer",
               "description": "Root entity identifier.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "despawn_recursive_batch",
+          "qualifiedName": "Commands.despawn_recursive_batch",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "despawn_recursive_batch roots",
+          "summary": "Queues several hierarchies for child-first destruction as one command.",
+          "params": [
+            {
+              "name": "roots",
+              "type": "integer[]",
+              "description": "Root entity identifiers.",
               "optional": false
             }
           ]

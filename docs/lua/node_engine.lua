@@ -327,6 +327,12 @@
 ---@field z? number # Root Z position.
 ---@field components? ComponentBundle # Per-root component overrides.
 
+---@class ComponentBatchPatch
+---One entity and component bundle in a deferred batch patch.
+---
+---@field entity integer # Live entity to update.
+---@field components ComponentBundle # Components to add or replace.
+
 ---@class PrefabCatalogLoadResult
 ---Result of loading or reloading a versioned prefab catalog.
 ---
@@ -3415,13 +3421,27 @@ function Commands.spawn(components) end
 ---@return integer[] # Reserved entity identifiers in matching order.
 function Commands.spawn_batch(bundles) end
 
+---@nodiscard
+---Queues component bundles for many live entities as one command.
+---@param patches ComponentBatchPatch[] # Entity patches in deterministic order.
+---@return integer[] # Updated entity identifiers in matching order.
+function Commands.add_batch(patches) end
+
 ---Queues an entity and its components for destruction.
 ---@param entity integer # Entity identifier.
 function Commands.despawn(entity) end
 
+---Queues many entities for destruction as one command.
+---@param entities integer[] # Entity identifiers.
+function Commands.despawn_batch(entities) end
+
 ---Queues an entity hierarchy for recursive destruction.
 ---@param entity integer # Root entity identifier.
 function Commands.despawn_recursive(entity) end
+
+---Queues several hierarchies for child-first destruction as one command.
+---@param roots integer[] # Root entity identifiers.
+function Commands.despawn_recursive_batch(roots) end
 
 ---@nodiscard
 ---Queues a reflected ECS component add or replacement.

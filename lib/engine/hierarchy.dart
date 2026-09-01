@@ -97,4 +97,22 @@ extension HierarchyCommands on Commands {
   /// Queues recursive hierarchy destruction for the next world flush.
   void despawnRecursive(Entity entity) =>
       world.defer((world) => despawnHierarchy(world, entity));
+
+  /// Queues several hierarchy roots for child-first destruction as one command.
+  void despawnRecursiveBatch(Iterable<Entity> roots) {
+    final ids = List<Entity>.unmodifiable(roots);
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Hierarchy batch contains duplicate root ids');
+    }
+    world.defer((world) {
+      final ordered = <Entity>[];
+      final seen = <Entity>{};
+      for (final root in ids) {
+        for (final entity in hierarchyPostOrder(world, root)) {
+          if (seen.add(entity)) ordered.add(entity);
+        }
+      }
+      world.destroyBatch(ordered);
+    }, name: 'despawn hierarchy batch (${ids.length} roots)');
+  }
 }

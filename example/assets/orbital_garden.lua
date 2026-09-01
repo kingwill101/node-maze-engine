@@ -52,20 +52,27 @@ App.add_system('advance_ritual', 'garden_ritual', {
   ritual.ticks = ritual.ticks + 1
   Resource.insert('lua_ritual', ritual)
   Commands.add(entity, 'ritual_stamp', { tick = ritual.ticks })
+  if ritual.ticks % 240 == 0 then
+    local markers = Resource.get('lua_deferred_prefab_ids')
+    Commands.despawn_recursive_batch(markers)
+    Resource.remove('lua_deferred_prefab_ids')
+    Resource.remove('lua_deferred_prefab_visualized')
+    Resource.remove('lua_deferred_prefab_decorated')
+    Resource.insert('lua_deferred_prefab_live', false)
+    Resource.insert('lua_deferred_prefab_path_ready', false)
+    Resource.insert('lua_deferred_prefab_patched', false)
+    Resource.insert('lua_deferred_prefab_unloads',
+      (Resource.get('lua_deferred_prefab_unloads') or 0) + 1)
+  end
 end)
 App.add_apply_deferred('apply_ritual_commands', 'garden_ritual', {
-  before = 'observe_signal',
+  before = 'decorate_markers',
 })
-App.add_system('observe_signal', 'garden_ritual', {
-  resource_writes = 'lua_director',
+App.add_system('decorate_markers', 'garden_ritual', {
+  before = 'apply_marker_patches',
 }, function(entity, delta)
-  local director = Resource.get('lua_director')
-  if director ~= nil then
-    director.observed = true
-    Resource.insert('lua_director', director)
-  end
-  Resource.insert('lua_ritual_visible', World.has(entity, 'ritual_stamp'))
   local markers = Resource.get('lua_deferred_prefab_ids')
+  if markers == nil then return end
   local paths = {
     '/root/lua-markers/west', '/root/lua-markers/center',
     '/root/lua-markers/east',
@@ -74,6 +81,16 @@ App.add_system('observe_signal', 'garden_ritual', {
   for index, marker in ipairs(markers) do
     live = live and World.exists(marker)
     paths_ready = paths_ready and get_node(paths[index]) == marker
+  end
+  if live and Resource.get('lua_deferred_prefab_decorated') ~= true then
+    local patches = {}
+    for index, marker in ipairs(markers) do
+      patches[index] = {
+        entity = marker, components = { ritual_stamp = { tick = index } },
+      }
+    end
+    Commands.add_batch(patches)
+    Resource.insert('lua_deferred_prefab_decorated', true)
   end
   if live and Resource.get('lua_deferred_prefab_visualized') ~= true then
     local colors = { '#74f7dd', '#ffd56a', '#ff86d7' }
@@ -90,6 +107,25 @@ App.add_system('observe_signal', 'garden_ritual', {
   end
   Resource.insert('lua_deferred_prefab_live', live)
   Resource.insert('lua_deferred_prefab_path_ready', paths_ready)
+end)
+App.add_apply_deferred('apply_marker_patches', 'garden_ritual', {
+  before = 'observe_signal',
+})
+App.add_system('observe_signal', 'garden_ritual', {
+  resource_writes = 'lua_director',
+}, function(entity, delta)
+  local director = Resource.get('lua_director')
+  if director ~= nil then
+    director.observed = true
+    Resource.insert('lua_director', director)
+  end
+  Resource.insert('lua_ritual_visible', World.has(entity, 'ritual_stamp'))
+  local markers = Resource.get('lua_deferred_prefab_ids')
+  local patched = markers ~= nil
+  for _, marker in ipairs(markers or {}) do
+    patched = patched and World.has(marker, 'ritual_stamp')
+  end
+  Resource.insert('lua_deferred_prefab_patched', patched)
 end)
 App.add_system('inspect_orbits', 'fixed_update', {
   query = {

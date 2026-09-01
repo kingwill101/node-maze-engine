@@ -30,7 +30,9 @@ It demonstrates:
 - command-buffered batch spawning of three data-prefab hierarchies from one
   scheduled Lua system, with reserved identifiers becoming live and
   path-addressable together after `ApplyDeferred`, then receiving visible
-  Flutter Scene mesh and emissive-material components from Lua;
+  Flutter Scene mesh and emissive-material components plus a second batched ECS
+  patch from Lua; the complete group periodically unloads recursively and
+  regenerates to demonstrate a streaming lifecycle;
 - typed text-asset loading and retained lifecycle events consumed from Lua;
 - Lua inspection of the typed asset dependency graph;
 - recursive asset readiness before Lua consumes compound content;

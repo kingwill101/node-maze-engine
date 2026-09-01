@@ -176,6 +176,24 @@ void main() {
     expect(despawned, [grandchild, first, second, root]);
   });
 
+  test('recursive hierarchy batches deduplicate overlapping roots', () {
+    final app = GameApp();
+    final world = app.context.world;
+    final root = world.create();
+    final child = world.create([Parent(root)]);
+    final grandchild = world.create([Parent(child)]);
+    final other = world.create();
+    final despawned = <Entity>[];
+    world.observeEntities(onDespawn: (_, entity) => despawned.add(entity));
+
+    app.context.commands.despawnRecursiveBatch([child, root, other]);
+
+    expect(world.validateStorage().pendingCommands, 1);
+    world.flush();
+    expect(despawned, [grandchild, child, root, other]);
+    expect(world.validateStorage().entities, 0);
+  });
+
   test('hierarchy traversal rejects cycles without partial destruction', () {
     final world = GameApp().context.world;
     final a = world.create();

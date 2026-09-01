@@ -1866,6 +1866,24 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'ComponentBatchPatch',
+      description: 'One entity and component bundle in a deferred batch patch.',
+      fields: [
+        FieldDoc(
+          key: 'entity',
+          type: 'integer',
+          description: 'Live entity to update.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'components',
+          type: 'ComponentBundle',
+          description: 'Components to add or replace.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'PrefabCatalogLoadResult',
       description: 'Result of loading or reloading a versioned prefab catalog.',
       fields: [

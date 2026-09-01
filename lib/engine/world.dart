@@ -783,6 +783,22 @@ class World {
     }
   }
 
+  /// Destroys a validated entity batch in input order.
+  ///
+  /// Dead entities retain normal [destroy] no-op semantics. Duplicate ids are
+  /// rejected because processing the same generational id twice is almost
+  /// always a chunk-lifecycle authoring error.
+  void destroyBatch(Iterable<Entity> entities) {
+    _requireStructuralMutationAllowed();
+    final ids = entities.toList(growable: false);
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Destroy batch contains duplicate entity ids');
+    }
+    for (final entity in ids) {
+      destroy(entity);
+    }
+  }
+
   void add<T extends Object>(Entity entity, T component) {
     _requireStructuralMutationAllowed();
     _requireAlive(entity);
@@ -809,7 +825,15 @@ class World {
     final explicitTypes = <Type>{
       for (final component in bundle) component.runtimeType,
     };
-    final expanded = componentRegistry.expand(bundle);
+    final expanded = componentRegistry.expand(bundle).toList(growable: false);
+    _addAllExpanded(entity, expanded, explicitTypes);
+  }
+
+  void _addAllExpanded(
+    Entity entity,
+    List<(Type, Object)> expanded,
+    Set<Type> explicitTypes,
+  ) {
     final location = _entityLocations[entity]!;
     final values = <Object, Object?>{
       for (final key in location.archetype.key.keys)
@@ -839,6 +863,44 @@ class World {
       } else {
         _notifyReplaced(type, entity, previous, component);
       }
+    }
+  }
+
+  /// Inserts matching native bundles through one validated batch boundary.
+  ///
+  /// Entity liveness and component requirement expansion are checked for the
+  /// complete input before the first entity changes. Each entity still emits
+  /// the same component observers and change ticks as [addAll].
+  void addAllBatch(
+    Iterable<Entity> entities,
+    Iterable<Iterable<Object>> bundles,
+  ) {
+    _requireStructuralMutationAllowed();
+    final ids = entities.toList(growable: false);
+    final inputs = [
+      for (final bundle in bundles) bundle.toList(growable: false),
+    ];
+    if (ids.length != inputs.length) {
+      throw ArgumentError(
+        'Batch has ${ids.length} entities but ${inputs.length} bundles',
+      );
+    }
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Batch contains duplicate entity ids');
+    }
+    for (final entity in ids) {
+      _requireAlive(entity);
+    }
+    final expanded = [
+      for (final bundle in inputs)
+        componentRegistry.expand(bundle).toList(growable: false),
+    ];
+    final explicitTypes = [
+      for (final bundle in inputs)
+        <Type>{for (final component in bundle) component.runtimeType},
+    ];
+    for (var index = 0; index < ids.length; index++) {
+      _addAllExpanded(ids[index], expanded[index], explicitTypes[index]);
     }
   }
 

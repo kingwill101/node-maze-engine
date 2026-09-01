@@ -59,6 +59,18 @@ class Commands {
   void despawn(Entity entity) =>
       world.defer((world) => world.destroy(entity), name: 'despawn $entity');
 
+  /// Queues one validated destruction batch.
+  void despawnBatch(Iterable<Entity> entities) {
+    final ids = List<Entity>.unmodifiable(entities);
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Despawn batch contains duplicate entity ids');
+    }
+    world.defer(
+      (world) => world.destroyBatch(ids),
+      name: 'despawn batch (${ids.length} entities)',
+    );
+  }
+
   void add<T extends Object>(Entity entity, T component) => world.defer(
     (world) => world.add(entity, component),
     name: 'add $T to $entity',
@@ -75,6 +87,29 @@ class Commands {
     world.defer(
       (world) => world.addAll(entity, bundle),
       name: 'add bundle to $entity',
+    );
+  }
+
+  /// Defers matching native bundle patches through one command entry.
+  void addAllBatch(
+    Iterable<Entity> entities,
+    Iterable<Iterable<Object>> bundles,
+  ) {
+    final ids = List<Entity>.unmodifiable(entities);
+    final snapshots = [
+      for (final bundle in bundles) List<Object>.unmodifiable(bundle),
+    ];
+    if (ids.length != snapshots.length) {
+      throw ArgumentError(
+        'Batch has ${ids.length} entities but ${snapshots.length} bundles',
+      );
+    }
+    if (ids.toSet().length != ids.length) {
+      throw ArgumentError('Batch contains duplicate entity ids');
+    }
+    world.defer(
+      (world) => world.addAllBatch(ids, snapshots),
+      name: 'add bundle batch (${ids.length} entities)',
     );
   }
 

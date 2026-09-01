@@ -299,6 +299,13 @@ void main() {
     expect(annotations, contains('function App.set_error_handler('));
     expect(annotations, contains('function Commands.apply_deferred()'));
     expect(annotations, contains('function Commands.spawn_batch(bundles)'));
+    expect(annotations, contains('function Commands.add_batch(patches)'));
+    expect(annotations, contains('function Commands.despawn_batch(entities)'));
+    expect(
+      annotations,
+      contains('function Commands.despawn_recursive_batch(roots)'),
+    );
+    expect(annotations, contains('---@class ComponentBatchPatch'));
     expect(annotations, contains('---@field reads? string|string[]'));
     expect(annotations, contains('---@field writes? string|string[]'));
     expect(annotations, contains('---@field resource_reads? string|string[]'));
@@ -2949,6 +2956,68 @@ void main() {
       );
     },
   );
+
+  test('Lua batch-patches and unloads entity hierarchies', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Component.define('stream_tile', { state = 'cold' })
+      function ready(host)
+        local entities = Commands.spawn_batch({
+          { stream_tile = { state = 'cold' } },
+          { stream_tile = { state = 'cold' } },
+          { stream_tile = { state = 'cold' } },
+        })
+        Commands.apply_deferred()
+        Node.set_parent(entities[2], entities[1])
+        Commands.apply_deferred()
+
+        local patched = Commands.add_batch({
+          { entity = entities[1], components = { stream_tile = { state = 'hot' } } },
+          { entity = entities[2], components = { stream_tile = { state = 'warm' } } },
+          { entity = entities[3], components = { stream_tile = { state = 'hot' } } },
+        })
+        assert(#patched == 3)
+        entity_set_property(host, 'patch_commands', World.diagnostics().pending_commands)
+        Commands.apply_deferred()
+        entity_set_property(host, 'first_state',
+          Node.get_component(entities[1], 'stream_tile').state)
+        entity_set_property(host, 'second_state',
+          Node.get_component(entities[2], 'stream_tile').state)
+
+        Commands.despawn_recursive_batch({ entities[1], entities[3] })
+        entity_set_property(host, 'despawn_commands',
+          World.diagnostics().pending_commands)
+        Commands.apply_deferred()
+        entity_set_property(host, 'chunk_unloaded',
+          not World.exists(entities[1]) and not World.exists(entities[2]) and
+          not World.exists(entities[3]))
+      end
+    ''');
+
+    await lua.ready(root);
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('patch_commands', 1),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('despawn_commands', 1),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('first_state', 'hot'),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('second_state', 'warm'),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('chunk_unloaded', true),
+    );
+  });
 
   test('Lua system dependency cycles fail before handlers run', () async {
     final engine = EngineContext();

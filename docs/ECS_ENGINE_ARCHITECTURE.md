@@ -117,6 +117,9 @@ Mutable parent components must never be retained across this boundary.
   default with their original stack trace. `GameApp.addApplyDeferred` inserts
   an exclusive synchronization point so later systems in the same schedule
   can deterministically observe commands emitted by earlier systems.
+  Creation, bundle patching, flat destruction, and recursive hierarchy
+  destruction all have ordered batch forms so procedural worlds can express a
+  complete streaming lifecycle with one command entry per phase.
 - `EventBus`: typed immediate listeners plus bounded retained streams.
   `EventReader<T>` cursors are independent, so one system never consumes
   another system's events; slow readers receive an explicit missed-event
@@ -416,6 +419,13 @@ but queues one deferred materialization operation for the complete batch. Lua's
 `Commands.spawn_batch` expands component requirements before crossing the host
 boundary and returns ids in input order, making generated levels efficient
 without weakening normal lifecycle hooks or deterministic ordering.
+`World.addAllBatch` validates liveness and expands every native requirement
+before its first patch; deferred `Commands.addAllBatch` carries matching
+entity/bundle arrays through one command entry. Lua's `Commands.add_batch`
+performs the equivalent named reflected-component update in one host call and
+one deferred operation. Flat and hierarchy-aware batch despawn APIs complete
+the symmetry needed by chunk streaming and encounter cleanup, deduplicating
+overlapping recursive roots while preserving deterministic child-first order.
 `World.patchRuntime` provides the equivalent addition/replacement/removal batch
 for dynamic component keys. The Lua bridge uses it when mirroring a script
 bundle, so any number of Lua-defined component keys are synchronized with one

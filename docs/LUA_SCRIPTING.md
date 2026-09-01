@@ -589,6 +589,25 @@ This is the preferred primitive for procedural levels, tile fields, crowds,
 and loot waves. Input order, returned-id order, component lifecycle observers,
 and entity-spawn observers remain deterministic.
 
+The same content can be patched and unloaded without one Lua-to-Dart call or
+command entry per entity:
+
+```lua
+Commands.add_batch({
+  { entity = enemies[1], components = { enemy = { health = 60 } } },
+  { entity = enemies[2], components = { enemy = { health = 80 } } },
+})
+
+Commands.despawn_recursive_batch(enemies)
+```
+
+`add_batch` validates and expands all component bundles before queuing one
+ordered deferred patch. `despawn_batch` removes only the listed entities;
+`despawn_recursive_batch` snapshots each root hierarchy at execution time,
+deduplicates overlapping roots, unregisters scene paths, and destroys children
+before parents. Together with `spawn_batch`, these are the primary primitives
+for streamed Lua-authored chunks and encounter lifecycles.
+
 State-owned scene content can be created without a cleanup system:
 
 ```lua

@@ -3197,10 +3197,31 @@ class LuaBehaviorRuntime {
               returnType: 'integer[]',
             ),
           ),
+          'add_batch': (
+            callback: placeholder('Commands.add_batch'),
+            doc: doc(
+              'Queues component bundles for many live entities as one command.',
+              [
+                DocParam(
+                  'patches',
+                  'ComponentBatchPatch[]',
+                  'Entity patches in deterministic order.',
+                ),
+              ],
+              returns: 'Updated entity identifiers in matching order.',
+              returnType: 'integer[]',
+            ),
+          ),
           'despawn': (
             callback: placeholder('Commands.despawn'),
             doc: doc('Queues an entity and its components for destruction.', [
               DocParam('entity', 'integer', 'Entity identifier.'),
+            ]),
+          ),
+          'despawn_batch': (
+            callback: placeholder('Commands.despawn_batch'),
+            doc: doc('Queues many entities for destruction as one command.', [
+              DocParam('entities', 'integer[]', 'Entity identifiers.'),
             ]),
           ),
           'despawn_recursive': (
@@ -3208,6 +3229,13 @@ class LuaBehaviorRuntime {
             doc: doc('Queues an entity hierarchy for recursive destruction.', [
               DocParam('entity', 'integer', 'Root entity identifier.'),
             ]),
+          ),
+          'despawn_recursive_batch': (
+            callback: placeholder('Commands.despawn_recursive_batch'),
+            doc: doc(
+              'Queues several hierarchies for child-first destruction as one command.',
+              [DocParam('roots', 'integer[]', 'Root entity identifiers.')],
+            ),
           ),
           'add': (
             callback: placeholder('Commands.add'),
@@ -4101,6 +4129,45 @@ class LuaBehaviorRuntime {
         }
       }, name: 'lua synchronize spawn batch');
       return [for (final entity in entities) entity.id];
+    });
+    _expose('command_add_batch', (args) {
+      final rawPatches = _objectList(_argument(args, 0));
+      final patches =
+          <
+            ({
+              Entity entity,
+              Map<String, Object?> bundle,
+              List<String> order,
+              Set<String> roots,
+            })
+          >[];
+      for (final raw in rawPatches) {
+        final patch = _stringObjectMap(_portableScriptValue(raw));
+        final entity = Entity((patch['entity'] as num).toInt());
+        if (!engine.world.isAlive(entity)) {
+          throw StateError('Batch patch entity $entity is not alive');
+        }
+        final bundle = _stringObjectMap(patch['bundle']);
+        final order = _stringList(patch['order']);
+        final roots = _stringList(patch['roots']).toSet();
+        patches.add((
+          entity: entity,
+          bundle: bundle,
+          order: order,
+          roots: roots,
+        ));
+      }
+      engine.world.defer((_) {
+        for (final patch in patches) {
+          for (final name in patch.order) {
+            if (patch.roots.contains(name) ||
+                !_hasNamedComponent(patch.entity, name)) {
+              _addNamedComponent(patch.entity, name, patch.bundle[name]);
+            }
+          }
+        }
+      }, name: 'lua add component batch (${patches.length} entities)');
+      return [for (final patch in patches) patch.entity.id];
     });
     _expose('remove_component', (args) {
       final entity = _entity(args);
@@ -6583,6 +6650,38 @@ class LuaBehaviorRuntime {
       });
       return null;
     });
+    _expose('entity_destroy_batch', (args) {
+      final entities = [
+        for (final value in _objectList(_argument(args, 0)))
+          Entity((value as num).toInt()),
+      ];
+      final recursive = args.length > 1 && _scalar(args, 1) == true;
+      if (entities.toSet().length != entities.length) {
+        throw ArgumentError('Despawn batch contains duplicate entity ids');
+      }
+      engine.world.defer(
+        (world) {
+          final ordered = <Entity>[];
+          final seen = <Entity>{};
+          for (final entity in entities) {
+            final candidates = recursive
+                ? hierarchyPostOrder(world, entity)
+                : <Entity>[entity];
+            for (final candidate in candidates) {
+              if (seen.add(candidate)) ordered.add(candidate);
+            }
+          }
+          for (final entity in ordered) {
+            sceneTree?.unregister(entity);
+          }
+          world.destroyBatch(ordered);
+        },
+        name: recursive
+            ? 'lua despawn hierarchy batch (${entities.length} roots)'
+            : 'lua despawn batch (${entities.length} entities)',
+      );
+      return null;
+    });
     _expose('draw_sphere', (args) {
       final entity = _entity(args);
       final name = _string(args, 1);
@@ -7580,8 +7679,36 @@ function Commands.spawn_batch(bundles)
   end
   return command_spawn_batch(expanded)
 end
+function Commands.add_batch(patches)
+  if type(patches) ~= 'table' then
+    error('Commands.add_batch patches must be an array')
+  end
+  local expanded, entities = {}, {}
+  for index, patch in ipairs(patches) do
+    if type(patch) ~= 'table' or type(patch.entity) ~= 'number' or
+      type(patch.components) ~= 'table' then
+      error('Component batch patch ' .. index .. ' requires entity and components')
+    end
+    local roots = {}
+    for name, _ in pairs(patch.components) do table.insert(roots, name) end
+    table.sort(roots)
+    local bundle, order = __node_expand_bundle(patch.components)
+    expanded[index] = {
+      entity = patch.entity, bundle = bundle, order = order, roots = roots,
+    }
+    entities[index] = patch.entity
+  end
+  command_add_batch(expanded)
+  return entities
+end
 function Commands.despawn(entity) return entity_destroy(entity) end
+function Commands.despawn_batch(entities)
+  return entity_destroy_batch(entities or {}, false)
+end
 function Commands.despawn_recursive(entity) return entity_destroy_recursive(entity) end
+function Commands.despawn_recursive_batch(roots)
+  return entity_destroy_batch(roots or {}, true)
+end
 function Commands.add(entity, component, values)
   local bundle, order = __node_expand_bundle({ [component] = values or {} })
   return command_add_bundle(entity, bundle, order, component)

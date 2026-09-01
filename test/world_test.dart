@@ -510,6 +510,59 @@ void main() {
     expect(invalid.validateStorage().pendingCommands, 0);
   });
 
+  test('commands batch-patch and batch-despawn through one boundary', () {
+    final world = World();
+    final entities = world.createBatch([
+      [Position(1)],
+      [Position(2)],
+      [Position(3)],
+    ]);
+    final commands = Commands(world);
+
+    commands.addAllBatch(entities, [
+      [Velocity(10)],
+      [Velocity(20)],
+      [Velocity(30)],
+    ]);
+    expect(world.validateStorage().pendingCommands, 1);
+    expect(entities.every((entity) => !world.has<Velocity>(entity)), isTrue);
+
+    world.flush();
+    expect(entities.map((entity) => world.get<Velocity>(entity).x), [
+      10,
+      20,
+      30,
+    ]);
+
+    commands.despawnBatch(entities);
+    expect(world.validateStorage().pendingCommands, 1);
+    world.flush();
+    expect(entities.every((entity) => !world.isAlive(entity)), isTrue);
+    expect(world.validateStorage().entities, 0);
+  });
+
+  test('batch patch validation completes before the first entity changes', () {
+    final world = World(
+      componentRegistry: (ComponentRegistry()
+        ..register<Position>(
+          requires: {
+            Velocity: () => throw StateError('invalid patch requirement'),
+          },
+        )),
+    );
+    final entities = world.createBatch([const [], const []]);
+
+    expect(
+      () => world.addAllBatch(entities, [
+        [Acceleration(1)],
+        [Position(2)],
+      ]),
+      throwsStateError,
+    );
+    expect(world.has<Acceleration>(entities[0]), isFalse);
+    expect(world.has<Position>(entities[1]), isFalse);
+  });
+
   test('native bundles materialize and insert with one archetype move', () {
     final world = World();
     final lifecycle = <String>[];
