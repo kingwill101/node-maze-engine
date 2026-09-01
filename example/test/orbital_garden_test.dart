@@ -22,6 +22,9 @@ void main() {
       app.context.resources.get<GardenScene>().director.id,
       greaterThan(0),
     );
+    final camera = app.context.resources.get<GardenScene>().camera;
+    expect(app.context.world.get<SceneCamera3d>(camera).active, isTrue);
+    expect(app.context.world.has<SceneCameraController3d>(camera), isTrue);
     expect(app.context.world.query<OrbitMotion>().length, 10);
     expect(
       app.context.resources.get<StateMachine<GardenPhase>>().current,
@@ -36,6 +39,7 @@ void main() {
     expect(app.subApps.keys, contains('render'));
     expect(app.subApps.keys, contains('telemetry'));
     expect(app.plugins, contains('node.input'));
+    expect(app.plugins, contains('node.camera_controllers'));
     expect(
       app.context.resources.get<ActionInput>().bindingsFor('garden_right'),
       containsAll(['KeyD', 'ArrowRight']),

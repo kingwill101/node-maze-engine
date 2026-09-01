@@ -49,7 +49,10 @@ class OrbitalGardenPlugin implements DependentGamePlugin {
   const OrbitalGardenPlugin();
 
   @override
-  Iterable<GamePlugin> get dependencies => const [SceneRenderPlugin()];
+  Iterable<GamePlugin> get dependencies => const [
+    SceneRenderPlugin(),
+    SceneCameraControllerPlugin(),
+  ];
 
   @override
   String get name => 'example.orbital_garden';
@@ -333,9 +336,10 @@ class OrbitCompleted {
 }
 
 class GardenScene {
-  const GardenScene(this.director, this.pilot);
+  const GardenScene(this.director, this.pilot, this.camera);
   final Entity director;
   final Entity pilot;
+  final Entity camera;
 }
 
 class GardenPilot {
@@ -464,8 +468,33 @@ class SeedGardenSystem implements EngineSystem {
         roughness: .18,
       ),
     ]);
-    context.resources.insert(GardenScene(director.id, pilot.id));
+    final cameraPosition = Vector3(0, 7.5, 13);
+    final cameraTarget = Vector3(0, .4, 0);
+    final camera = commands.spawnScoped(GardenPhase.orbiting, [
+      LocalTransform(
+        translation: cameraPosition,
+        rotation: _lookAtRotation(cameraPosition, cameraTarget),
+      ),
+      SceneCamera3d(active: true, fovRadians: .78, near: .05),
+      SceneCameraController3d(
+        kind: SceneCameraControllerKind.follow,
+        targetEntity: pilot.id,
+        distance: 15,
+        yaw: math.pi,
+        pitch: .5,
+        lookHeight: .2,
+        smoothing: .18,
+      ),
+    ]);
+    context.resources.insert(GardenScene(director.id, pilot.id, camera.id));
   }
+}
+
+Quaternion _lookAtRotation(Vector3 position, Vector3 target) {
+  final forward = (target - position)..normalize();
+  final right = Vector3(0, 1, 0).cross(forward)..normalize();
+  final up = forward.cross(right)..normalize();
+  return Quaternion.fromRotation(Matrix3.columns(right, up, forward));
 }
 
 class MoveGardenPilotSystem implements EngineSystem {

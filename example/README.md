@@ -25,6 +25,8 @@ It demonstrates:
   gameplay actions without a second movement path;
 - `NodeSceneView` owning the frame-to-frame ECS update, render-sub-app
   extraction, Flutter Scene realization, and scene-wide renderer setup;
+- an active ECS `SceneCamera3d` and follow controller consumed automatically by
+  `NodeSceneView`, with no host-owned Flutter Scene camera construction;
 - explicit `GameApp.start()` initialization, separating one-time startup and
   initial state entry from ordinary frame advancement;
 - native/Lua `AppLifecycle` exit requests handed to the Flutter host through

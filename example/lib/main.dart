@@ -191,12 +191,6 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
             Positioned.fill(
               child: NodeSceneView(
                 app: game,
-                camera: PerspectiveCamera(
-                  position: vm.Vector3(0, 7.5, 13),
-                  target: vm.Vector3(0, .4, 0),
-                  fovRadiansY: .78,
-                  fovNear: .05,
-                ),
                 environment: game.context.resources
                     .get<GardenEnvironment>()
                     .value,

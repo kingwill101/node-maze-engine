@@ -10,7 +10,8 @@ import 'render_plugin.dart';
 ///
 /// It advances the ECS, reads its extracted render sub-app, configures
 /// scene-wide renderer state, realizes every entity, and rebuilds each tick.
-/// Games still own their camera and may inject a customized adapter or scene.
+/// The active extracted [SceneCamera3d] is used automatically. Games may still
+/// override it with a fixed camera, camera builder, or multi-view builder.
 class NodeSceneView extends StatefulWidget {
   const NodeSceneView({
     required this.app,
@@ -133,9 +134,15 @@ class _NodeSceneViewState extends State<NodeSceneView> {
     if (widget.environment case final environment?) {
       _adapter.configureEnvironment(_scene, environment);
     }
+    final useExtractedCamera =
+        widget.camera == null &&
+        widget.cameraBuilder == null &&
+        widget.viewsBuilder == null;
     return SceneView(
       _scene,
-      camera: widget.camera,
+      camera:
+          widget.camera ??
+          (useExtractedCamera ? _adapter.camera(extracted) : null),
       cameraBuilder: widget.cameraBuilder,
       viewsBuilder: widget.viewsBuilder,
       autoTick: widget.autoTick,
