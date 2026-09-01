@@ -122,7 +122,8 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_sceneSweptGeometryBinding())
       ..registerComponent(_sceneTrailBinding())
       ..registerComponent(_sceneInstancedMeshBinding())
-      ..registerComponent(_sceneBillboardBatchBinding());
+      ..registerComponent(_sceneBillboardBatchBinding())
+      ..registerComponent(_sceneProceduralMeshBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -1818,6 +1819,182 @@ SceneBillboardFacing _decodeBillboardFacing(String value) => switch (value) {
   'velocity_stretched' ||
   'velocityStretched' => SceneBillboardFacing.velocityStretched,
   _ => SceneBillboardFacing.values.byName(value),
+};
+
+ReflectedNativeComponent<SceneProceduralMesh3d> _sceneProceduralMeshBinding() =>
+    ReflectedNativeComponent<SceneProceduralMesh3d>(
+      name: 'scene_procedural_mesh',
+      schema: _renderSchema(
+        const {
+          'positions': <Object?>[],
+          'topology': 'triangles',
+          'dynamic': false,
+          'visible': true,
+          'render_layer': 1,
+          'raycastable': true,
+          'attributes': <Object?, Object?>{},
+          'morph_targets': <Object?>[],
+          'revision': 0,
+        },
+        const {
+          'positions': {'type': 'table'},
+          'normals': {'type': 'table'},
+          'tex_coords': {'type': 'table'},
+          'tex_coords_1': {'type': 'table'},
+          'colors': {'type': 'table'},
+          'tangents': {'type': 'table'},
+          'indices': {'type': 'table'},
+          'topology': {'type': 'string'},
+          'dynamic': {'type': 'boolean'},
+          'visible': {'type': 'boolean'},
+          'render_layer': {'type': 'integer', 'min': 0},
+          'raycastable': {'type': 'boolean'},
+          'attributes': {'type': 'table'},
+          'morph_targets': {'type': 'table'},
+          'morph_weights': {'type': 'table'},
+          'revision': {'type': 'integer', 'min': 0},
+        },
+      ),
+      encoder: (value) => {
+        'positions': List<double>.of(value.positions),
+        if (value.normals != null) 'normals': List<double>.of(value.normals!),
+        if (value.texCoords != null)
+          'tex_coords': List<double>.of(value.texCoords!),
+        if (value.texCoords1 != null)
+          'tex_coords_1': List<double>.of(value.texCoords1!),
+        if (value.colors != null) 'colors': List<double>.of(value.colors!),
+        if (value.tangents != null)
+          'tangents': List<double>.of(value.tangents!),
+        if (value.indices != null) 'indices': List<int>.of(value.indices!),
+        'topology': _meshTopologyName(value.topology),
+        'dynamic': value.dynamic,
+        'visible': value.visible,
+        'render_layer': value.renderLayer,
+        'raycastable': value.raycastable,
+        'attributes': {
+          for (final entry in value.attributes.entries)
+            entry.key: {
+              'components': entry.value.components,
+              'data': List<double>.of(entry.value.data),
+            },
+        },
+        'morph_targets': [
+          for (final target in value.morphTargets) _sceneMorphTargetMap(target),
+        ],
+        if (value.morphWeights != null)
+          'morph_weights': List<double>.of(value.morphWeights!),
+        'revision': value.revision,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'positions': const <Object?>[],
+          'topology': 'triangles',
+          'dynamic': false,
+          'visible': true,
+          'render_layer': 1,
+          'raycastable': true,
+          'attributes': const <Object?, Object?>{},
+          'morph_targets': const <Object?>[],
+          'revision': 0,
+          ...?(raw as Map?),
+        };
+        return SceneProceduralMesh3d(
+          positions: _decodeNumberList(data['positions']),
+          normals: data['normals'] == null
+              ? null
+              : _decodeNumberList(data['normals']),
+          texCoords: data['tex_coords'] == null
+              ? null
+              : _decodeNumberList(data['tex_coords']),
+          texCoords1: data['tex_coords_1'] == null
+              ? null
+              : _decodeNumberList(data['tex_coords_1']),
+          colors: data['colors'] == null
+              ? null
+              : _decodeNumberList(data['colors']),
+          tangents: data['tangents'] == null
+              ? null
+              : _decodeNumberList(data['tangents']),
+          indices: data['indices'] == null
+              ? null
+              : [
+                  for (final value in data['indices']! as List)
+                    (value as num).round(),
+                ],
+          topology: _decodeMeshTopology(data['topology']! as String),
+          dynamic: data['dynamic']! as bool,
+          visible: data['visible']! as bool,
+          renderLayer: (data['render_layer']! as num).toInt(),
+          raycastable: data['raycastable']! as bool,
+          attributes: _decodeVertexAttributes(data['attributes']),
+          morphTargets: [
+            for (final target in data['morph_targets']! as List)
+              _decodeSceneMorphTarget(target),
+          ],
+          morphWeights: data['morph_weights'] == null
+              ? null
+              : _decodeNumberList(data['morph_weights']),
+          revision: (data['revision']! as num).toInt(),
+        );
+      },
+    );
+
+List<double> _decodeNumberList(Object? raw) => [
+  for (final value in raw! as List) (value as num).toDouble(),
+];
+
+Map<String, SceneVertexAttribute3d> _decodeVertexAttributes(Object? raw) => {
+  for (final entry in (raw! as Map).entries)
+    entry.key.toString(): _decodeVertexAttribute(entry.value),
+};
+
+SceneVertexAttribute3d _decodeVertexAttribute(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneVertexAttribute3d(
+    components: (data['components'] as num? ?? 1).toInt(),
+    data: _decodeNumberList(data['data'] ?? const <Object?>[]),
+  );
+}
+
+Map<String, Object?> _sceneMorphTargetMap(SceneMorphTarget3d value) => {
+  'name': value.name,
+  'position_deltas': List<double>.of(value.positionDeltas),
+  if (value.normalDeltas != null)
+    'normal_deltas': List<double>.of(value.normalDeltas!),
+  if (value.tangentDeltas != null)
+    'tangent_deltas': List<double>.of(value.tangentDeltas!),
+  'default_weight': value.defaultWeight,
+};
+
+SceneMorphTarget3d _decodeSceneMorphTarget(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneMorphTarget3d(
+    name: data['name'] as String? ?? '',
+    positionDeltas: _decodeNumberList(
+      data['position_deltas'] ?? const <Object?>[],
+    ),
+    normalDeltas: data['normal_deltas'] == null
+        ? null
+        : _decodeNumberList(data['normal_deltas']),
+    tangentDeltas: data['tangent_deltas'] == null
+        ? null
+        : _decodeNumberList(data['tangent_deltas']),
+    defaultWeight: (data['default_weight'] as num? ?? 0).toDouble(),
+  );
+}
+
+String _meshTopologyName(SceneMeshTopology value) => switch (value) {
+  SceneMeshTopology.triangles => 'triangles',
+  SceneMeshTopology.triangleStrip => 'triangle_strip',
+  SceneMeshTopology.lines => 'lines',
+  SceneMeshTopology.lineStrip => 'line_strip',
+  SceneMeshTopology.points => 'points',
+};
+
+SceneMeshTopology _decodeMeshTopology(String value) => switch (value) {
+  'triangle_strip' || 'triangleStrip' => SceneMeshTopology.triangleStrip,
+  'line_strip' || 'lineStrip' => SceneMeshTopology.lineStrip,
+  _ => SceneMeshTopology.values.byName(value),
 };
 
 String _materialKindName(SceneMaterialKind value) => switch (value) {

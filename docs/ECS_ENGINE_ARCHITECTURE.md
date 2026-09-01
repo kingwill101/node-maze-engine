@@ -211,6 +211,12 @@ Mutable parent components must never be retained across this boundary.
   prefabs preserve trail resets, arbitrary per-instance matrices and custom
   attributes, billboard flipbooks and velocity stretching, batch capacities,
   and renderer synchronization revisions.
+- `SceneProceduralMesh3d` is reflected without reducing it to primitive meshes:
+  Lua prefabs and archives retain every standard vertex stream, topology,
+  indices, arbitrary named attributes, morph targets and weights, dynamic
+  upload policy, picking/layer state, and geometry revisions. Decoding uses the
+  native mesh constructor so vertex-count and index-range invariants remain
+  identical across Dart, Lua, and serialized scenes.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

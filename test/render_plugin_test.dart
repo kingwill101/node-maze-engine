@@ -543,6 +543,88 @@ void main() {
     );
   });
 
+  test('procedural geometry round-trips every retained stream', () async {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final mesh = SceneProceduralMesh3d(
+      positions: const [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      normals: const [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      texCoords: const [0, 0, 1, 0, 0, 1],
+      texCoords1: const [0, 1, 1, 1, 0, 0],
+      colors: const [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1],
+      tangents: const [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1],
+      indices: const [0, 1, 2],
+      topology: SceneMeshTopology.triangleStrip,
+      dynamic: true,
+      visible: false,
+      renderLayer: 5,
+      raycastable: false,
+      attributes: {
+        'wind': SceneVertexAttribute3d(
+          components: 2,
+          data: const [.1, .2, .3, .4, .5, .6],
+        ),
+      },
+      morphTargets: [
+        SceneMorphTarget3d(
+          name: 'smile',
+          positionDeltas: const [0, .1, 0, 0, .1, 0, 0, .1, 0],
+          normalDeltas: const [0, 0, 0, 0, 0, 0, 0, 0, 0],
+          tangentDeltas: const [0, 0, 0, 0, 0, 0, 0, 0, 0],
+          defaultWeight: .25,
+        ),
+      ],
+      morphWeights: const [.75],
+      revision: 17,
+    );
+    final entity = app.context.world.create([LocalTransform(), mesh]);
+    final codec = SceneArchive(
+      app.context.resources.get<SceneArchiveCodecRegistry>(),
+    );
+    final archive = codec.capture(
+      app.context.world,
+      SceneTree(),
+      entities: [entity],
+    );
+    final restoredWorld = World();
+    codec.restore(restoredWorld, SceneTree(), archive);
+
+    final restored = restoredWorld.query<SceneProceduralMesh3d>().single.$2;
+    expect(restored.positions, mesh.positions);
+    expect(restored.normals, mesh.normals);
+    expect(restored.texCoords1, mesh.texCoords1);
+    expect(restored.colors, mesh.colors);
+    expect(restored.tangents, mesh.tangents);
+    expect(restored.indices, [0, 1, 2]);
+    expect(restored.topology, SceneMeshTopology.triangleStrip);
+    expect(restored.attributes['wind']?.data, [.1, .2, .3, .4, .5, .6]);
+    expect(restored.morphTargets.single.name, 'smile');
+    expect(restored.morphTargets.single.defaultWeight, .25);
+    expect(restored.morphWeights, [.75]);
+    expect(restored.revision, 17);
+    await app.dispose();
+  });
+
+  test('reflected procedural geometry retains stream invariants', () {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final binding = app.context.resources
+        .get<NativeComponentBindingRegistry>()
+        .byName('scene_procedural_mesh')!;
+    expect(
+      () => binding.decode({
+        'positions': [0, 0, 0, 1, 0, 0],
+        'colors': [1, 1, 1, 1],
+      }),
+      throwsArgumentError,
+    );
+    expect(
+      () => binding.decode({
+        'positions': [0, 0, 0],
+        'indices': [2],
+      }),
+      throwsRangeError,
+    );
+  });
+
   test('render-policy-only entities survive render extraction', () async {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     final entity = app.context.world.create([

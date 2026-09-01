@@ -91,6 +91,8 @@ It demonstrates:
 - reflected trails, instanced meshes, and billboard batches with reset/revision
   state, arbitrary transforms and custom instance attributes, flipbooks, and
   velocity stretching;
+- reflected procedural meshes with complete vertex streams, indices, topology,
+  arbitrary attributes, morph targets/weights, and live upload revisions;
 - tracked scene-instance IDs with engine-owned inspection and teardown;
 - an interactive lab HUD that pauses, single-steps, spawns visible archived
   scene instances, and deterministically despawns the newest instance;

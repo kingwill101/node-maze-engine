@@ -2290,6 +2290,60 @@ void main() {
     },
   );
 
+  test('Lua data prefabs create reflected procedural geometry', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Prefab.define('morphing_flag', {
+        components = {
+          scene_procedural_mesh = {
+            positions = { 0, 0, 0, 1, 0, 0, 0, 1, 0 },
+            normals = { 0, 0, 1, 0, 0, 1, 0, 0, 1 },
+            tex_coords = { 0, 0, 1, 0, 0, 1 },
+            colors = { 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1 },
+            indices = { 0, 1, 2 }, topology = 'triangle_strip',
+            dynamic = true, render_layer = 5, raycastable = false,
+            attributes = {
+              wind = { components = 2, data = { 0.1, 0.2, 0.3, 0.4, 0.5, 0.6 } },
+            },
+            morph_targets = {
+              {
+                name = 'flutter',
+                position_deltas = { 0, 0.1, 0, 0, 0.1, 0, 0, 0.1, 0 },
+                default_weight = 0.25,
+              },
+            },
+            morph_weights = { 0.75 }, revision = 17,
+          },
+        },
+      })
+
+      function ready(root)
+        Prefab.instantiate('morphing_flag', '/root/flag', 0, 0, 0)
+      end
+    ''');
+
+    await lua.ready(root);
+    final entity = tree.getNode('/root/flag')!;
+    final mesh = engine.world.get<SceneProceduralMesh3d>(entity);
+    expect(mesh.topology, SceneMeshTopology.triangleStrip);
+    expect(mesh.dynamic, isTrue);
+    expect(mesh.attributes['wind']?.components, 2);
+    expect(mesh.morphTargets.single.name, 'flutter');
+    expect(mesh.morphWeights, [.75]);
+    expect(mesh.revision, 17);
+    app.update(0);
+    final extracted = SceneRenderPlugin.sceneOf(app).entities
+        .singleWhere((item) => item.entity == entity)
+        .proceduralMesh;
+    expect(extracted?.attributes['wind']?.data, [.1, .2, .3, .4, .5, .6]);
+    expect(extracted?.morphTargets.single.defaultWeight, .25);
+    await app.dispose();
+  });
+
   test('Lua resolves render-geometry picks to ECS entities', () async {
     final engine = EngineContext();
     final entity = engine.world.create([ScriptProperties()]);
