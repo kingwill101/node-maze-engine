@@ -37,6 +37,13 @@ class _QueuedWorldCommand {
   final CommandErrorHandler? onError;
 }
 
+typedef _PreparedComponentPatch = ({
+  Entity entity,
+  Map<Object, Object?> values,
+  List<(Object, Object?)> removed,
+  List<(Object, Object?, Object?, bool)> updated,
+});
+
 typedef ComponentAddedObserver<T extends Object> = void Function(
   World world,
   Entity entity,
@@ -1093,6 +1100,16 @@ class World {
     Iterable<Object> remove = const [],
   }) {
     _requireStructuralMutationAllowed();
+    _applyPreparedComponentPatch(
+      _prepareComponentPatch(entity, upsert: upsert, remove: remove),
+    );
+  }
+
+  _PreparedComponentPatch _prepareComponentPatch(
+    Entity entity, {
+    required Map<Object, Object?> upsert,
+    required Iterable<Object> remove,
+  }) {
     _requireAlive(entity);
     final removals = remove.toList(growable: false);
     if (removals.toSet().length != removals.length) {
@@ -1173,10 +1190,17 @@ class World {
       updated.add((key, values[key], value, added));
       values[key] = value;
     }
-    if (removed.isEmpty && updated.isEmpty) return;
+    return (entity: entity, values: values, removed: removed, updated: updated);
+  }
+
+  void _applyPreparedComponentPatch(_PreparedComponentPatch patch) {
+    if (patch.removed.isEmpty && patch.updated.isEmpty) return;
+    final entity = patch.entity;
+    final removed = patch.removed;
+    final updated = patch.updated;
     final structural = removed.isNotEmpty || updated.any((value) => value.$4);
     if (structural) {
-      _replaceArchetype(entity, values);
+      _replaceArchetype(entity, patch.values);
     } else {
       for (final (key, _, value, _) in updated) {
         _writeArchetypeValue(entity, key, value);
@@ -1209,6 +1233,7 @@ class World {
     required Iterable<Map<Object, Object?>> upsert,
     Iterable<Iterable<Object>>? remove,
   }) {
+    _requireStructuralMutationAllowed();
     final ids = List<Entity>.unmodifiable(entities);
     final updates = [
       for (final values in upsert) Map<Object, Object?>.unmodifiable(values),
@@ -1225,12 +1250,16 @@ class World {
     if (ids.toSet().length != ids.length) {
       throw ArgumentError('Component patch batch contains duplicate entities');
     }
-    for (var index = 0; index < ids.length; index++) {
-      patchComponentKeys(
-        ids[index],
-        upsert: updates[index],
-        remove: removals[index],
-      );
+    final patches = <_PreparedComponentPatch>[
+      for (var index = 0; index < ids.length; index++)
+        _prepareComponentPatch(
+          ids[index],
+          upsert: updates[index],
+          remove: removals[index],
+        ),
+    ];
+    for (final patch in patches) {
+      _applyPreparedComponentPatch(patch);
     }
   }
 

@@ -3097,6 +3097,32 @@ void main() {
     );
   });
 
+  test('Lua component batches reject duplicate entity transactions', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final target = engine.world.create();
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Component.define('marker', { value = 0 })
+      function ready(host)
+        Commands.add_batch({
+          { entity = $target, components = { marker = { value = 1 } } },
+          { entity = $target, components = { marker = { value = 2 } } },
+        })
+      end
+    ''');
+
+    await expectLater(lua.ready(root), throwsArgumentError);
+    expect(
+      engine.world.hasRuntime(
+        target,
+        const RuntimeComponentKey('node.lua', 'marker'),
+      ),
+      isFalse,
+    );
+    expect(engine.world.validateStorage().pendingCommands, 0);
+  });
+
   test('Lua system dependency cycles fail before handlers run', () async {
     final engine = EngineContext();
     final root = engine.world.create([Transform3(0, 0, 0)]);

@@ -4188,7 +4188,13 @@ class LuaBehaviorRuntime {
           roots: roots,
         ));
       }
+      if (patches.map((patch) => patch.entity).toSet().length !=
+          patches.length) {
+        throw ArgumentError('Lua component batch contains duplicate entities');
+      }
       engine.world.defer((_) {
+        final entities = <Entity>[];
+        final updates = <Map<Object, Object?>>[];
         for (final patch in patches) {
           final selected = <String, Object?>{};
           for (final name in patch.order) {
@@ -4197,8 +4203,11 @@ class LuaBehaviorRuntime {
               selected[name] = patch.bundle[name];
             }
           }
-          _patchNamedComponents(patch.entity, upsert: selected);
+          final prepared = _namedComponentPatch(patch.entity, upsert: selected);
+          entities.add(patch.entity);
+          updates.add(prepared.upsert);
         }
+        engine.world.patchComponentKeysBatch(entities, upsert: updates);
       }, name: 'lua add component batch (${patches.length} entities)');
       return [for (final patch in patches) patch.entity.id];
     });
@@ -4228,7 +4237,13 @@ class LuaBehaviorRuntime {
           },
         ));
       }
+      if (removals.map((request) => request.entity).toSet().length !=
+          removals.length) {
+        throw ArgumentError('Lua removal batch contains duplicate entities');
+      }
       engine.world.defer((_) {
+        final patches =
+            <({Map<Object, Object?> upsert, List<Object> remove})>[];
         for (final request in removals) {
           final removing = request.order.toSet();
           for (final name in request.order) {
@@ -4247,8 +4262,17 @@ class LuaBehaviorRuntime {
           }
         }
         for (final request in removals) {
-          _patchNamedComponents(request.entity, remove: request.order);
+          final prepared = _namedComponentPatch(
+            request.entity,
+            remove: request.order,
+          );
+          patches.add(prepared);
         }
+        engine.world.patchComponentKeysBatch(
+          [for (final request in removals) request.entity],
+          upsert: [for (final patch in patches) patch.upsert],
+          remove: [for (final patch in patches) patch.remove],
+        );
       }, name: 'lua remove component batch (${removals.length} entities)');
       return [for (final request in removals) request.entity.id];
     });
@@ -9809,6 +9833,19 @@ end
     Map<String, Object?> upsert = const {},
     Iterable<String> remove = const [],
   }) {
+    final patch = _namedComponentPatch(entity, upsert: upsert, remove: remove);
+    engine.world.patchComponentKeys(
+      entity,
+      upsert: patch.upsert,
+      remove: patch.remove,
+    );
+  }
+
+  ({Map<Object, Object?> upsert, List<Object> remove}) _namedComponentPatch(
+    Entity entity, {
+    Map<String, Object?> upsert = const {},
+    Iterable<String> remove = const [],
+  }) {
     final removals = remove.toList(growable: false);
     final values = <Object, Object?>{};
     final removalKeys = <Object>[];
@@ -9839,11 +9876,7 @@ end
     if (scriptMirrorChanged) {
       values[ScriptComponents] = ScriptComponents(scriptValues);
     }
-    engine.world.patchComponentKeys(
-      entity,
-      upsert: values,
-      remove: removalKeys,
-    );
+    return (upsert: values, remove: removalKeys);
   }
 
   void _removeNamedComponent(Entity entity, String name) {

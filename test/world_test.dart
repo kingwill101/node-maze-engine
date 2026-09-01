@@ -823,6 +823,44 @@ void main() {
     expect(world.validateStorage().pendingCommands, 0);
   });
 
+  test('mixed patch batches preflight every entity before mutation', () {
+    const base = RuntimeComponentKey('game', 'base');
+    const dependent = RuntimeComponentKey('game', 'dependent');
+    final registry = RuntimeComponentRegistry()
+      ..register(base, defaults: const {'ready': true})
+      ..register(
+        dependent,
+        requires: {
+          base: const {'ready': true},
+        },
+      );
+    final world = World(runtimeComponentRegistry: registry);
+    final first = world.create();
+    final second = world.create();
+    world.addRuntime(second, dependent, const {});
+    var notifications = 0;
+    world.observe<Position>(onAdd: (_, _, _) => notifications++);
+
+    expect(
+      () => world.patchComponentKeysBatch(
+        [first, second],
+        upsert: [
+          {Position: Position(7)},
+          const {},
+        ],
+        remove: const [
+          [],
+          [base],
+        ],
+      ),
+      throwsStateError,
+    );
+
+    expect(world.has<Position>(first), isFalse);
+    expect(world.hasRuntime(second, base), isTrue);
+    expect(notifications, 0);
+  });
+
   test(
     'runtime component requirements are enforced by every world mutation',
     () {

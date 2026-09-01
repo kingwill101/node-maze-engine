@@ -622,6 +622,9 @@ the portable scene-archive mirror, and moves each entity directly to its final
 archetype. The same one-transition path backs ordinary `Node.add_component`
 and deferred `Commands.add`, so choosing a batch API changes command/bridge
 amortization rather than component semantics.
+The complete batch is preflighted before any entity changes. Invalid
+requirements, protected removals, dead targets, or duplicate entity entries
+fail without partially applying earlier patches.
 
 State-owned scene content can be created without a cleanup system:
 
