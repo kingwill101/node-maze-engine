@@ -6962,6 +6962,102 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'CameraActionMapOptions',
+      description: 'Named actions translated into camera-controller intent.',
+      fields: [
+        FieldDoc(
+          key: 'move_left',
+          type: 'string',
+          description: 'Move-left action.',
+        ),
+        FieldDoc(
+          key: 'move_right',
+          type: 'string',
+          description: 'Move-right action.',
+        ),
+        FieldDoc(
+          key: 'move_down',
+          type: 'string',
+          description: 'Move-down action.',
+        ),
+        FieldDoc(
+          key: 'move_up',
+          type: 'string',
+          description: 'Move-up action.',
+        ),
+        FieldDoc(
+          key: 'move_forward',
+          type: 'string',
+          description: 'Move-forward action.',
+        ),
+        FieldDoc(
+          key: 'move_back',
+          type: 'string',
+          description: 'Move-back action.',
+        ),
+        FieldDoc(
+          key: 'look_horizontal',
+          type: 'string',
+          description: 'Signed horizontal-look action.',
+        ),
+        FieldDoc(
+          key: 'look_vertical',
+          type: 'string',
+          description: 'Signed vertical-look action.',
+        ),
+        FieldDoc(
+          key: 'pan_horizontal',
+          type: 'string',
+          description: 'Signed horizontal-pan action.',
+        ),
+        FieldDoc(
+          key: 'pan_vertical',
+          type: 'string',
+          description: 'Signed vertical-pan action.',
+        ),
+        FieldDoc(
+          key: 'dolly_in',
+          type: 'string',
+          description: 'Digital dolly-in action.',
+        ),
+        FieldDoc(
+          key: 'dolly_out',
+          type: 'string',
+          description: 'Digital dolly-out action.',
+        ),
+        FieldDoc(
+          key: 'dolly',
+          type: 'string',
+          description: 'Signed analog dolly action.',
+        ),
+        FieldDoc(
+          key: 'boost',
+          type: 'string',
+          description: 'Fly-camera boost action.',
+        ),
+        FieldDoc(
+          key: 'look_speed',
+          type: 'number',
+          description: 'Analog look radians per second.',
+        ),
+        FieldDoc(
+          key: 'pan_speed',
+          type: 'number',
+          description: 'Analog target-pan units per second.',
+        ),
+        FieldDoc(
+          key: 'dolly_speed',
+          type: 'number',
+          description: 'Proportional dolly units per second.',
+        ),
+        FieldDoc(
+          key: 'enabled',
+          type: 'boolean',
+          description: 'Whether action input is consumed.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'ScenePickOptions',
       description: 'Filtering options for render-geometry raycasts.',
       fields: [

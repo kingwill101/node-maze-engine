@@ -29,6 +29,9 @@ It demonstrates:
   `NodeSceneView`, with no host-owned Flutter Scene camera construction;
 - `FlutterCameraInput` routing mouse and trackpad look, pan, and dolly gestures
   into that active ECS camera controller;
+- `SceneCameraActionMap3d` translating keyboard/gamepad `ActionInput` values
+  into the same controller intent, authorable from Lua with
+  `Camera.action_map`;
 - explicit `GameApp.start()` initialization, separating one-time startup and
   initial state entry from ordinary frame advancement;
 - native/Lua `AppLifecycle` exit requests handed to the Flutter host through

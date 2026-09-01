@@ -64,6 +64,51 @@ class SceneCameraController3d {
   bool _initialized = false;
 }
 
+/// Named gameplay actions translated into camera-controller intent.
+class SceneCameraActionMap3d {
+  const SceneCameraActionMap3d({
+    this.moveLeft = 'camera_left',
+    this.moveRight = 'camera_right',
+    this.moveDown = 'camera_down',
+    this.moveUp = 'camera_up',
+    this.moveForward = 'camera_forward',
+    this.moveBack = 'camera_back',
+    this.lookHorizontal = 'camera_look_x',
+    this.lookVertical = 'camera_look_y',
+    this.panHorizontal = 'camera_pan_x',
+    this.panVertical = 'camera_pan_y',
+    this.dollyIn = 'camera_dolly_in',
+    this.dollyOut = 'camera_dolly_out',
+    this.dollyAnalog = 'camera_dolly',
+    this.boost = 'camera_boost',
+    this.lookSpeed = 2.4,
+    this.panSpeed = 1,
+    this.dollySpeed = 2,
+    this.enabled = true,
+  }) : assert(lookSpeed >= 0 && lookSpeed < double.infinity),
+       assert(panSpeed >= 0 && panSpeed < double.infinity),
+       assert(dollySpeed >= 0 && dollySpeed < double.infinity);
+
+  final String moveLeft;
+  final String moveRight;
+  final String moveDown;
+  final String moveUp;
+  final String moveForward;
+  final String moveBack;
+  final String lookHorizontal;
+  final String lookVertical;
+  final String panHorizontal;
+  final String panVertical;
+  final String dollyIn;
+  final String dollyOut;
+  final String dollyAnalog;
+  final String boost;
+  final double lookSpeed;
+  final double panSpeed;
+  final double dollySpeed;
+  final bool enabled;
+}
+
 class SceneCameraControllerPlugin implements GamePlugin {
   const SceneCameraControllerPlugin();
 
@@ -74,11 +119,62 @@ class SceneCameraControllerPlugin implements GamePlugin {
   void build(GameApp app) {
     app
       ..addPlugin(const TransformPlugin())
+      ..addPlugin(const InputPlugin())
+      ..addSystem(
+        ScheduleLabel.update,
+        const _SceneCameraActionInputSystem(),
+        label: 'camera.action_input',
+        before: const {'camera.controllers'},
+      )
       ..addSystem(
         ScheduleLabel.update,
         const _SceneCameraControllerSystem(),
         label: 'camera.controllers',
       );
+  }
+}
+
+class _SceneCameraActionInputSystem implements EngineSystem {
+  const _SceneCameraActionInputSystem();
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    final input = context.resources.get<ActionInput>();
+    for (final (entity, mapping)
+        in context.world.query<SceneCameraActionMap3d>()) {
+      if (!mapping.enabled) continue;
+      final controller = context.world.maybeGet<SceneCameraController3d>(
+        entity,
+      );
+      if (controller == null || !controller.enabled) continue;
+      controller.moveIntent.add(
+        Vector3(
+          input.axis(mapping.moveLeft, mapping.moveRight),
+          input.axis(mapping.moveDown, mapping.moveUp),
+          input.axis(mapping.moveBack, mapping.moveForward),
+        ),
+      );
+      controller.lookIntent.add(
+        Vector2(
+              input.value(mapping.lookHorizontal),
+              input.value(mapping.lookVertical),
+            ) *
+            (mapping.lookSpeed * deltaSeconds),
+      );
+      controller.panIntent.add(
+        Vector2(
+              input.value(mapping.panHorizontal),
+              input.value(mapping.panVertical),
+            ) *
+            (mapping.panSpeed * deltaSeconds),
+      );
+      controller.dollyIntent +=
+          (input.axis(mapping.dollyOut, mapping.dollyIn) +
+              input.value(mapping.dollyAnalog)) *
+          mapping.dollySpeed *
+          deltaSeconds;
+      controller.boost = input.pressed(mapping.boost);
+    }
   }
 }
 

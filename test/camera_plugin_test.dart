@@ -3,6 +3,47 @@ import 'package:node/node_engine.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test(
+    'camera action maps consume shared digital and analog actions',
+    () async {
+      final app = GameApp()..addPlugin(const SceneCameraControllerPlugin());
+      final input = app.context.resources.get<ActionInput>()
+        ..bind('strafe_right', const ['KeyD'])
+        ..bind('boost', const ['ShiftLeft'])
+        ..bindAxis('look_x', 'GamepadRightX');
+      final controller = SceneCameraController3d(
+        kind: SceneCameraControllerKind.fly,
+        moveSpeed: 2,
+        pitch: 0,
+      );
+      final camera = app.context.world.create([
+        LocalTransform(),
+        controller,
+        const SceneCameraActionMap3d(
+          moveRight: 'strafe_right',
+          lookHorizontal: 'look_x',
+          boost: 'boost',
+          lookSpeed: 2,
+        ),
+      ]);
+      input.buttons
+        ..press('KeyD')
+        ..press('ShiftLeft');
+      input.axes.set('GamepadRightX', .5);
+
+      app.update(.1);
+
+    expect(controller.yaw, closeTo(.1, 1e-7));
+      expect(controller.boost, isTrue);
+      expect(
+        app.context.world.get<LocalTransform>(camera).translation.length,
+        greaterThan(0),
+      );
+      expect(controller.moveIntent, Vector3.zero());
+      await app.dispose();
+    },
+  );
+
   test('fly controller consumes local movement intent', () async {
     final app = GameApp()..addPlugin(const SceneCameraControllerPlugin());
     final camera = app.context.world.create([

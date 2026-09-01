@@ -99,6 +99,8 @@ void main() {
     expect(annotations, contains('function Physics.contact_events()'));
     expect(annotations, contains('---@class CameraControllerOptions'));
     expect(annotations, contains('function Camera.controller('));
+    expect(annotations, contains('---@class CameraActionMapOptions'));
+    expect(annotations, contains('function Camera.action_map('));
     expect(annotations, contains('---@class ScenePickHit'));
     expect(annotations, contains('function Scene.pick('));
     expect(annotations, contains('function Scene.material_variant('));
@@ -1824,16 +1826,24 @@ void main() {
         Camera.controller(entity, {
           kind = 'fly', move_speed = 5, move_vertical = false
         })
+        Camera.action_map(entity, {
+          move_right = 'camera_test_right', look_horizontal = 'camera_test_look'
+        })
+        Input.bind('camera_test_right', 'KeyD')
+        Input.bind_axis('camera_test_look', 'GamepadRightX')
         Camera.look(entity, 0.25, 0)
         Camera.move(entity, { x = 0, y = 0, z = 1 })
       end
     ''');
 
     await lua.ready(camera);
+    engine.resources.get<ButtonInput<String>>().press('KeyD');
+    engine.resources.get<AxisInput<String>>().set('GamepadRightX', .5);
     app.update(.1);
 
     final controller = engine.world.get<SceneCameraController3d>(camera);
-    expect(controller.yaw, closeTo(.25, 1e-9));
+    expect(controller.yaw, greaterThan(.25));
+    expect(engine.world.has<SceneCameraActionMap3d>(camera), isTrue);
     expect(
       engine.world.get<LocalTransform>(camera).translation.length,
       greaterThan(0),

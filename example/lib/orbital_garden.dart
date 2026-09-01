@@ -67,7 +67,11 @@ class OrbitalGardenPlugin implements DependentGamePlugin {
       ..bindAxis('garden_horizontal', 'GamepadLeftX')
       ..bindAxis('garden_horizontal', 'VirtualMoveX')
       ..bindAxis('garden_depth', 'GamepadLeftY')
-      ..bindAxis('garden_depth', 'VirtualMoveY');
+      ..bindAxis('garden_depth', 'VirtualMoveY')
+      ..bind('camera_zoom_in', const ['KeyQ'])
+      ..bind('camera_zoom_out', const ['KeyE'])
+      ..bindAxis('camera_look_x', 'GamepadRightX')
+      ..bindAxis('camera_look_y', 'GamepadRightY');
     app.context.resources.get<AssetServer>()
       ..add(
         const TextAsset('The garden remembers every completed orbit.'),
@@ -484,6 +488,12 @@ class SeedGardenSystem implements EngineSystem {
         pitch: .5,
         lookHeight: .2,
         smoothing: .18,
+      ),
+      const SceneCameraActionMap3d(
+        dollyIn: 'camera_zoom_in',
+        dollyOut: 'camera_zoom_out',
+        lookHorizontal: 'camera_look_x',
+        lookVertical: 'camera_look_y',
       ),
     ]);
     context.resources.insert(GardenScene(director.id, pilot.id, camera.id));

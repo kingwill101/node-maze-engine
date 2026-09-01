@@ -7947,6 +7947,120 @@
           ]
         },
         {
+          "name": "CameraActionMapOptions",
+          "description": "Named actions translated into camera-controller intent.",
+          "fields": [
+            {
+              "key": "move_left",
+              "type": "string",
+              "description": "Move-left action.",
+              "required": false
+            },
+            {
+              "key": "move_right",
+              "type": "string",
+              "description": "Move-right action.",
+              "required": false
+            },
+            {
+              "key": "move_down",
+              "type": "string",
+              "description": "Move-down action.",
+              "required": false
+            },
+            {
+              "key": "move_up",
+              "type": "string",
+              "description": "Move-up action.",
+              "required": false
+            },
+            {
+              "key": "move_forward",
+              "type": "string",
+              "description": "Move-forward action.",
+              "required": false
+            },
+            {
+              "key": "move_back",
+              "type": "string",
+              "description": "Move-back action.",
+              "required": false
+            },
+            {
+              "key": "look_horizontal",
+              "type": "string",
+              "description": "Signed horizontal-look action.",
+              "required": false
+            },
+            {
+              "key": "look_vertical",
+              "type": "string",
+              "description": "Signed vertical-look action.",
+              "required": false
+            },
+            {
+              "key": "pan_horizontal",
+              "type": "string",
+              "description": "Signed horizontal-pan action.",
+              "required": false
+            },
+            {
+              "key": "pan_vertical",
+              "type": "string",
+              "description": "Signed vertical-pan action.",
+              "required": false
+            },
+            {
+              "key": "dolly_in",
+              "type": "string",
+              "description": "Digital dolly-in action.",
+              "required": false
+            },
+            {
+              "key": "dolly_out",
+              "type": "string",
+              "description": "Digital dolly-out action.",
+              "required": false
+            },
+            {
+              "key": "dolly",
+              "type": "string",
+              "description": "Signed analog dolly action.",
+              "required": false
+            },
+            {
+              "key": "boost",
+              "type": "string",
+              "description": "Fly-camera boost action.",
+              "required": false
+            },
+            {
+              "key": "look_speed",
+              "type": "number",
+              "description": "Analog look radians per second.",
+              "required": false
+            },
+            {
+              "key": "pan_speed",
+              "type": "number",
+              "description": "Analog target-pan units per second.",
+              "required": false
+            },
+            {
+              "key": "dolly_speed",
+              "type": "number",
+              "description": "Proportional dolly units per second.",
+              "required": false
+            },
+            {
+              "key": "enabled",
+              "type": "boolean",
+              "description": "Whether action input is consumed.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "ScenePickOptions",
           "description": "Filtering options for render-geometry raycasts.",
           "fields": [
@@ -11411,6 +11525,29 @@
               "name": "options",
               "type": "CameraControllerOptions",
               "description": "Controller settings.",
+              "optional": false
+            }
+          ]
+        },
+        {
+          "name": "action_map",
+          "qualifiedName": "Camera.action_map",
+          "kind": "function",
+          "library": "Camera",
+          "category": "scripting",
+          "signature": "action_map entity options",
+          "summary": "Maps named gameplay actions into camera intent.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Camera entity.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "CameraActionMapOptions",
+              "description": "Action names and response speeds.",
               "optional": false
             }
           ]

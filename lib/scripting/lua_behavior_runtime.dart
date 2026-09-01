@@ -1908,6 +1908,17 @@ class LuaBehaviorRuntime {
               ),
             ]),
           ),
+          'action_map': (
+            callback: native('camera_set_action_map'),
+            doc: doc('Maps named gameplay actions into camera intent.', [
+              DocParam('entity', 'integer', 'Camera entity.'),
+              DocParam(
+                'options',
+                'CameraActionMapOptions',
+                'Action names and response speeds.',
+              ),
+            ]),
+          ),
           'look': (
             callback: native('camera_look'),
             doc: doc('Adds yaw and pitch intent in radians.', [
@@ -6228,6 +6239,35 @@ class LuaBehaviorRuntime {
           smoothing: _mapNumber(data, 'smoothing', .12),
           movementSmoothing: _mapNumber(data, 'movement_smoothing', 0),
           moveVertical: data['move_vertical'] != false,
+          enabled: data['enabled'] != false,
+        ),
+      );
+      return entity.id;
+    });
+    _expose('camera_set_action_map', (args) {
+      final entity = _entity(args);
+      final data = _stringObjectMap(_argument(args, 1));
+      _replaceComponent(
+        entity,
+        SceneCameraActionMap3d(
+          moveLeft: data['move_left']?.toString() ?? 'camera_left',
+          moveRight: data['move_right']?.toString() ?? 'camera_right',
+          moveDown: data['move_down']?.toString() ?? 'camera_down',
+          moveUp: data['move_up']?.toString() ?? 'camera_up',
+          moveForward: data['move_forward']?.toString() ?? 'camera_forward',
+          moveBack: data['move_back']?.toString() ?? 'camera_back',
+          lookHorizontal:
+              data['look_horizontal']?.toString() ?? 'camera_look_x',
+          lookVertical: data['look_vertical']?.toString() ?? 'camera_look_y',
+          panHorizontal: data['pan_horizontal']?.toString() ?? 'camera_pan_x',
+          panVertical: data['pan_vertical']?.toString() ?? 'camera_pan_y',
+          dollyIn: data['dolly_in']?.toString() ?? 'camera_dolly_in',
+          dollyOut: data['dolly_out']?.toString() ?? 'camera_dolly_out',
+          dollyAnalog: data['dolly']?.toString() ?? 'camera_dolly',
+          boost: data['boost']?.toString() ?? 'camera_boost',
+          lookSpeed: _mapNumber(data, 'look_speed', 2.4),
+          panSpeed: _mapNumber(data, 'pan_speed', 1),
+          dollySpeed: _mapNumber(data, 'dolly_speed', 2),
           enabled: data['enabled'] != false,
         ),
       );

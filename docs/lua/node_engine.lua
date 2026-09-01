@@ -1821,6 +1821,28 @@
 ---@field move_vertical? boolean # Allows vertical and pitched fly movement.
 ---@field enabled? boolean # Whether the controller updates.
 
+---@class CameraActionMapOptions
+---Named actions translated into camera-controller intent.
+---
+---@field move_left? string # Move-left action.
+---@field move_right? string # Move-right action.
+---@field move_down? string # Move-down action.
+---@field move_up? string # Move-up action.
+---@field move_forward? string # Move-forward action.
+---@field move_back? string # Move-back action.
+---@field look_horizontal? string # Signed horizontal-look action.
+---@field look_vertical? string # Signed vertical-look action.
+---@field pan_horizontal? string # Signed horizontal-pan action.
+---@field pan_vertical? string # Signed vertical-pan action.
+---@field dolly_in? string # Digital dolly-in action.
+---@field dolly_out? string # Digital dolly-out action.
+---@field dolly? string # Signed analog dolly action.
+---@field boost? string # Fly-camera boost action.
+---@field look_speed? number # Analog look radians per second.
+---@field pan_speed? number # Analog target-pan units per second.
+---@field dolly_speed? number # Proportional dolly units per second.
+---@field enabled? boolean # Whether action input is consumed.
+
 ---@class ScenePickOptions
 ---Filtering options for render-geometry raycasts.
 ---
@@ -2688,6 +2710,11 @@ Camera = Camera or {}
 ---@param entity integer # Camera entity.
 ---@param options CameraControllerOptions # Controller settings.
 function Camera.controller(entity, options) end
+
+---Maps named gameplay actions into camera intent.
+---@param entity integer # Camera entity.
+---@param options CameraActionMapOptions # Action names and response speeds.
+function Camera.action_map(entity, options) end
 
 ---Adds yaw and pitch intent in radians.
 ---@param entity integer # Camera entity.
