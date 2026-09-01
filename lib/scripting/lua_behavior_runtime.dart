@@ -3563,6 +3563,27 @@ class LuaBehaviorRuntime {
               ),
             ], returnType: 'PrefabCatalogLoadResult'),
           ),
+          'spawn': (
+            callback: placeholder('Prefab.spawn'),
+            doc: doc(
+              'Reserves and command-buffers a data-prefab hierarchy.',
+              [
+                DocParam('name', 'string', 'Data prefab name.'),
+                DocParam('path', 'string', 'Root scene path.'),
+                DocParam('x', 'number', 'World X coordinate.'),
+                DocParam('y', 'number', 'World Y coordinate.'),
+                DocParam('z', 'number', 'World Z coordinate.'),
+                DocParam(
+                  'overrides',
+                  'ComponentBundle',
+                  'Per-instance component overrides.',
+                  optional: true,
+                ),
+              ],
+              returns: 'Reserved entity identifier, live after deferred commands apply.',
+              returnType: 'integer',
+            ),
+          ),
         },
       ),
     );
@@ -3916,6 +3937,15 @@ class LuaBehaviorRuntime {
     _expose('entity_set_path', (args) {
       sceneTree?.register(_string(args, 1), _entity(args));
       return null;
+    });
+    _expose('command_set_path', (args) {
+      final entity = _entity(args);
+      final path = _string(args, 1);
+      engine.world.defer(
+        (_) => sceneTree?.register(path, entity),
+        name: 'lua register path $path for $entity',
+      );
+      return entity.id;
     });
     _expose('entity_set_velocity', (args) {
       final entity = _entity(args);
@@ -8418,6 +8448,66 @@ function Prefab.load(path)
 end
 function Prefab.reload(handle)
   return __node_register_prefab_catalog(Assets.reload(handle), handle)
+end
+local function __node_validate_deferred_prefab(name)
+  local definition = __node_prefabs[name]
+  if type(definition) == 'function' then
+    error('Prefab.spawn requires data prefabs without setup hooks: ' .. name)
+  end
+  local resolved = { components = {}, children = {}, setups = {} }
+  __node_resolve_prefab(name, {}, resolved)
+  if #resolved.setups > 0 then
+    error('Prefab.spawn requires data prefabs without setup hooks: ' .. name)
+  end
+  for _, child in ipairs(resolved.children) do
+    __node_validate_deferred_prefab(child.prefab)
+  end
+end
+local function __node_prefab_spawn(name, path, x, y, z, overrides)
+  local resolved = { components = {}, children = {}, setups = {} }
+  __node_resolve_prefab(name, {}, resolved)
+  for component, values in pairs(overrides or {}) do
+    resolved.components[component] = __node_merge(
+      resolved.components[component], values
+    )
+  end
+  resolved.components.transform = __node_merge(
+    resolved.components.transform, { x = x or 0, y = y or 0, z = z or 0 }
+  )
+  resolved.components.properties = __node_merge(
+    resolved.components.properties, { prefab = name }
+  )
+  local groups, seen = {}, {}
+  for _, group in ipairs(
+    resolved.components.groups and resolved.components.groups.values or {}
+  ) do
+    if not seen[group] then table.insert(groups, group) seen[group] = true end
+  end
+  for _, group in ipairs({ 'script_spawned', name }) do
+    if not seen[group] then table.insert(groups, group) seen[group] = true end
+  end
+  resolved.components.groups = { values = groups }
+  local entity = Commands.spawn(resolved.components)
+  command_set_path(entity, path)
+  for index, child in ipairs(resolved.children) do
+    local child_name = child.name or tostring(index)
+    local child_path = child.path or (path .. '/' .. child_name)
+    local child_entity = __node_prefab_spawn(
+      child.prefab, child_path,
+      (x or 0) + (child.x or 0),
+      (y or 0) + (child.y or 0),
+      (z or 0) + (child.z or 0),
+      child.components
+    )
+    Node.set_parent(child_entity, entity)
+  end
+  return entity
+end
+function Prefab.spawn(name, path, x, y, z, overrides)
+  __node_validate_prefab_graph(name, {}, {})
+  __node_validate_prefab_data(name, overrides)
+  __node_validate_deferred_prefab(name)
+  return __node_prefab_spawn(name, path, x, y, z, overrides)
 end
 function Prefab.instantiate(name, path, x, y, z, overrides)
   local definition = __node_prefabs[name]

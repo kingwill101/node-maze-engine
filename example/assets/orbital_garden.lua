@@ -35,6 +35,13 @@ App.add_system('advance_ritual', 'garden_ritual', {
   before = 'apply_ritual_commands',
   resource_writes = 'lua_ritual',
 }, function(entity, delta)
+  if Resource.get('lua_deferred_prefab_id') == nil then
+    local marker = Prefab.spawn(
+      'garden_ritual_marker', '/root/lua-deferred-marker', 0, 0, 0
+    )
+    Resource.insert('lua_deferred_prefab_id', marker)
+    Resource.insert('lua_deferred_prefab_reserved', not World.exists(marker))
+  end
   local ritual = Resource.init('lua_ritual', { elapsed = 0, ticks = 0 })
   ritual.elapsed = ritual.elapsed + delta
   ritual.ticks = ritual.ticks + 1
@@ -53,6 +60,12 @@ App.add_system('observe_signal', 'garden_ritual', {
     Resource.insert('lua_director', director)
   end
   Resource.insert('lua_ritual_visible', World.has(entity, 'ritual_stamp'))
+  local marker = Resource.get('lua_deferred_prefab_id')
+  Resource.insert('lua_deferred_prefab_live', World.exists(marker))
+  Resource.insert(
+    'lua_deferred_prefab_path_ready',
+    get_node('/root/lua-deferred-marker') == marker
+  )
 end)
 App.add_system('inspect_orbits', 'fixed_update', {
   query = {
@@ -193,6 +206,7 @@ function ready(entity)
 end
 
 function fixed_update(entity, delta)
+  App.run_schedule('garden_ritual', entity, delta)
   Resource.insert('lua_archetypes', World.archetypes())
   Resource.insert('lua_world_diagnostics', World.diagnostics())
   Resource.insert('lua_query_cache', World.query_cache())
@@ -202,7 +216,6 @@ function fixed_update(entity, delta)
   Resource.insert('lua_orbit_pair_count', #World.query_pairs({
     with = { 'orbit_motion' },
   }, 100))
-  App.run_schedule('garden_ritual', entity, delta)
   Resource.insert(
     'lua_schedule_diagnostic',
     App.schedule_diagnostics('garden_ritual')

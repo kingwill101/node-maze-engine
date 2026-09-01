@@ -14978,6 +14978,56 @@
           ],
           "returnType": "PrefabCatalogLoadResult",
           "nodiscard": true
+        },
+        {
+          "name": "spawn",
+          "qualifiedName": "Prefab.spawn",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "spawn name path x y z [overrides]",
+          "summary": "Reserves and command-buffers a data-prefab hierarchy.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Data prefab name.",
+              "optional": false
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Root scene path.",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "description": "World X coordinate.",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "World Y coordinate.",
+              "optional": false
+            },
+            {
+              "name": "z",
+              "type": "number",
+              "description": "World Z coordinate.",
+              "optional": false
+            },
+            {
+              "name": "overrides",
+              "type": "ComponentBundle",
+              "description": "Per-instance component overrides.",
+              "optional": true
+            }
+          ],
+          "returns": "Reserved entity identifier, live after deferred commands apply.",
+          "returnType": "integer",
+          "nodiscard": true
         }
       ]
     }

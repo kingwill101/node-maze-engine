@@ -478,6 +478,23 @@ local refreshed = Prefab.reload(catalog.handle)
 `Json.encode(value)` and `Json.decode(source)` are also available for other
 portable data pipelines. Values crossing this API must be JSON-compatible.
 
+Use `Prefab.spawn` inside scheduled systems. It resolves and validates the
+complete data-prefab hierarchy first, reserves stable entity identifiers, and
+queues component materialization, path registration, and parent relationships
+in deterministic order. The returned root identifier is intentionally not live
+until the next `ApplyDeferred` boundary. Because arbitrary setup functions
+would execute against reserved entities, `Prefab.spawn` rejects any inherited
+setup hook; use reflected components or a component observer for deferred
+initialization. `Prefab.instantiate` remains the immediate startup/editor API
+and supports setup hooks.
+
+```lua
+App.add_system('spawn_wave', 'update', function(root, delta)
+  local enemy = Prefab.spawn('scout', '/root/enemies/scout', 4, 0, 7)
+  assert(not World.exists(enemy)) -- reserved until deferred commands apply
+end)
+```
+
 Built-in visual recipes are `wisp`, `rune`, `orb`, `bolt`, `boss`, and `empty`. The demo
 autoload creates two guide wisps and a rotating spawn rune on every map.
 `entity_set_velocity(entity, vx, vy, vz, lifetime)` turns a spawned entity into

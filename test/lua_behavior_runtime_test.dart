@@ -333,6 +333,7 @@ void main() {
     expect(annotations, contains('function Prefab.define_all('));
     expect(annotations, contains('function Prefab.load('));
     expect(annotations, contains('function Prefab.reload('));
+    expect(annotations, contains('function Prefab.spawn('));
     expect(annotations, contains('---@class PrefabCatalogLoadResult'));
     expect(annotations, contains('---@class ScriptEvent'));
     expect(annotations, contains('---@class EventReadResult'));
@@ -4380,6 +4381,90 @@ void main() {
       containsPair('invalid_reload_rejected', true),
     );
     await app.dispose();
+  });
+
+  test('Lua command-buffers data prefab hierarchies from systems', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Component.define('stats', { health = 1 })
+      Prefab.define('sensor', {
+        components = {
+          stats = { health = 3 },
+          groups = { values = { 'attachment' } },
+        },
+      })
+      Prefab.define('robot', {
+        components = {
+          stats = { health = 20 },
+          groups = { values = { 'actor' } },
+        },
+        children = {
+          { prefab = 'sensor', name = 'sensor', x = 0.5 },
+        },
+      })
+      Prefab.define('imperative_robot', {
+        extends = 'robot',
+        setup = function(entity) entity_set_property(entity, 'ready', true) end,
+      })
+
+      App.add_system('spawn_robot', 'update', {
+        run_if = Condition.once(),
+      }, function(root, delta)
+        local safe = pcall(
+          Prefab.spawn, 'imperative_robot', '/root/unsafe', 0, 0, 0
+        )
+        local robot = Prefab.spawn(
+          'robot', '/root/robot', 4, 2, 1,
+          { stats = { health = 35 } }
+        )
+        entity_set_property(root, 'robot', robot)
+        entity_set_property(root, 'setup_spawn_rejected', not safe)
+        entity_set_property(root, 'reserved_before_flush', not World.exists(robot))
+        entity_set_property(root, 'path_absent_before_flush', get_node('/root/robot') == 0)
+      end)
+    ''');
+
+    await lua.update(root, 0);
+    final robotId =
+        engine.world.get<ScriptProperties>(root).values['robot']! as int;
+    final robot = Entity(robotId);
+    expect(engine.world.isAlive(robot), isFalse);
+    expect(tree.hasNode('/root/robot'), isFalse);
+    expect(tree.hasNode('/root/unsafe'), isFalse);
+
+    engine.world.flush();
+
+    expect(engine.world.isAlive(robot), isTrue);
+    expect(tree.getNode('/root/robot'), robot);
+    expect(
+      engine.world.getRuntime(
+        robot,
+        const RuntimeComponentKey('node.lua', 'stats'),
+      ),
+      {'health': 35},
+    );
+    expect(
+      engine.world.get<ScriptGroups>(robot).values,
+      containsAll(['actor', 'script_spawned', 'robot']),
+    );
+    final sensor = tree.getNode('/root/robot/sensor')!;
+    expect(engine.world.get<Parent>(sensor).entity, robot);
+    expect(engine.world.get<Transform3>(sensor).x, 4.5);
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('reserved_before_flush', true),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('path_absent_before_flush', true),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('setup_spawn_rejected', true),
+    );
   });
 
   test('Godot-like Lua API creates and queries game components', () async {

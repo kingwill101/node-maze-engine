@@ -3619,3 +3619,14 @@ function Prefab.load(path) end
 ---@param handle integer # Text asset handle returned by load.
 function Prefab.reload(handle) end
 
+---@nodiscard
+---Reserves and command-buffers a data-prefab hierarchy.
+---@param name string # Data prefab name.
+---@param path string # Root scene path.
+---@param x number # World X coordinate.
+---@param y number # World Y coordinate.
+---@param z number # World Z coordinate.
+---@param overrides? ComponentBundle # Per-instance component overrides.
+---@return integer # Reserved entity identifier, live after deferred commands apply.
+function Prefab.spawn(name, path, x, y, z, overrides) end
+

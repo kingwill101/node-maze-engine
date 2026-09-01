@@ -319,6 +319,24 @@ void main() {
       app.context.resources.get<ScriptResources>().get('lua_ritual_visible'),
       isTrue,
     );
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_deferred_prefab_reserved',
+      ),
+      isTrue,
+    );
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_deferred_prefab_live',
+      ),
+      isTrue,
+    );
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_deferred_prefab_path_ready',
+      ),
+      isTrue,
+    );
     final scriptedLocation = app.context.resources.get<ScriptResources>().get(
       'lua_director_location',
     );

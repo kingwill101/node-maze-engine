@@ -22,6 +22,18 @@
           "phase": 3.14159
         }
       }
+    },
+    "garden_ritual_marker": {
+      "components": {
+        "properties": {
+          "kind": "deferred-prefab-marker"
+        },
+        "groups": {
+          "values": [
+            "garden-marker"
+          ]
+        }
+      }
     }
   }
 }
