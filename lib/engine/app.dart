@@ -280,7 +280,14 @@ class GameApp {
     if (_disposed) {
       throw StateError('Cannot run a schedule on a disposed GameApp');
     }
-    _finishPlugins();
+    if (label == ScheduleLabel.shutdown) {
+      throw StateError('The shutdown schedule is owned by GameApp.dispose()');
+    }
+    if (label == ScheduleLabel.startup) {
+      start();
+      return;
+    }
+    start();
     schedules.run(label, context, deltaSeconds);
     context.world.flush();
   }
@@ -388,6 +395,7 @@ class GameApp {
   }
 
   void applyState<T extends Object>() {
+    start();
     context.resources.get<StateRegistry>().applyState<T>(
       context,
       0,

@@ -309,6 +309,34 @@ void main() {
     },
   );
 
+  test('manual schedules initialize the app before executing', () {
+    const manual = CustomScheduleLabel('manual');
+    final log = _Log();
+    final app = GameApp()
+      ..insertResource(log)
+      ..addSchedule(manual)
+      ..addSystem(ScheduleLabel.startup, const _LogSystem('startup'))
+      ..addSystem(manual, const _LogSystem('manual'));
+
+    app.runSchedule(manual, 0);
+
+    expect(app.isStarted, isTrue);
+    expect(log.values, ['startup', 'manual']);
+  });
+
+  test('manual lifecycle schedules cannot run twice or bypass disposal', () {
+    final log = _Log();
+    final app = GameApp()
+      ..insertResource(log)
+      ..addSystem(ScheduleLabel.startup, const _LogSystem('startup'));
+
+    app.runSchedule(ScheduleLabel.startup, 0);
+    app.runSchedule(ScheduleLabel.startup, 0);
+
+    expect(log.values, ['startup']);
+    expect(() => app.runSchedule(ScheduleLabel.shutdown, 0), throwsStateError);
+  });
+
   test('custom schedule names cannot shadow built-in schedules', () {
     final app = GameApp();
     expect(

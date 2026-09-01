@@ -65,7 +65,8 @@ It demonstrates:
 - an interactive lab HUD that pauses, single-steps, spawns visible archived
   scene instances, and deterministically despawns the newest instance;
 - native and Lua-authored custom schedules that run only at explicit phase
-  boundaries;
+  boundaries, plus an interactive **Run Schedule** control that invokes the
+  public lifecycle-safe `GameApp.runSchedule` API;
 - backend-neutral `SceneMesh3d`, `SceneMaterial3d`, `SceneLight3d`, and
   `SceneEnvironment3d` data realized by `FlutterSceneAdapter`;
 - an asset-backed Lua behavior attached through the reflected

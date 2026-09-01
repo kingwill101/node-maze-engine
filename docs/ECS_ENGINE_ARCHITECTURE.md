@@ -34,6 +34,9 @@ condition. Invalid dependencies and cycles fail before gameplay proceeds.
 `GameApp.start()` explicitly seals plugin configuration, runs `startup`, enters
 initial states, and starts extracted sub-apps without executing an ordinary
 frame. It is idempotent; `update()` calls it automatically for concise hosts.
+Public `runSchedule()` and `applyState()` also establish this boundary before
+manual execution. Calling `runSchedule(startup)` is therefore idempotent, while
+direct shutdown execution is rejected because `dispose()` owns teardown.
 Native `configureSet` groups systems into reusable phases with shared run
 conditions and ordering constraints. A system may belong to several sets; all
 set conditions and its own condition must pass. Dependencies may name either a

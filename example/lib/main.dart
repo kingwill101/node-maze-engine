@@ -64,6 +64,11 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
     setState(() {});
   }
 
+  void _runGardenPulse() {
+    game.runSchedule(gardenPulseSchedule, 1 / 60);
+    setState(() {});
+  }
+
   void _spawnArchivedSeed() {
     final assets = game.context.resources.get<AssetServer>();
     final handle = assets.load<SceneArchiveAsset>(
@@ -258,6 +263,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 onSpawn: _spawnArchivedSeed,
                 onDespawn: _despawnLastSeed,
                 onReloadLua: () => unawaited(_reloadProbeBehavior()),
+                onPulse: _runGardenPulse,
               ),
             ),
             Positioned(
@@ -622,6 +628,7 @@ class _DemoControls extends StatelessWidget {
     required this.onSpawn,
     required this.onDespawn,
     required this.onReloadLua,
+    required this.onPulse,
   });
 
   final bool paused;
@@ -632,6 +639,7 @@ class _DemoControls extends StatelessWidget {
   final VoidCallback onSpawn;
   final VoidCallback onDespawn;
   final VoidCallback onReloadLua;
+  final VoidCallback onPulse;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -674,6 +682,11 @@ class _DemoControls extends StatelessWidget {
           icon: Icons.refresh,
           label: 'RELOAD LUA',
           onPressed: onReloadLua,
+        ),
+        _DemoButton(
+          icon: Icons.bolt,
+          label: 'RUN SCHEDULE',
+          onPressed: onPulse,
         ),
       ],
     ),
