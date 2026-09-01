@@ -21,6 +21,8 @@ It demonstrates:
 - `FlutterKeyboardInput` translating physical keys into named `ActionInput`
   bindings, plus gamepad-axis action bindings feeding the same fixed-step ECS
   system that moves the pink garden pilot;
+- `FlutterVirtualStick` feeding normalized touch/pointer axes into those same
+  gameplay actions without a second movement path;
 - `NodeSceneView` owning the frame-to-frame ECS update, render-sub-app
   extraction, Flutter Scene realization, and scene-wide renderer setup;
 - startup, fixed-update, update, transform-propagation, and render-extraction
@@ -121,6 +123,8 @@ scene-spawner state. It also exposes behavior attachment change counts and
 overflow fallbacks, making the incremental reconciliation path observable.
 Move the pink pilot across the garden with WASD or the arrow keys; this is the
 shortest complete example of Flutter input crossing into an ECS schedule.
+The lower-right virtual stick drives the identical named actions on touch and
+pointer devices.
 
 Run on web:
 

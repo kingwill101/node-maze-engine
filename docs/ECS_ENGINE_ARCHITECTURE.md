@@ -153,6 +153,9 @@ Mutable parent components must never be retained across this boundary.
   virtual controls, and preserves the existing two-action digital-axis API.
   Lua exposes the same binding, raw-axis, action-value, and virtual-injection
   operations through its generated `Input` library.
+- `FlutterVirtualStick`: a reusable circular pointer/touch adapter for any two
+  named axes, with dead-zone correction, multi-pointer ownership, and automatic
+  release on cancellation, app replacement, axis remapping, or unmount.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,

@@ -69,6 +69,8 @@ realizing its extracted render world without per-game adapter boilerplate.
 Input plugins expose both `ButtonInput` and normalized `AxisInput` resources;
 named actions can combine scaled analog sources with keyboard-style digital
 bindings from Dart or the documented Lua `Input` library.
+`FlutterVirtualStick` supplies a ready-made touch/pointer source for any pair
+of those axes while keeping gameplay systems device-independent.
 
 ## Architecture
 

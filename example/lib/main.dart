@@ -259,6 +259,16 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 onReloadLua: () => unawaited(_reloadProbeBehavior()),
               ),
             ),
+            Positioned(
+              right: 28,
+              bottom: 28,
+              child: FlutterVirtualStick(
+                app: game,
+                horizontalAxis: 'VirtualMoveX',
+                verticalAxis: 'VirtualMoveY',
+                size: 112,
+              ),
+            ),
           ],
         ),
       ),

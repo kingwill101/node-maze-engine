@@ -62,7 +62,9 @@ class OrbitalGardenPlugin implements DependentGamePlugin {
       ..bind('garden_forward', const ['KeyW', 'ArrowUp'])
       ..bind('garden_back', const ['KeyS', 'ArrowDown'])
       ..bindAxis('garden_horizontal', 'GamepadLeftX')
-      ..bindAxis('garden_depth', 'GamepadLeftY');
+      ..bindAxis('garden_horizontal', 'VirtualMoveX')
+      ..bindAxis('garden_depth', 'GamepadLeftY')
+      ..bindAxis('garden_depth', 'VirtualMoveY');
     app.context.resources.get<AssetServer>()
       ..add(
         const TextAsset('The garden remembers every completed orbit.'),
