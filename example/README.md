@@ -93,6 +93,8 @@ It demonstrates:
   velocity stretching;
 - reflected procedural meshes with complete vertex streams, indices, topology,
   arbitrary attributes, morph targets/weights, and live upload revisions;
+- reflected sprite and mesh particle systems with distributions, curves, bursts,
+  forces, turbulence, flipbooks, deterministic seeds, and mesh transport state;
 - tracked scene-instance IDs with engine-owned inspection and teardown;
 - an interactive lab HUD that pauses, single-steps, spawns visible archived
   scene instances, and deterministically despawns the newest instance;

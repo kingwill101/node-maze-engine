@@ -2344,6 +2344,86 @@ void main() {
     await app.dispose();
   });
 
+  test('Lua data prefabs create reflected particle families', () async {
+    final engine = EngineContext();
+    final app = GameApp(context: engine)..addPlugin(const SceneRenderPlugin());
+    final root = engine.world.create([ScriptProperties()]);
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Prefab.define('magic_dust', {
+        components = {
+          scene_particle = {
+            max_particles = 96, rate = 18, lifetime = 2.5,
+            shape = 'cone', color = '#ff8833', size = 0.2,
+            modules = { 'turbulence', 'rotation', 'drag' },
+            lifetime_distribution = { kind = 'uniform', min = 1.5, max = 3.5 },
+            start_speed = { kind = 'uniform', min = 2, max = 5 },
+            start_size = { kind = 'curve', scale = 2, keys = {
+              { time = 0, value = 0.1 }, { time = 1, value = 0.5 },
+            } },
+            gravity = { x = 0, y = -4, z = 0 }, looping = false,
+            duration = 4, fixed_step = 0.01, max_frame_time = 0.1,
+            seed = 42, prewarm = 0.2,
+            bursts = { { time = 0.5, count = 12, interval = 1, cycles = 3 } },
+            acceleration = { x = 1, y = 2, z = 3 }, drag_coefficient = 0.4,
+            size_over_life = { kind = 'uniform', min = 0.5, max = 1 },
+            color_over_life = {
+              { time = 0, color = '#ffffff' },
+              { time = 1, color = '#ff000000' },
+            },
+            flipbook_frames = 16, flipbook_frames_per_second = 12,
+            flipbook_random_start = true,
+            turbulence_strength = 2.5, turbulence_frequency = 0.75,
+            turbulence_scroll = { x = 0, y = 1, z = 0 }, turbulence_seed = 99,
+          },
+        },
+      })
+      Prefab.define('magic_shards', {
+        components = {
+          scene_mesh_particle = {
+            max_particles = 32, rate = 4,
+            geometries = { 'icosphere', 'box', 'wedge' },
+            facing = 'velocity_aligned', paused = true,
+          },
+        },
+      })
+
+      function ready(root)
+        Prefab.instantiate('magic_dust', '/root/dust', 0, 0, 0)
+        Prefab.instantiate('magic_shards', '/root/shards', 0, 0, 0)
+      end
+    ''');
+
+    await lua.ready(root);
+    final dustEntity = tree.getNode('/root/dust')!;
+    final shardEntity = tree.getNode('/root/shards')!;
+    final dust = engine.world.get<SceneParticle3d>(dustEntity);
+    expect(dust.lifetimeDistribution.min, 1.5);
+    expect(dust.startSize.curve?.keyframes, hasLength(2));
+    expect(dust.bursts.single.cycles, 3);
+    expect(dust.flipbookFrames, 16);
+    final shards = engine.world.get<SceneMeshParticle3d>(shardEntity);
+    expect(shards.geometries, [
+      ScenePrimitive.icosphere,
+      ScenePrimitive.box,
+      ScenePrimitive.wedge,
+    ]);
+    expect(shards.facing, SceneMeshParticleFacing.velocityAligned);
+    expect(shards.paused, isTrue);
+    app.update(0);
+    final extracted = SceneRenderPlugin.sceneOf(app).entities;
+    expect(
+      extracted.singleWhere((item) => item.entity == dustEntity).particle,
+      isNotNull,
+    );
+    expect(
+      extracted.singleWhere((item) => item.entity == shardEntity).meshParticle,
+      isNotNull,
+    );
+    await app.dispose();
+  });
+
   test('Lua resolves render-geometry picks to ECS entities', () async {
     final engine = EngineContext();
     final entity = engine.world.create([ScriptProperties()]);

@@ -625,6 +625,127 @@ void main() {
     );
   });
 
+  test('particle families round-trip advanced simulation state', () async {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final particle = SceneParticle3d(
+      maxParticles: 96,
+      rate: 18,
+      lifetime: 2.5,
+      shape: 'cone',
+      color: '#ff8833',
+      size: .2,
+      modules: const ['turbulence', 'rotation', 'drag'],
+      lifetimeDistribution: const SceneParticleFloat3d.uniform(1.5, 3.5),
+      startSpeed: const SceneParticleFloat3d.uniform(2, 5),
+      startSize: SceneParticleFloat3d.curve(
+        SceneParticleCurve3d(const [
+          SceneParticleKeyframe3d(0, .1),
+          SceneParticleKeyframe3d(1, .5),
+        ]),
+        scale: 2,
+      ),
+      startRotation: const SceneParticleFloat3d.constant(.3),
+      startAngularVelocity: SceneParticleFloat3d.uniformCurve(
+        SceneParticleCurve3d(const [SceneParticleKeyframe3d(0, -1)]),
+        SceneParticleCurve3d(const [SceneParticleKeyframe3d(1, 1)]),
+      ),
+      gravity: Vector3(0, -4, 0),
+      looping: false,
+      duration: 4,
+      fixedStep: .01,
+      maxFrameTime: .1,
+      seed: 42,
+      prewarm: .2,
+      shapeDirection: Vector3(0, 0, 1),
+      shapeRadius: .4,
+      shapeAngle: .7,
+      shapeHalfExtents: Vector3(1, 2, 3),
+      shapeSurfaceOnly: true,
+      shapeHemisphere: true,
+      bursts: const [
+        SceneParticleBurst3d(time: .5, count: 12, interval: 1, cycles: 3),
+      ],
+      acceleration: Vector3(1, 2, 3),
+      dragCoefficient: .4,
+      sizeOverLife: const SceneParticleFloat3d.uniform(.5, 1),
+      colorOverLife: const [
+        SceneParticleColorStop3d(0, '#ffffff'),
+        SceneParticleColorStop3d(1, '#ff000000'),
+      ],
+      flipbookFrames: 16,
+      flipbookFramesPerSecond: 12,
+      flipbookRandomStart: true,
+      turbulenceStrength: 2.5,
+      turbulenceFrequency: .75,
+      turbulenceScroll: Vector3(0, 1, 0),
+      turbulenceSeed: 99,
+    );
+    final spriteEntity = app.context.world.create([LocalTransform(), particle]);
+    final meshEntity = app.context.world.create([
+      LocalTransform(),
+      SceneMeshParticle3d(
+        particle: particle,
+        geometries: const [
+          ScenePrimitive.icosphere,
+          ScenePrimitive.box,
+          ScenePrimitive.wedge,
+        ],
+        facing: SceneMeshParticleFacing.velocityAligned,
+        paused: true,
+      ),
+    ]);
+    final codec = SceneArchive(
+      app.context.resources.get<SceneArchiveCodecRegistry>(),
+    );
+    final archive = codec.capture(
+      app.context.world,
+      SceneTree(),
+      entities: [spriteEntity, meshEntity],
+    );
+    final restoredWorld = World();
+    codec.restore(restoredWorld, SceneTree(), archive);
+
+    final restoredParticle = restoredWorld.query<SceneParticle3d>().single.$2;
+    expect(restoredParticle.lifetimeDistribution.min, 1.5);
+    expect(restoredParticle.startSize.curve?.keyframes, hasLength(2));
+    expect(
+      restoredParticle.startAngularVelocity.kind,
+      SceneParticleFloatKind3d.uniformCurve,
+    );
+    expect(restoredParticle.bursts.single.cycles, 3);
+    expect(restoredParticle.colorOverLife.last.color, '#ff000000');
+    expect(restoredParticle.turbulenceScroll, Vector3(0, 1, 0));
+    final restoredMesh = restoredWorld.query<SceneMeshParticle3d>().single.$2;
+    expect(restoredMesh.geometries, [
+      ScenePrimitive.icosphere,
+      ScenePrimitive.box,
+      ScenePrimitive.wedge,
+    ]);
+    expect(restoredMesh.facing, SceneMeshParticleFacing.velocityAligned);
+    expect(restoredMesh.paused, isTrue);
+    expect(restoredMesh.particle.flipbookFrames, 16);
+    await app.dispose();
+  });
+
+  test('reflected particles retain native timing and geometry invariants', () {
+    final app = GameApp()..addPlugin(const SceneRenderPlugin());
+    final bindings = app.context.resources
+        .get<NativeComponentBindingRegistry>();
+    expect(
+      () => bindings.byName('scene_particle')!.decode({
+        'fixed_step': .2,
+        'max_frame_time': .1,
+      }),
+      throwsArgumentError,
+    );
+    expect(
+      () => bindings.byName('scene_mesh_particle')!.decode({
+        'geometries': <Object?>[],
+      }),
+      throwsArgumentError,
+    );
+  });
+
   test('render-policy-only entities survive render extraction', () async {
     final app = GameApp()..addPlugin(const SceneRenderPlugin());
     final entity = app.context.world.create([

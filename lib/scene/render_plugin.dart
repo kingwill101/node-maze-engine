@@ -123,7 +123,9 @@ class SceneRenderPlugin implements GamePlugin {
       ..registerComponent(_sceneTrailBinding())
       ..registerComponent(_sceneInstancedMeshBinding())
       ..registerComponent(_sceneBillboardBatchBinding())
-      ..registerComponent(_sceneProceduralMeshBinding());
+      ..registerComponent(_sceneProceduralMeshBinding())
+      ..registerComponent(_sceneParticleBinding())
+      ..registerComponent(_sceneMeshParticleBinding());
     final renderApp = GameApp()..insertResource(ExtractedScene());
     app.addSubApp(
       subAppName,
@@ -1996,6 +1998,377 @@ SceneMeshTopology _decodeMeshTopology(String value) => switch (value) {
   'line_strip' || 'lineStrip' => SceneMeshTopology.lineStrip,
   _ => SceneMeshTopology.values.byName(value),
 };
+
+ReflectedNativeComponent<SceneParticle3d> _sceneParticleBinding() =>
+    ReflectedNativeComponent<SceneParticle3d>(
+      name: 'scene_particle',
+      schema: _particleSchema(),
+      encoder: _sceneParticleMap,
+      decoder: _decodeSceneParticle,
+    );
+
+ReflectedNativeComponent<SceneMeshParticle3d> _sceneMeshParticleBinding() =>
+    ReflectedNativeComponent<SceneMeshParticle3d>(
+      name: 'scene_mesh_particle',
+      schema: _particleSchema(
+        defaults: const {
+          'geometries': <Object?>['icosphere'],
+          'facing': 'tumble',
+          'paused': false,
+        },
+        fields: const {
+          'geometries': {'type': 'table'},
+          'facing': {'type': 'string'},
+          'paused': {'type': 'boolean'},
+        },
+      ),
+      encoder: (value) => {
+        ..._sceneParticleMap(value.particle),
+        'geometries': [for (final geometry in value.geometries) geometry.name],
+        'facing': value.facing == SceneMeshParticleFacing.velocityAligned
+            ? 'velocity_aligned'
+            : 'tumble',
+        'paused': value.paused,
+      },
+      decoder: (raw) {
+        final data = <Object?, Object?>{
+          'geometries': const <Object?>['icosphere'],
+          'facing': 'tumble',
+          'paused': false,
+          ...?(raw as Map?),
+        };
+        return SceneMeshParticle3d(
+          particle: _decodeSceneParticle(data),
+          geometries: [
+            for (final geometry in _decodeObjectList(data['geometries']))
+              ScenePrimitive.values.byName(geometry as String),
+          ],
+          facing: switch (data['facing']) {
+            'velocity_aligned' ||
+            'velocityAligned' => SceneMeshParticleFacing.velocityAligned,
+            _ => SceneMeshParticleFacing.values.byName(
+              data['facing']! as String,
+            ),
+          },
+          paused: data['paused']! as bool,
+        );
+      },
+    );
+
+Map<String, Object?> _particleSchema({
+  Map<String, Object?> defaults = const {},
+  Map<String, Object?> fields = const {},
+}) => _renderSchema(
+  {
+    'max_particles': 128,
+    'rate': 10.0,
+    'lifetime': 1.0,
+    'shape': 'point',
+    'color': '#ffffff',
+    'size': .1,
+    'modules': const <Object?>[],
+    'looping': true,
+    'duration': 5.0,
+    'fixed_step': 1 / 60,
+    'max_frame_time': .25,
+    'prewarm': 0.0,
+    'shape_direction': const {'x': 0.0, 'y': 1.0, 'z': 0.0},
+    'shape_radius': .5,
+    'shape_angle': .5,
+    'shape_half_extents': const {'x': .5, 'y': .5, 'z': .5},
+    'shape_surface_only': false,
+    'shape_hemisphere': false,
+    'bursts': const <Object?>[],
+    'color_over_life': const <Object?>[],
+    'flipbook_random_start': false,
+    'turbulence_strength': 1.0,
+    'turbulence_frequency': 1.0,
+    'turbulence_scroll': const {'x': 0.0, 'y': 0.0, 'z': 0.0},
+    'turbulence_seed': 1337,
+    ...defaults,
+  },
+  {
+    'max_particles': {'type': 'integer', 'min': 1},
+    'rate': {'type': 'number', 'min': 0.0},
+    'lifetime': {'type': 'number'},
+    'shape': {'type': 'string'},
+    'color': {'type': 'string'},
+    'size': {'type': 'number'},
+    'modules': {'type': 'table'},
+    'lifetime_distribution': {'type': 'table'},
+    'start_speed': {'type': 'table'},
+    'start_size': {'type': 'table'},
+    'start_rotation': {'type': 'table'},
+    'start_angular_velocity': {'type': 'table'},
+    'gravity': {'type': 'table'},
+    'looping': {'type': 'boolean'},
+    'duration': {'type': 'number', 'min': 0.000001},
+    'fixed_step': {'type': 'number', 'min': 0.000001},
+    'max_frame_time': {'type': 'number', 'min': 0.000001},
+    'seed': {'type': 'integer'},
+    'prewarm': {'type': 'number', 'min': 0.0},
+    'shape_direction': {'type': 'table'},
+    'shape_radius': {'type': 'number', 'min': 0.0},
+    'shape_angle': {'type': 'number', 'min': 0.0},
+    'shape_half_extents': {'type': 'table'},
+    'shape_surface_only': {'type': 'boolean'},
+    'shape_hemisphere': {'type': 'boolean'},
+    'bursts': {'type': 'table'},
+    'acceleration': {'type': 'table'},
+    'drag_coefficient': {'type': 'number'},
+    'size_over_life': {'type': 'table'},
+    'color_over_life': {'type': 'table'},
+    'flipbook_frames': {'type': 'integer', 'min': 1},
+    'flipbook_frames_per_second': {'type': 'number', 'min': 0.000001},
+    'flipbook_random_start': {'type': 'boolean'},
+    'turbulence_strength': {'type': 'number'},
+    'turbulence_frequency': {'type': 'number'},
+    'turbulence_scroll': {'type': 'table'},
+    'turbulence_seed': {'type': 'integer'},
+    ...fields,
+  },
+);
+
+Map<String, Object?> _sceneParticleMap(SceneParticle3d value) => {
+  'max_particles': value.maxParticles,
+  'rate': value.rate,
+  'lifetime': value.lifetime,
+  'shape': value.shape,
+  'color': value.color,
+  'size': value.size,
+  'modules': List<String>.of(value.modules),
+  'lifetime_distribution': _particleFloatMap(value.lifetimeDistribution),
+  'start_speed': _particleFloatMap(value.startSpeed),
+  'start_size': _particleFloatMap(value.startSize),
+  'start_rotation': _particleFloatMap(value.startRotation),
+  'start_angular_velocity': _particleFloatMap(value.startAngularVelocity),
+  'gravity': _vector3Map(value.gravity),
+  'looping': value.looping,
+  'duration': value.duration,
+  'fixed_step': value.fixedStep,
+  'max_frame_time': value.maxFrameTime,
+  if (value.seed != null) 'seed': value.seed,
+  'prewarm': value.prewarm,
+  'shape_direction': _vector3Map(value.shapeDirection),
+  'shape_radius': value.shapeRadius,
+  'shape_angle': value.shapeAngle,
+  'shape_half_extents': _vector3Map(value.shapeHalfExtents),
+  'shape_surface_only': value.shapeSurfaceOnly,
+  'shape_hemisphere': value.shapeHemisphere,
+  'bursts': [for (final burst in value.bursts) _particleBurstMap(burst)],
+  if (value.acceleration != null)
+    'acceleration': _vector3Map(value.acceleration!),
+  if (value.dragCoefficient != null) 'drag_coefficient': value.dragCoefficient,
+  if (value.sizeOverLife != null)
+    'size_over_life': _particleFloatMap(value.sizeOverLife!),
+  'color_over_life': [
+    for (final stop in value.colorOverLife)
+      {'time': stop.time, 'color': stop.color},
+  ],
+  if (value.flipbookFrames != null) 'flipbook_frames': value.flipbookFrames,
+  if (value.flipbookFramesPerSecond != null)
+    'flipbook_frames_per_second': value.flipbookFramesPerSecond,
+  'flipbook_random_start': value.flipbookRandomStart,
+  'turbulence_strength': value.turbulenceStrength,
+  'turbulence_frequency': value.turbulenceFrequency,
+  'turbulence_scroll': _vector3Map(value.turbulenceScroll),
+  'turbulence_seed': value.turbulenceSeed,
+};
+
+SceneParticle3d _decodeSceneParticle(Object? raw) {
+  final supplied = (raw as Map?)?.cast<Object?, Object?>() ?? const {};
+  final data = <Object?, Object?>{
+    'max_particles': 128,
+    'rate': 10.0,
+    'lifetime': 1.0,
+    'shape': 'point',
+    'color': '#ffffff',
+    'size': .1,
+    'modules': const <Object?>[],
+    'looping': true,
+    'duration': 5.0,
+    'fixed_step': 1 / 60,
+    'max_frame_time': .25,
+    'prewarm': 0.0,
+    'shape_direction': const {'x': 0.0, 'y': 1.0, 'z': 0.0},
+    'shape_radius': .5,
+    'shape_angle': .5,
+    'shape_half_extents': const {'x': .5, 'y': .5, 'z': .5},
+    'shape_surface_only': false,
+    'shape_hemisphere': false,
+    'bursts': const <Object?>[],
+    'color_over_life': const <Object?>[],
+    'flipbook_random_start': false,
+    'turbulence_strength': 1.0,
+    'turbulence_frequency': 1.0,
+    'turbulence_scroll': const {'x': 0.0, 'y': 0.0, 'z': 0.0},
+    'turbulence_seed': 1337,
+    ...supplied,
+  };
+  final lifetime = (data['lifetime']! as num).toDouble();
+  final size = (data['size']! as num).toDouble();
+  final modules = [
+    for (final module in _decodeObjectList(data['modules'])) module as String,
+  ];
+  return SceneParticle3d(
+    maxParticles: (data['max_particles']! as num).toInt(),
+    rate: (data['rate']! as num).toDouble(),
+    lifetime: lifetime,
+    shape: data['shape']! as String,
+    color: data['color']! as String,
+    size: size,
+    modules: modules,
+    lifetimeDistribution: _decodeParticleFloat(
+      data['lifetime_distribution'],
+      lifetime,
+    ),
+    startSpeed: _decodeParticleFloat(data['start_speed'], 1),
+    startSize: _decodeParticleFloat(data['start_size'], size),
+    startRotation: _decodeParticleFloat(data['start_rotation'], 0),
+    startAngularVelocity: _decodeParticleFloat(
+      data['start_angular_velocity'],
+      0,
+    ),
+    gravity: data['gravity'] == null
+        ? (modules.contains('gravity') ? Vector3(0, -9.8, 0) : Vector3.zero())
+        : _decodeVector3(data['gravity']),
+    looping: data['looping']! as bool,
+    duration: (data['duration']! as num).toDouble(),
+    fixedStep: (data['fixed_step']! as num).toDouble(),
+    maxFrameTime: (data['max_frame_time']! as num).toDouble(),
+    seed: (data['seed'] as num?)?.toInt(),
+    prewarm: (data['prewarm']! as num).toDouble(),
+    shapeDirection: _decodeVector3(data['shape_direction']),
+    shapeRadius: (data['shape_radius']! as num).toDouble(),
+    shapeAngle: (data['shape_angle']! as num).toDouble(),
+    shapeHalfExtents: _decodeVector3(data['shape_half_extents']),
+    shapeSurfaceOnly: data['shape_surface_only']! as bool,
+    shapeHemisphere: data['shape_hemisphere']! as bool,
+    bursts: [
+      for (final burst in _decodeObjectList(data['bursts']))
+        _decodeParticleBurst(burst),
+    ],
+    acceleration: data['acceleration'] == null
+        ? null
+        : _decodeVector3(data['acceleration']),
+    dragCoefficient: (data['drag_coefficient'] as num?)?.toDouble(),
+    sizeOverLife: data['size_over_life'] == null
+        ? null
+        : _decodeParticleFloat(data['size_over_life'], 1),
+    colorOverLife: [
+      for (final stop in _decodeObjectList(data['color_over_life']))
+        _decodeParticleColorStop(stop),
+    ],
+    flipbookFrames: (data['flipbook_frames'] as num?)?.toInt(),
+    flipbookFramesPerSecond: (data['flipbook_frames_per_second'] as num?)
+        ?.toDouble(),
+    flipbookRandomStart: data['flipbook_random_start']! as bool,
+    turbulenceStrength: (data['turbulence_strength']! as num).toDouble(),
+    turbulenceFrequency: (data['turbulence_frequency']! as num).toDouble(),
+    turbulenceScroll: _decodeVector3(data['turbulence_scroll']),
+    turbulenceSeed: (data['turbulence_seed']! as num).toInt(),
+  );
+}
+
+Map<String, Object?> _particleFloatMap(SceneParticleFloat3d value) =>
+    switch (value.kind) {
+      SceneParticleFloatKind3d.constant => {
+        'kind': 'constant',
+        'value': value.value,
+      },
+      SceneParticleFloatKind3d.uniform => {
+        'kind': 'uniform',
+        'min': value.min,
+        'max': value.max,
+      },
+      SceneParticleFloatKind3d.curve => {
+        'kind': 'curve',
+        'scale': value.scale,
+        'keys': _particleCurveList(value.curve!),
+      },
+      SceneParticleFloatKind3d.uniformCurve => {
+        'kind': 'uniform_curve',
+        'min_keys': _particleCurveList(value.minCurve!),
+        'max_keys': _particleCurveList(value.maxCurve!),
+      },
+    };
+
+List<Map<String, double>> _particleCurveList(SceneParticleCurve3d value) => [
+  for (final keyframe in value.keyframes)
+    {'time': keyframe.time, 'value': keyframe.value},
+];
+
+SceneParticleFloat3d _decodeParticleFloat(Object? raw, double fallback) {
+  if (raw == null) return SceneParticleFloat3d.constant(fallback);
+  if (raw is num) return SceneParticleFloat3d.constant(raw.toDouble());
+  final data = (raw as Map).cast<Object?, Object?>();
+  return switch (data['kind']) {
+    'uniform' => SceneParticleFloat3d.uniform(
+      (data['min'] as num? ?? fallback).toDouble(),
+      (data['max'] as num? ?? fallback).toDouble(),
+    ),
+    'curve' => SceneParticleFloat3d.curve(
+      _decodeParticleCurve(data['keys']),
+      scale: (data['scale'] as num? ?? 1).toDouble(),
+    ),
+    'uniform_curve' || 'uniformCurve' => SceneParticleFloat3d.uniformCurve(
+      _decodeParticleCurve(data['min_keys']),
+      _decodeParticleCurve(data['max_keys']),
+    ),
+    _ => SceneParticleFloat3d.constant(
+      (data['value'] as num? ?? fallback).toDouble(),
+    ),
+  };
+}
+
+SceneParticleCurve3d _decodeParticleCurve(Object? raw) => SceneParticleCurve3d([
+  for (final item in _decodeObjectList(raw))
+    if ((item! as Map).cast<Object?, Object?>() case final data)
+      SceneParticleKeyframe3d(
+        (data['time'] as num? ?? 0).toDouble(),
+        (data['value'] as num? ?? 0).toDouble(),
+      ),
+]);
+
+List<Object?> _decodeObjectList(Object? raw) {
+  if (raw == null) return const [];
+  if (raw is List) return raw.cast<Object?>();
+  if (raw is Map) {
+    final entries = raw.entries.toList()
+      ..sort((left, right) {
+        final leftIndex = int.tryParse(left.key.toString()) ?? 0;
+        final rightIndex = int.tryParse(right.key.toString()) ?? 0;
+        return leftIndex.compareTo(rightIndex);
+      });
+    return [for (final entry in entries) entry.value];
+  }
+  throw ArgumentError.value(raw, 'value', 'Expected an array table');
+}
+
+Map<String, Object?> _particleBurstMap(SceneParticleBurst3d value) => {
+  'time': value.time,
+  'count': value.count,
+  'interval': value.interval,
+  if (value.cycles != null) 'cycles': value.cycles,
+};
+
+SceneParticleBurst3d _decodeParticleBurst(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneParticleBurst3d(
+    time: (data['time'] as num? ?? 0).toDouble(),
+    count: (data['count'] as num? ?? 0).toInt(),
+    interval: (data['interval'] as num? ?? 0).toDouble(),
+    cycles: (data['cycles'] as num?)?.toInt(),
+  );
+}
+
+SceneParticleColorStop3d _decodeParticleColorStop(Object? raw) {
+  final data = (raw! as Map).cast<Object?, Object?>();
+  return SceneParticleColorStop3d(
+    (data['time'] as num? ?? 0).toDouble(),
+    data['color'] as String? ?? '#ffffff',
+  );
+}
 
 String _materialKindName(SceneMaterialKind value) => switch (value) {
   SceneMaterialKind.physicallyBased => 'physically_based',

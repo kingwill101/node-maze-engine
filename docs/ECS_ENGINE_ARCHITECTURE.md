@@ -217,6 +217,12 @@ Mutable parent components must never be retained across this boundary.
   upload policy, picking/layer state, and geometry revisions. Decoding uses the
   native mesh constructor so vertex-count and index-range invariants remain
   identical across Dart, Lua, and serialized scenes.
+- `SceneParticle3d` and `SceneMeshParticle3d` share one reflected simulation
+  vocabulary. Generic Lua prefabs and archives retain constant, uniform, curve,
+  and uniform-curve distributions; bursts; shape controls; acceleration, drag,
+  gravity, turbulence, color/size evolution, flipbooks, deterministic seeds;
+  and mesh geometry/facing/pause state. Both decoders reuse native timing,
+  capacity, flipbook, and non-empty-geometry validation.
 - `NodeSceneView`: the standard Flutter Scene presentation host. It advances
   `GameApp`, reads the configured render sub-app, applies extracted renderer
   and environment state, realizes ECS entities through `FlutterSceneAdapter`,
