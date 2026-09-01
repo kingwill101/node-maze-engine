@@ -30,6 +30,32 @@ Prefab.define('garden_orbiter_reverse', {
     })
   end,
 })
+-- A renderer-native component authored entirely as Lua data. Moving this
+-- entity changes where the warm local atmosphere blends into the garden.
+Prefab.define('garden_atmosphere_volume', {
+  components = {
+    scene_environment_volume = {
+      shape = 'sphere', radius = 4.2, blend_distance = 1.4,
+      priority = 2, weight = 0.75,
+      settings = {
+        exposure = 1.1, environment_intensity = 1.25,
+        fog = true,
+        fog_settings = {
+          enabled = true, mode = 'exponential', density = 0.018,
+          color = { x = 0.18, y = 0.08, z = 0.28 },
+          sky_color_influence = 0.4,
+        },
+        bloom = true,
+        bloom_settings = {
+          enabled = true, intensity = 0.65, threshold = 0.75,
+        },
+        color_grading = {
+          enabled = true, saturation = 1.08, temperature = 0.12,
+        },
+      },
+    },
+  },
+})
 App.add_schedule('garden_ritual')
 App.add_system('advance_ritual', 'garden_ritual', {
   before = 'apply_ritual_commands',
@@ -260,6 +286,10 @@ function ready(entity)
       'garden_orbiter_reverse', '/root/lua-orbiters/reverse', 0, 0, 0
     ),
   }
+  local atmosphere = Prefab.instantiate(
+    'garden_atmosphere_volume', '/root/lua-atmosphere', 0, 1.4, 0
+  )
+  Resource.insert('lua_environment_volume', atmosphere)
   Resource.insert('lua_batch_orbiter_count', #prefab_orbiters)
   Resource.insert('lua_prefab_catalog', Prefab.names())
   Resource.insert(

@@ -141,6 +141,16 @@ void main() {
     expect(addedDirector.single.$2, isA<Map<String, Object?>>());
     expect(mixedDirectorQuery.read(app.context.world).entities, [director]);
     expect(app.context.world.query<OrbitMotion>().length, 14);
+    final atmosphereId =
+        app.context.resources.get<ScriptResources>().get(
+              'lua_environment_volume',
+            )!
+            as int;
+    final atmosphere = Entity(atmosphereId);
+    final volume = app.context.world.get<SceneEnvironmentVolume3d>(atmosphere);
+    expect(volume.shape, SceneVolumeShape.sphere);
+    expect(volume.settings.fogSettings.density, .018);
+    expect(volume.settings.colorGrading, isTrue);
     final probes = app.context.world.query<LuaBehaviorScript>().where((entry) {
       return entry.$2.assetPath == 'assets/orbiting_probe.lua';
     }).toList();
