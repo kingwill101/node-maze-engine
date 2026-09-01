@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:node/node_engine.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -130,10 +129,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
     scripts = LuaBehaviorScheduler();
     game = createOrbitalGarden(
       scripts,
-      assetSource: CallbackAssetSource((path) async {
-        final data = await rootBundle.load(path);
-        return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-      }),
+      assetSource: const FlutterBundleAssetSource(),
     )..update(0);
     unawaited(_attachLuaDirector());
   }

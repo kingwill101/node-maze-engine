@@ -1,7 +1,9 @@
 /// Public API for the reusable Node ECS engine.
 library;
 
+export 'bootstrap.dart';
 export 'assets/assets.dart';
+export 'assets/flutter_bundle_asset_source.dart';
 export 'assets/scene_archive_asset.dart';
 export 'audio/audio_components.dart';
 export 'engine/app.dart';

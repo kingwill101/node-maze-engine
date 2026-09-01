@@ -22,32 +22,28 @@ GameApp createOrbitalGarden(
         resourceWrites: {'garden_telemetry'},
       ),
     );
-  return GameApp()
-    ..addPlugin(
-      DefaultPlugins()
-          .disable('node.input')
-          .set(AssetPlugin(source: assetSource))
-          .set(
-            LuaBehaviorPlugin(
-              scheduler: scripts,
-              fixedAfter: const {'garden.orbit'},
-              frameBefore: const {'garden.events'},
-            ),
-          ),
-    )
-    ..addPlugin(const OrbitalGardenPlugin())
-    ..addSubApp(
-      'telemetry',
-      telemetry,
-      extract: (main, sub) {
-        sub.resources.insert(
-          GardenTelemetryInput(
-            entityCount: main.world.entityCount,
-            orbitsCompleted: main.resources.get<GardenStats>().orbitsCompleted,
-          ),
-        );
-      },
-    );
+  return createNodeApp(
+    assetSource: assetSource,
+    luaScheduler: scripts,
+    input: false,
+    // OrbitalGardenPlugin declares this dependency itself. Keeping the
+    // bootstrap switch off makes that dependency visible in this example.
+    renderer: false,
+    luaFixedAfter: const {'garden.orbit'},
+    luaFrameBefore: const {'garden.events'},
+    plugins: const [OrbitalGardenPlugin()],
+  )..addSubApp(
+    'telemetry',
+    telemetry,
+    extract: (main, sub) {
+      sub.resources.insert(
+        GardenTelemetryInput(
+          entityCount: main.world.entityCount,
+          orbitsCompleted: main.resources.get<GardenStats>().orbitsCompleted,
+        ),
+      );
+    },
+  );
 }
 
 class OrbitalGardenPlugin implements DependentGamePlugin {

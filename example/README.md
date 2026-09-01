@@ -15,7 +15,9 @@ It demonstrates:
   resource, and event;
 - native and Lua declarative plugin dependencies, with the renderer and Lua
   runtime prerequisite installed automatically before their owning features;
-- an immutable `DefaultPlugins` customization that removes unused input;
+- the reusable `createNodeApp` bootstrap, configured to remove unused input,
+  replace the asset source, order Lua relative to game systems, and let the
+  game plugin's declared dependency install rendering;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
 - a typed `GardenPhase` with automatic `OnEnter` world seeding and an
@@ -121,5 +123,5 @@ fvm flutter run --enable-flutter-gpu -d chrome
 
 The game/plugin boundary is in `lib/orbital_garden.dart`; Flutter presentation
 is in `lib/main.dart`; Lua behavior is in `assets/orbital_garden.lua`. The host
-adapts Flutter's `rootBundle` to the engine's backend-neutral `AssetSource`;
-the game itself only refers to the Lua asset path.
+uses `FlutterBundleAssetSource` while the game itself only refers to the Lua
+asset path.
