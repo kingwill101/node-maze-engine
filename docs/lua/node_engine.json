@@ -14892,6 +14892,56 @@
               "optional": true
             }
           ]
+        },
+        {
+          "name": "request_exit",
+          "qualifiedName": "App.request_exit",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "request_exit [code] [reason]",
+          "summary": "Requests that the embedding host end the current game.",
+          "params": [
+            {
+              "name": "code",
+              "type": "integer|nil",
+              "description": "Process-style result code; zero means success.",
+              "optional": true
+            },
+            {
+              "name": "reason",
+              "type": "string|nil",
+              "description": "Optional host-facing explanation.",
+              "optional": true
+            }
+          ],
+          "returns": "True only when this is the first pending request.",
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "exit_requested",
+          "qualifiedName": "App.exit_requested",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "exit_requested",
+          "summary": "Tests whether the host has a pending exit request.",
+          "params": [],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "exit_info",
+          "qualifiedName": "App.exit_info",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "exit_info",
+          "summary": "Returns the pending host exit request.",
+          "params": [],
+          "returnType": "{code:integer,reason:string|nil}|nil",
+          "nodiscard": true
         }
       ]
     },

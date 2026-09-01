@@ -73,6 +73,9 @@ void main() {
     );
     expect(annotations, contains('function Scene.mesh(entity, options)'));
     expect(annotations, contains('function World.query(...)'));
+    expect(annotations, contains('function App.request_exit(code, reason)'));
+    expect(annotations, contains('function App.exit_requested()'));
+    expect(annotations, contains('function App.exit_info()'));
     expect(annotations, contains('function World.exists(entity)'));
     expect(annotations, contains('function World.components(entity)'));
     expect(annotations, contains('function World.inspect(entity)'));
@@ -376,6 +379,24 @@ void main() {
     expect(annotations, contains('function Input.axis2d('));
     expect(annotations, contains('---@alias ComponentLifecycle'));
     expect(annotations, contains('function Observer.add('));
+  });
+
+  test('Lua can request application exit for its embedding host', () async {
+    final engine = EngineContext();
+    final lua = LuaBehaviorRuntime(engine);
+
+    await lua.load('''
+      assert(App.exit_requested() == false)
+      assert(App.request_exit(7, "return to hub") == true)
+      assert(App.request_exit(9, "ignored") == false)
+      local request = App.exit_info()
+      assert(request.code == 7)
+      assert(request.reason == "return to hub")
+    ''');
+
+    final exit = engine.resources.get<AppLifecycle>().exit;
+    expect(exit?.code, 7);
+    expect(exit?.reason, 'return to hub');
   });
 
   test('Lua binds and consumes device-independent gameplay actions', () async {

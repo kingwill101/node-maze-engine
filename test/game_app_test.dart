@@ -1014,6 +1014,20 @@ void main() {
     expect(app.start, throwsStateError);
   });
 
+  test('application exit requests are deterministic and host-consumable', () {
+    final app = GameApp();
+
+    expect(app.lifecycle.exitRequested, isFalse);
+    expect(app.requestExit(reason: 'return to hub'), isTrue);
+    expect(app.requestExit(code: 2, reason: 'late failure'), isFalse);
+    expect(app.lifecycle.exit?.code, 0);
+    expect(app.lifecycle.exit?.reason, 'return to hub');
+    expect(app.lifecycle.takeExit()?.reason, 'return to hub');
+    expect(app.lifecycle.exitRequested, isFalse);
+    expect(app.requestExit(code: 2), isTrue);
+    expect(app.lifecycle.exit?.isSuccess, isFalse);
+  });
+
   test('system sets order phases and combine shared run conditions', () {
     final log = _Log();
     final enabled = _Enabled();

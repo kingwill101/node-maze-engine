@@ -17,6 +17,7 @@ import '../assets/assets.dart';
 import '../assets/scene_archive_asset.dart';
 import '../audio/audio_components.dart';
 import '../engine/core_plugins.dart';
+import '../engine/app.dart';
 import '../engine/component_binding.dart';
 import '../engine/resource_binding.dart';
 import '../engine/entity.dart';
@@ -3533,6 +3534,47 @@ class LuaBehaviorRuntime {
                   ),
                 ]),
               ),
+            if (namespace == 'App')
+              'request_exit': (
+                callback: placeholder('App.request_exit'),
+                doc: doc(
+                  'Requests that the embedding host end the current game.',
+                  [
+                    DocParam(
+                      'code',
+                      'integer|nil',
+                      'Process-style result code; zero means success.',
+                      optional: true,
+                    ),
+                    DocParam(
+                      'reason',
+                      'string|nil',
+                      'Optional host-facing explanation.',
+                      optional: true,
+                    ),
+                  ],
+                  returns: 'True only when this is the first pending request.',
+                  returnType: 'boolean',
+                ),
+              ),
+            if (namespace == 'App')
+              'exit_requested': (
+                callback: placeholder('App.exit_requested'),
+                doc: doc(
+                  'Tests whether the host has a pending exit request.',
+                  const [],
+                  returnType: 'boolean',
+                ),
+              ),
+            if (namespace == 'App')
+              'exit_info': (
+                callback: placeholder('App.exit_info'),
+                doc: doc(
+                  'Returns the pending host exit request.',
+                  const [],
+                  returnType: '{code:integer,reason:string|nil}|nil',
+                ),
+              ),
           },
         ),
       );
@@ -3722,6 +3764,20 @@ class LuaBehaviorRuntime {
 
   void _registerApi() {
     _expose('diagnostic_now', (_) => _diagnosticClock.elapsedMicroseconds);
+    _expose('app_request_exit', (args) {
+      final lifecycle = _appLifecycle;
+      final rawCode = _argument(args, 0);
+      final rawReason = _argument(args, 1);
+      final code = rawCode == null ? 0 : (rawCode as num).toInt();
+      final reason = rawReason?.toString();
+      return lifecycle.requestExit(AppExit(code: code, reason: reason));
+    });
+    _expose('app_exit_requested', (_) => _appLifecycle.exitRequested);
+    _expose('app_exit_info', (_) {
+      final exit = _appLifecycle.exit;
+      if (exit == null) return null;
+      return {'code': exit.code, 'reason': exit.reason};
+    });
     _expose(
       'json_encode',
       (args) => jsonEncode(_deepUnwrap(_argument(args, 0))),
@@ -7266,6 +7322,14 @@ class LuaBehaviorRuntime {
 
   ActionInput get _actionInput => engine.resources.get<ActionInput>();
 
+  AppLifecycle get _appLifecycle {
+    final existing = engine.resources.maybeGet<AppLifecycle>();
+    if (existing != null) return existing;
+    final lifecycle = AppLifecycle();
+    engine.resources.insert(lifecycle);
+    return lifecycle;
+  }
+
   SceneArchive get _sceneArchive =>
       SceneArchive(engine.resources.get<SceneArchiveCodecRegistry>());
 
@@ -8663,6 +8727,15 @@ function App.run_schedule(name, entity, delta)
   local results = table.pack(pcall(__node_run_systems, name, entity, delta or 0))
   __node_active_schedules[name] = nil
   if not results[1] then error(results[2]) end
+end
+function App.request_exit(code, reason)
+  return app_request_exit(code, reason)
+end
+function App.exit_requested()
+  return app_exit_requested()
+end
+function App.exit_info()
+  return app_exit_info()
 end
 
 function Node.add_component(entity, component, data)

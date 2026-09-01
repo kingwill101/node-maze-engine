@@ -27,6 +27,8 @@ It demonstrates:
   extraction, Flutter Scene realization, and scene-wide renderer setup;
 - explicit `GameApp.start()` initialization, separating one-time startup and
   initial state entry from ordinary frame advancement;
+- native/Lua `AppLifecycle` exit requests handed to the Flutter host through
+  `NodeSceneView.onExitRequested`, suitable for returning to a game-center hub;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
 - a typed `GardenPhase` with automatic `OnEnter` world seeding and an

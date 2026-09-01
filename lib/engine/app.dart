@@ -22,6 +22,41 @@ typedef SubAppExtractor = void Function(
   EngineContext subContext,
 );
 
+/// Immutable request for the application host to end the current game.
+class AppExit {
+  const AppExit({this.code = 0, this.reason});
+
+  final int code;
+  final String? reason;
+  bool get isSuccess => code == 0;
+}
+
+/// Shared application-lifecycle resource writable by native and Lua systems.
+///
+/// The first exit request wins until a host clears or consumes it. This keeps
+/// competing systems deterministic and lets an embedding game center decide
+/// whether exit means closing a window, changing games, or returning to a hub.
+class AppLifecycle {
+  AppExit? _exit;
+
+  AppExit? get exit => _exit;
+  bool get exitRequested => _exit != null;
+
+  bool requestExit([AppExit request = const AppExit()]) {
+    if (_exit != null) return false;
+    _exit = request;
+    return true;
+  }
+
+  void clearExit() => _exit = null;
+
+  AppExit? takeExit() {
+    final request = _exit;
+    _exit = null;
+    return request;
+  }
+}
+
 /// One independently scheduled ECS application attached to a parent app.
 class GameSubApp {
   const GameSubApp(this.app, {this.extract});
@@ -42,6 +77,9 @@ class GameApp {
     this.context.resources
       ..insert(FixedInterpolation())
       ..insert(TimeControl());
+    if (!this.context.resources.contains<AppLifecycle>()) {
+      this.context.resources.insert(AppLifecycle());
+    }
     if (!this.context.resources.contains<StateRegistry>()) {
       this.context.resources.insert(StateRegistry());
     }
@@ -81,6 +119,11 @@ class GameApp {
   Map<String, GameSubApp> get subApps => Map.unmodifiable(_subApps);
   bool get isStarted => _started;
   bool get isDisposed => _disposed;
+  AppLifecycle get lifecycle => context.resources.get<AppLifecycle>();
+
+  /// Requests that the embedding host end this game after the current frame.
+  bool requestExit({int code = 0, String? reason}) =>
+      lifecycle.requestExit(AppExit(code: code, reason: reason));
 
   GameSubApp subApp(String name) =>
       _subApps[name] ?? (throw StateError('Sub-app $name is not installed'));

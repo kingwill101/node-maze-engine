@@ -37,6 +37,10 @@ frame. It is idempotent; `update()` calls it automatically for concise hosts.
 Public `runSchedule()` and `applyState()` also establish this boundary before
 manual execution. Calling `runSchedule(startup)` is therefore idempotent, while
 direct shutdown execution is rejected because `dispose()` owns teardown.
+`AppLifecycle` carries a deterministic first-writer-wins `AppExit` request from
+native or Lua systems to the embedding host. `NodeSceneView` stops advancing a
+requested app and delivers the request once through `onExitRequested`; a game
+center may consume it, switch games, and dispose the old app on its own terms.
 Native `configureSet` groups systems into reusable phases with shared run
 conditions and ordering constraints. A system may belong to several sets; all
 set conditions and its own condition must pass. Dependencies may name either a

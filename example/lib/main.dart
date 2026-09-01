@@ -39,6 +39,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
   bool showEngineMap = true;
   int spawnedSeeds = 0;
   int luaReloads = 0;
+  AppExit? lastExit;
 
   void _advance(double delta) {
     game.update(delta);
@@ -67,6 +68,15 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
   void _runGardenPulse() {
     game.runSchedule(gardenPulseSchedule, 1 / 60);
     setState(() {});
+  }
+
+  void _requestDemoExit() {
+    game.requestExit(reason: 'Orbital Garden requested the game-center hub');
+  }
+
+  void _handleExit(AppExit exit) {
+    game.lifecycle.clearExit();
+    if (mounted) setState(() => lastExit = exit);
   }
 
   void _spawnArchivedSeed() {
@@ -193,6 +203,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 onTick: (_, _) {
                   if (mounted) setState(() {});
                 },
+                onExitRequested: _handleExit,
               ),
             ),
             SafeArea(
@@ -236,6 +247,9 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                       0,
                   sceneInstances: sceneInstances,
                   started: game.isStarted,
+                  exitStatus: lastExit == null
+                      ? null
+                      : 'host handled code ${lastExit!.code}',
                 ),
               ),
             const Positioned(
@@ -264,6 +278,7 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
                 onDespawn: _despawnLastSeed,
                 onReloadLua: () => unawaited(_reloadProbeBehavior()),
                 onPulse: _runGardenPulse,
+                onRequestExit: _requestDemoExit,
               ),
             ),
             Positioned(
@@ -341,6 +356,7 @@ class _EngineMapCard extends StatelessWidget {
     required this.luaPlugins,
     required this.sceneInstances,
     required this.started,
+    required this.exitStatus,
   });
 
   final int entities;
@@ -350,6 +366,7 @@ class _EngineMapCard extends StatelessWidget {
   final int luaPlugins;
   final int sceneInstances;
   final bool started;
+  final String? exitStatus;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -384,7 +401,9 @@ class _EngineMapCard extends StatelessWidget {
         _EngineMapRow(
           number: '01',
           title: 'APP LIFECYCLE',
-          value: started ? 'started · initial state entered' : 'configuring',
+          value:
+              exitStatus ??
+              (started ? 'started · initial state entered' : 'configuring'),
           file: 'GameApp.start()',
         ),
         _EngineMapRow(
@@ -629,6 +648,7 @@ class _DemoControls extends StatelessWidget {
     required this.onDespawn,
     required this.onReloadLua,
     required this.onPulse,
+    required this.onRequestExit,
   });
 
   final bool paused;
@@ -640,6 +660,7 @@ class _DemoControls extends StatelessWidget {
   final VoidCallback onDespawn;
   final VoidCallback onReloadLua;
   final VoidCallback onPulse;
+  final VoidCallback onRequestExit;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -687,6 +708,11 @@ class _DemoControls extends StatelessWidget {
           icon: Icons.bolt,
           label: 'RUN SCHEDULE',
           onPressed: onPulse,
+        ),
+        _DemoButton(
+          icon: Icons.logout,
+          label: 'REQUEST EXIT',
+          onPressed: onRequestExit,
         ),
       ],
     ),

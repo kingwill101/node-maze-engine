@@ -58,6 +58,32 @@ class NodeEngineLuaLibrary extends Library {
       scope: AccessScope.private,
       nodiscard: true,
     ),
+    'app_request_exit': FunctionDoc(
+      summary: 'Requests application exit from the embedding host.',
+      params: [
+        DocParam('code', 'integer|nil', 'Result code.', optional: true),
+        DocParam('reason', 'string|nil', 'Exit reason.', optional: true),
+      ],
+      returnType: 'boolean',
+      category: 'application',
+      scope: AccessScope.private,
+    ),
+    'app_exit_requested': FunctionDoc(
+      summary: 'Tests for a pending application exit request.',
+      params: [],
+      returnType: 'boolean',
+      category: 'application',
+      scope: AccessScope.private,
+      nodiscard: true,
+    ),
+    'app_exit_info': FunctionDoc(
+      summary: 'Reads the pending application exit request.',
+      params: [],
+      returnType: '{code:integer,reason:string|nil}|nil',
+      category: 'application',
+      scope: AccessScope.private,
+      nodiscard: true,
+    ),
     'get_node': FunctionDoc(
       summary: 'Finds an entity by its scene-tree path.',
       params: [DocParam('path', 'string', 'Scene-tree path.')],

@@ -25,6 +25,7 @@ class NodeSceneView extends StatefulWidget {
     this.autoTick = true,
     this.pixelRatio,
     this.onTick,
+    this.onExitRequested,
     this.loading,
     this.loadingBuilder,
     this.revealMinDuration = Duration.zero,
@@ -54,6 +55,7 @@ class NodeSceneView extends StatefulWidget {
   final bool autoTick;
   final double? pixelRatio;
   final SceneTickCallback? onTick;
+  final ValueChanged<AppExit>? onExitRequested;
   final ResourceGroup? loading;
   final SceneLoadingBuilder? loadingBuilder;
   final Duration revealMinDuration;
@@ -70,6 +72,7 @@ class NodeSceneView extends StatefulWidget {
 class _NodeSceneViewState extends State<NodeSceneView> {
   late Scene _scene;
   late FlutterSceneAdapter _adapter;
+  bool _exitDelivered = false;
 
   @override
   void initState() {
@@ -85,6 +88,7 @@ class _NodeSceneViewState extends State<NodeSceneView> {
     if (!identical(oldWidget.app, widget.app) ||
         oldWidget.renderSubAppName != widget.renderSubAppName) {
       _requireRenderSubApp(widget);
+      if (!identical(oldWidget.app, widget.app)) _exitDelivered = false;
     }
     if (!identical(oldWidget.scene, widget.scene)) {
       _scene = widget.scene ?? Scene();
@@ -105,7 +109,16 @@ class _NodeSceneViewState extends State<NodeSceneView> {
   }
 
   void _onTick(Duration elapsed, double deltaSeconds) {
-    if (widget.advanceApp) widget.app.update(deltaSeconds);
+    final lifecycle = widget.app.lifecycle;
+    if (!lifecycle.exitRequested) {
+      _exitDelivered = false;
+      if (widget.advanceApp) widget.app.update(deltaSeconds);
+    }
+    final exit = lifecycle.exit;
+    if (exit != null && !_exitDelivered) {
+      _exitDelivered = true;
+      widget.onExitRequested?.call(exit);
+    }
     widget.onTick?.call(elapsed, deltaSeconds);
     if (mounted) setState(() {});
   }

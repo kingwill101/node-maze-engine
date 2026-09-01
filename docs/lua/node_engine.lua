@@ -3600,6 +3600,21 @@ function App.schedule_diagnostics(name) end
 ---@param name? SystemSchedule|nil # One schedule, or nil for every schedule.
 function App.clear_schedule_diagnostics(name) end
 
+---@nodiscard
+---Requests that the embedding host end the current game.
+---@param code? integer|nil # Process-style result code; zero means success.
+---@param reason? string|nil # Optional host-facing explanation.
+---@return boolean # True only when this is the first pending request.
+function App.request_exit(code, reason) end
+
+---@nodiscard
+---Tests whether the host has a pending exit request.
+function App.exit_requested() end
+
+---@nodiscard
+---Returns the pending host exit request.
+function App.exit_info() end
+
 ---@type table
 PluginGroup = PluginGroup or {}
 
