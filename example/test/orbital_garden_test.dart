@@ -327,7 +327,19 @@ void main() {
     );
     expect(
       app.context.resources.get<ScriptResources>().get(
+        'lua_deferred_prefab_count',
+      ),
+      3,
+    );
+    expect(
+      app.context.resources.get<ScriptResources>().get(
         'lua_deferred_prefab_live',
+      ),
+      isTrue,
+    );
+    expect(
+      app.context.resources.get<ScriptResources>().get(
+        'lua_deferred_prefab_visualized',
       ),
       isTrue,
     );

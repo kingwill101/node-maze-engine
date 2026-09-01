@@ -1839,6 +1839,33 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'PrefabSpawnRequest',
+      description:
+          'One root hierarchy requested through a deferred prefab batch.',
+      fields: [
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Registered data prefab to spawn.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'path',
+          type: 'string',
+          description: 'Absolute scene path assigned after materialization.',
+          required: true,
+        ),
+        FieldDoc(key: 'x', type: 'number', description: 'Root X position.'),
+        FieldDoc(key: 'y', type: 'number', description: 'Root Y position.'),
+        FieldDoc(key: 'z', type: 'number', description: 'Root Z position.'),
+        FieldDoc(
+          key: 'components',
+          type: 'ComponentBundle',
+          description: 'Per-root component overrides.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'PrefabCatalogLoadResult',
       description: 'Result of loading or reloading a versioned prefab catalog.',
       fields: [

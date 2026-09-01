@@ -27,8 +27,10 @@ It demonstrates:
 - Bevy-style render extraction into a separate Flutter Scene sub-app world;
 - retained Lua schedule diagnostics used to profile the custom garden ritual;
 - an explicit Lua `ApplyDeferred` phase between ritual mutation and observation;
-- command-buffered data-prefab spawning from a scheduled Lua system, with the
-  reserved identifier becoming live and path-addressable after `ApplyDeferred`;
+- command-buffered batch spawning of three data-prefab hierarchies from one
+  scheduled Lua system, with reserved identifiers becoming live and
+  path-addressable together after `ApplyDeferred`, then receiving visible
+  Flutter Scene mesh and emissive-material components from Lua;
 - typed text-asset loading and retained lifecycle events consumed from Lua;
 - Lua inspection of the typed asset dependency graph;
 - recursive asset readiness before Lua consumes compound content;

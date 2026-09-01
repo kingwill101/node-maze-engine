@@ -317,6 +317,16 @@
 ---@field children? PrefabChild[] # Child instances parented to the created entity.
 ---@field setup? PrefabFactory # Optional imperative setup after component insertion.
 
+---@class PrefabSpawnRequest
+---One root hierarchy requested through a deferred prefab batch.
+---
+---@field name string # Registered data prefab to spawn.
+---@field path string # Absolute scene path assigned after materialization.
+---@field x? number # Root X position.
+---@field y? number # Root Y position.
+---@field z? number # Root Z position.
+---@field components? ComponentBundle # Per-root component overrides.
+
 ---@class PrefabCatalogLoadResult
 ---Result of loading or reloading a versioned prefab catalog.
 ---
@@ -3629,4 +3639,10 @@ function Prefab.reload(handle) end
 ---@param overrides? ComponentBundle # Per-instance component overrides.
 ---@return integer # Reserved entity identifier, live after deferred commands apply.
 function Prefab.spawn(name, path, x, y, z, overrides) end
+
+---@nodiscard
+---Reserves many prefab hierarchies through one ECS batch command.
+---@param requests PrefabSpawnRequest[] # Root prefab requests in deterministic order.
+---@return integer[] # Reserved root entity identifiers in request order.
+function Prefab.spawn_batch(requests) end
 

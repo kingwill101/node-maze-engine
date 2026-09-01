@@ -334,6 +334,8 @@ void main() {
     expect(annotations, contains('function Prefab.load('));
     expect(annotations, contains('function Prefab.reload('));
     expect(annotations, contains('function Prefab.spawn('));
+    expect(annotations, contains('function Prefab.spawn_batch('));
+    expect(annotations, contains('---@class PrefabSpawnRequest'));
     expect(annotations, contains('---@class PrefabCatalogLoadResult'));
     expect(annotations, contains('---@class ScriptEvent'));
     expect(annotations, contains('---@class EventReadResult'));
@@ -4416,14 +4418,21 @@ void main() {
         local safe = pcall(
           Prefab.spawn, 'imperative_robot', '/root/unsafe', 0, 0, 0
         )
-        local robot = Prefab.spawn(
-          'robot', '/root/robot', 4, 2, 1,
-          { stats = { health = 35 } }
-        )
-        entity_set_property(root, 'robot', robot)
+        local robots = Prefab.spawn_batch({
+          {
+            name = 'robot', path = '/root/robots/alpha', x = 4, y = 2, z = 1,
+            components = { stats = { health = 35 } },
+          },
+          { name = 'robot', path = '/root/robots/beta', x = 8, y = 2, z = 1 },
+        })
+        entity_set_property(root, 'robot', robots[1])
+        entity_set_property(root, 'robot_beta', robots[2])
         entity_set_property(root, 'setup_spawn_rejected', not safe)
-        entity_set_property(root, 'reserved_before_flush', not World.exists(robot))
-        entity_set_property(root, 'path_absent_before_flush', get_node('/root/robot') == 0)
+        entity_set_property(root, 'reserved_before_flush',
+          not World.exists(robots[1]) and not World.exists(robots[2]))
+        entity_set_property(root, 'path_absent_before_flush',
+          get_node('/root/robots/alpha') == 0 and
+          get_node('/root/robots/beta') == 0)
       end)
     ''');
 
@@ -4431,14 +4440,20 @@ void main() {
     final robotId =
         engine.world.get<ScriptProperties>(root).values['robot']! as int;
     final robot = Entity(robotId);
+    final beta = Entity(
+      engine.world.get<ScriptProperties>(root).values['robot_beta']! as int,
+    );
     expect(engine.world.isAlive(robot), isFalse);
-    expect(tree.hasNode('/root/robot'), isFalse);
+    expect(engine.world.isAlive(beta), isFalse);
+    expect(tree.hasNode('/root/robots/alpha'), isFalse);
     expect(tree.hasNode('/root/unsafe'), isFalse);
 
     engine.world.flush();
 
     expect(engine.world.isAlive(robot), isTrue);
-    expect(tree.getNode('/root/robot'), robot);
+    expect(engine.world.isAlive(beta), isTrue);
+    expect(tree.getNode('/root/robots/alpha'), robot);
+    expect(tree.getNode('/root/robots/beta'), beta);
     expect(
       engine.world.getRuntime(
         robot,
@@ -4450,9 +4465,12 @@ void main() {
       engine.world.get<ScriptGroups>(robot).values,
       containsAll(['actor', 'script_spawned', 'robot']),
     );
-    final sensor = tree.getNode('/root/robot/sensor')!;
+    final sensor = tree.getNode('/root/robots/alpha/sensor')!;
     expect(engine.world.get<Parent>(sensor).entity, robot);
     expect(engine.world.get<Transform3>(sensor).x, 4.5);
+    final betaSensor = tree.getNode('/root/robots/beta/sensor')!;
+    expect(engine.world.get<Parent>(betaSensor).entity, beta);
+    expect(engine.world.get<Transform3>(betaSensor).x, 8.5);
     expect(
       engine.world.get<ScriptProperties>(root).values,
       containsPair('reserved_before_flush', true),

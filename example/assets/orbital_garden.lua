@@ -35,12 +35,17 @@ App.add_system('advance_ritual', 'garden_ritual', {
   before = 'apply_ritual_commands',
   resource_writes = 'lua_ritual',
 }, function(entity, delta)
-  if Resource.get('lua_deferred_prefab_id') == nil then
-    local marker = Prefab.spawn(
-      'garden_ritual_marker', '/root/lua-deferred-marker', 0, 0, 0
-    )
-    Resource.insert('lua_deferred_prefab_id', marker)
-    Resource.insert('lua_deferred_prefab_reserved', not World.exists(marker))
+  if Resource.get('lua_deferred_prefab_ids') == nil then
+    local markers = Prefab.spawn_batch({
+      { name = 'garden_ritual_marker', path = '/root/lua-markers/west', x = -1.6 },
+      { name = 'garden_ritual_marker', path = '/root/lua-markers/center', x = 0 },
+      { name = 'garden_ritual_marker', path = '/root/lua-markers/east', x = 1.6 },
+    })
+    Resource.insert('lua_deferred_prefab_ids', markers)
+    Resource.insert('lua_deferred_prefab_count', #markers)
+    Resource.insert('lua_deferred_prefab_reserved',
+      not World.exists(markers[1]) and not World.exists(markers[2]) and
+      not World.exists(markers[3]))
   end
   local ritual = Resource.init('lua_ritual', { elapsed = 0, ticks = 0 })
   ritual.elapsed = ritual.elapsed + delta
@@ -60,12 +65,31 @@ App.add_system('observe_signal', 'garden_ritual', {
     Resource.insert('lua_director', director)
   end
   Resource.insert('lua_ritual_visible', World.has(entity, 'ritual_stamp'))
-  local marker = Resource.get('lua_deferred_prefab_id')
-  Resource.insert('lua_deferred_prefab_live', World.exists(marker))
-  Resource.insert(
-    'lua_deferred_prefab_path_ready',
-    get_node('/root/lua-deferred-marker') == marker
-  )
+  local markers = Resource.get('lua_deferred_prefab_ids')
+  local paths = {
+    '/root/lua-markers/west', '/root/lua-markers/center',
+    '/root/lua-markers/east',
+  }
+  local live, paths_ready = true, true
+  for index, marker in ipairs(markers) do
+    live = live and World.exists(marker)
+    paths_ready = paths_ready and get_node(paths[index]) == marker
+  end
+  if live and Resource.get('lua_deferred_prefab_visualized') ~= true then
+    local colors = { '#74f7dd', '#ffd56a', '#ff86d7' }
+    for index, marker in ipairs(markers) do
+      Scene.mesh(marker, {
+        primitive = 'icosphere', width = 0.3, height = 0.3, depth = 0.3,
+      })
+      Scene.material(marker, {
+        kind = 'physically_based', color = colors[index], emissive = 2.2,
+        emissive_color = colors[index], metallic = 0.45, roughness = 0.16,
+      })
+    end
+    Resource.insert('lua_deferred_prefab_visualized', true)
+  end
+  Resource.insert('lua_deferred_prefab_live', live)
+  Resource.insert('lua_deferred_prefab_path_ready', paths_ready)
 end)
 App.add_system('inspect_orbits', 'fixed_update', {
   query = {

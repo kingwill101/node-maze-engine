@@ -459,8 +459,10 @@ pipeline. Lua's `Prefab.load` and `Prefab.reload` retain the text handle, decode
 portable data, validate the complete inheritance/composition graph, and commit
 all names transactionally. Failed loads or reloads preserve the previously
 usable registry, allowing editor refresh without leaving half-updated content.
-Scheduled gameplay uses `Prefab.spawn`, which preflights the resolved hierarchy
-and then reserves every entity through `Commands`. Component materialization,
+Scheduled gameplay uses `Prefab.spawn` and `Prefab.spawn_batch`, which preflight
+resolved hierarchies and then reserve every entity through `Commands`. The
+batch form flattens multiple hierarchy roots into one world batch operation for
+procedural chunks and encounter waves. Component materialization,
 scene-path registration, and canonical parent relationships share the normal
 FIFO deferred boundary. Setup-bearing prefabs are rejected on this path because
 imperative hooks cannot safely target reserved entities; immediate

@@ -1137,6 +1137,48 @@
           ]
         },
         {
+          "name": "PrefabSpawnRequest",
+          "description": "One root hierarchy requested through a deferred prefab batch.",
+          "fields": [
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Registered data prefab to spawn.",
+              "required": true
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "description": "Absolute scene path assigned after materialization.",
+              "required": true
+            },
+            {
+              "key": "x",
+              "type": "number",
+              "description": "Root X position.",
+              "required": false
+            },
+            {
+              "key": "y",
+              "type": "number",
+              "description": "Root Y position.",
+              "required": false
+            },
+            {
+              "key": "z",
+              "type": "number",
+              "description": "Root Z position.",
+              "required": false
+            },
+            {
+              "key": "components",
+              "type": "ComponentBundle",
+              "description": "Per-root component overrides.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "PrefabCatalogLoadResult",
           "description": "Result of loading or reloading a versioned prefab catalog.",
           "fields": [
@@ -15027,6 +15069,26 @@
           ],
           "returns": "Reserved entity identifier, live after deferred commands apply.",
           "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "spawn_batch",
+          "qualifiedName": "Prefab.spawn_batch",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "spawn_batch requests",
+          "summary": "Reserves many prefab hierarchies through one ECS batch command.",
+          "params": [
+            {
+              "name": "requests",
+              "type": "PrefabSpawnRequest[]",
+              "description": "Root prefab requests in deterministic order.",
+              "optional": false
+            }
+          ],
+          "returns": "Reserved root entity identifiers in request order.",
+          "returnType": "integer[]",
           "nodiscard": true
         }
       ]

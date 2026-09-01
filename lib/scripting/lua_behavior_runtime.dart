@@ -3584,6 +3584,21 @@ class LuaBehaviorRuntime {
               returnType: 'integer',
             ),
           ),
+          'spawn_batch': (
+            callback: placeholder('Prefab.spawn_batch'),
+            doc: doc(
+              'Reserves many prefab hierarchies through one ECS batch command.',
+              [
+                DocParam(
+                  'requests',
+                  'PrefabSpawnRequest[]',
+                  'Root prefab requests in deterministic order.',
+                ),
+              ],
+              returns: 'Reserved root entity identifiers in request order.',
+              returnType: 'integer[]',
+            ),
+          ),
         },
       ),
     );
@@ -8463,7 +8478,7 @@ local function __node_validate_deferred_prefab(name)
     __node_validate_deferred_prefab(child.prefab)
   end
 end
-local function __node_prefab_spawn(name, path, x, y, z, overrides)
+local function __node_prefab_bundle(name, x, y, z, overrides)
   local resolved = { components = {}, children = {}, setups = {} }
   __node_resolve_prefab(name, {}, resolved)
   for component, values in pairs(overrides or {}) do
@@ -8487,27 +8502,69 @@ local function __node_prefab_spawn(name, path, x, y, z, overrides)
     if not seen[group] then table.insert(groups, group) seen[group] = true end
   end
   resolved.components.groups = { values = groups }
-  local entity = Commands.spawn(resolved.components)
-  command_set_path(entity, path)
-  for index, child in ipairs(resolved.children) do
-    local child_name = child.name or tostring(index)
+  return resolved.components, resolved.children
+end
+local function __node_collect_prefab_spawn(
+  entries, bundles, name, path, x, y, z, overrides, parent
+)
+  local bundle, children = __node_prefab_bundle(name, x, y, z, overrides)
+  local index = #entries + 1
+  table.insert(entries, { path = path, parent = parent })
+  table.insert(bundles, bundle)
+  for child_index, child in ipairs(children) do
+    local child_name = child.name or tostring(child_index)
     local child_path = child.path or (path .. '/' .. child_name)
-    local child_entity = __node_prefab_spawn(
+    __node_collect_prefab_spawn(
+      entries, bundles,
       child.prefab, child_path,
       (x or 0) + (child.x or 0),
       (y or 0) + (child.y or 0),
       (z or 0) + (child.z or 0),
-      child.components
+      child.components, index
     )
-    Node.set_parent(child_entity, entity)
   end
-  return entity
+  return index
 end
 function Prefab.spawn(name, path, x, y, z, overrides)
-  __node_validate_prefab_graph(name, {}, {})
-  __node_validate_prefab_data(name, overrides)
-  __node_validate_deferred_prefab(name)
-  return __node_prefab_spawn(name, path, x, y, z, overrides)
+  return Prefab.spawn_batch({{
+    name = name, path = path, x = x, y = y, z = z,
+    components = overrides,
+  }})[1]
+end
+function Prefab.spawn_batch(requests)
+  if type(requests) ~= 'table' then
+    error('Prefab.spawn_batch requests must be an array')
+  end
+  for index, request in ipairs(requests) do
+    if type(request) ~= 'table' or type(request.name) ~= 'string' or
+      request.name == '' or type(request.path) ~= 'string' or
+      request.path == '' then
+      error('Prefab spawn request ' .. index .. ' requires name and path')
+    end
+    __node_validate_prefab_graph(request.name, {}, {})
+    __node_validate_prefab_data(request.name, request.components)
+    __node_validate_deferred_prefab(request.name)
+  end
+  local entries, bundles, roots = {}, {}, {}
+  for _, request in ipairs(requests) do
+    table.insert(roots, __node_collect_prefab_spawn(
+      entries, bundles, request.name, request.path,
+      request.x or 0, request.y or 0, request.z or 0,
+      request.components, nil
+    ))
+  end
+  local entities = Commands.spawn_batch(bundles)
+  for index, entry in ipairs(entries) do
+    command_set_path(entities[index], entry.path)
+  end
+  for index, entry in ipairs(entries) do
+    if entry.parent ~= nil then
+      Node.set_parent(entities[index], entities[entry.parent])
+    end
+  end
+  local result = {}
+  for _, index in ipairs(roots) do table.insert(result, entities[index]) end
+  return result
 end
 function Prefab.instantiate(name, path, x, y, z, overrides)
   local definition = __node_prefabs[name]
