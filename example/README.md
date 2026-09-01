@@ -20,6 +20,8 @@ It demonstrates:
   game plugin's declared dependency install rendering;
 - `FlutterKeyboardInput` translating physical keys into named `ActionInput`
   bindings, with a fixed-step ECS system moving the pink garden pilot;
+- `NodeSceneView` owning the frame-to-frame ECS update, render-sub-app
+  extraction, Flutter Scene realization, and scene-wide renderer setup;
 - startup, fixed-update, update, transform-propagation, and render-extraction
   schedules;
 - a typed `GardenPhase` with automatic `OnEnter` world seeding and an
@@ -86,7 +88,8 @@ It demonstrates:
   optional Lua visual setup hooks;
 - a native component requirement that lets Lua add `orbit_motion` and receive
   `local_transform` automatically;
-- a thin Flutter host that owns only the render scene, camera, and HUD.
+- a thin Flutter host that owns only the camera and HUD while `NodeSceneView`
+  owns scene realization and frame advancement.
 
 The running demo also includes a collapsible **Live Engine Map**. Each row maps
 one visible runtime fact to the public engine concept and source location that

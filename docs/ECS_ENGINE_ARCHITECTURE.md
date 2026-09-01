@@ -147,6 +147,11 @@ Mutable parent components must never be retained across this boundary.
   `FlutterBundleAssetSource` and `FlutterKeyboardInput`; the latter translates
   physical keys into stable `ButtonInput<String>` identifiers and releases
   held keys whenever focus or application ownership changes.
+- `NodeSceneView`: the standard Flutter Scene presentation host. It advances
+  `GameApp`, reads the configured render sub-app, applies extracted renderer
+  and environment state, realizes ECS entities through `FlutterSceneAdapter`,
+  and preserves fixed-camera, animated-camera, multi-view, loading, warm-up,
+  pixel-ratio, widget-input-debugging, and custom-child hooks from `SceneView`.
 - Lua plugins: `App.add_plugin` provides an idempotent composition boundary for
   script-defined components, resources, schedules, systems, and nested plugin
   dependencies. Immutable `PluginGroup` configurations provide replace,

@@ -64,6 +64,8 @@ the Flutter Scene capability matrix.
 `createNodeApp` removes repeated standard-plugin setup, while
 `FlutterBundleAssetSource` and `FlutterKeyboardInput` provide the Flutter host
 boundary for bundled data and focus-safe physical keyboard state.
+`NodeSceneView` provides the matching render host, advancing the ECS and
+realizing its extracted render world without per-game adapter boilerplate.
 
 ## Architecture
 

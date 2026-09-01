@@ -33,8 +33,6 @@ class OrbitalGardenView extends StatefulWidget {
 }
 
 class _OrbitalGardenViewState extends State<OrbitalGardenView> {
-  late final Scene scene;
-  late final FlutterSceneAdapter adapter;
   late final LuaBehaviorScheduler scripts;
   late final GameApp game;
   bool luaReady = false;
@@ -124,8 +122,6 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
   @override
   void initState() {
     super.initState();
-    scene = Scene();
-    adapter = FlutterSceneAdapter();
     scripts = LuaBehaviorScheduler();
     game = createOrbitalGarden(
       scripts,
@@ -154,7 +150,6 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
 
   @override
   Widget build(BuildContext context) {
-    final extracted = SceneRenderPlugin.sceneOf(game);
     final stats = game.context.resources.get<GardenStats>();
     final telemetry = game
         .subApp('telemetry')
@@ -168,10 +163,6 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
         .get<LuaBehaviorAttachments>()
         .diagnostics;
     final scriptResources = game.context.resources.maybeGet<ScriptResources>();
-    adapter.configureEnvironment(
-      scene,
-      game.context.resources.get<GardenEnvironment>().value,
-    );
     final sceneInstances = game.context.resources
         .get<SceneArchiveSpawner>()
         .instances
@@ -183,21 +174,20 @@ class _OrbitalGardenViewState extends State<OrbitalGardenView> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: SceneView(
-                scene,
+              child: NodeSceneView(
+                app: game,
                 camera: PerspectiveCamera(
                   position: vm.Vector3(0, 7.5, 13),
                   target: vm.Vector3(0, .4, 0),
                   fovRadiansY: .78,
                   fovNear: .05,
                 ),
-                onTick: (_, delta) {
-                  _advance(delta);
+                environment: game.context.resources
+                    .get<GardenEnvironment>()
+                    .value,
+                onTick: (_, _) {
+                  if (mounted) setState(() {});
                 },
-                children: [
-                  for (final entity in extracted.entities)
-                    ...adapter.entity(entity),
-                ],
               ),
             ),
             SafeArea(

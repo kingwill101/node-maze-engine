@@ -37,6 +37,7 @@ export 'scene/environment_assets.dart';
 export 'scene/camera_plugin.dart';
 export 'scene/character_spec.dart';
 export 'scene/picking.dart';
+export 'scene/node_scene_view.dart';
 export 'scene/path_registry.dart';
 export 'scene/procedural_character.dart';
 export 'scene/render_diagnostics.dart';
