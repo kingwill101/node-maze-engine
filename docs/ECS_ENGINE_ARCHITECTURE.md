@@ -447,6 +447,14 @@ attached children rather than destroying them. Lua exposes lookup and teardown
 through `SceneArchive.instance` and `SceneArchive.despawn`; resource disposal
 cleans up every remaining instance.
 
+Lua data prefabs cover the lighter-weight authoring case between raw bundles
+and serialized scene archives. A `PrefabDefinition` is an inspectable component
+bundle with optional single inheritance, recursively composed children, and
+setup hooks. Base and derived component fields merge deterministically,
+instance overrides win last, inherited definitions are copied rather than
+mutated, and cycles fail before an entity is created. Factory-function prefabs
+remain supported for fully procedural construction.
+
 Components may declare Bevy-style requirements. Spawning or adding the root
 component recursively installs missing dependencies with their declared
 defaults; explicit bundle values win. Native reflected bindings promote every

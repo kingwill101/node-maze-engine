@@ -3468,13 +3468,17 @@ class LuaBehaviorRuntime {
     _lua.register(
       NodeEngineFacadeLibrary(
         namespace: 'Prefab',
-        summary: 'Reusable Lua factories that instantiate scene entities.',
+        summary: 'Reusable Lua factories and inspectable data templates.',
         functions: {
           'define': (
             callback: placeholder('Prefab.define'),
-            doc: doc('Registers a named prefab factory.', [
+            doc: doc('Registers a named prefab factory or data template.', [
               DocParam('name', 'string', 'Prefab name.'),
-              DocParam('factory', 'PrefabFactory', 'Factory function.'),
+              DocParam(
+                'definition',
+                'PrefabFactory|PrefabDefinition',
+                'Factory function or inspectable component template.',
+              ),
             ]),
           ),
           'has': (
@@ -3491,7 +3495,27 @@ class LuaBehaviorRuntime {
               DocParam('x', 'number', 'World X coordinate.'),
               DocParam('y', 'number', 'World Y coordinate.'),
               DocParam('z', 'number', 'World Z coordinate.'),
+              DocParam(
+                'overrides',
+                'ComponentBundle',
+                'Per-instance component overrides.',
+                optional: true,
+              ),
             ], returnType: 'integer'),
+          ),
+          'names': (
+            callback: placeholder('Prefab.names'),
+            doc: doc(
+              'Returns registered prefab names in stable order.',
+              const [],
+              returnType: 'string[]',
+            ),
+          ),
+          'inspect': (
+            callback: placeholder('Prefab.inspect'),
+            doc: doc('Returns an immutable copy of a data template.', [
+              DocParam('name', 'string', 'Prefab name.'),
+            ], returnType: 'PrefabDefinition|nil'),
           ),
         },
       ),
@@ -3804,6 +3828,34 @@ class LuaBehaviorRuntime {
         ScriptComponents(),
         ScriptDrawings(),
       ]);
+      sceneTree?.register(path, entity);
+      return entity.id;
+    });
+    _expose('_engine_instantiate_bundle', (args) {
+      final prefab = _string(args, 0);
+      final path = _string(args, 1);
+      final x = _number(args, 2);
+      final y = _number(args, 3);
+      final z = _number(args, 4);
+      final bundle = _stringObjectMap(_portableScriptValue(_argument(args, 5)));
+      final components = _decodeNamedComponentBundle(bundle);
+
+      final properties = components.whereType<ScriptProperties>().firstOrNull;
+      components.removeWhere((component) => component is ScriptProperties);
+      final groups = components.whereType<ScriptGroups>().firstOrNull;
+      components.removeWhere((component) => component is ScriptGroups);
+      components.removeWhere((component) => component is Transform3);
+
+      final entity = engine.world.create([
+        Transform3(x, y, z),
+        ScriptProperties({...?properties?.values, 'prefab': prefab}),
+        ScriptGroups({...?groups?.values, 'script_spawned', prefab}),
+        if (!components.any((component) => component is ScriptComponents))
+          ScriptComponents(),
+        ScriptDrawings(),
+        ...components,
+      ]);
+      _synchronizeScriptRuntimeEntity(entity);
       sceneTree?.register(path, entity);
       return entity.id;
     });
@@ -8157,17 +8209,129 @@ function Node.set_value(entity, component, key, value)
 end
 
 Prefab = {}
-function Prefab.define(name, factory) __node_prefabs[name] = factory end
+function Prefab.define(name, definition)
+  if type(name) ~= 'string' or name == '' then
+    error('Prefab name must be a non-empty string')
+  end
+  local kind = type(definition)
+  if kind ~= 'function' and kind ~= 'table' then
+    error('Prefab ' .. name .. ' must be a factory function or definition table')
+  end
+  if kind == 'table' then
+    if definition.extends ~= nil and
+      (type(definition.extends) ~= 'string' or definition.extends == '') then
+      error('Prefab ' .. name .. ' extends must be a non-empty string')
+    end
+    if definition.components ~= nil and type(definition.components) ~= 'table' then
+      error('Prefab ' .. name .. ' components must be a table')
+    end
+    if definition.children ~= nil and type(definition.children) ~= 'table' then
+      error('Prefab ' .. name .. ' children must be an array')
+    end
+    if definition.setup ~= nil and type(definition.setup) ~= 'function' then
+      error('Prefab ' .. name .. ' setup must be a function')
+    end
+    definition = __node_copy(definition)
+  end
+  __node_prefabs[name] = definition
+end
 function Prefab.has(name) return __node_prefabs[name] ~= nil end
-function Prefab.instantiate(name, path, x, y, z)
-  local factory = __node_prefabs[name]
-  if factory == nil then error("Unknown Lua prefab: " .. tostring(name)) end
-  local entity = _engine_instantiate_empty(name, path, x or 0, y or 0, z or 0)
-  factory(entity)
+function Prefab.names()
+  local result = {}
+  for name in pairs(__node_prefabs) do table.insert(result, name) end
+  table.sort(result)
+  return result
+end
+function Prefab.inspect(name)
+  local definition = __node_prefabs[name]
+  if type(definition) ~= 'table' then return nil end
+  return __node_copy(definition)
+end
+local function __node_resolve_prefab(name, visiting, result)
+  local definition = __node_prefabs[name]
+  if definition == nil then error('Unknown Lua prefab: ' .. tostring(name)) end
+  if type(definition) == 'function' then
+    table.insert(result.setups, definition)
+    return
+  end
+  if visiting[name] then error('Prefab inheritance cycle contains ' .. name) end
+  visiting[name] = true
+  if definition.extends ~= nil then
+    __node_resolve_prefab(definition.extends, visiting, result)
+  end
+  for component, values in pairs(definition.components or {}) do
+    result.components[component] = __node_merge(result.components[component], values)
+  end
+  for _, child in ipairs(definition.children or {}) do
+    table.insert(result.children, __node_copy(child))
+  end
+  if definition.setup ~= nil then table.insert(result.setups, definition.setup) end
+  visiting[name] = nil
+end
+local function __node_validate_prefab_graph(name, visiting, visited)
+  if visited[name] then return end
+  local definition = __node_prefabs[name]
+  if definition == nil then error('Unknown Lua prefab: ' .. tostring(name)) end
+  if type(definition) == 'function' then
+    visited[name] = true
+    return
+  end
+  if visiting[name] then error('Prefab composition cycle contains ' .. name) end
+  visiting[name] = true
+  if definition.extends ~= nil then
+    __node_validate_prefab_graph(definition.extends, visiting, visited)
+  end
+  for index, child in ipairs(definition.children or {}) do
+    if type(child) ~= 'table' or type(child.prefab) ~= 'string' or
+      child.prefab == '' then
+      error('Prefab ' .. name .. ' child ' .. index .. ' requires prefab')
+    end
+    __node_validate_prefab_graph(child.prefab, visiting, visited)
+  end
+  visiting[name] = nil
+  visited[name] = true
+end
+function Prefab.instantiate(name, path, x, y, z, overrides)
+  local definition = __node_prefabs[name]
+  if definition == nil then error('Unknown Lua prefab: ' .. tostring(name)) end
+  if type(definition) == 'function' then
+    local entity = _engine_instantiate_empty(name, path, x or 0, y or 0, z or 0)
+    definition(entity)
+    for component, values in pairs(overrides or {}) do
+      Node.add_component(entity, component, values)
+    end
+    return entity
+  end
+  __node_validate_prefab_graph(name, {}, {})
+  local resolved = { components = {}, children = {}, setups = {} }
+  __node_resolve_prefab(name, {}, resolved)
+  for component, values in pairs(overrides or {}) do
+    resolved.components[component] = __node_merge(resolved.components[component], values)
+  end
+  local bundle = __node_expand_bundle(resolved.components)
+  local entity = _engine_instantiate_bundle(
+    name, path, x or 0, y or 0, z or 0, bundle
+  )
+  for _, setup in ipairs(resolved.setups) do setup(entity) end
+  for index, child in ipairs(resolved.children) do
+    if type(child) ~= 'table' or type(child.prefab) ~= 'string' then
+      error('Prefab ' .. name .. ' child ' .. index .. ' requires prefab')
+    end
+    local child_name = child.name or tostring(index)
+    local child_path = child.path or (path .. '/' .. child_name)
+    local child_entity = Prefab.instantiate(
+      child.prefab, child_path,
+      (x or 0) + (child.x or 0),
+      (y or 0) + (child.y or 0),
+      (z or 0) + (child.z or 0),
+      child.components
+    )
+    Node.set_parent(child_entity, entity)
+  end
   return entity
 end
-function instantiate(name, path, x, y, z)
-  return Prefab.instantiate(name, path, x, y, z)
+function instantiate(name, path, x, y, z, overrides)
+  return Prefab.instantiate(name, path, x, y, z, overrides)
 end
 
 $source

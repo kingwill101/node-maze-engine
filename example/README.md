@@ -60,8 +60,8 @@ It demonstrates:
   components, custom schedule, system sets, observers, and systems while
   disabling optional verbose diagnostics without editing the plugin, plus
   finish/cleanup hooks around startup and teardown;
-- a Lua batch spawn that creates two rendered orbiters through one host call
-  and one deferred world command;
+- inherited, inspectable Lua data prefabs that create two rendered orbiters
+  from reflected component bundles while retaining optional visual setup hooks;
 - a native component requirement that lets Lua add `orbit_motion` and receive
   `local_transform` automatically;
 - a thin Flutter host that owns only the render scene, camera, and HUD.

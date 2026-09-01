@@ -1770,6 +1770,75 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'PrefabChild',
+      description: 'Child prefab composed beneath a data-driven prefab.',
+      fields: [
+        FieldDoc(
+          key: 'prefab',
+          type: 'string',
+          description: 'Registered prefab to instantiate.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'name',
+          type: 'string',
+          description: 'Relative path segment; defaults to the array index.',
+        ),
+        FieldDoc(
+          key: 'path',
+          type: 'string',
+          description: 'Explicit scene path overriding the relative path.',
+        ),
+        FieldDoc(
+          key: 'x',
+          type: 'number',
+          description: 'X offset from the parent instance.',
+        ),
+        FieldDoc(
+          key: 'y',
+          type: 'number',
+          description: 'Y offset from the parent instance.',
+        ),
+        FieldDoc(
+          key: 'z',
+          type: 'number',
+          description: 'Z offset from the parent instance.',
+        ),
+        FieldDoc(
+          key: 'components',
+          type: 'ComponentBundle',
+          description: 'Per-child component overrides.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PrefabDefinition',
+      description:
+          'Inspectable entity template with inheritance and child composition.',
+      fields: [
+        FieldDoc(
+          key: 'extends',
+          type: 'string',
+          description: 'Base prefab whose component fields are inherited.',
+        ),
+        FieldDoc(
+          key: 'components',
+          type: 'ComponentBundle',
+          description: 'Reflected native and Lua component fields.',
+        ),
+        FieldDoc(
+          key: 'children',
+          type: 'PrefabChild[]',
+          description: 'Child instances parented to the created entity.',
+        ),
+        FieldDoc(
+          key: 'setup',
+          type: 'PrefabFactory',
+          description: 'Optional imperative setup after component insertion.',
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'SystemOptions',
       description:
           'Query, ordering, set membership, and condition for a Lua system.',
@@ -6970,6 +7039,11 @@ class NodeEngineLuaLibrary extends Library {
 
   static const aliases = <AliasDoc>[
     AliasDoc(
+      name: 'ComponentBundle',
+      type: '{[string]:table}',
+      description: 'Component names mapped to reflected field values.',
+    ),
+    AliasDoc(
       name: 'TimerClock',
       type: '"frame"|"fixed"',
       description: 'Scaled clock driving a Lua timer.',
@@ -7006,8 +7080,8 @@ class NodeEngineLuaLibrary extends Library {
     ),
     AliasDoc(
       name: 'PrefabFactory',
-      type: 'fun(path: string, x: number, y: number, z: number): integer',
-      description: 'Lua factory used to instantiate a named prefab.',
+      type: 'fun(entity: integer)',
+      description: 'Imperative setup function receiving the new entity.',
     ),
     AliasDoc(
       name: 'FmatParameterValue',

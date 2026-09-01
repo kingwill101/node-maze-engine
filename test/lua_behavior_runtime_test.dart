@@ -4156,6 +4156,121 @@ void main() {
     expect(engine.world.get<ScriptVelocity>(bolt).remainingSeconds, 4);
   });
 
+  test(
+    'Lua data prefabs inherit, override, inspect, and compose children',
+    () async {
+      final engine = EngineContext();
+      final root = engine.world.create([ScriptProperties()]);
+      final tree = SceneTree()..register('/root', root);
+      final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+      await lua.load('''
+      Component.define('stats', { health = 10, damage = 1 })
+
+      Prefab.define('drone', {
+        components = {
+          stats = { health = 20 },
+          groups = { values = { 'enemy', 'flying' } },
+          properties = { role = 'scout' },
+        },
+        setup = function(entity)
+          entity_set_property(entity, 'configured', true)
+        end,
+      })
+      Prefab.define('wing', {
+        components = {
+          stats = { health = 4, damage = 0 },
+          properties = { role = 'attachment' },
+        },
+      })
+      Prefab.define('elite_drone', {
+        extends = 'drone',
+        components = {
+          stats = { damage = 8 },
+          properties = { rank = 'elite' },
+        },
+        children = {
+          { prefab = 'wing', name = 'left_wing', x = -1 },
+          { prefab = 'wing', name = 'right_wing', x = 1 },
+        },
+      })
+
+      function ready(root)
+        local snapshot = Prefab.inspect('elite_drone')
+        snapshot.components.stats.damage = 999
+        local drone = Prefab.instantiate(
+          'elite_drone', '/root/drone', 3, 2, 1,
+          { stats = { health = 75 } }
+        )
+        entity_set_property(root, 'drone', drone)
+        entity_set_property(root, 'prefabs', table.concat(Prefab.names(), ','))
+      end
+    ''');
+
+      await lua.ready(root);
+      engine.world.flush();
+
+      final drone = tree.getNode('/root/drone')!;
+      expect(engine.world.get<Transform3>(drone), isA<Transform3>());
+      expect(engine.world.get<Transform3>(drone).x, 3);
+      expect(
+        engine.world.getRuntime(
+          drone,
+          const RuntimeComponentKey('node.lua', 'stats'),
+        ),
+        {'health': 75, 'damage': 8},
+      );
+      expect(
+        engine.world.get<ScriptGroups>(drone).values,
+        containsAll(['enemy', 'flying', 'script_spawned', 'elite_drone']),
+      );
+      expect(
+        engine.world.get<ScriptProperties>(drone).values,
+        containsPair('role', 'scout'),
+      );
+      expect(
+        engine.world.get<ScriptProperties>(drone).values,
+        containsPair('rank', 'elite'),
+      );
+      expect(
+        engine.world.get<ScriptProperties>(drone).values,
+        containsPair('configured', true),
+      );
+
+      final leftWing = tree.getNode('/root/drone/left_wing')!;
+      final rightWing = tree.getNode('/root/drone/right_wing')!;
+      expect(engine.world.get<Parent>(leftWing).entity, drone);
+      expect(engine.world.get<Parent>(rightWing).entity, drone);
+      expect(engine.world.get<Transform3>(leftWing).x, 2);
+      expect(engine.world.get<Transform3>(rightWing).x, 4);
+      expect(
+        engine.world.get<ScriptProperties>(root).values['prefabs'],
+        'drone,elite_drone,wing',
+      );
+    },
+  );
+
+  test('Lua prefab graph validation fails before scene mutation', () async {
+    final engine = EngineContext();
+    final root = engine.world.create();
+    final tree = SceneTree()..register('/root', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      Prefab.define('cycle_a', {
+        children = { { prefab = 'cycle_b', name = 'b' } },
+      })
+      Prefab.define('cycle_b', {
+        children = { { prefab = 'cycle_a', name = 'a' } },
+      })
+      function ready(root)
+        Prefab.instantiate('cycle_a', '/root/broken', 0, 0, 0)
+      end
+    ''');
+
+    await expectLater(lua.ready(root), throwsA(anything));
+    expect(engine.world.entityCount, 1);
+    expect(tree.hasNode('/root/broken'), isFalse);
+  });
+
   test('Godot-like Lua API creates and queries game components', () async {
     final engine = EngineContext();
     final root = engine.world.create([ScriptProperties()]);

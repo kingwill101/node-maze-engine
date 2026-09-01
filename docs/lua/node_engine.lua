@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias ComponentBundle {[string]:table} Component names mapped to reflected field values.
+
 ---@alias TimerClock "frame"|"fixed" Scaled clock driving a Lua timer.
 
 ---@alias StateValue string|number|boolean Comparable scalar value stored by a Lua state machine.
@@ -18,7 +20,7 @@
 
 ---@alias SystemErrorHandler fun(error: string, system: string, schedule: SystemSchedule): boolean Handles one Lua system failure; return true to continue the schedule.
 
----@alias PrefabFactory fun(path: string, x: number, y: number, z: number): integer Lua factory used to instantiate a named prefab.
+---@alias PrefabFactory fun(entity: integer) Imperative setup function receiving the new entity.
 
 ---@alias FmatParameterValue number|Vec2|Vec3|Vec4|number[]|string Typed FMAT value; hex strings target source-color-aware vec4 parameters and 16-number arrays target mat4.
 
@@ -295,6 +297,25 @@
 ---
 ---@field name string # Plugin identity.
 ---@field enabled boolean # Whether installation includes this member.
+
+---@class PrefabChild
+---Child prefab composed beneath a data-driven prefab.
+---
+---@field prefab string # Registered prefab to instantiate.
+---@field name? string # Relative path segment; defaults to the array index.
+---@field path? string # Explicit scene path overriding the relative path.
+---@field x? number # X offset from the parent instance.
+---@field y? number # Y offset from the parent instance.
+---@field z? number # Z offset from the parent instance.
+---@field components? ComponentBundle # Per-child component overrides.
+
+---@class PrefabDefinition
+---Inspectable entity template with inheritance and child composition.
+---
+---@field extends? string # Base prefab whose component fields are inherited.
+---@field components? ComponentBundle # Reflected native and Lua component fields.
+---@field children? PrefabChild[] # Child instances parented to the created entity.
+---@field setup? PrefabFactory # Optional imperative setup after component insertion.
 
 ---@class SystemOptions
 ---Query, ordering, set membership, and condition for a Lua system.
@@ -3534,10 +3555,10 @@ function PluginGroup.members(group) end
 ---@type table
 Prefab = Prefab or {}
 
----Registers a named prefab factory.
+---Registers a named prefab factory or data template.
 ---@param name string # Prefab name.
----@param factory PrefabFactory # Factory function.
-function Prefab.define(name, factory) end
+---@param definition PrefabFactory|PrefabDefinition # Factory function or inspectable component template.
+function Prefab.define(name, definition) end
 
 ---@nodiscard
 ---Tests whether a prefab is registered.
@@ -3551,5 +3572,15 @@ function Prefab.has(name) end
 ---@param x number # World X coordinate.
 ---@param y number # World Y coordinate.
 ---@param z number # World Z coordinate.
-function Prefab.instantiate(name, path, x, y, z) end
+---@param overrides? ComponentBundle # Per-instance component overrides.
+function Prefab.instantiate(name, path, x, y, z, overrides) end
+
+---@nodiscard
+---Returns registered prefab names in stable order.
+function Prefab.names() end
+
+---@nodiscard
+---Returns an immutable copy of a data template.
+---@param name string # Prefab name.
+function Prefab.inspect(name) end
 

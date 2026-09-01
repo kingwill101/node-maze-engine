@@ -417,6 +417,35 @@ local spawned = SceneTree.get_nodes_in_group('script_spawned')
 Node.queue_free(wisp)
 ```
 
+For reusable game content, prefer inspectable data prefabs. Definitions can
+inherit component fields, add child prefab instances, and retain a small
+imperative `setup` hook for presentation APIs that are not components. The
+resolved reflected bundle is validated before insertion, positional arguments
+remain authoritative for the root transform, and per-instance overrides merge
+last. `Prefab.names()` and `Prefab.inspect(name)` give editors and debug tools a
+stable catalog without exposing mutable definitions:
+
+```lua
+Prefab.define('flying_enemy', {
+  components = {
+    health = { current = 20, maximum = 20 },
+    groups = { values = { 'enemy', 'flying' } },
+  },
+})
+Prefab.define('armored_scout', {
+  extends = 'flying_enemy',
+  components = { health = { current = 45, maximum = 45 } },
+  children = {
+    { prefab = 'shield', name = 'shield', x = 0.4 },
+  },
+})
+
+local scout = Prefab.instantiate(
+  'armored_scout', '/root/enemies/scout', 4, 1, 7,
+  { health = { current = 60, maximum = 60 } }
+)
+```
+
 Built-in visual recipes are `wisp`, `rune`, `orb`, `bolt`, `boss`, and `empty`. The demo
 autoload creates two guide wisps and a rotating spawn rune on every map.
 `entity_set_velocity(entity, vx, vy, vz, lifetime)` turns a spawned entity into

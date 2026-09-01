@@ -163,6 +163,16 @@ void main() {
       2,
     );
     expect(
+      app.context.resources.get<ScriptResources>().get('lua_prefab_base'),
+      'garden_orbiter',
+    );
+    expect(
+      (app.context.resources.get<ScriptResources>().get(
+        'lua_prefab_catalog',
+      ) as Map).values,
+      containsAll(['garden_orbiter', 'garden_orbiter_reverse']),
+    );
+    expect(
       app.context.resources.get<ScriptResources>().get('lua_plugin_count'),
       2,
     );

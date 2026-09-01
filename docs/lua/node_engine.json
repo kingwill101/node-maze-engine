@@ -9,6 +9,11 @@
       "functions": [],
       "aliases": [
         {
+          "name": "ComponentBundle",
+          "type": "{[string]:table}",
+          "description": "Component names mapped to reflected field values."
+        },
+        {
           "name": "TimerClock",
           "type": "\"frame\"|\"fixed\"",
           "description": "Scaled clock driving a Lua timer."
@@ -45,8 +50,8 @@
         },
         {
           "name": "PrefabFactory",
-          "type": "fun(path: string, x: number, y: number, z: number): integer",
-          "description": "Lua factory used to instantiate a named prefab."
+          "type": "fun(entity: integer)",
+          "description": "Imperative setup function receiving the new entity."
         },
         {
           "name": "FmatParameterValue",
@@ -1050,6 +1055,84 @@
               "type": "boolean",
               "description": "Whether installation includes this member.",
               "required": true
+            }
+          ]
+        },
+        {
+          "name": "PrefabChild",
+          "description": "Child prefab composed beneath a data-driven prefab.",
+          "fields": [
+            {
+              "key": "prefab",
+              "type": "string",
+              "description": "Registered prefab to instantiate.",
+              "required": true
+            },
+            {
+              "key": "name",
+              "type": "string",
+              "description": "Relative path segment; defaults to the array index.",
+              "required": false
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "description": "Explicit scene path overriding the relative path.",
+              "required": false
+            },
+            {
+              "key": "x",
+              "type": "number",
+              "description": "X offset from the parent instance.",
+              "required": false
+            },
+            {
+              "key": "y",
+              "type": "number",
+              "description": "Y offset from the parent instance.",
+              "required": false
+            },
+            {
+              "key": "z",
+              "type": "number",
+              "description": "Z offset from the parent instance.",
+              "required": false
+            },
+            {
+              "key": "components",
+              "type": "ComponentBundle",
+              "description": "Per-child component overrides.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "PrefabDefinition",
+          "description": "Inspectable entity template with inheritance and child composition.",
+          "fields": [
+            {
+              "key": "extends",
+              "type": "string",
+              "description": "Base prefab whose component fields are inherited.",
+              "required": false
+            },
+            {
+              "key": "components",
+              "type": "ComponentBundle",
+              "description": "Reflected native and Lua component fields.",
+              "required": false
+            },
+            {
+              "key": "children",
+              "type": "PrefabChild[]",
+              "description": "Child instances parented to the created entity.",
+              "required": false
+            },
+            {
+              "key": "setup",
+              "type": "PrefabFactory",
+              "description": "Optional imperative setup after component insertion.",
+              "required": false
             }
           ]
         },
@@ -14647,7 +14730,7 @@
     },
     {
       "name": "Prefab",
-      "description": "Reusable Lua factories that instantiate scene entities.",
+      "description": "Reusable Lua factories and inspectable data templates.",
       "functions": [
         {
           "name": "define",
@@ -14655,8 +14738,8 @@
           "kind": "function",
           "library": "Prefab",
           "category": "scripting",
-          "signature": "define name factory",
-          "summary": "Registers a named prefab factory.",
+          "signature": "define name definition",
+          "summary": "Registers a named prefab factory or data template.",
           "params": [
             {
               "name": "name",
@@ -14665,9 +14748,9 @@
               "optional": false
             },
             {
-              "name": "factory",
-              "type": "PrefabFactory",
-              "description": "Factory function.",
+              "name": "definition",
+              "type": "PrefabFactory|PrefabDefinition",
+              "description": "Factory function or inspectable component template.",
               "optional": false
             }
           ]
@@ -14697,7 +14780,7 @@
           "kind": "function",
           "library": "Prefab",
           "category": "scripting",
-          "signature": "instantiate name path x y z",
+          "signature": "instantiate name path x y z [overrides]",
           "summary": "Instantiates a prefab under a scene path.",
           "params": [
             {
@@ -14729,9 +14812,46 @@
               "type": "number",
               "description": "World Z coordinate.",
               "optional": false
+            },
+            {
+              "name": "overrides",
+              "type": "ComponentBundle",
+              "description": "Per-instance component overrides.",
+              "optional": true
             }
           ],
           "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "names",
+          "qualifiedName": "Prefab.names",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "names",
+          "summary": "Returns registered prefab names in stable order.",
+          "params": [],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "inspect",
+          "qualifiedName": "Prefab.inspect",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "inspect name",
+          "summary": "Returns an immutable copy of a data template.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Prefab name.",
+              "optional": false
+            }
+          ],
+          "returnType": "PrefabDefinition|nil",
           "nodiscard": true
         }
       ]
