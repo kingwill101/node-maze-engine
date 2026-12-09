@@ -296,6 +296,30 @@ void main() {
     await app.dispose();
   });
 
+  test('failed hot reload preserves the last usable asset', () async {
+    var fail = false;
+    final app = GameApp()
+      ..addPlugin(
+        AssetPlugin(
+          source: CallbackAssetSource((_) {
+            if (fail) throw StateError('invalid edit');
+            return utf8.encode('stable');
+          }),
+        ),
+      );
+    final assets = app.context.resources.get<AssetServer>();
+    final handle = assets.load<TextAsset>('reload.txt');
+    expect((await assets.wait(handle)).text, 'stable');
+
+    fail = true;
+    await expectLater(assets.reload(handle), throwsStateError);
+
+    expect(assets.state(handle), AssetLoadState.loaded);
+    expect(assets.error(handle), isNull);
+    expect(assets.get(handle)?.text, 'stable');
+    await app.dispose();
+  });
+
   test(
     'manual replacement supersedes an in-flight loader generation',
     () async {

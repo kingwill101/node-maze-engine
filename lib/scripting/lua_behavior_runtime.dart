@@ -17,12 +17,15 @@ import '../assets/assets.dart';
 import '../assets/scene_archive_asset.dart';
 import '../audio/audio_components.dart';
 import '../engine/core_plugins.dart';
+import '../engine/deterministic_random.dart';
 import '../engine/app.dart';
 import '../engine/component_binding.dart';
 import '../engine/resource_binding.dart';
+import '../engine/save_slots.dart';
 import '../engine/entity.dart';
 import '../engine/events.dart';
 import '../engine/event_binding.dart';
+import '../engine/hot_reload.dart';
 import '../engine/system.dart';
 import '../engine/world.dart';
 import '../engine/scene_archive.dart';
@@ -56,9 +59,13 @@ class LuaBehaviorRuntime {
     this.chooseDirection,
     this.isPowerActive,
     this.emitSignal,
+    this.randomSeed = 0,
     SceneTree? sceneTree,
   }) : sceneTree = sceneTree ?? engine.resources.maybeGet<SceneTree>() {
     _installInputResources();
+    if (!engine.resources.contains<DeterministicRandomStreams>()) {
+      engine.resources.insert(DeterministicRandomStreams(randomSeed));
+    }
     _installNativeComponentBindings();
     _synchronizeScriptRuntimeComponents();
     _registerApi();
@@ -81,12 +88,16 @@ class LuaBehaviorRuntime {
   final bool Function()? isPowerActive;
   final void Function(LuaSignal signal)? emitSignal;
   final SceneTree? sceneTree;
-  final LuaLike _lua = LuaLike();
+  final int randomSeed;
+  // Game scripts do not expose Lua weak-table or __gc semantics, so Dart can
+  // reclaim their object graphs without running Lua's parallel collector.
+  final LuaLike _lua = LuaLike(gcPolicy: LuaGcPolicy.hostManaged);
   final Stopwatch _diagnosticClock = Stopwatch()..start();
   final Map<String, NodeLuaCallback> _bindings = {};
   final Map<String, String> _modulePaths = <String, String>{};
   final Map<String, _ScriptTimer> _timers = {};
   final Map<String, ComponentQueryPlan> _namedQueryPlans = {};
+  final Map<String, RelationKey<Object?>> _luaRelations = {};
   RuntimeComponentRegistry? _loadingRuntimeComponents;
   final _LuaTimeState _time = _LuaTimeState();
   final Map<int, AssetHandle<TextAsset>> _luaTextAssets = {};
@@ -148,6 +159,20 @@ class LuaBehaviorRuntime {
     if (!_modulesSealed) return null;
     return _lua.call('__node_reload_module', [name]);
   }
+
+  Future<Object?> capturePrefabState() =>
+      _lua.call('__node_capture_prefab_state', const []);
+
+  Future<void> restorePrefabState(Object? snapshot) async {
+    await _lua.call('__node_restore_prefab_state', [snapshot]);
+  }
+
+  Future<bool> refreshPrefabCatalog(
+    String path, {
+    bool propagate = true,
+  }) async =>
+      await _lua.call('__node_refresh_prefab_catalog', [path, propagate]) ==
+      true;
 
   /// Returns VM-defined component schemas for inspectors and editor tooling.
   Future<Map<String, Object?>> reflectedComponentSchemas() async {
@@ -2216,6 +2241,41 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'HotReload',
+        summary: 'Dependency-ordered application hot reload with rollback and diagnostics.',
+        functions: {
+          'path': (
+            callback: native('hot_reload_path'),
+            doc: doc(
+              'Reloads an asset-backed script, scene, prefab, material, or shader.',
+              [
+                DocParam('kind', 'HotReloadKind', 'Reload target category.'),
+                DocParam('path', 'string', 'Logical asset path.'),
+              ],
+              returnType: 'HotReloadResult',
+            ),
+          ),
+          'revision': (
+            callback: native('hot_reload_revision'),
+            doc: doc(
+              'Returns the latest application hot-reload revision.',
+              const [],
+              returnType: 'integer',
+            ),
+          ),
+          'is_reloading': (
+            callback: native('hot_reload_is_reloading'),
+            doc: doc(
+              'Reports whether the shared coordinator is applying a plan.',
+              const [],
+              returnType: 'boolean',
+            ),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'EnvironmentAssets',
         summary: 'Asynchronous HDR, EXR, LDR, and KTX2 environment assets.',
         functions: {
@@ -2622,6 +2682,39 @@ class LuaBehaviorRuntime {
             doc: doc('Resumes one timer.', [
               DocParam('name', 'string', 'Timer name.'),
             ]),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
+        namespace: 'Random',
+        summary: 'Named deterministic random streams safe for rollback.',
+        functions: {
+          'integer': (
+            callback: native('random_integer'),
+            doc: doc(
+              'Returns an integer in the range zero (inclusive) to max (exclusive).',
+              [
+                DocParam('stream', 'string', 'Independent stream name.'),
+                DocParam('max', 'integer', 'Exclusive positive upper bound.'),
+              ],
+              returnType: 'integer',
+            ),
+          ),
+          'number': (
+            callback: native('random_number'),
+            doc: doc(
+              'Returns a number in the range zero (inclusive) to one (exclusive).',
+              [DocParam('stream', 'string', 'Independent stream name.')],
+              returnType: 'number',
+            ),
+          ),
+          'boolean': (
+            callback: native('random_boolean'),
+            doc: doc('Returns a deterministic boolean from a named stream.', [
+              DocParam('stream', 'string', 'Independent stream name.'),
+            ], returnType: 'boolean'),
           ),
         },
       ),
@@ -3227,6 +3320,71 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'SaveGame',
+        summary: 'Versioned incremental save slots owned by the ECS engine.',
+        functions: {
+          'save': (
+            callback: native('save_game_save'),
+            doc: doc('Captures the world into a named incremental slot.', [
+              DocParam('slot', 'string', 'Save slot name.'),
+              DocParam(
+                'entities',
+                'integer[]|nil',
+                'Optional entity selection.',
+                optional: true,
+              ),
+            ], returnType: 'SaveGameSlotInfo'),
+          ),
+          'restore': (
+            callback: native('save_game_restore'),
+            doc: doc('Restores a named slot into the current world.', [
+              DocParam('slot', 'string', 'Save slot name.'),
+              DocParam(
+                'options',
+                'SceneArchiveRestoreOptions|nil',
+                'Optional path remapping.',
+                optional: true,
+              ),
+            ], returnType: 'integer[]'),
+          ),
+          'data': (
+            callback: native('save_game_data'),
+            doc: doc('Materializes the current archive for a slot.', [
+              DocParam('slot', 'string', 'Save slot name.'),
+            ], returnType: 'SceneArchiveData'),
+          ),
+          'slots': (
+            callback: native('save_game_slots'),
+            doc: doc(
+              'Lists save slots and incremental storage diagnostics.',
+              const [],
+              returnType: 'SaveGameSlotInfo[]',
+            ),
+          ),
+          'remove': (
+            callback: native('save_game_remove'),
+            doc: doc('Deletes a named save slot.', [
+              DocParam('slot', 'string', 'Save slot name.'),
+            ], returnType: 'boolean'),
+          ),
+          'export': (
+            callback: native('save_game_export'),
+            doc: doc('Exports a portable checkpoint-and-delta slot.', [
+              DocParam('slot', 'string', 'Save slot name.'),
+            ], returnType: 'table'),
+          ),
+          'import': (
+            callback: native('save_game_import'),
+            doc: doc('Imports and validates a portable save slot.', [
+              DocParam('slot', 'string', 'Destination slot name.'),
+              DocParam('data', 'table', 'Exported slot data.'),
+            ], returnType: 'SaveGameSlotInfo'),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Commands',
         summary: 'Structural ECS operations available to Lua systems.',
         functions: {
@@ -3248,6 +3406,13 @@ class LuaBehaviorRuntime {
             callback: placeholder('Commands.apply_deferred'),
             doc: doc(
               'Immediately applies all queued structural commands.',
+              const [],
+            ),
+          ),
+          'apply_transactional': (
+            callback: placeholder('Commands.apply_transactional'),
+            doc: doc(
+              'Atomically applies all queued structural commands and rolls the group back if any command or observer fails.',
               const [],
             ),
           ),
@@ -3418,6 +3583,53 @@ class LuaBehaviorRuntime {
                   returns: 'True when installed; false when already present.',
                   returnType: 'boolean',
                 ),
+              ),
+            if (namespace == 'App')
+              'load_plugin': (
+                callback: placeholder('App.load_plugin'),
+                doc: doc(
+                  'Loads a plugin at runtime and immediately runs its finish hook.',
+                  [
+                    DocParam('name', 'string', 'Stable plugin identity.'),
+                    DocParam(
+                      'plugin',
+                      'fun()|LuaPlugin',
+                      'Builder or full lifecycle definition.',
+                    ),
+                  ],
+                  returnType: 'boolean',
+                ),
+              ),
+            if (namespace == 'App')
+              'unload_plugin': (
+                callback: placeholder('App.unload_plugin'),
+                doc: doc(
+                  'Cleans up a plugin and removes its owned systems, sets, schedules, components, and modules.',
+                  [
+                    DocParam('name', 'string', 'Installed plugin identity.'),
+                    DocParam(
+                      'cascade',
+                      'boolean|nil',
+                      'Also unload dependent plugins.',
+                      optional: true,
+                    ),
+                  ],
+                  returnType: 'string[]',
+                ),
+              ),
+            if (namespace == 'App')
+              'reload_plugin': (
+                callback: placeholder('App.reload_plugin'),
+                doc: doc('Unloads and replaces an installed plugin.', [
+                  DocParam('name', 'string', 'Stable plugin identity.'),
+                  DocParam('plugin', 'fun()|LuaPlugin', 'Replacement plugin.'),
+                  DocParam(
+                    'cascade',
+                    'boolean|nil',
+                    'Also unload dependent plugins.',
+                    optional: true,
+                  ),
+                ], returnType: 'boolean'),
               ),
             if (namespace == 'App')
               'has_plugin': (
@@ -3656,6 +3868,88 @@ class LuaBehaviorRuntime {
     );
     _lua.register(
       NodeEngineFacadeLibrary(
+        namespace: 'Relation',
+        summary: 'Directed many-to-many entity relationships with payloads.',
+        functions: {
+          'set': (
+            callback: native('relation_set'),
+            doc: doc('Creates or replaces a directed relation edge.', [
+              DocParam('name', 'string', 'Relation type name.'),
+              DocParam('source', 'integer', 'Live source entity.'),
+              DocParam('target', 'integer', 'Live target entity.'),
+              DocParam('value', 'any', 'Edge payload.'),
+            ], returnType: 'any'),
+          ),
+          'remove': (
+            callback: native('relation_remove'),
+            doc: doc('Removes a directed relation edge.', [
+              DocParam('name', 'string', 'Relation type name.'),
+              DocParam('source', 'integer', 'Source entity.'),
+              DocParam('target', 'integer', 'Target entity.'),
+            ], returnType: 'any'),
+          ),
+          'has': (
+            callback: native('relation_has'),
+            doc: doc('Tests whether a directed edge exists.', [
+              DocParam('name', 'string', 'Relation type name.'),
+              DocParam('source', 'integer', 'Source entity.'),
+              DocParam('target', 'integer', 'Target entity.'),
+            ], returnType: 'boolean'),
+          ),
+          'get': (
+            callback: native('relation_get'),
+            doc: doc('Reads an edge payload, or nil when absent.', [
+              DocParam('name', 'string', 'Relation type name.'),
+              DocParam('source', 'integer', 'Source entity.'),
+              DocParam('target', 'integer', 'Target entity.'),
+            ], returnType: 'any'),
+          ),
+          'targets': (
+            callback: native('relation_targets'),
+            doc: doc('Returns stable outgoing targets.', [
+              DocParam('name', 'string', 'Relation type name.'),
+              DocParam('source', 'integer', 'Source entity.'),
+            ], returnType: 'integer[]'),
+          ),
+          'sources': (
+            callback: native('relation_sources'),
+            doc: doc('Returns stable incoming sources.', [
+              DocParam('name', 'string', 'Relation type name.'),
+              DocParam('target', 'integer', 'Target entity.'),
+            ], returnType: 'integer[]'),
+          ),
+          'edges': (
+            callback: native('relation_edges'),
+            doc: doc('Returns stable source, target, and value edge records.', [
+              DocParam('name', 'string', 'Relation type name.'),
+            ], returnType: 'RelationEdge[]'),
+          ),
+          'reachable': (
+            callback: native('relation_reachable'),
+            doc: doc('Traverses outgoing edges breadth-first.', [
+              DocParam('name', 'string', 'Relation type name.'),
+              DocParam('source', 'integer', 'Traversal origin.'),
+              DocParam(
+                'max_depth',
+                'integer|nil',
+                'Optional depth limit.',
+                optional: true,
+              ),
+            ], returnType: 'integer[]'),
+          ),
+          'path': (
+            callback: native('relation_path'),
+            doc: doc('Returns a shortest directed path or nil.', [
+              DocParam('name', 'string', 'Relation type name.'),
+              DocParam('source', 'integer', 'Path origin.'),
+              DocParam('target', 'integer', 'Path destination.'),
+            ], returnType: 'integer[]|nil'),
+          ),
+        },
+      ),
+    );
+    _lua.register(
+      NodeEngineFacadeLibrary(
         namespace: 'Prefab',
         summary: 'Reusable Lua factories and inspectable data templates.',
         functions: {
@@ -3675,6 +3969,14 @@ class LuaBehaviorRuntime {
             doc: doc('Tests whether a prefab is registered.', [
               DocParam('name', 'string', 'Prefab name.'),
             ], returnType: 'boolean'),
+          ),
+          'define_variant': (
+            callback: placeholder('Prefab.define_variant'),
+            doc: doc('Defines a named variant inheriting from a base prefab.', [
+              DocParam('name', 'string', 'New variant name.'),
+              DocParam('base', 'string', 'Existing base prefab.'),
+              DocParam('definition', 'PrefabDefinition', 'Variant overrides.'),
+            ]),
           ),
           'instantiate': (
             callback: placeholder('Prefab.instantiate'),
@@ -3706,6 +4008,43 @@ class LuaBehaviorRuntime {
               DocParam('name', 'string', 'Prefab name.'),
             ], returnType: 'PrefabDefinition|nil'),
           ),
+          'variants': (
+            callback: placeholder('Prefab.variants'),
+            doc: doc('Returns every direct or inherited variant.', [
+              DocParam('name', 'string', 'Base prefab name.'),
+            ], returnType: 'string[]'),
+          ),
+          'instance': (
+            callback: placeholder('Prefab.instance'),
+            doc: doc('Returns tracked provenance for a live prefab instance.', [
+              DocParam('entity', 'integer', 'Live prefab entity.'),
+            ], returnType: 'PrefabInstanceInfo|nil'),
+          ),
+          'instances': (
+            callback: placeholder('Prefab.instances'),
+            doc: doc('Returns tracked live prefab entities.', [
+              DocParam(
+                'name',
+                'string',
+                'Optional exact prefab name.',
+                optional: true,
+              ),
+            ], returnType: 'integer[]'),
+          ),
+          'diff': (
+            callback: placeholder('Prefab.diff'),
+            doc: doc('Compares a live instance with its current prefab.', [
+              DocParam('entity', 'integer', 'Live prefab entity.'),
+            ], returnType: 'PrefabInstanceDiff|nil'),
+          ),
+          'propagate': (
+            callback: placeholder('Prefab.propagate'),
+            doc: doc(
+              'Three-way merges a prefab revision into tracked instances.',
+              [DocParam('name', 'string', 'Changed base or variant name.')],
+              returnType: 'integer[]',
+            ),
+          ),
           'define_all': (
             callback: placeholder('Prefab.define_all'),
             doc: doc('Atomically registers a named table of data prefabs.', [
@@ -3729,6 +4068,12 @@ class LuaBehaviorRuntime {
                 'handle',
                 'integer',
                 'Text asset handle returned by load.',
+              ),
+              DocParam(
+                'propagate',
+                'boolean',
+                'Live-update tracked instances after validation.',
+                optional: true,
               ),
             ], returnType: 'PrefabCatalogLoadResult'),
           ),
@@ -3775,6 +4120,104 @@ class LuaBehaviorRuntime {
 
   void _registerApi() {
     _expose('diagnostic_now', (_) => _diagnosticClock.elapsedMicroseconds);
+    _expose('relation_set', (args) {
+      final key = _luaRelation(_string(args, 0));
+      return engine.world.setRelation<Object?>(
+        key,
+        _entity(args, 1),
+        _entity(args, 2),
+        _deepUnwrap(_argument(args, 3)),
+      );
+    });
+    _expose(
+      'relation_remove',
+      (args) => engine.world.removeRelation<Object?>(
+        _luaRelation(_string(args, 0)),
+        _entity(args, 1),
+        _entity(args, 2),
+      ),
+    );
+    _expose(
+      'relation_has',
+      (args) => engine.world.hasRelation<Object?>(
+        _luaRelation(_string(args, 0)),
+        _entity(args, 1),
+        _entity(args, 2),
+      ),
+    );
+    _expose(
+      'relation_get',
+      (args) => engine.world.getRelation<Object?>(
+        _luaRelation(_string(args, 0)),
+        _entity(args, 1),
+        _entity(args, 2),
+      ),
+    );
+    _expose(
+      'relation_targets',
+      (args) => engine.world.relationTargets(
+        _luaRelation(_string(args, 0)),
+        _entity(args, 1),
+      ),
+    );
+    _expose(
+      'relation_sources',
+      (args) => engine.world.relationSources(
+        _luaRelation(_string(args, 0)),
+        _entity(args, 1),
+      ),
+    );
+    _expose(
+      'relation_edges',
+      (args) => <Map<String, Object?>>[
+        for (final edge in engine.world.relationEdges(
+          _luaRelation(_string(args, 0)),
+        ))
+          {
+            'source': edge.source.id,
+            'target': edge.target.id,
+            'value': edge.value,
+          },
+      ],
+    );
+    _expose('relation_reachable', (args) {
+      final depth = args.length > 2 && _argument(args, 2) != null
+          ? (_number(args, 2)).toInt()
+          : null;
+      return engine.world.relationReachable(
+        _luaRelation(_string(args, 0)),
+        _entity(args, 1),
+        maxDepth: depth,
+      );
+    });
+    _expose(
+      'relation_path',
+      (args) => engine.world.relationPath(
+        _luaRelation(_string(args, 0)),
+        _entity(args, 1),
+        _entity(args, 2),
+      ),
+    );
+    _expose('random_integer', (args) {
+      final stream = engine.resources.get<DeterministicRandomStreams>().stream(
+        _string(args, 0),
+      );
+      return stream.nextInt((_number(args, 1)).toInt());
+    });
+    _expose(
+      'random_number',
+      (args) => engine.resources
+          .get<DeterministicRandomStreams>()
+          .stream(_string(args, 0))
+          .nextDouble(),
+    );
+    _expose(
+      'random_boolean',
+      (args) => engine.resources
+          .get<DeterministicRandomStreams>()
+          .stream(_string(args, 0))
+          .nextBool(),
+    );
     _expose('app_request_exit', (args) {
       final lifecycle = _appLifecycle;
       final rawCode = _argument(args, 0);
@@ -3842,6 +4285,18 @@ class LuaBehaviorRuntime {
         engine.world.runtimeComponentRegistry.registerAll([descriptor]);
       }
       return null;
+    });
+    _expose('runtime_component_undefine', (args) {
+      final key = _scriptComponentKey(_string(args, 0));
+      final live = engine.world.entities.where(
+        (entity) => engine.world.hasRuntime(entity, key),
+      );
+      if (live.isNotEmpty) {
+        throw StateError(
+          'Cannot unregister runtime component $key while live entities use it',
+        );
+      }
+      return engine.world.runtimeComponentRegistry.unregister(key);
     });
     _expose('get_node', (args) {
       final entity = sceneTree?.getNode(_string(args, 0));
@@ -4056,6 +4511,56 @@ class LuaBehaviorRuntime {
         );
       }
       return decoded;
+    });
+    _expose('save_game_save', (args) {
+      final tree = sceneTree;
+      if (tree == null) throw StateError('SaveGame requires a SceneTree');
+      final entities = args.length < 2 || _argument(args, 1) == null
+          ? null
+          : _archiveEntities(_argument(args, 1));
+      return _saveSlotInfo(
+        _saveSlots.save(
+          _string(args, 0),
+          engine.world,
+          tree,
+          entities: entities,
+        ),
+      );
+    });
+    _expose('save_game_restore', (args) {
+      final tree = sceneTree;
+      if (tree == null) throw StateError('SaveGame requires a SceneTree');
+      final options = args.length > 1 && _argument(args, 1) != null
+          ? _stringObjectMap(_argument(args, 1))
+          : const <String, Object?>{};
+      return _saveSlots
+          .restore(
+            _string(args, 0),
+            engine.world,
+            tree,
+            pathPrefix: options['path_prefix']?.toString(),
+          )
+          .entities
+          .map((entity) => entity.id)
+          .toList(growable: false);
+    });
+    _expose('save_game_data', (args) => _saveSlots.load(_string(args, 0)));
+    _expose(
+      'save_game_slots',
+      (_) => _saveSlots.slots.map(_saveSlotInfo).toList(growable: false),
+    );
+    _expose('save_game_remove', (args) => _saveSlots.remove(_string(args, 0)));
+    _expose(
+      'save_game_export',
+      (args) => _saveSlots.exportSlot(_string(args, 0)),
+    );
+    _expose('save_game_import', (args) {
+      return _saveSlotInfo(
+        _saveSlots.importSlot(
+          _string(args, 0),
+          _stringObjectMap(_argument(args, 1)),
+        ),
+      );
     });
     _expose('entity_get_parent', (args) {
       final parent = engine.world.maybeGet<Parent>(_entity(args))?.entity;
@@ -4474,6 +4979,10 @@ class LuaBehaviorRuntime {
     });
     _expose('command_flush', (_) {
       engine.world.flush();
+      return null;
+    });
+    _expose('command_flush_transactional', (_) {
+      engine.world.flushTransactional();
       return null;
     });
     _expose('has_component', (args) {
@@ -6405,6 +6914,41 @@ class LuaBehaviorRuntime {
       final asset = await _assets.reload(_textAssetHandle(args));
       return asset.text;
     });
+    _expose('hot_reload_path', (args) async {
+      final coordinator = engine.resources.maybeGet<HotReloadCoordinator>();
+      if (coordinator == null) {
+        throw StateError('HotReloadPlugin is not installed');
+      }
+      final kind = _string(args, 0);
+      if (!const {
+        HotReloadKind.asset,
+        HotReloadKind.scene,
+        HotReloadKind.prefab,
+        HotReloadKind.script,
+        HotReloadKind.material,
+        HotReloadKind.shader,
+      }.contains(kind)) {
+        throw ArgumentError.value(kind, 'kind', 'unsupported path reload kind');
+      }
+      final report = await coordinator.reload([
+        HotReloadTarget.asset(_string(args, 1), kind: kind),
+      ]);
+      return {
+        'revision': report.revision,
+        'targets': [for (final target in report.targets) target.id],
+        'microseconds': report.elapsed.inMicroseconds,
+      };
+    });
+    _expose(
+      'hot_reload_revision',
+      (_) => engine.resources.maybeGet<HotReloadCoordinator>()?.revision ?? 0,
+    );
+    _expose(
+      'hot_reload_is_reloading',
+      (_) =>
+          engine.resources.maybeGet<HotReloadCoordinator>()?.isReloading ??
+          false,
+    );
     _expose(
       'asset_error',
       (args) => _assets.error(_textAssetHandle(args))?.toString(),
@@ -7113,23 +7657,33 @@ class LuaBehaviorRuntime {
       return null;
     });
     _expose('input_bind', (args) {
-      _actionInput.bind(_string(args, 0), _stringList(_argument(args, 1)));
-      return null;
-    });
-    _expose('input_bind_axis', (args) {
-      _actionInput.bindAxis(
-        _string(args, 0),
-        _string(args, 1),
-        scale: args.length > 2 ? _number(args, 2) : 1,
+      _changeInput(
+        (input) =>
+            input.bind(_string(args, 0), _stringList(_argument(args, 1))),
       );
       return null;
     });
-    _expose('input_unbind', (args) => _actionInput.unbind(_string(args, 0)));
+    _expose('input_bind_axis', (args) {
+      _changeInput(
+        (input) => input.bindAxis(
+          _string(args, 0),
+          _string(args, 1),
+          scale: args.length > 2 ? _number(args, 2) : 1,
+        ),
+      );
+      return null;
+    });
+    _expose(
+      'input_unbind',
+      (args) => _changeInput((input) => input.unbind(_string(args, 0))),
+    );
     _expose(
       'input_unbind_axis',
-      (args) => _actionInput.unbindAxis(
-        _string(args, 0),
-        args.length > 1 && args[1] != null ? _string(args, 1) : null,
+      (args) => _changeInput(
+        (input) => input.unbindAxis(
+          _string(args, 0),
+          args.length > 1 && args[1] != null ? _string(args, 1) : null,
+        ),
       ),
     );
     _expose('input_actions', (args) => _actionInput.actions.toList()..sort());
@@ -7167,18 +7721,23 @@ class LuaBehaviorRuntime {
       (args) => _buttonInput.pressed(_string(args, 0)),
     );
     _expose('input_inject_press', (args) {
-      _buttonInput.press(_string(args, 0));
+      _changeInput((input) => input.buttons.press(_string(args, 0)));
       return null;
     });
     _expose('input_inject_release', (args) {
-      _buttonInput.release(_string(args, 0));
+      _changeInput((input) => input.buttons.release(_string(args, 0)));
       return null;
     });
     _expose('input_inject_axis', (args) {
-      _axisInput.set(_string(args, 0), _number(args, 1));
+      _changeInput(
+        (input) => input.axes.set(_string(args, 0), _number(args, 1)),
+      );
       return null;
     });
-    _expose('input_clear_axis', (args) => _axisInput.remove(_string(args, 0)));
+    _expose(
+      'input_clear_axis',
+      (args) => _changeInput((input) => input.axes.remove(_string(args, 0))),
+    );
     _expose('time_delta', (args) => _time.delta);
     _expose('time_elapsed', (args) => _time.elapsed);
     _expose('time_unscaled_delta', (args) => _time.unscaledDelta);
@@ -7355,12 +7914,37 @@ class LuaBehaviorRuntime {
     return (result[rows ? 'rows' : 'entities']! as List).cast<Object?>();
   }
 
+  ActionInput? _dispatchInput;
+
+  T _changeInput<T>(T Function(ActionInput) change) {
+    final result = change(engine.resources.get<ActionInput>());
+    if (_dispatchInput case final snapshot?) change(snapshot);
+    return result;
+  }
+
+  /// Runs one scheduler dispatch against the input captured at submission.
+  /// The override is VM-local and never replaces the host's live resources.
+  Future<void> dispatchWithInput(
+    ActionInput input,
+    Future<void> Function() dispatch,
+  ) async {
+    final previous = _dispatchInput;
+    _dispatchInput = input;
+    try {
+      await dispatch();
+    } finally {
+      _dispatchInput = previous;
+    }
+  }
+
   ButtonInput<String> get _buttonInput =>
-      engine.resources.get<ButtonInput<String>>();
+      _dispatchInput?.buttons ?? engine.resources.get<ButtonInput<String>>();
 
-  AxisInput<String> get _axisInput => engine.resources.get<AxisInput<String>>();
+  AxisInput<String> get _axisInput =>
+      _dispatchInput?.axes ?? engine.resources.get<AxisInput<String>>();
 
-  ActionInput get _actionInput => engine.resources.get<ActionInput>();
+  ActionInput get _actionInput =>
+      _dispatchInput ?? engine.resources.get<ActionInput>();
 
   AppLifecycle get _appLifecycle {
     final existing = engine.resources.maybeGet<AppLifecycle>();
@@ -7370,8 +7954,20 @@ class LuaBehaviorRuntime {
     return lifecycle;
   }
 
-  SceneArchive get _sceneArchive =>
-      SceneArchive(engine.resources.get<SceneArchiveCodecRegistry>());
+  SceneArchive get _sceneArchive => SceneArchive(
+    engine.resources.get<SceneArchiveCodecRegistry>(),
+    engine.resources.get<SceneArchiveMigrationRegistry>(),
+  );
+
+  SceneSaveSlotStore get _saveSlots =>
+      engine.resources.get<SceneSaveSlotStore>();
+
+  static Map<String, Object?> _saveSlotInfo(SceneSaveSlotInfo info) => {
+    'name': info.name,
+    'revision': info.revision,
+    'increment_count': info.incrementCount,
+    'stored_entity_records': info.storedEntityRecords,
+  };
 
   List<Entity> _archiveEntities(Object? value) {
     final raw = _deepUnwrap(value);
@@ -7415,6 +8011,17 @@ class LuaBehaviorRuntime {
   Entity _entity(List<Object?> arguments, [int index = 0]) =>
       Entity((_argument(arguments, index) as num).toInt());
 
+  RelationKey<Object?> _luaRelation(String name) {
+    if (name.trim().isEmpty || name != name.trim()) {
+      throw ArgumentError.value(
+        name,
+        'name',
+        'must be non-empty without surrounding whitespace',
+      );
+    }
+    return _luaRelations.putIfAbsent(name, () => RelationKey<Object?>(name));
+  }
+
   double _number(List<Object?> arguments, int index) =>
       (_argument(arguments, index) as num).toDouble();
 
@@ -7449,6 +8056,10 @@ class LuaBehaviorRuntime {
       await _lua.execute('''
 local __node_prefabs = {}
 local __node_prefab_asset_scope = nil
+local __node_prefab_catalog_handles = {}
+local __node_prefab_instances = {}
+local __node_prefab_revision = 0
+local __node_prefab_revisions = {}
 local __node_component_schemas = {}
 local __node_states = {}
 local __node_state_scopes = {}
@@ -7467,6 +8078,8 @@ local __node_plugins = {}
 local __node_plugin_definitions = {}
 local __node_plugin_order = {}
 local __node_plugin_stack = {}
+local __node_plugin_contributions = {}
+local __node_schedule_owners = {}
 local __node_plugins_sealed = false
 local __node_plugins_cleaned = false
 
@@ -7521,6 +8134,15 @@ local __node_require_stack = {}
 local __node_require_active = {}
 
 function require(name)
+  local owner = __node_plugin_stack[#__node_plugin_stack]
+  if owner ~= nil then
+    local modules = __node_plugin_contributions[owner].modules
+    local present = false
+    for _, module_name in ipairs(modules) do
+      if module_name == name then present = true break end
+    end
+    if not present then table.insert(modules, name) end
+  end
   if __node_require_active[name] ~= nil then
     local chain = {}
     for index = __node_require_active[name], #__node_require_stack do
@@ -7692,6 +8314,10 @@ function Component.define(name, defaults, options)
   if not registered then
     __node_component_schemas[name] = previous_schema
     error(registration_error)
+  end
+  local owner = __node_plugin_stack[#__node_plugin_stack]
+  if owner ~= nil then
+    table.insert(__node_plugin_contributions[owner].components, name)
   end
 end
 function Component.has(name)
@@ -7989,6 +8615,7 @@ function Commands.set_error_handler(handler)
   return command_set_error_handler(handler)
 end
 function Commands.apply_deferred() return command_flush() end
+function Commands.apply_transactional() return command_flush_transactional() end
 function Commands.spawn(components)
   local bundle = __node_expand_bundle(components)
   return command_spawn(bundle)
@@ -8139,6 +8766,7 @@ function System.add(name, schedule, query, handler)
     on_enter = options.on_enter,
     on_exit = options.on_exit,
     handler = handler,
+    owner = __node_plugin_stack[#__node_plugin_stack],
     cursor = { world_tick = 0 }
   })
 end
@@ -8149,7 +8777,8 @@ function System.configure_set(name, schedule, options)
   if sets[name] ~= nil and not sets[name].__implicit then
     error("Duplicate system set: " .. tostring(name))
   end
-  sets[name] = options or {}
+  sets[name] = __node_copy(options or {})
+  sets[name].__owner = __node_plugin_stack[#__node_plugin_stack]
 end
 
 Observer = {}
@@ -8594,10 +9223,106 @@ function PluginGroup.members(group)
 end
 
 App = { api_version = 2 }
-function App.add_plugin(name, plugin)
-  if __node_plugins_sealed then
-    error("Lua plugins are sealed before startup")
+local function __node_remove_plugin_contributions(name)
+  local contribution = __node_plugin_contributions[name]
+  if contribution == nil then return end
+  for schedule, systems in pairs(__node_systems) do
+    for index = #systems, 1, -1 do
+      if systems[index].owner == name then
+        local diagnostic = __node_schedule_diagnostics[schedule]
+        if diagnostic ~= nil then diagnostic.systems[systems[index].name] = nil end
+        table.remove(systems, index)
+      end
+    end
+    local sets = __node_system_sets[schedule] or {}
+    for set_name, set in pairs(sets) do
+      if set.__owner == name then sets[set_name] = nil end
+    end
   end
+  for index = #contribution.components, 1, -1 do
+    local component = contribution.components[index]
+    runtime_component_undefine(component)
+    __node_component_schemas[component] = nil
+  end
+  for index = #contribution.schedules, 1, -1 do
+    local schedule = contribution.schedules[index]
+    if __node_active_schedules[schedule] then
+      error('Cannot unload active Lua schedule ' .. schedule)
+    end
+    __node_systems[schedule], __node_system_sets[schedule] = nil, nil
+    __node_schedule_diagnostics[schedule] = nil
+    __node_schedule_owners[schedule] = nil
+  end
+  for index = #contribution.modules, 1, -1 do
+    local module_name, shared = contribution.modules[index], false
+    for owner, other in pairs(__node_plugin_contributions) do
+      if owner ~= name and __node_plugins[owner] == 'installed' then
+        for _, candidate in ipairs(other.modules) do
+          if candidate == module_name then shared = true break end
+        end
+      end
+      if shared then break end
+    end
+    if not shared then Module.unload(module_name) end
+  end
+  __node_plugin_contributions[name] = nil
+end
+
+local function __node_preflight_plugin_removal(name)
+  local owned_labels, owned_sets = {}, {}
+  for schedule, systems in pairs(__node_systems) do
+    for _, system in ipairs(systems) do
+      if system.owner == name then
+        if __node_active_schedules[schedule] then
+          error('Cannot unload Lua plugin ' .. name ..
+            '; schedule ' .. schedule .. ' is active')
+        end
+        owned_labels[system.name] = true
+        for _, set_name in ipairs(system.in_sets or {}) do
+          local set = (__node_system_sets[schedule] or {})[set_name]
+          if set ~= nil and set.__owner == name then owned_sets[set_name] = true end
+        end
+      end
+    end
+    for set_name, set in pairs(__node_system_sets[schedule] or {}) do
+      if set.__owner == name then owned_sets[set_name] = true end
+    end
+  end
+  for _, systems in pairs(__node_systems) do
+    for _, system in ipairs(systems) do
+      if system.owner ~= name then
+        for _, dependency in ipairs(system.before or {}) do
+          if owned_labels[dependency] or owned_sets[dependency] then
+            error('Cannot unload Lua plugin ' .. name ..
+              '; system ' .. system.name .. ' references ' .. dependency)
+          end
+        end
+        for _, dependency in ipairs(system.after or {}) do
+          if owned_labels[dependency] or owned_sets[dependency] then
+            error('Cannot unload Lua plugin ' .. name ..
+              '; system ' .. system.name .. ' references ' .. dependency)
+          end
+        end
+        for _, membership in ipairs(system.in_sets or {}) do
+          if owned_sets[membership] then
+            error('Cannot unload Lua plugin ' .. name ..
+              '; system ' .. system.name .. ' belongs to ' .. membership)
+          end
+        end
+      end
+    end
+  end
+end
+
+local function __node_plugin_dependency_names(definition)
+  local result = {}
+  for _, raw in ipairs(definition.dependencies or {}) do
+    result[__node_plugin_definition(raw).name] = true
+  end
+  return result
+end
+
+function App.add_plugin(name, plugin)
   if type(name) ~= "string" or name == "" then
     error("Plugin name must be a non-empty string")
   end
@@ -8616,6 +9341,9 @@ function App.add_plugin(name, plugin)
     error("Lua plugin dependency cycle: " .. table.concat(chain, " -> "))
   end
   __node_plugins[name] = "installing"
+  __node_plugin_contributions[name] = {
+    components = {}, schedules = {}, modules = {}
+  }
   table.insert(__node_plugin_stack, name)
   local ok, failure = pcall(function()
     local dependencies, ordered_dependencies = {}, {}
@@ -8635,14 +9363,34 @@ function App.add_plugin(name, plugin)
   end)
   table.remove(__node_plugin_stack)
   if not ok then
+    local rollback_ok, rollback_failure = pcall(
+      __node_remove_plugin_contributions, name
+    )
     __node_plugins[name] = nil
+    if not rollback_ok then
+      error("Failed to install Lua plugin '" .. name .. "': " ..
+        tostring(failure) .. "; rollback failed: " .. tostring(rollback_failure))
+    end
     error("Failed to install Lua plugin '" .. name .. "': " .. tostring(failure))
   end
   __node_plugins[name] = "installed"
   __node_plugin_definitions[name] = definition
   table.insert(__node_plugin_order, name)
+  if __node_plugins_sealed and definition.finish ~= nil then
+    local finished, finish_failure = pcall(definition.finish)
+    if not finished then
+      pcall(definition.cleanup or function() end)
+      __node_remove_plugin_contributions(name)
+      __node_plugins[name], __node_plugin_definitions[name] = nil, nil
+      table.remove(__node_plugin_order)
+      error("Failed to finish Lua plugin '" .. name .. "': " ..
+        tostring(finish_failure))
+    end
+  end
+  __node_plugins_cleaned = false
   return true
 end
+App.load_plugin = App.add_plugin
 function App.has_plugin(name)
   return __node_plugins[name] == "installed"
 end
@@ -8658,6 +9406,60 @@ function App.add_plugin_group(group)
       if plugin.enabled then App.add_plugin(plugin.name, plugin) end
     end
   end)
+end
+
+function App.unload_plugin(name, cascade)
+  if __node_plugins[name] ~= 'installed' then return {} end
+  local removed = {}
+  local function unload(target)
+    for index = #__node_plugin_order, 1, -1 do
+      local candidate = __node_plugin_order[index]
+      if candidate ~= target and __node_plugins[candidate] == 'installed' then
+        local dependencies = __node_plugin_dependency_names(
+          __node_plugin_definitions[candidate]
+        )
+        if dependencies[target] then
+          if not cascade then
+            error('Cannot unload Lua plugin ' .. target ..
+              '; required by ' .. candidate)
+          end
+          unload(candidate)
+        end
+      end
+    end
+    __node_preflight_plugin_removal(target)
+    local definition = __node_plugin_definitions[target]
+    if definition.cleanup ~= nil then definition.cleanup() end
+    __node_remove_plugin_contributions(target)
+    __node_plugins[target], __node_plugin_definitions[target] = nil, nil
+    for index = #__node_plugin_order, 1, -1 do
+      if __node_plugin_order[index] == target then
+        table.remove(__node_plugin_order, index)
+        break
+      end
+    end
+    table.insert(removed, target)
+  end
+  unload(name)
+  return removed
+end
+
+function App.reload_plugin(name, plugin, cascade)
+  local definitions = {}
+  for installed, definition in pairs(__node_plugin_definitions) do
+    definitions[installed] = definition
+  end
+  local removed = App.unload_plugin(name, cascade)
+  App.load_plugin(name, plugin)
+  if cascade then
+    for index = #removed, 1, -1 do
+      local dependent = removed[index]
+      if dependent ~= name and definitions[dependent] ~= nil then
+        App.load_plugin(dependent, definitions[dependent])
+      end
+    end
+  end
+  return true
 end
 
 local function __node_finish_plugins()
@@ -8709,6 +9511,11 @@ function App.add_schedule(name)
     error('Duplicate schedule: ' .. tostring(name))
   end
   __node_systems[name], __node_system_sets[name] = {}, {}
+  local owner = __node_plugin_stack[#__node_plugin_stack]
+  __node_schedule_owners[name] = owner
+  if owner ~= nil then
+    table.insert(__node_plugin_contributions[owner].schedules, name)
+  end
 end
 function App.schedules()
   local names = {}
@@ -8827,6 +9634,22 @@ function Prefab.define(name, definition)
   __node_validate_prefab_definition(name, definition)
   __node_prefabs[name] = type(definition) == 'table' and
     __node_copy(definition) or definition
+  __node_prefab_revision = __node_prefab_revision + 1
+  __node_prefab_revisions[name] = (__node_prefab_revisions[name] or 0) + 1
+end
+function Prefab.define_variant(name, base, definition)
+  if __node_prefabs[base] == nil then
+    error('Unknown base prefab: ' .. tostring(base))
+  end
+  if type(definition) ~= 'table' then
+    error('Prefab variant definition must be a table')
+  end
+  local variant = __node_copy(definition)
+  if variant.extends ~= nil and variant.extends ~= base then
+    error('Prefab variant extends conflicts with base ' .. base)
+  end
+  variant.extends = base
+  Prefab.define(name, variant)
 end
 function Prefab.has(name) return __node_prefabs[name] ~= nil end
 function Prefab.names()
@@ -8839,6 +9662,26 @@ function Prefab.inspect(name)
   local definition = __node_prefabs[name]
   if type(definition) ~= 'table' then return nil end
   return __node_copy(definition)
+end
+function Prefab.variants(name)
+  if __node_prefabs[name] == nil then
+    error('Unknown Lua prefab: ' .. tostring(name))
+  end
+  local result = {}
+  for candidate, definition in pairs(__node_prefabs) do
+    local cursor, visited = definition, {}
+    while type(cursor) == 'table' and cursor.extends ~= nil do
+      if cursor.extends == name then
+        table.insert(result, candidate)
+        break
+      end
+      if visited[cursor.extends] then break end
+      visited[cursor.extends] = true
+      cursor = __node_prefabs[cursor.extends]
+    end
+  end
+  table.sort(result)
+  return result
 end
 local function __node_resolve_prefab(name, visiting, result)
   local definition = __node_prefabs[name]
@@ -8860,6 +9703,17 @@ local function __node_resolve_prefab(name, visiting, result)
   end
   if definition.setup ~= nil then table.insert(result.setups, definition.setup) end
   visiting[name] = nil
+end
+local function __node_prefab_stamp(name)
+  local parts, visited, cursor = {}, {}, name
+  while cursor ~= nil do
+    if visited[cursor] then break end
+    visited[cursor] = true
+    table.insert(parts, cursor .. ':' .. tostring(__node_prefab_revisions[cursor] or 0))
+    local definition = __node_prefabs[cursor]
+    cursor = type(definition) == 'table' and definition.extends or nil
+  end
+  return table.concat(parts, '|')
 end
 local function __node_validate_prefab_graph(name, visiting, visited)
   if visited[name] then return end
@@ -8926,6 +9780,10 @@ function Prefab.define_all(definitions)
     end
     error(failure)
   end
+  __node_prefab_revision = __node_prefab_revision + 1
+  for _, name in ipairs(names) do
+    __node_prefab_revisions[name] = (__node_prefab_revisions[name] or 0) + 1
+  end
   return names
 end
 local function __node_register_prefab_catalog(source, handle)
@@ -8949,10 +9807,42 @@ function Prefab.load(path)
     __node_prefab_asset_scope = Assets.scope('lua-prefab-catalogs')
   end
   Assets.retain(__node_prefab_asset_scope, handle)
+  __node_prefab_catalog_handles[path] = handle
   return __node_register_prefab_catalog(Assets.text_recursive(handle), handle)
 end
-function Prefab.reload(handle)
-  return __node_register_prefab_catalog(Assets.reload(handle), handle)
+function Prefab.reload(handle, propagate)
+  local result = __node_register_prefab_catalog(Assets.reload(handle), handle)
+  if propagate then
+    for _, name in ipairs(result.names) do Prefab.propagate(name) end
+  end
+  return result
+end
+function __node_capture_prefab_state()
+  return {
+    prefabs = __node_copy(__node_prefabs),
+    catalog_handles = __node_copy(__node_prefab_catalog_handles),
+    instances = __node_copy(__node_prefab_instances),
+    revision = __node_prefab_revision,
+    revisions = __node_copy(__node_prefab_revisions),
+  }
+end
+function __node_restore_prefab_state(snapshot)
+  __node_prefabs = __node_copy(snapshot.prefabs)
+  __node_prefab_catalog_handles = __node_copy(snapshot.catalog_handles)
+  __node_prefab_instances = __node_copy(snapshot.instances)
+  __node_prefab_revision = snapshot.revision
+  __node_prefab_revisions = __node_copy(snapshot.revisions)
+end
+function __node_refresh_prefab_catalog(path, propagate)
+  local handle = __node_prefab_catalog_handles[path]
+  if handle == nil then return false end
+  local result = __node_register_prefab_catalog(
+    Assets.text_recursive(handle), handle
+  )
+  if propagate then
+    for _, name in ipairs(result.names) do Prefab.propagate(name) end
+  end
+  return true
 end
 local function __node_validate_deferred_prefab(name)
   local definition = __node_prefabs[name]
@@ -9078,6 +9968,7 @@ function Prefab.instantiate(name, path, x, y, z, overrides)
     name, path, x or 0, y or 0, z or 0, bundle
   )
   for _, setup in ipairs(resolved.setups) do setup(entity) end
+  local children = {}
   for index, child in ipairs(resolved.children) do
     if type(child) ~= 'table' or type(child.prefab) ~= 'string' then
       error('Prefab ' .. name .. ' child ' .. index .. ' requires prefab')
@@ -9092,8 +9983,171 @@ function Prefab.instantiate(name, path, x, y, z, overrides)
       child.components
     )
     Node.set_parent(child_entity, entity)
+    children[child.name or tostring(index)] = child_entity
   end
+  __node_prefab_instances[entity] = {
+    entity = entity, prefab = name, path = path,
+    x = x or 0, y = y or 0, z = z or 0,
+    overrides = __node_copy(overrides or {}),
+    applied = __node_copy(bundle),
+    children = children, revision = __node_prefab_revision,
+    stamp = __node_prefab_stamp(name),
+  }
   return entity
+end
+
+local function __node_prefab_equal(left, right, seen)
+  if type(left) ~= type(right) then return false end
+  if type(left) ~= 'table' then return left == right end
+  if left == right then return true end
+  seen = seen or {}
+  if seen[left] == right then return true end
+  seen[left] = right
+  for key, value in pairs(left) do
+    if not __node_prefab_equal(value, right[key], seen) then return false end
+  end
+  for key in pairs(right) do
+    if left[key] == nil then return false end
+  end
+  return true
+end
+
+local function __node_prefab_three_way(previous, current, desired)
+  if __node_prefab_equal(current, previous) then return __node_copy(desired) end
+  if type(previous) ~= 'table' or type(current) ~= 'table' or
+    type(desired) ~= 'table' then
+    return __node_copy(current)
+  end
+  local result, keys = {}, {}
+  for key in pairs(previous) do keys[key] = true end
+  for key in pairs(current) do keys[key] = true end
+  for key in pairs(desired) do keys[key] = true end
+  for key in pairs(keys) do
+    local value = __node_prefab_three_way(previous[key], current[key], desired[key])
+    if value ~= nil then result[key] = value end
+  end
+  return result
+end
+
+local function __node_prefab_resolved_components(name, overrides)
+  local resolved = { components = {}, children = {}, setups = {} }
+  __node_resolve_prefab(name, {}, resolved)
+  for component, values in pairs(overrides or {}) do
+    resolved.components[component] = __node_merge(
+      resolved.components[component], values
+    )
+  end
+  local bundle = __node_expand_bundle(resolved.components)
+  return bundle
+end
+
+function Prefab.instance(entity)
+  local record = __node_prefab_instances[entity]
+  if record == nil then return nil end
+  if not World.exists(entity) then
+    __node_prefab_instances[entity] = nil
+    return nil
+  end
+  return {
+    entity = entity, prefab = record.prefab, path = record.path,
+    revision = record.revision, current_revision = __node_prefab_revision,
+    stale = record.stamp ~= __node_prefab_stamp(record.prefab),
+    overrides = __node_copy(record.overrides),
+    children = __node_copy(record.children),
+  }
+end
+
+function Prefab.instances(name)
+  local result = {}
+  for entity, record in pairs(__node_prefab_instances) do
+    if not World.exists(entity) then
+      __node_prefab_instances[entity] = nil
+    elseif name == nil or record.prefab == name then
+      table.insert(result, entity)
+    end
+  end
+  table.sort(result)
+  return result
+end
+
+function Prefab.diff(entity)
+  local record = __node_prefab_instances[entity]
+  if record == nil or not World.exists(entity) then return nil end
+  local desired = __node_prefab_resolved_components(
+    record.prefab, record.overrides
+  )
+  local changed = {}
+  local keys = {}
+  for component in pairs(record.applied) do keys[component] = true end
+  for component in pairs(desired) do keys[component] = true end
+  for component in pairs(keys) do
+    local current = get_component(entity, component)
+    if not __node_prefab_equal(current, desired[component]) then
+      changed[component] = {
+        previous = __node_copy(record.applied[component]),
+        current = __node_copy(current),
+        prefab = __node_copy(desired[component]),
+      }
+    end
+  end
+  return {
+    entity = entity, prefab = record.prefab,
+    stale = record.stamp ~= __node_prefab_stamp(record.prefab),
+    components = changed,
+  }
+end
+
+local function __node_prefab_inherits(candidate, base)
+  if candidate == base then return true end
+  local definition, visited = __node_prefabs[candidate], {}
+  while type(definition) == 'table' and definition.extends ~= nil do
+    if definition.extends == base then return true end
+    if visited[definition.extends] then return false end
+    visited[definition.extends] = true
+    definition = __node_prefabs[definition.extends]
+  end
+  return false
+end
+
+local function __node_refresh_prefab_instance(record)
+  local desired = __node_prefab_resolved_components(
+    record.prefab, record.overrides
+  )
+  local keys = {}
+  for component in pairs(record.applied) do keys[component] = true end
+  for component in pairs(desired) do keys[component] = true end
+  for component in pairs(keys) do
+    if component ~= 'transform' then
+      local previous = record.applied[component]
+      local current = get_component(record.entity, component)
+      local value = __node_prefab_three_way(previous, current, desired[component])
+      if value == nil then
+        if current ~= nil then Node.remove_component(record.entity, component) end
+      else
+        Node.add_component(record.entity, component, value)
+      end
+    end
+  end
+  record.applied = __node_copy(desired)
+  record.revision = __node_prefab_revision
+  record.stamp = __node_prefab_stamp(record.prefab)
+end
+
+function Prefab.propagate(name)
+  if __node_prefabs[name] == nil then
+    error('Unknown Lua prefab: ' .. tostring(name))
+  end
+  local updated = {}
+  for entity, record in pairs(__node_prefab_instances) do
+    if not World.exists(entity) then
+      __node_prefab_instances[entity] = nil
+    elseif __node_prefab_inherits(record.prefab, name) then
+      __node_refresh_prefab_instance(record)
+      table.insert(updated, entity)
+    end
+  end
+  table.sort(updated)
+  return updated
 end
 function instantiate(name, path, x, y, z, overrides)
   return Prefab.instantiate(name, path, x, y, z, overrides)

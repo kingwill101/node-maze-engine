@@ -114,6 +114,70 @@ void main() {
     expect(engine.resources.get<SceneArchiveCodecRegistry>(), same(registry));
   });
 
+  test('engine preserves a plugin-configured archive migration registry', () {
+    final migrations = SceneArchiveMigrationRegistry();
+    final resources = Resources()..insert(migrations);
+
+    final engine = EngineContext(resources: resources);
+
+    expect(
+      engine.resources.get<SceneArchiveMigrationRegistry>(),
+      same(migrations),
+    );
+  });
+
+  test('engine installs a save slot store using its archive registries', () {
+    final engine = EngineContext();
+    final store = engine.resources.get<SceneSaveSlotStore>();
+
+    store.saveArchive('boot', {
+      'format': SceneArchive.format,
+      'version': 1,
+      'entities': const [],
+    });
+
+    expect(store.load('boot')['version'], SceneArchive.version);
+  });
+
+  test(
+    'scene archive assets retain older schemas until spawn migration',
+    () async {
+      final source = MemoryAssetSource({
+        'scenes/old.node-scene': utf8.encode(
+          jsonEncode({
+            'format': SceneArchive.format,
+            'version': 1,
+            'entities': [
+              {
+                'id': 1,
+                'properties': {'generation': 'old'},
+              },
+            ],
+          }),
+        ),
+      });
+      final app = GameApp()
+        ..addPlugin(AssetPlugin(source: source))
+        ..addPlugin(const SceneArchiveAssetPlugin());
+      final assets = app.context.resources.get<AssetServer>();
+      final asset = await assets.wait(
+        assets.load<SceneArchiveAsset>('scenes/old.node-scene'),
+      );
+
+      expect(asset.archive['version'], 1);
+      final instance = app.context.resources.get<SceneArchiveSpawner>().spawn(
+        asset,
+      );
+      expect(
+        app.context.world
+            .get<ScriptProperties>(instance.entities.single)
+            .values['generation'],
+        'old',
+      );
+      await app.dispose();
+    },
+  );
+
   test('portable scene archives round-trip hierarchy and script data', () {
     final source = World();
     final sourceTree = SceneTree();
@@ -277,7 +341,36 @@ void main() {
     );
   });
 
-  test('restore rejects native data when its plugin codec is unavailable', () {
+  test(
+    'restore can reject native data when its plugin codec is unavailable',
+    () {
+      const archive = {
+        'format': SceneArchive.format,
+        'version': SceneArchive.version,
+        'entities': [
+          {
+            'id': 1,
+            'native_components': {
+              'missing.plugin': {'value': true},
+            },
+          },
+        ],
+      };
+      final world = World();
+
+      expect(
+        () => const SceneArchive(
+          null,
+          null,
+          UnknownSceneComponentPolicy.reject,
+        ).restore(world, SceneTree(), archive),
+        throwsA(isA<FormatException>()),
+      );
+      expect(world.entityCount, 0);
+    },
+  );
+
+  test('unknown native components survive restore and recapture', () {
     const archive = {
       'format': SceneArchive.format,
       'version': SceneArchive.version,
@@ -285,18 +378,87 @@ void main() {
         {
           'id': 1,
           'native_components': {
-            'missing.plugin': {'value': true},
+            'missing.weather': {
+              'kind': 'starfall',
+              'bands': [1, 3, 5],
+            },
           },
         },
       ],
     };
     final world = World();
+    const codec = SceneArchive();
 
+    final entity = codec.restore(world, SceneTree(), archive).entities.single;
+    final preserved = world.get<PreservedSceneComponents>(entity);
+    final recaptured = codec.capture(world, SceneTree());
+
+    expect(preserved.values['missing.weather'], {
+      'kind': 'starfall',
+      'bands': [1, 3, 5],
+    });
     expect(
-      () => const SceneArchive().restore(world, SceneTree(), archive),
-      throwsA(isA<FormatException>()),
+      ((recaptured['entities']! as List).single as Map)['native_components'],
+      ((archive['entities']! as List).single as Map)['native_components'],
     );
-    expect(world.entityCount, 0);
+  });
+
+  test('version one archives migrate without mutating source data', () {
+    final archive = <Object?, Object?>{
+      'format': SceneArchive.format,
+      'version': 1,
+      'entities': <Object?>[
+        <Object?, Object?>{
+          'id': 1,
+          'properties': <Object?, Object?>{'name': 'old save'},
+        },
+      ],
+    };
+
+    final migrated = const SceneArchive().migrate(archive);
+
+    expect(migrated['version'], SceneArchive.version);
+    expect(archive['version'], 1);
+    (migrated['entities']! as List).add({'id': 2});
+    expect(archive['entities'], hasLength(1));
+    final world = World();
+    final restored = const SceneArchive()
+        .restore(world, SceneTree(), archive)
+        .entities
+        .single;
+    expect(world.get<ScriptProperties>(restored).values['name'], 'old save');
+  });
+
+  test('custom schema migrations run in order and validate their output', () {
+    final migrations = SceneArchiveMigrationRegistry()
+      ..register(1, (archive) {
+        final entities = archive['entities']! as List<Object?>;
+        final first = Map<String, Object?>.from(entities.single! as Map);
+        first['properties'] = {'migrated': true};
+        return {
+          ...archive,
+          'version': 2,
+          'entities': [first],
+        };
+      });
+    final codec = SceneArchive(null, migrations);
+    const archive = {
+      'format': SceneArchive.format,
+      'version': 1,
+      'entities': [
+        {'id': 1},
+      ],
+    };
+
+    final world = World();
+    final entity = codec.restore(world, SceneTree(), archive).entities.single;
+
+    expect(world.get<ScriptProperties>(entity).values['migrated'], true);
+    expect(migrations.sourceVersions, [1]);
+    expect(
+      () => migrations.register(1, (archive) => archive),
+      throwsStateError,
+    );
   });
 
   test('restore validates runtime component identities before mutation', () {
@@ -384,6 +546,39 @@ void main() {
     );
     expect(world.entityCount, 0);
   });
+
+  test(
+    'observer rejection rolls back scene entities, paths, and reservations',
+    () {
+      final world = World();
+      final tree = SceneTree();
+      world.observe<Transform3>(
+        onAdd: (_, _, _) => throw StateError('reject restored transform'),
+      );
+      const archive = {
+        'format': SceneArchive.format,
+        'version': SceneArchive.version,
+        'entities': [
+          {
+            'id': 1,
+            'path': '/root/rejected',
+            'transform': {'x': 1, 'y': 2, 'z': 3},
+          },
+        ],
+      };
+
+      expect(
+        () => const SceneArchive().restore(world, tree, archive),
+        throwsStateError,
+      );
+
+      expect(world.entityCount, 0);
+      expect(tree.paths, isEmpty);
+      final next = world.create();
+      expect(next.index, 1, reason: 'failed restore returns its reservation');
+      world.validateStorage();
+    },
+  );
 }
 
 class _QuestMarker {

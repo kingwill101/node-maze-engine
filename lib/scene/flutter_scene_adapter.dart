@@ -18,6 +18,7 @@ import 'package:flutter_scene/src/animation.dart' as scene_animation;
 import 'package:vector_math/vector_math.dart';
 
 import '../engine/entity.dart';
+import '../engine/hot_reload.dart';
 import '../audio/audio_components.dart';
 import 'environment_assets.dart';
 import 'custom_effects.dart';
@@ -660,6 +661,26 @@ class SceneShaderMaterialRegistry extends ChangeNotifier {
   final Map<String, PreprocessedMaterial> _fmatInstances = {};
   final Map<String, Future<PreprocessedMaterial>> _fmatInstanceLoads = {};
 
+  SceneShaderMaterialCheckpoint captureCheckpoint() =>
+      SceneShaderMaterialCheckpoint._(
+        Map.of(_shaders),
+        Map.of(_fmat),
+        Map.of(_fmatInstances),
+      );
+
+  void restoreCheckpoint(SceneShaderMaterialCheckpoint checkpoint) {
+    _shaders
+      ..clear()
+      ..addAll(checkpoint._shaders);
+    _fmat
+      ..clear()
+      ..addAll(checkpoint._fmat);
+    _fmatInstances
+      ..clear()
+      ..addAll(checkpoint._fmatInstances);
+    notifyListeners();
+  }
+
   String _shaderKey(String bundle, String entry, String? package) =>
       '${package ?? ''}:$bundle:$entry';
 
@@ -697,6 +718,24 @@ class SceneShaderMaterialRegistry extends ChangeNotifier {
     });
   }
 
+  Future<scene_gpu.Shader> reloadShader(
+    String bundle,
+    String entry,
+    String? package,
+  ) async {
+    final cacheKey = _shaderKey(bundle, entry, package);
+    final pending = _shaderLoads[cacheKey];
+    if (pending != null) await pending;
+    final previous = _shaders.remove(cacheKey);
+    try {
+      return await loadShader(bundle, entry, package);
+    } catch (_) {
+      if (previous != null) _shaders[cacheKey] = previous;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   PreprocessedMaterial? resolveFmat(String asset) => _fmat[asset];
 
   PreprocessedMaterial? resolveFmatInstance(String asset, int instanceKey) =>
@@ -717,6 +756,25 @@ class SceneShaderMaterialRegistry extends ChangeNotifier {
     });
   }
 
+  Future<PreprocessedMaterial> reloadFmat(String asset) async {
+    final pending = _fmatLoads[asset];
+    if (pending != null) await pending;
+    final previous = _fmat.remove(asset);
+    final previousInstances = <String, PreprocessedMaterial>{
+      for (final entry in _fmatInstances.entries)
+        if (entry.key.startsWith('$asset#')) entry.key: entry.value,
+    };
+    _fmatInstances.removeWhere((key, _) => key.startsWith('$asset#'));
+    try {
+      return await loadFmat(asset);
+    } catch (_) {
+      if (previous != null) _fmat[asset] = previous;
+      _fmatInstances.addAll(previousInstances);
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   Future<PreprocessedMaterial> loadFmatInstance(String asset, int instanceKey) {
     final key = '$asset#$instanceKey';
     final ready = _fmatInstances[key];
@@ -730,6 +788,54 @@ class SceneShaderMaterialRegistry extends ChangeNotifier {
       } finally {
         _fmatInstanceLoads.remove(key);
       }
+    });
+  }
+}
+
+final class SceneShaderMaterialCheckpoint {
+  const SceneShaderMaterialCheckpoint._(
+    this._shaders,
+    this._fmat,
+    this._fmatInstances,
+  );
+
+  final Map<String, scene_gpu.Shader> _shaders;
+  final Map<String, PreprocessedMaterial> _fmat;
+  final Map<String, PreprocessedMaterial> _fmatInstances;
+}
+
+final class SceneShaderReload {
+  const SceneShaderReload(this.bundle, this.entry, {this.package});
+  final String bundle;
+  final String entry;
+  final String? package;
+}
+
+final class SceneMaterialReload {
+  const SceneMaterialReload(this.asset);
+  final String asset;
+}
+
+extension SceneHotReloadDrivers on SceneShaderMaterialRegistry {
+  void registerHotReloadDrivers(HotReloadCoordinator coordinator) {
+    coordinator.registerDriver(HotReloadKind.shader, (context, payload) async {
+      if (payload is! SceneShaderReload) {
+        throw ArgumentError('Shader reload requires SceneShaderReload');
+      }
+      final checkpoint = captureCheckpoint();
+      await reloadShader(payload.bundle, payload.entry, payload.package);
+      return () => restoreCheckpoint(checkpoint);
+    });
+    coordinator.registerDriver(HotReloadKind.material, (
+      context,
+      payload,
+    ) async {
+      if (payload is! SceneMaterialReload) {
+        throw ArgumentError('Material reload requires SceneMaterialReload');
+      }
+      final checkpoint = captureCheckpoint();
+      await reloadFmat(payload.asset);
+      return () => restoreCheckpoint(checkpoint);
     });
   }
 }

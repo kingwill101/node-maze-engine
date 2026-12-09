@@ -90,6 +90,39 @@ class LuaBehaviorAttachments {
     }
   }
 
+  /// Reattaches every tracked behavior backed by one of [paths].
+  Future<void> reloadPaths(
+    EngineContext context,
+    Iterable<String> paths,
+  ) async {
+    final requested = paths.toSet();
+    if (requested.isEmpty) return;
+    final scheduler = context.resources.get<LuaBehaviorScheduler>();
+    final tasks = <Future<void>>[];
+    for (final entry in _seen.entries.toList(growable: false)) {
+      final path = entry.value.assetPath;
+      if (path != null && requested.contains(path)) {
+        _assetReloads++;
+        final revision = (_revisions[entry.key] ?? 0) + 1;
+        _revisions[entry.key] = revision;
+        tasks.add(
+          _replaceTask(
+            entry.key,
+            () => _attach(
+              context,
+              scheduler,
+              entry.key,
+              entry.value,
+              revision,
+              propagateErrors: true,
+            ),
+          ),
+        );
+      }
+    }
+    await Future.wait(tasks);
+  }
+
   /// Reconciles until behaviors spawned by other behavior `ready` hooks have
   /// also loaded. Useful at explicit loading and scene-transition boundaries.
   Future<void> synchronize(EngineContext context) async {
@@ -202,16 +235,22 @@ class LuaBehaviorAttachments {
     );
   }
 
-  void _replaceTask(Entity entity, Future<void> Function() operation) {
+  Future<void> _replaceTask(Entity entity, Future<void> Function() operation) {
     final previous = _pending[entity];
     late final Future<void> task;
     task = (previous ?? Future<void>.value()).then((_) => operation());
     _pending[entity] = task;
+    void clear() {
+      if (identical(_pending[entity], task)) _pending.remove(entity);
+    }
+
     unawaited(
-      task.whenComplete(() {
-        if (identical(_pending[entity], task)) _pending.remove(entity);
-      }),
+      task.then<void>(
+        (_) => clear(),
+        onError: (Object _, StackTrace _) => clear(),
+      ),
     );
+    return task;
   }
 
   Future<void> _attach(
@@ -219,8 +258,9 @@ class LuaBehaviorAttachments {
     LuaBehaviorScheduler scheduler,
     Entity entity,
     LuaBehaviorScript script,
-    int revision,
-  ) async {
+    int revision, {
+    bool propagateErrors = false,
+  }) async {
     AssetRetentionScope? candidateScope;
     try {
       final source = script.source;
@@ -269,6 +309,7 @@ class LuaBehaviorAttachments {
           stackTrace: stackTrace,
         ),
       );
+      if (propagateErrors) Error.throwWithStackTrace(error, stackTrace);
     }
   }
 

@@ -359,10 +359,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_lualike
-      sha256: "893ce164e700a36b1010d14fdd1d4ec05a3b9a81b150cddbd8936fab03f6ca94"
+      sha256: e720a9239f191af64b1be99b17458976d1b11947c888ff4fa5f60b09e43ca7fb
       url: "https://pub.dev"
     source: hosted
-    version: "0.3.0"
+    version: "0.3.1"
   flutter_scene:
     dependency: "direct main"
     description:
@@ -561,18 +561,18 @@ packages:
     dependency: "direct main"
     description:
       name: lualike
-      sha256: "0a6057d179a9cc977df13099690fdfc3c4dd108f68a554b429fcfba1d55e9278"
+      sha256: "6ea8d28a1c9a4b847f3baa0cad3cf9f7c2abf0e8af1156d6f7410dd2af4df445"
       url: "https://pub.dev"
     source: hosted
-    version: "0.5.2"
+    version: "0.5.3"
   lualike_hooks:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: lualike_hooks
-      sha256: e99008e83859ee1378827d425216f9779f2e6e23784bf60ea9afccaeb226b6a3
+      sha256: a030cfc78e077329c379a5995895e2fa7eca3f6ab444804c31fc3ddbf503ac17
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.2.1"
   markdown:
     dependency: transitive
     description:

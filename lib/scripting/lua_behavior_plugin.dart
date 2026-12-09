@@ -2,6 +2,7 @@ import '../engine/app.dart';
 import '../engine/component_binding.dart';
 import '../engine/entity.dart';
 import '../engine/event_binding.dart';
+import '../engine/hot_reload.dart';
 import '../engine/plugin.dart';
 import '../engine/schedule.dart';
 import '../engine/system.dart';
@@ -56,6 +57,34 @@ class LuaBehaviorPlugin implements GamePlugin, CleanableGamePlugin {
     if (!app.context.resources.contains<LuaBehaviorAttachments>()) {
       app.insertResource(LuaBehaviorAttachments());
     }
+    final hotReload = app.context.resources.maybeGet<HotReloadCoordinator>();
+    hotReload?.registerMigration('lua.behaviors', (context, targets) async {
+      final scriptPaths = <String>{
+        for (final target in targets)
+          if (target.kind == HotReloadKind.script && target.payload is String)
+            target.payload! as String,
+      };
+      final prefabPaths = <String>{
+        for (final target in targets)
+          if (target.kind == HotReloadKind.prefab && target.payload is String)
+            target.payload! as String,
+      };
+      final attachments = context.engine.resources
+          .get<LuaBehaviorAttachments>();
+      final scheduler = context.engine.resources.get<LuaBehaviorScheduler>();
+      final prefabRollback = prefabPaths.isEmpty
+          ? null
+          : await scheduler.reloadPrefabCatalogs(prefabPaths);
+      if (scriptPaths.isNotEmpty) {
+        await attachments.reloadPaths(context.engine, scriptPaths);
+      }
+      return () async {
+        if (prefabRollback != null) await prefabRollback();
+        if (scriptPaths.isNotEmpty) {
+          await attachments.reloadPaths(context.engine, scriptPaths);
+        }
+      };
+    });
     app
       ..registerComponent(
         ReflectedNativeComponent<LuaBehaviorScript>(
@@ -166,6 +195,9 @@ class LuaBehaviorPlugin implements GamePlugin, CleanableGamePlugin {
 
   @override
   Future<void> cleanup(GameApp app) async {
+    app.context.resources.maybeGet<HotReloadCoordinator>()?.unregisterMigration(
+      'lua.behaviors',
+    );
     await app.context.resources.get<LuaBehaviorAttachments>().idle;
     await app.context.resources.get<LuaBehaviorScheduler>().clear();
   }

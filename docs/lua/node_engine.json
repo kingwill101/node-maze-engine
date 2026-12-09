@@ -9,6 +9,11 @@
       "functions": [],
       "aliases": [
         {
+          "name": "HotReloadKind",
+          "type": "\"asset\"|\"scene\"|\"prefab\"|\"script\"|\"material\"|\"shader\"",
+          "description": "Asset-backed category accepted by HotReload.path."
+        },
+        {
           "name": "ComponentBundle",
           "type": "{[string]:table}",
           "description": "Component names mapped to reflected field values."
@@ -1113,6 +1118,30 @@
           ]
         },
         {
+          "name": "RelationEdge",
+          "description": "One directed entity relation and its optional payload.",
+          "fields": [
+            {
+              "key": "source",
+              "type": "integer",
+              "description": "Source entity identifier.",
+              "required": true
+            },
+            {
+              "key": "target",
+              "type": "integer",
+              "description": "Target entity identifier.",
+              "required": true
+            },
+            {
+              "key": "value",
+              "type": "any",
+              "description": "Relation payload.",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "PrefabDefinition",
           "description": "Inspectable entity template with inheritance and child composition.",
           "fields": [
@@ -1181,6 +1210,114 @@
               "type": "ComponentBundle",
               "description": "Per-root component overrides.",
               "required": false
+            }
+          ]
+        },
+        {
+          "name": "PrefabInstanceInfo",
+          "description": "Tracked provenance for one live data-prefab instance.",
+          "fields": [
+            {
+              "key": "entity",
+              "type": "integer",
+              "description": "Live entity id.",
+              "required": true
+            },
+            {
+              "key": "prefab",
+              "type": "string",
+              "description": "Instantiated prefab name.",
+              "required": true
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "description": "Registered scene path.",
+              "required": true
+            },
+            {
+              "key": "revision",
+              "type": "integer",
+              "description": "Last applied registry revision.",
+              "required": true
+            },
+            {
+              "key": "current_revision",
+              "type": "integer",
+              "description": "Current registry revision.",
+              "required": true
+            },
+            {
+              "key": "stale",
+              "type": "boolean",
+              "description": "Whether this prefab or an ancestor changed.",
+              "required": true
+            },
+            {
+              "key": "overrides",
+              "type": "ComponentBundle",
+              "description": "Explicit per-instance overrides.",
+              "required": true
+            },
+            {
+              "key": "children",
+              "type": "{[string]:integer}",
+              "description": "Tracked composed child entities.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "PrefabComponentDiff",
+          "description": "Three-way editor values for one changed component.",
+          "fields": [
+            {
+              "key": "previous",
+              "type": "table|nil",
+              "description": "Previously applied prefab value.",
+              "required": false
+            },
+            {
+              "key": "current",
+              "type": "table|nil",
+              "description": "Current live component value.",
+              "required": false
+            },
+            {
+              "key": "prefab",
+              "type": "table|nil",
+              "description": "Value resolved from the current prefab.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "PrefabInstanceDiff",
+          "description": "Inspectable differences between a live entity and its prefab.",
+          "fields": [
+            {
+              "key": "entity",
+              "type": "integer",
+              "description": "Live entity id.",
+              "required": true
+            },
+            {
+              "key": "prefab",
+              "type": "string",
+              "description": "Prefab name.",
+              "required": true
+            },
+            {
+              "key": "stale",
+              "type": "boolean",
+              "description": "Whether a relevant definition changed.",
+              "required": true
+            },
+            {
+              "key": "components",
+              "type": "{[string]:PrefabComponentDiff}",
+              "description": "Changed components by reflected name.",
+              "required": true
             }
           ]
         },
@@ -8281,6 +8418,30 @@
               "required": false
             }
           ]
+        },
+        {
+          "name": "HotReloadResult",
+          "description": "Completed application hot-reload transaction.",
+          "fields": [
+            {
+              "key": "revision",
+              "type": "integer",
+              "description": "Monotonic reload revision.",
+              "required": true
+            },
+            {
+              "key": "targets",
+              "type": "string[]",
+              "description": "Dependency-ordered target identifiers.",
+              "required": true
+            },
+            {
+              "key": "microseconds",
+              "type": "integer",
+              "description": "Total coordinator execution time.",
+              "required": true
+            }
+          ]
         }
       ]
     },
@@ -12260,6 +12421,61 @@
       ]
     },
     {
+      "name": "HotReload",
+      "description": "Dependency-ordered application hot reload with rollback and diagnostics.",
+      "functions": [
+        {
+          "name": "path",
+          "qualifiedName": "HotReload.path",
+          "kind": "function",
+          "library": "HotReload",
+          "category": "scripting",
+          "signature": "path kind path",
+          "summary": "Reloads an asset-backed script, scene, prefab, material, or shader.",
+          "params": [
+            {
+              "name": "kind",
+              "type": "HotReloadKind",
+              "description": "Reload target category.",
+              "optional": false
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Logical asset path.",
+              "optional": false
+            }
+          ],
+          "returnType": "HotReloadResult",
+          "nodiscard": true
+        },
+        {
+          "name": "revision",
+          "qualifiedName": "HotReload.revision",
+          "kind": "function",
+          "library": "HotReload",
+          "category": "scripting",
+          "signature": "revision",
+          "summary": "Returns the latest application hot-reload revision.",
+          "params": [],
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "is_reloading",
+          "qualifiedName": "HotReload.is_reloading",
+          "kind": "function",
+          "library": "HotReload",
+          "category": "scripting",
+          "signature": "is_reloading",
+          "summary": "Reports whether the shared coordinator is applying a plan.",
+          "params": [],
+          "returnType": "boolean",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
       "name": "EnvironmentAssets",
       "description": "Asynchronous HDR, EXR, LDR, and KTX2 environment assets.",
       "functions": [
@@ -13171,6 +13387,75 @@
               "optional": false
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Random",
+      "description": "Named deterministic random streams safe for rollback.",
+      "functions": [
+        {
+          "name": "integer",
+          "qualifiedName": "Random.integer",
+          "kind": "function",
+          "library": "Random",
+          "category": "scripting",
+          "signature": "integer stream max",
+          "summary": "Returns an integer in the range zero (inclusive) to max (exclusive).",
+          "params": [
+            {
+              "name": "stream",
+              "type": "string",
+              "description": "Independent stream name.",
+              "optional": false
+            },
+            {
+              "name": "max",
+              "type": "integer",
+              "description": "Exclusive positive upper bound.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer",
+          "nodiscard": true
+        },
+        {
+          "name": "number",
+          "qualifiedName": "Random.number",
+          "kind": "function",
+          "library": "Random",
+          "category": "scripting",
+          "signature": "number stream",
+          "summary": "Returns a number in the range zero (inclusive) to one (exclusive).",
+          "params": [
+            {
+              "name": "stream",
+              "type": "string",
+              "description": "Independent stream name.",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "nodiscard": true
+        },
+        {
+          "name": "boolean",
+          "qualifiedName": "Random.boolean",
+          "kind": "function",
+          "library": "Random",
+          "category": "scripting",
+          "signature": "boolean stream",
+          "summary": "Returns a deterministic boolean from a named stream.",
+          "params": [
+            {
+              "name": "stream",
+              "type": "string",
+              "description": "Independent stream name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
         }
       ]
     },
@@ -14419,6 +14704,156 @@
       ]
     },
     {
+      "name": "SaveGame",
+      "description": "Versioned incremental save slots owned by the ECS engine.",
+      "functions": [
+        {
+          "name": "save",
+          "qualifiedName": "SaveGame.save",
+          "kind": "function",
+          "library": "SaveGame",
+          "category": "scripting",
+          "signature": "save slot [entities]",
+          "summary": "Captures the world into a named incremental slot.",
+          "params": [
+            {
+              "name": "slot",
+              "type": "string",
+              "description": "Save slot name.",
+              "optional": false
+            },
+            {
+              "name": "entities",
+              "type": "integer[]|nil",
+              "description": "Optional entity selection.",
+              "optional": true
+            }
+          ],
+          "returnType": "SaveGameSlotInfo",
+          "nodiscard": true
+        },
+        {
+          "name": "restore",
+          "qualifiedName": "SaveGame.restore",
+          "kind": "function",
+          "library": "SaveGame",
+          "category": "scripting",
+          "signature": "restore slot [options]",
+          "summary": "Restores a named slot into the current world.",
+          "params": [
+            {
+              "name": "slot",
+              "type": "string",
+              "description": "Save slot name.",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SceneArchiveRestoreOptions|nil",
+              "description": "Optional path remapping.",
+              "optional": true
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "data",
+          "qualifiedName": "SaveGame.data",
+          "kind": "function",
+          "library": "SaveGame",
+          "category": "scripting",
+          "signature": "data slot",
+          "summary": "Materializes the current archive for a slot.",
+          "params": [
+            {
+              "name": "slot",
+              "type": "string",
+              "description": "Save slot name.",
+              "optional": false
+            }
+          ],
+          "returnType": "SceneArchiveData",
+          "nodiscard": true
+        },
+        {
+          "name": "slots",
+          "qualifiedName": "SaveGame.slots",
+          "kind": "function",
+          "library": "SaveGame",
+          "category": "scripting",
+          "signature": "slots",
+          "summary": "Lists save slots and incremental storage diagnostics.",
+          "params": [],
+          "returnType": "SaveGameSlotInfo[]",
+          "nodiscard": true
+        },
+        {
+          "name": "remove",
+          "qualifiedName": "SaveGame.remove",
+          "kind": "function",
+          "library": "SaveGame",
+          "category": "scripting",
+          "signature": "remove slot",
+          "summary": "Deletes a named save slot.",
+          "params": [
+            {
+              "name": "slot",
+              "type": "string",
+              "description": "Save slot name.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "export",
+          "qualifiedName": "SaveGame.export",
+          "kind": "function",
+          "library": "SaveGame",
+          "category": "scripting",
+          "signature": "export slot",
+          "summary": "Exports a portable checkpoint-and-delta slot.",
+          "params": [
+            {
+              "name": "slot",
+              "type": "string",
+              "description": "Save slot name.",
+              "optional": false
+            }
+          ],
+          "returnType": "table",
+          "nodiscard": true
+        },
+        {
+          "name": "import",
+          "qualifiedName": "SaveGame.import",
+          "kind": "function",
+          "library": "SaveGame",
+          "category": "scripting",
+          "signature": "import slot data",
+          "summary": "Imports and validates a portable save slot.",
+          "params": [
+            {
+              "name": "slot",
+              "type": "string",
+              "description": "Destination slot name.",
+              "optional": false
+            },
+            {
+              "name": "data",
+              "type": "table",
+              "description": "Exported slot data.",
+              "optional": false
+            }
+          ],
+          "returnType": "SaveGameSlotInfo",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
       "name": "Commands",
       "description": "Structural ECS operations available to Lua systems.",
       "functions": [
@@ -14447,6 +14882,16 @@
           "category": "scripting",
           "signature": "apply_deferred",
           "summary": "Immediately applies all queued structural commands.",
+          "params": []
+        },
+        {
+          "name": "apply_transactional",
+          "qualifiedName": "Commands.apply_transactional",
+          "kind": "function",
+          "library": "Commands",
+          "category": "scripting",
+          "signature": "apply_transactional",
+          "summary": "Atomically applies all queued structural commands and rolls the group back if any command or observer fails.",
           "params": []
         },
         {
@@ -14815,6 +15260,87 @@
             }
           ],
           "returns": "True when installed; false when already present.",
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "load_plugin",
+          "qualifiedName": "App.load_plugin",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "load_plugin name plugin",
+          "summary": "Loads a plugin at runtime and immediately runs its finish hook.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Stable plugin identity.",
+              "optional": false
+            },
+            {
+              "name": "plugin",
+              "type": "fun()|LuaPlugin",
+              "description": "Builder or full lifecycle definition.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "unload_plugin",
+          "qualifiedName": "App.unload_plugin",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "unload_plugin name [cascade]",
+          "summary": "Cleans up a plugin and removes its owned systems, sets, schedules, components, and modules.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Installed plugin identity.",
+              "optional": false
+            },
+            {
+              "name": "cascade",
+              "type": "boolean|nil",
+              "description": "Also unload dependent plugins.",
+              "optional": true
+            }
+          ],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "reload_plugin",
+          "qualifiedName": "App.reload_plugin",
+          "kind": "function",
+          "library": "App",
+          "category": "scripting",
+          "signature": "reload_plugin name plugin [cascade]",
+          "summary": "Unloads and replaces an installed plugin.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Stable plugin identity.",
+              "optional": false
+            },
+            {
+              "name": "plugin",
+              "type": "fun()|LuaPlugin",
+              "description": "Replacement plugin.",
+              "optional": false
+            },
+            {
+              "name": "cascade",
+              "type": "boolean|nil",
+              "description": "Also unload dependent plugins.",
+              "optional": true
+            }
+          ],
           "returnType": "boolean",
           "nodiscard": true
         },
@@ -15295,6 +15821,273 @@
       ]
     },
     {
+      "name": "Relation",
+      "description": "Directed many-to-many entity relationships with payloads.",
+      "functions": [
+        {
+          "name": "set",
+          "qualifiedName": "Relation.set",
+          "kind": "function",
+          "library": "Relation",
+          "category": "scripting",
+          "signature": "set name source target value",
+          "summary": "Creates or replaces a directed relation edge.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Relation type name.",
+              "optional": false
+            },
+            {
+              "name": "source",
+              "type": "integer",
+              "description": "Live source entity.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "integer",
+              "description": "Live target entity.",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "any",
+              "description": "Edge payload.",
+              "optional": false
+            }
+          ],
+          "returnType": "any",
+          "nodiscard": true
+        },
+        {
+          "name": "remove",
+          "qualifiedName": "Relation.remove",
+          "kind": "function",
+          "library": "Relation",
+          "category": "scripting",
+          "signature": "remove name source target",
+          "summary": "Removes a directed relation edge.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Relation type name.",
+              "optional": false
+            },
+            {
+              "name": "source",
+              "type": "integer",
+              "description": "Source entity.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "integer",
+              "description": "Target entity.",
+              "optional": false
+            }
+          ],
+          "returnType": "any",
+          "nodiscard": true
+        },
+        {
+          "name": "has",
+          "qualifiedName": "Relation.has",
+          "kind": "function",
+          "library": "Relation",
+          "category": "scripting",
+          "signature": "has name source target",
+          "summary": "Tests whether a directed edge exists.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Relation type name.",
+              "optional": false
+            },
+            {
+              "name": "source",
+              "type": "integer",
+              "description": "Source entity.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "integer",
+              "description": "Target entity.",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "nodiscard": true
+        },
+        {
+          "name": "get",
+          "qualifiedName": "Relation.get",
+          "kind": "function",
+          "library": "Relation",
+          "category": "scripting",
+          "signature": "get name source target",
+          "summary": "Reads an edge payload, or nil when absent.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Relation type name.",
+              "optional": false
+            },
+            {
+              "name": "source",
+              "type": "integer",
+              "description": "Source entity.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "integer",
+              "description": "Target entity.",
+              "optional": false
+            }
+          ],
+          "returnType": "any",
+          "nodiscard": true
+        },
+        {
+          "name": "targets",
+          "qualifiedName": "Relation.targets",
+          "kind": "function",
+          "library": "Relation",
+          "category": "scripting",
+          "signature": "targets name source",
+          "summary": "Returns stable outgoing targets.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Relation type name.",
+              "optional": false
+            },
+            {
+              "name": "source",
+              "type": "integer",
+              "description": "Source entity.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "sources",
+          "qualifiedName": "Relation.sources",
+          "kind": "function",
+          "library": "Relation",
+          "category": "scripting",
+          "signature": "sources name target",
+          "summary": "Returns stable incoming sources.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Relation type name.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "integer",
+              "description": "Target entity.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "edges",
+          "qualifiedName": "Relation.edges",
+          "kind": "function",
+          "library": "Relation",
+          "category": "scripting",
+          "signature": "edges name",
+          "summary": "Returns stable source, target, and value edge records.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Relation type name.",
+              "optional": false
+            }
+          ],
+          "returnType": "RelationEdge[]",
+          "nodiscard": true
+        },
+        {
+          "name": "reachable",
+          "qualifiedName": "Relation.reachable",
+          "kind": "function",
+          "library": "Relation",
+          "category": "scripting",
+          "signature": "reachable name source [max_depth]",
+          "summary": "Traverses outgoing edges breadth-first.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Relation type name.",
+              "optional": false
+            },
+            {
+              "name": "source",
+              "type": "integer",
+              "description": "Traversal origin.",
+              "optional": false
+            },
+            {
+              "name": "max_depth",
+              "type": "integer|nil",
+              "description": "Optional depth limit.",
+              "optional": true
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "path",
+          "qualifiedName": "Relation.path",
+          "kind": "function",
+          "library": "Relation",
+          "category": "scripting",
+          "signature": "path name source target",
+          "summary": "Returns a shortest directed path or nil.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Relation type name.",
+              "optional": false
+            },
+            {
+              "name": "source",
+              "type": "integer",
+              "description": "Path origin.",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "integer",
+              "description": "Path destination.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer[]|nil",
+          "nodiscard": true
+        }
+      ]
+    },
+    {
       "name": "Prefab",
       "description": "Reusable Lua factories and inspectable data templates.",
       "functions": [
@@ -15339,6 +16132,35 @@
           ],
           "returnType": "boolean",
           "nodiscard": true
+        },
+        {
+          "name": "define_variant",
+          "qualifiedName": "Prefab.define_variant",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "define_variant name base definition",
+          "summary": "Defines a named variant inheriting from a base prefab.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "New variant name.",
+              "optional": false
+            },
+            {
+              "name": "base",
+              "type": "string",
+              "description": "Existing base prefab.",
+              "optional": false
+            },
+            {
+              "name": "definition",
+              "type": "PrefabDefinition",
+              "description": "Variant overrides.",
+              "optional": false
+            }
+          ]
         },
         {
           "name": "instantiate",
@@ -15421,6 +16243,101 @@
           "nodiscard": true
         },
         {
+          "name": "variants",
+          "qualifiedName": "Prefab.variants",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "variants name",
+          "summary": "Returns every direct or inherited variant.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Base prefab name.",
+              "optional": false
+            }
+          ],
+          "returnType": "string[]",
+          "nodiscard": true
+        },
+        {
+          "name": "instance",
+          "qualifiedName": "Prefab.instance",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "instance entity",
+          "summary": "Returns tracked provenance for a live prefab instance.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Live prefab entity.",
+              "optional": false
+            }
+          ],
+          "returnType": "PrefabInstanceInfo|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "instances",
+          "qualifiedName": "Prefab.instances",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "instances [name]",
+          "summary": "Returns tracked live prefab entities.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Optional exact prefab name.",
+              "optional": true
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
+          "name": "diff",
+          "qualifiedName": "Prefab.diff",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "diff entity",
+          "summary": "Compares a live instance with its current prefab.",
+          "params": [
+            {
+              "name": "entity",
+              "type": "integer",
+              "description": "Live prefab entity.",
+              "optional": false
+            }
+          ],
+          "returnType": "PrefabInstanceDiff|nil",
+          "nodiscard": true
+        },
+        {
+          "name": "propagate",
+          "qualifiedName": "Prefab.propagate",
+          "kind": "function",
+          "library": "Prefab",
+          "category": "scripting",
+          "signature": "propagate name",
+          "summary": "Three-way merges a prefab revision into tracked instances.",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Changed base or variant name.",
+              "optional": false
+            }
+          ],
+          "returnType": "integer[]",
+          "nodiscard": true
+        },
+        {
           "name": "define_all",
           "qualifiedName": "Prefab.define_all",
           "kind": "function",
@@ -15464,7 +16381,7 @@
           "kind": "function",
           "library": "Prefab",
           "category": "scripting",
-          "signature": "reload handle",
+          "signature": "reload handle [propagate]",
           "summary": "Reloads a previously loaded JSON prefab catalog.",
           "params": [
             {
@@ -15472,6 +16389,12 @@
               "type": "integer",
               "description": "Text asset handle returned by load.",
               "optional": false
+            },
+            {
+              "name": "propagate",
+              "type": "boolean",
+              "description": "Live-update tracked instances after validation.",
+              "optional": true
             }
           ],
           "returnType": "PrefabCatalogLoadResult",

@@ -3,6 +3,8 @@ import 'package:lualike/lualike.dart';
 import '../game/level.dart';
 import '../game/maze.dart';
 
+LuaLike _createGameLua() => LuaLike(gcPolicy: LuaGcPolicy.hostManaged);
+
 class LuaLevelLoader {
   const LuaLevelLoader();
 
@@ -15,7 +17,10 @@ class LuaLevelLoader {
     String source, {
     String? scriptPath,
   }) async {
-    final result = await LuaLike().execute(source, scriptPath: scriptPath);
+    final result = await _createGameLua().execute(
+      source,
+      scriptPath: scriptPath,
+    );
     final root = _unwrap(result);
     if (root is! Map) {
       throw const FormatException('Level script must return a table');
@@ -35,7 +40,10 @@ class LuaLevelLoader {
   }
 
   Future<GameCatalog> loadCatalog(String source, {String? scriptPath}) async {
-    final result = await LuaLike().execute(source, scriptPath: scriptPath);
+    final result = await _createGameLua().execute(
+      source,
+      scriptPath: scriptPath,
+    );
     final root = _unwrap(result);
     if (root is! Map) {
       throw const FormatException('Game catalog script must return a table');
@@ -108,7 +116,10 @@ class LuaLevelLoader {
     String source, {
     String? scriptPath,
   }) async {
-    final result = await LuaLike().execute(source, scriptPath: scriptPath);
+    final result = await _createGameLua().execute(
+      source,
+      scriptPath: scriptPath,
+    );
     final root = _unwrap(result);
     if (root is! Map) {
       throw const FormatException('Game package index must return a table');

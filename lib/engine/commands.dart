@@ -25,6 +25,7 @@ class Commands {
     world.defer(
       (world) => world.materialize(entity, bundle),
       name: 'spawn $entity',
+      reservations: <Entity>[entity],
     );
     return entity;
   }
@@ -40,11 +41,11 @@ class Commands {
           world.componentRegistry.expand(bundle).map((entry) => entry.$2),
         ),
     ];
-    final entities = [for (final _ in snapshots) world.reserve()];
-    final result = List<Entity>.unmodifiable(entities);
+    final result = world.reserveBatch(snapshots.length);
     world.defer(
       (world) => world.materializeBatch(result, snapshots),
       name: 'spawn batch (${result.length} entities)',
+      reservations: result,
     );
     return result;
   }
@@ -201,6 +202,25 @@ class Commands {
     (world) => world.removeRuntime(entity, key),
     name: 'remove ${key.name} from $entity',
   );
+
+  /// Defers creation or replacement of a typed relation edge.
+  void setRelation<T>(
+    RelationKey<T> relation,
+    Entity source,
+    Entity target,
+    T value,
+  ) => world.defer((world) {
+    world.setRelation(relation, source, target, value);
+  }, name: 'set relation ${relation.name} $source -> $target');
+
+  /// Defers removal of a typed relation edge.
+  void removeRelation<T>(
+    RelationKey<T> relation,
+    Entity source,
+    Entity target,
+  ) => world.defer((world) {
+    world.removeRelation(relation, source, target);
+  }, name: 'remove relation ${relation.name} $source -> $target');
 }
 
 /// Fluent deferred operations for one existing or reserved entity.
@@ -250,6 +270,18 @@ class EntityCommands {
 
   EntityCommands removeRuntime(RuntimeComponentKey key) {
     _commands.removeRuntime(id, key);
+    return this;
+  }
+
+  /// Adds an outgoing relation when deferred commands are flushed.
+  EntityCommands relate<T>(RelationKey<T> relation, Entity target, T value) {
+    _commands.setRelation(relation, id, target, value);
+    return this;
+  }
+
+  /// Removes an outgoing relation when deferred commands are flushed.
+  EntityCommands unrelate<T>(RelationKey<T> relation, Entity target) {
+    _commands.removeRelation(relation, id, target);
     return this;
   }
 

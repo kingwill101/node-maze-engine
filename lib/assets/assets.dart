@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import '../engine/app.dart';
 import '../engine/events.dart';
 import '../engine/plugin.dart';
 import '../engine/resources.dart';
+import '../engine/tasks.dart';
 
 enum AssetLoadState { notLoaded, loading, loaded, failed }
 
@@ -257,6 +259,24 @@ class TextAssetLoader implements AssetLoader<TextAsset> {
       TextAsset(utf8.decode(await context.read(path)));
 }
 
+/// Typed bridge from asset completion into the ECS task synchronization point.
+extension AssetTaskTracking on EcsTaskPool {
+  EcsTaskHandle<T> trackAsset<T extends Object>(
+    String label,
+    AssetHandle<T> handle, {
+    EcsTaskScope? scope,
+    EcsTaskApply<T>? apply,
+  }) {
+    final assets = context.resources.get<AssetServer>();
+    return track(
+      label,
+      assets.waitRecursive(handle),
+      scope: scope,
+      apply: apply,
+    );
+  }
+}
+
 /// Bevy-style typed asset cache with asynchronous loaders and stable handles.
 class AssetServer implements DisposableResource {
   AssetServer(this.events, {this.source = const MissingAssetSource()});
@@ -272,6 +292,40 @@ class AssetServer implements DisposableResource {
   int _nextId = 1;
   int _nextRetentionScopeId = 1;
   bool _disposed = false;
+  AssetReloadTransaction? _reloadTransaction;
+
+  /// Starts an atomic cache transaction used by coordinated hot reload.
+  AssetReloadTransaction beginReloadTransaction() {
+    _checkAlive();
+    if (_reloadTransaction != null) {
+      throw StateError('An asset reload transaction is already active');
+    }
+    if (_records.values.any(
+      (record) => record.state == AssetLoadState.loading,
+    )) {
+      throw StateError('Wait for active asset loads before hot reload');
+    }
+    final transaction = AssetReloadTransaction._(
+      this,
+      <_AssetKey, _AssetRecordSnapshot>{
+        for (final entry in _records.entries)
+          entry.key: _AssetRecordSnapshot(
+            state: entry.value.state,
+            value: entry.value.value,
+            error: entry.value.error,
+          ),
+      },
+      <_AssetKey, Set<_AssetKey>>{
+        for (final entry in _dependencies.entries)
+          entry.key: Set.of(entry.value),
+      },
+      <_AssetKey, Set<_AssetKey>>{
+        for (final entry in _dependents.entries) entry.key: Set.of(entry.value),
+      },
+    );
+    _reloadTransaction = transaction;
+    return transaction;
+  }
 
   void registerLoader<T extends Object>(AssetLoader<T> loader) =>
       (_loaders[T] ??= <Object>[]).add(loader);
@@ -319,7 +373,7 @@ class AssetServer implements DisposableResource {
     if (existing != null) {
       final typed = existing as _AssetRecord<T>;
       typed.generation++;
-      _disposeValue(typed.value);
+      _disposeReplacedValue(typed.value);
       typed
         ..value = asset
         ..state = AssetLoadState.loaded
@@ -492,7 +546,7 @@ class AssetServer implements DisposableResource {
         AssetLoadCancelledException(record.handle, 'asset removed'),
       );
     }
-    await _disposeValue(record.value);
+    await _disposeReplacedValue(record.value);
     events.emit(AssetEvent<T>(AssetEventKind.removed, handle));
   }
 
@@ -566,6 +620,9 @@ class AssetServer implements DisposableResource {
   }) {
     final completer = record.completer;
     final owner = _AssetKey(T, record.handle.path);
+    final previousDependencies = Set<_AssetKey>.of(
+      _dependencies[owner] ?? const <_AssetKey>{},
+    );
     _clearDependencies(owner);
     final loaders = (_loaders[T] ?? const <Object>[]).cast<AssetLoader<T>>();
     final loader = loaders
@@ -603,7 +660,7 @@ class AssetServer implements DisposableResource {
         record
           ..value = asset
           ..state = AssetLoadState.loaded;
-        await _disposeValue(previous);
+        await _disposeReplacedValue(previous);
         events.emit(
           AssetEvent<T>(
             modified ? AssetEventKind.modified : AssetEventKind.loaded,
@@ -614,9 +671,22 @@ class AssetServer implements DisposableResource {
       },
       onError: (Object error, StackTrace stackTrace) {
         if (_disposed || record.generation != generation) return;
-        record
-          ..state = AssetLoadState.failed
-          ..error = error;
+        if (modified && record.value != null) {
+          _clearDependencies(owner);
+          if (previousDependencies.isNotEmpty) {
+            _dependencies[owner] = previousDependencies;
+            for (final dependency in previousDependencies) {
+              (_dependents[dependency] ??= <_AssetKey>{}).add(owner);
+            }
+          }
+          record
+            ..state = AssetLoadState.loaded
+            ..error = null;
+        } else {
+          record
+            ..state = AssetLoadState.failed
+            ..error = error;
+        }
         if (!completer.isCompleted) {
           completer.completeError(error, stackTrace);
         }
@@ -877,6 +947,16 @@ class AssetServer implements DisposableResource {
     if (value is DisposableAsset) await value.dispose();
   }
 
+  Future<void> _disposeReplacedValue(Object? value) async {
+    if (value == null) return;
+    final transaction = _reloadTransaction;
+    if (transaction != null) {
+      transaction._retained.add(value);
+      return;
+    }
+    await _disposeValue(value);
+  }
+
   @override
   Future<void> dispose() async {
     if (_disposed) return;
@@ -898,6 +978,100 @@ class AssetServer implements DisposableResource {
     _dependencies.clear();
     _dependents.clear();
     _retainers.clear();
+  }
+}
+
+final class _AssetRecordSnapshot {
+  const _AssetRecordSnapshot({
+    required this.state,
+    required this.value,
+    required this.error,
+  });
+  final AssetLoadState state;
+  final Object? value;
+  final Object? error;
+}
+
+/// Atomic boundary for one coordinated group of asset replacements.
+final class AssetReloadTransaction {
+  AssetReloadTransaction._(
+    this._server,
+    this._records,
+    this._dependencies,
+    this._dependents,
+  );
+
+  final AssetServer _server;
+  final Map<_AssetKey, _AssetRecordSnapshot> _records;
+  final Map<_AssetKey, Set<_AssetKey>> _dependencies;
+  final Map<_AssetKey, Set<_AssetKey>> _dependents;
+  final Set<Object> _retained = LinkedHashSet<Object>.identity();
+  bool _finished = false;
+
+  bool get isFinished => _finished;
+
+  Future<void> commit() async {
+    _requireActive();
+    _finished = true;
+    _server._reloadTransaction = null;
+    for (final value in _retained) {
+      try {
+        await AssetServer._disposeValue(value);
+      } catch (_) {
+        // The replacement is committed; disposal cannot safely resurrect it.
+      }
+    }
+    _retained.clear();
+  }
+
+  Future<void> rollback() async {
+    _requireActive();
+    _finished = true;
+    _server._reloadTransaction = null;
+    final currentEntries = _server._records.entries.toList(growable: false);
+    for (final entry in currentEntries) {
+      final previous = _records[entry.key];
+      if (previous == null) {
+        _server._records.remove(entry.key);
+        await AssetServer._disposeValue(entry.value.value);
+        continue;
+      }
+      final record = entry.value;
+      if (!identical(record.value, previous.value)) {
+        await AssetServer._disposeValue(record.value);
+      }
+      record.generation++;
+      record
+        ..state = previous.state
+        ..value = previous.value
+        ..error = previous.error
+        ..resetCompleter();
+      if (previous.value != null) {
+        record.completer.complete(previous.value);
+      } else if (previous.state == AssetLoadState.failed) {
+        record.completer.completeError(
+          previous.error ?? StateError('Asset load failed before reload'),
+        );
+      }
+    }
+    _server._dependencies
+      ..clear()
+      ..addAll({
+        for (final entry in _dependencies.entries)
+          entry.key: Set.of(entry.value),
+      });
+    _server._dependents
+      ..clear()
+      ..addAll({
+        for (final entry in _dependents.entries) entry.key: Set.of(entry.value),
+      });
+    _retained.clear();
+  }
+
+  void _requireActive() {
+    if (_finished || !identical(_server._reloadTransaction, this)) {
+      throw StateError('Asset reload transaction is no longer active');
+    }
   }
 }
 

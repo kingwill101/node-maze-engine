@@ -26,6 +26,15 @@ abstract interface class CleanableGamePlugin implements GamePlugin {
   FutureOr<void> cleanup(GameApp app);
 }
 
+enum PluginUnloadPolicy { rejectDependents, cascade }
+
+final class PluginUnloadResult {
+  const PluginUnloadResult(this.plugins);
+
+  /// Plugins removed in cleanup order, dependents before dependencies.
+  final List<String> plugins;
+}
+
 class PluginGroup implements GamePlugin {
   PluginGroup(
     this.name,

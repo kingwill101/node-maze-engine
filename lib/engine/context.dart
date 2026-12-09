@@ -4,6 +4,7 @@ import 'events.dart';
 import 'event_binding.dart';
 import 'resources.dart';
 import 'resource_binding.dart';
+import 'save_slots.dart';
 import 'scene_archive.dart';
 import 'scene_tree.dart';
 import 'world.dart';
@@ -20,6 +21,17 @@ class EngineContext {
         SceneArchiveCodecRegistry();
     if (!this.resources.contains<SceneArchiveCodecRegistry>()) {
       this.resources.insert(archiveCodecs);
+    }
+    final archiveMigrations =
+        this.resources.maybeGet<SceneArchiveMigrationRegistry>() ??
+        SceneArchiveMigrationRegistry();
+    if (!this.resources.contains<SceneArchiveMigrationRegistry>()) {
+      this.resources.insert(archiveMigrations);
+    }
+    if (!this.resources.contains<SceneSaveSlotStore>()) {
+      this.resources.insert(
+        SceneSaveSlotStore(SceneArchive(archiveCodecs, archiveMigrations)),
+      );
     }
     if (!this.resources.contains<SceneTree>()) {
       this.resources.insert(SceneTree());

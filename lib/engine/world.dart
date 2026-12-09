@@ -1,5 +1,6 @@
 import 'entity.dart';
 import 'component_registry.dart';
+import 'memory.dart';
 
 export 'component_registry.dart'
     show
@@ -8,8 +9,28 @@ export 'component_registry.dart'
         RuntimeComponentRegistry;
 
 typedef WorldCommand = void Function(World world);
+typedef WorldTransaction<T> = T Function(World world);
 
 enum CommandErrorDirective { propagate, continueFlushing }
+
+enum WorldCommandStatus { succeeded, failed, continued }
+
+/// Retained diagnostic for a deferred command that reached the flush boundary.
+final class WorldCommandRecord {
+  const WorldCommandRecord({
+    required this.sequence,
+    required this.name,
+    required this.status,
+    required this.elapsed,
+    this.error,
+  });
+
+  final int sequence;
+  final String name;
+  final WorldCommandStatus status;
+  final Duration elapsed;
+  final Object? error;
+}
 
 class CommandFailure {
   const CommandFailure({
@@ -30,11 +51,17 @@ typedef CommandErrorHandler = CommandErrorDirective Function(
 );
 
 class _QueuedWorldCommand {
-  const _QueuedWorldCommand(this.command, this.name, this.onError);
+  const _QueuedWorldCommand(
+    this.command,
+    this.name,
+    this.onError,
+    this.reservations,
+  );
 
   final WorldCommand command;
   final String name;
   final CommandErrorHandler? onError;
+  final Set<Entity> reservations;
 }
 
 typedef _PreparedComponentPatch = ({
@@ -62,14 +89,83 @@ typedef ComponentRemovedObserver<T extends Object> = void Function(
 );
 typedef EntityObserver = void Function(World world, Entity entity);
 
-/// Cancel handle for a synchronous world lifecycle observer.
+enum ObserverEventKind {
+  componentAdded,
+  componentReplaced,
+  componentRemoved,
+  entitySpawned,
+  entityDespawned,
+}
+
+enum ObserverErrorDirective { propagate, continueDelivery }
+
+typedef ObserverFilter = bool Function(World world, Entity entity);
+
+final class ObserverFailure {
+  const ObserverFailure({
+    required this.world,
+    required this.entity,
+    required this.kind,
+    required this.error,
+    required this.stackTrace,
+    this.componentKey,
+  });
+  final World world;
+  final Entity entity;
+  final ObserverEventKind kind;
+  final Object? componentKey;
+  final Object error;
+  final StackTrace stackTrace;
+}
+
+typedef ObserverErrorHandler = ObserverErrorDirective Function(
+  ObserverFailure failure,
+);
+
+/// Delivery policy shared by typed, runtime, and entity observers.
+final class ObserverOptions {
+  const ObserverOptions({
+    this.priority = 0,
+    this.once = false,
+    this.deferred = false,
+    this.filter,
+    this.onError,
+  });
+  final int priority;
+  final bool once;
+  final bool deferred;
+  final ObserverFilter? filter;
+  final ObserverErrorHandler? onError;
+}
+
+/// Stable identity for a typed many-to-many ECS relationship.
+final class RelationKey<T> {
+  const RelationKey(this.name);
+
+  final String name;
+
+  @override
+  String toString() => 'RelationKey<$T>($name)';
+}
+
+/// One directed relationship from [source] to [target].
+final class RelationEdge<T> {
+  const RelationEdge(this.source, this.target, this.value);
+
+  final Entity source;
+  final Entity target;
+  final T value;
+}
+
+/// Cancel handle for an immediate or deferred world lifecycle observer.
 class WorldObserver {
-  WorldObserver(this._cancel);
+  WorldObserver(this._cancel, this._isRegistered);
 
   final void Function() _cancel;
+  final bool Function() _isRegistered;
   bool _active = true;
 
-  bool get isActive => _active;
+  bool get isActive => _active && _isRegistered();
 
   void cancel() {
     if (!_active) return;
@@ -79,18 +175,65 @@ class WorldObserver {
 }
 
 class _ComponentObservers {
-  _ComponentObservers({this.onAdd, this.onReplace, this.onRemove});
+  _ComponentObservers({
+    required this.options,
+    required this.order,
+    this.onAdd,
+    this.onReplace,
+    this.onRemove,
+  });
 
+  final ObserverOptions options;
+  final int order;
   final void Function(World, Entity, Object?)? onAdd;
   final void Function(World, Entity, Object?, Object?)? onReplace;
   final void Function(World, Entity, Object?)? onRemove;
+  bool active = true;
+  bool cancelled = false;
 }
 
 class _EntityObservers {
-  _EntityObservers({this.onSpawn, this.onDespawn});
+  _EntityObservers({
+    required this.options,
+    required this.order,
+    this.onSpawn,
+    this.onDespawn,
+  });
 
+  final ObserverOptions options;
+  final int order;
   final EntityObserver? onSpawn;
   final EntityObserver? onDespawn;
+  bool active = true;
+  bool cancelled = false;
+}
+
+int _compareObserverOrder(
+  ObserverOptions first,
+  int firstOrder,
+  ObserverOptions second,
+  int secondOrder,
+) {
+  final priority = second.priority.compareTo(first.priority);
+  return priority != 0 ? priority : firstOrder.compareTo(secondOrder);
+}
+
+final class _ObserverInvocation {
+  const _ObserverInvocation({
+    required this.options,
+    required this.entity,
+    required this.kind,
+    required this.callback,
+    required this.isCancelled,
+    this.componentKey,
+  });
+
+  final ObserverOptions options;
+  final Entity entity;
+  final ObserverEventKind kind;
+  final Object? componentKey;
+  final void Function() callback;
+  final bool Function() isCancelled;
 }
 
 /// Per-system cursor for incremental component lifecycle queries.
@@ -247,6 +390,137 @@ final class WorldStorageDiagnostics {
   final int changeTick;
 }
 
+/// Copies one component value while capturing or restoring a [WorldSnapshot].
+///
+/// Runtime component collections are copied automatically. Native Dart
+/// components are treated as immutable by default; games with mutable native
+/// components should provide a cloner that returns an independent value.
+typedef WorldSnapshotCloner = Object? Function(Object key, Object? value);
+
+Object? _defaultSnapshotClone(Object key, Object? value) {
+  if (value is Map) {
+    return <Object?, Object?>{
+      for (final entry in value.entries)
+        _defaultSnapshotClone(key, entry.key): _defaultSnapshotClone(
+          key,
+          entry.value,
+        ),
+    };
+  }
+  if (value is List) {
+    return <Object?>[
+      for (final item in value) _defaultSnapshotClone(key, item),
+    ];
+  }
+  if (value is Set) {
+    return <Object?>{
+      for (final item in value) _defaultSnapshotClone(key, item),
+    };
+  }
+  return value;
+}
+
+final class _SnapshotArchetype {
+  const _SnapshotArchetype({
+    required this.id,
+    required this.keys,
+    required this.entities,
+    required this.columns,
+    required this.addTransitions,
+    required this.removeTransitions,
+  });
+  final int id;
+  final List<Object> keys;
+  final List<Entity> entities;
+  final Map<Object, List<Object?>> columns;
+  final Map<Object, int> addTransitions;
+  final Map<Object, int> removeTransitions;
+}
+
+/// An exact structural checkpoint of an ECS [World].
+final class WorldSnapshot {
+  const WorldSnapshot._({
+    required this.owner,
+    required this.changeTick,
+    required this.entityCount,
+    required this.nextEntityIndex,
+    required this.freeEntityIndices,
+    required this.entityGenerations,
+    required this.reservedEntities,
+    required this.entities,
+    required this.memoryOwners,
+    required this.componentKeyIds,
+    required this._archetypes,
+    required this.nextComponentKeyId,
+    required this.nextArchetypeId,
+    required this.addedTicks,
+    required this.changedTicks,
+    required this._removed,
+    required this._relations,
+    required this.prunedRemovals,
+    required this.removalSequences,
+    required this.prunedRemovalThroughTicks,
+    required this.cloner,
+  });
+  final Object owner;
+  final int changeTick;
+  final int entityCount;
+  final int nextEntityIndex;
+  final List<int> freeEntityIndices;
+  final Map<int, int> entityGenerations;
+  final Set<Entity> reservedEntities;
+  final Set<Entity> entities;
+  final Map<Entity, WorldMemoryOwner> memoryOwners;
+  final Map<Object, int> componentKeyIds;
+  final List<_SnapshotArchetype> _archetypes;
+  final int nextComponentKeyId;
+  final int nextArchetypeId;
+  final Map<Object, Map<Entity, int>> addedTicks;
+  final Map<Object, Map<Entity, int>> changedTicks;
+  final Map<Object, List<_ComponentRemoval>> _removed;
+  final Map<Object, Map<Entity, Map<Entity, Object?>>> _relations;
+  final Map<Object, int> prunedRemovals;
+  final Map<Object, int> removalSequences;
+  final Map<Object, int> prunedRemovalThroughTicks;
+  final WorldSnapshotCloner cloner;
+}
+
+/// A bounded frame-indexed rollback buffer for one [World].
+final class WorldSnapshotHistory {
+  WorldSnapshotHistory(this.world, {this.capacity = 120}) {
+    if (capacity < 1) {
+      throw ArgumentError.value(capacity, 'capacity', 'must be positive');
+    }
+  }
+  final World world;
+  final int capacity;
+  final Map<int, WorldSnapshot> _frames = <int, WorldSnapshot>{};
+  Iterable<int> get frames => List<int>.unmodifiable(_frames.keys);
+  int get length => _frames.length;
+  int? get oldestFrame => _frames.isEmpty ? null : _frames.keys.first;
+  int? get newestFrame => _frames.isEmpty ? null : _frames.keys.last;
+  WorldSnapshot capture(int frame, {WorldSnapshotCloner? cloneComponent}) {
+    final snapshot = world.captureSnapshot(cloneComponent: cloneComponent);
+    _frames.removeWhere((existing, _) => existing >= frame);
+    _frames[frame] = snapshot;
+    while (_frames.length > capacity) {
+      _frames.remove(_frames.keys.first);
+    }
+    return snapshot;
+  }
+
+  void rollbackTo(int frame) {
+    final snapshot = _frames[frame];
+    if (snapshot == null) {
+      throw StateError('No world snapshot exists for frame $frame');
+    }
+    world.restoreSnapshot(snapshot);
+    _frames.removeWhere((existing, _) => existing > frame);
+  }
+
+  void clear() => _frames.clear();
+}
+
 /// One entity and its requested component values read from packed storage.
 ///
 /// Keys are the same native [Type] or [RuntimeComponentKey] identities passed
@@ -324,6 +598,7 @@ final class ComponentQueryPlan {
   int _refreshes = 0;
   int _archetypeChecks = 0;
   int _lastRefreshChecks = 0;
+  int _archetypeEpoch = -1;
 
   int get scannedArchetypes => _scanned;
   int get matchedArchetypes => _matches.length;
@@ -410,7 +685,7 @@ final class _WorldArchetype {
         for (final componentKey in key.keys) componentKey: <Object?>[],
       };
 
-  final int id;
+  int id;
   final _ArchetypeKey key;
   final List<Entity> entities = <Entity>[];
   final Map<Object, List<Object?>> columns;
@@ -434,8 +709,10 @@ bool _sameComponentKeys(Set<Object> expected, Iterable<Object> actual) {
 class World {
   World({
     this.maxRetainedRemovalsPerType = 1024,
+    this.maxCommandHistory = 256,
     this.maxEntityIndex = Entity.maxSafeIndex,
     this.maxEntityGeneration = Entity.maxSafeGeneration,
+    this.memoryPolicy = const WorldMemoryPolicy(),
     ComponentRegistry? componentRegistry,
     RuntimeComponentRegistry? runtimeComponentRegistry,
   }) : componentRegistry = componentRegistry ?? ComponentRegistry(),
@@ -446,6 +723,13 @@ class World {
         maxRetainedRemovalsPerType,
         'maxRetainedRemovalsPerType',
         'must be positive',
+      );
+    }
+    if (maxCommandHistory < 0) {
+      throw ArgumentError.value(
+        maxCommandHistory,
+        'maxCommandHistory',
+        'must not be negative',
       );
     }
     if (maxEntityIndex < 1 || maxEntityIndex > Entity.maxSafeIndex) {
@@ -463,11 +747,29 @@ class World {
         'must be between 0 and ${Entity.maxSafeGeneration}',
       );
     }
+    if (memoryPolicy.maxEntities case final value? when value < 1) {
+      throw ArgumentError.value(value, 'memoryPolicy.maxEntities');
+    }
+    if (memoryPolicy.maxArchetypes case final value? when value < 1) {
+      throw ArgumentError.value(value, 'memoryPolicy.maxArchetypes');
+    }
+    if (memoryPolicy.maxComponentSlots case final value? when value < 1) {
+      throw ArgumentError.value(value, 'memoryPolicy.maxComponentSlots');
+    }
+    if (memoryPolicy.reclaimWhenEmptyArchetypesReach case final value?
+        when value < 1) {
+      throw ArgumentError.value(
+        value,
+        'memoryPolicy.reclaimWhenEmptyArchetypesReach',
+      );
+    }
   }
 
   final int maxRetainedRemovalsPerType;
+  final int maxCommandHistory;
   final int maxEntityIndex;
   final int maxEntityGeneration;
+  final WorldMemoryPolicy memoryPolicy;
   final ComponentRegistry componentRegistry;
   final RuntimeComponentRegistry runtimeComponentRegistry;
   int _nextEntityIndex = 1;
@@ -479,24 +781,325 @@ class World {
   final Map<_ArchetypeKey, _WorldArchetype> _archetypes = {};
   final List<_WorldArchetype> _archetypeIndex = <_WorldArchetype>[];
   final Map<Entity, _EntityArchetypeLocation> _entityLocations = {};
+  final Map<Entity, WorldMemoryOwner> _memoryOwners = {};
   int _nextComponentKeyId = 0;
   int _nextArchetypeId = 0;
+  int _archetypeEpoch = 0;
   final Map<Object, Map<Entity, int>> _addedTicks = {};
   final Map<Object, Map<Entity, int>> _changedTicks = {};
   final Map<Object, List<_ComponentRemoval>> _removed = {};
+  final Map<Object, Map<Entity, Map<Entity, Object?>>> _relations = {};
   final Map<Object, int> _prunedRemovals = {};
   final Map<Object, int> _removalSequences = {};
   final Map<Object, int> _prunedRemovalThroughTicks = {};
   final List<_QueuedWorldCommand> _commands = <_QueuedWorldCommand>[];
+  final List<WorldCommandRecord> _commandHistory = <WorldCommandRecord>[];
+  int _nextCommandSequence = 1;
+  final List<void Function()> _transactionNotifications = <void Function()>[];
   CommandErrorHandler? _commandErrorHandler;
   final Map<Object, List<_ComponentObservers>> _componentObservers = {};
   final List<_EntityObservers> _entityObservers = [];
+  int _nextObserverOrder = 0;
   int _changeTick = 0;
   int _observerDepth = 0;
+  int _transactionDepth = 0;
 
   Iterable<Entity> get entities => _entities;
   int get entityCount => _entities.length;
   int get changeTick => _changeTick;
+  List<String> get pendingCommandNames =>
+      List<String>.unmodifiable(_commands.map((command) => command.name));
+  List<WorldCommandRecord> get commandHistory =>
+      List<WorldCommandRecord>.unmodifiable(_commandHistory);
+
+  void clearCommandHistory() => _commandHistory.clear();
+  bool get isInTransaction => _transactionDepth > 0;
+  int get relationTypeCount => _relations.length;
+  int get relationCount => _relations.values.fold(
+    0,
+    (total, sources) =>
+        total +
+        sources.values.fold(0, (edges, targets) => edges + targets.length),
+  );
+
+  int get componentSlotCount => _archetypeIndex.fold(
+    0,
+    (total, archetype) =>
+        total + archetype.entities.length * archetype.columns.length,
+  );
+
+  int get emptyArchetypeCount =>
+      _archetypeIndex.where((archetype) => archetype.entities.isEmpty).length;
+
+  /// Associates a live entity with a logical game/plugin/chunk owner.
+  void setMemoryOwner(Entity entity, WorldMemoryOwner? owner) {
+    _requireAlive(entity);
+    if (owner == null) {
+      _memoryOwners.remove(entity);
+    } else {
+      _memoryOwners[entity] = owner;
+    }
+  }
+
+  WorldMemoryOwner? memoryOwnerOf(Entity entity) => _memoryOwners[entity];
+
+  Iterable<Entity> entitiesOwnedBy(WorldMemoryOwner owner) sync* {
+    for (final entity in _entities) {
+      if (_memoryOwners[entity] == owner) yield entity;
+    }
+  }
+
+  Map<WorldMemoryOwner, WorldMemoryUsage> get memoryUsageByOwner {
+    final entities = <WorldMemoryOwner, int>{};
+    final slots = <WorldMemoryOwner, int>{};
+    for (final entry in _memoryOwners.entries) {
+      if (!isAlive(entry.key)) continue;
+      entities.update(entry.value, (count) => count + 1, ifAbsent: () => 1);
+      final componentCount =
+          _entityLocations[entry.key]!.archetype.key.keys.length;
+      slots.update(
+        entry.value,
+        (count) => count + componentCount,
+        ifAbsent: () => componentCount,
+      );
+    }
+    return Map<WorldMemoryOwner, WorldMemoryUsage>.unmodifiable({
+      for (final owner in entities.keys)
+        owner: WorldMemoryUsage(
+          entities: entities[owner]!,
+          componentSlots: slots[owner] ?? 0,
+        ),
+    });
+  }
+
+  void _ensureBudget(WorldMemoryBudget budget, int requested, int? limit) {
+    if (limit != null && requested > limit) {
+      throw WorldMemoryBudgetExceeded(
+        budget: budget,
+        limit: limit,
+        requested: requested,
+      );
+    }
+  }
+
+  /// Drops empty layouts and their transition caches, compacting archetype ids.
+  /// Returns the number of reclaimed layouts.
+  int reclaimEmptyArchetypes() {
+    _requireStructuralMutationAllowed();
+    final retained = _archetypeIndex
+        .where((archetype) => archetype.entities.isNotEmpty)
+        .toList(growable: false);
+    final removed = _archetypeIndex.length - retained.length;
+    if (removed == 0) return 0;
+    final retainedSet = retained.toSet();
+    for (var index = 0; index < retained.length; index++) {
+      final archetype = retained[index];
+      archetype.id = index;
+      archetype.addTransitions.removeWhere(
+        (_, target) => !retainedSet.contains(target),
+      );
+      archetype.removeTransitions.removeWhere(
+        (_, target) => !retainedSet.contains(target),
+      );
+    }
+    _archetypeIndex
+      ..clear()
+      ..addAll(retained);
+    _archetypes
+      ..clear()
+      ..addEntries(retained.map((value) => MapEntry(value.key, value)));
+    _nextArchetypeId = retained.length;
+    _archetypeEpoch++;
+    return removed;
+  }
+
+  /// Captures an exact rollback checkpoint at a deferred-command boundary.
+  WorldSnapshot captureSnapshot({WorldSnapshotCloner? cloneComponent}) {
+    if (_commands.isNotEmpty) {
+      throw StateError('Flush deferred commands before capturing a snapshot');
+    }
+    if (_observerDepth != 0) {
+      throw StateError('Cannot capture a snapshot from inside an observer');
+    }
+    final cloner = cloneComponent ?? _defaultSnapshotClone;
+    return WorldSnapshot._(
+      owner: this,
+      changeTick: _changeTick,
+      entityCount: _entities.length,
+      nextEntityIndex: _nextEntityIndex,
+      freeEntityIndices: List<int>.of(_freeEntityIndices),
+      entityGenerations: Map<int, int>.of(_entityGenerations),
+      reservedEntities: Set<Entity>.of(_reservedEntities),
+      entities: Set<Entity>.of(_entities),
+      memoryOwners: Map<Entity, WorldMemoryOwner>.of(_memoryOwners),
+      componentKeyIds: Map<Object, int>.of(_componentKeyIds),
+      archetypes: <_SnapshotArchetype>[
+        for (final archetype in _archetypeIndex)
+          _SnapshotArchetype(
+            id: archetype.id,
+            keys: List<Object>.of(archetype.key.keys),
+            entities: List<Entity>.of(archetype.entities),
+            columns: <Object, List<Object?>>{
+              for (final column in archetype.columns.entries)
+                column.key: <Object?>[
+                  for (final value in column.value) cloner(column.key, value),
+                ],
+            },
+            addTransitions: <Object, int>{
+              for (final edge in archetype.addTransitions.entries)
+                edge.key: edge.value.id,
+            },
+            removeTransitions: <Object, int>{
+              for (final edge in archetype.removeTransitions.entries)
+                edge.key: edge.value.id,
+            },
+          ),
+      ],
+      nextComponentKeyId: _nextComponentKeyId,
+      nextArchetypeId: _nextArchetypeId,
+      addedTicks: _copyTickMap(_addedTicks),
+      changedTicks: _copyTickMap(_changedTicks),
+      removed: <Object, List<_ComponentRemoval>>{
+        for (final entry in _removed.entries) entry.key: List.of(entry.value),
+      },
+      relations: <Object, Map<Entity, Map<Entity, Object?>>>{
+        for (final relation in _relations.entries)
+          relation.key: <Entity, Map<Entity, Object?>>{
+            for (final source in relation.value.entries)
+              source.key: <Entity, Object?>{
+                for (final target in source.value.entries)
+                  target.key: cloner(relation.key, target.value),
+              },
+          },
+      },
+      prunedRemovals: Map<Object, int>.of(_prunedRemovals),
+      removalSequences: Map<Object, int>.of(_removalSequences),
+      prunedRemovalThroughTicks: Map<Object, int>.of(
+        _prunedRemovalThroughTicks,
+      ),
+      cloner: cloner,
+    );
+  }
+
+  /// Atomically replaces live storage with [snapshot] without firing observers.
+  void restoreSnapshot(WorldSnapshot snapshot) {
+    if (!identical(snapshot.owner, this)) {
+      throw ArgumentError('A world snapshot can only restore its source world');
+    }
+    if (_commands.isNotEmpty) {
+      throw StateError('Flush deferred commands before restoring a snapshot');
+    }
+    if (_observerDepth != 0) {
+      throw StateError('Cannot restore a snapshot from inside an observer');
+    }
+    final rebuilt = <_WorldArchetype>[
+      for (final source in snapshot._archetypes)
+        _WorldArchetype(source.id, _ArchetypeKey(source.keys)),
+    ];
+    for (final source in snapshot._archetypes) {
+      final target = rebuilt[source.id];
+      target.entities.addAll(source.entities);
+      for (final column in source.columns.entries) {
+        target.columns[column.key]!.addAll(<Object?>[
+          for (final value in column.value) snapshot.cloner(column.key, value),
+        ]);
+      }
+    }
+    for (final source in snapshot._archetypes) {
+      final target = rebuilt[source.id];
+      target.addTransitions.addAll(<Object, _WorldArchetype>{
+        for (final edge in source.addTransitions.entries)
+          edge.key: rebuilt[edge.value],
+      });
+      target.removeTransitions.addAll(<Object, _WorldArchetype>{
+        for (final edge in source.removeTransitions.entries)
+          edge.key: rebuilt[edge.value],
+      });
+    }
+    _nextEntityIndex = snapshot.nextEntityIndex;
+    _freeEntityIndices
+      ..clear()
+      ..addAll(snapshot.freeEntityIndices);
+    _entityGenerations
+      ..clear()
+      ..addAll(snapshot.entityGenerations);
+    _reservedEntities
+      ..clear()
+      ..addAll(snapshot.reservedEntities);
+    _entities
+      ..clear()
+      ..addAll(snapshot.entities);
+    _memoryOwners
+      ..clear()
+      ..addAll(snapshot.memoryOwners);
+    _componentKeyIds
+      ..clear()
+      ..addAll(snapshot.componentKeyIds);
+    _archetypes.clear();
+    _archetypeIndex
+      ..clear()
+      ..addAll(rebuilt);
+    _entityLocations.clear();
+    for (final archetype in rebuilt) {
+      _archetypes[archetype.key] = archetype;
+      for (var row = 0; row < archetype.entities.length; row++) {
+        _entityLocations[archetype.entities[row]] = _EntityArchetypeLocation(
+          archetype,
+          row,
+        );
+      }
+    }
+    _nextComponentKeyId = snapshot.nextComponentKeyId;
+    _nextArchetypeId = snapshot.nextArchetypeId;
+    _archetypeEpoch++;
+    _replaceTickMap(_addedTicks, snapshot.addedTicks);
+    _replaceTickMap(_changedTicks, snapshot.changedTicks);
+    _removed
+      ..clear()
+      ..addAll(<Object, List<_ComponentRemoval>>{
+        for (final entry in snapshot._removed.entries)
+          entry.key: List.of(entry.value),
+      });
+    _relations
+      ..clear()
+      ..addAll(<Object, Map<Entity, Map<Entity, Object?>>>{
+        for (final relation in snapshot._relations.entries)
+          relation.key: <Entity, Map<Entity, Object?>>{
+            for (final source in relation.value.entries)
+              source.key: <Entity, Object?>{
+                for (final target in source.value.entries)
+                  target.key: snapshot.cloner(relation.key, target.value),
+              },
+          },
+      });
+    _prunedRemovals
+      ..clear()
+      ..addAll(snapshot.prunedRemovals);
+    _removalSequences
+      ..clear()
+      ..addAll(snapshot.removalSequences);
+    _prunedRemovalThroughTicks
+      ..clear()
+      ..addAll(snapshot.prunedRemovalThroughTicks);
+    _changeTick = snapshot.changeTick;
+    validateStorage();
+  }
+
+  static Map<Object, Map<Entity, int>> _copyTickMap(
+    Map<Object, Map<Entity, int>> source,
+  ) => <Object, Map<Entity, int>>{
+    for (final entry in source.entries)
+      entry.key: Map<Entity, int>.of(entry.value),
+  };
+
+  static void _replaceTickMap(
+    Map<Object, Map<Entity, int>> target,
+    Map<Object, Map<Entity, int>> source,
+  ) {
+    target
+      ..clear()
+      ..addAll(_copyTickMap(source));
+  }
 
   /// Stable structural layouts encountered by this world.
   List<WorldArchetypeInfo> get archetypes =>
@@ -637,6 +1240,27 @@ class World {
         '${_entities.length}',
       );
     }
+    for (final relation in _relations.entries) {
+      for (final source in relation.value.entries) {
+        if (!_entities.contains(source.key)) {
+          throw StateError(
+            'Relation ${relation.key} has dead source ${source.key}',
+          );
+        }
+        for (final target in source.value.keys) {
+          if (!_entities.contains(target)) {
+            throw StateError(
+              'Relation ${relation.key} has dead target $target',
+            );
+          }
+        }
+      }
+    }
+    for (final entity in _memoryOwners.keys) {
+      if (!_entities.contains(entity)) {
+        throw StateError('Memory owner retained for dead $entity');
+      }
+    }
     return WorldStorageDiagnostics(
       entities: _entities.length,
       reservedEntities: _reservedEntities.length,
@@ -654,7 +1278,21 @@ class World {
 
   Entity create([Iterable<Object> components = const []]) {
     final entity = reserve();
-    materialize(entity, components);
+    try {
+      materialize(entity, components);
+    } catch (_) {
+      _releaseReservation(entity);
+      rethrow;
+    }
+    return entity;
+  }
+
+  Entity createOwned(
+    WorldMemoryOwner owner, [
+    Iterable<Object> components = const [],
+  ]) {
+    final entity = create(components);
+    _memoryOwners[entity] = owner;
     return entity;
   }
 
@@ -669,12 +1307,52 @@ class World {
           componentRegistry.expand(bundle).map((entry) => entry.$2),
         ),
     ];
-    final entities = [for (final _ in snapshots) reserve()];
-    materializeBatch(entities, snapshots);
+    return transaction((_) {
+      final entities = reserveBatch(snapshots.length);
+      materializeBatch(entities, snapshots);
+      return List<Entity>.unmodifiable(entities);
+    });
+  }
+
+  List<Entity> createBatchOwned(
+    WorldMemoryOwner owner,
+    Iterable<Iterable<Object>> bundles,
+  ) => transaction((_) {
+    final entities = createBatch(bundles);
+    for (final entity in entities) {
+      _memoryOwners[entity] = owner;
+    }
+    return entities;
+  });
+
+  /// Reserves [count] stable entity ids atomically.
+  ///
+  /// If the allocator cannot satisfy the complete request, every id reserved
+  /// by this call is returned to the allocator before the error is rethrown.
+  List<Entity> reserveBatch(int count) {
+    if (count < 0) {
+      throw ArgumentError.value(count, 'count', 'must not be negative');
+    }
+    final entities = <Entity>[];
+    try {
+      for (var index = 0; index < count; index++) {
+        entities.add(reserve());
+      }
+    } catch (_) {
+      for (final entity in entities.reversed) {
+        _releaseReservation(entity);
+      }
+      rethrow;
+    }
     return List<Entity>.unmodifiable(entities);
   }
 
   Entity reserve() {
+    _ensureBudget(
+      WorldMemoryBudget.entities,
+      _entities.length + _reservedEntities.length + 1,
+      memoryPolicy.maxEntities,
+    );
     final int index;
     if (_freeEntityIndices.isNotEmpty) {
       index = _freeEntityIndices.removeLast();
@@ -690,6 +1368,11 @@ class World {
     return entity;
   }
 
+  void _releaseReservation(Entity entity) {
+    if (!_reservedEntities.remove(entity)) return;
+    _freeEntityIndices.add(entity.index);
+  }
+
   void materialize(Entity entity, [Iterable<Object> components = const []]) {
     _requireStructuralMutationAllowed();
     if (isAlive(entity)) throw StateError('Entity $entity is already alive');
@@ -697,11 +1380,17 @@ class World {
     final values = <Object, Object?>{
       for (final (type, component) in expanded) type: component,
     };
+    _ensureBudget(
+      WorldMemoryBudget.componentSlots,
+      componentSlotCount + values.length,
+      memoryPolicy.maxComponentSlots,
+    );
+    final archetype = _resolveArchetype(values.keys);
     if (!_reservedEntities.remove(entity)) {
       throw StateError('Entity $entity was not reserved by this world');
     }
     _entities.add(entity);
-    _enterArchetype(entity, values.keys, values: values);
+    _enterResolvedArchetype(entity, archetype, values);
     for (final (type, component) in expanded) {
       final tick = _nextChangeTick();
       (_addedTicks[type] ??= {})[entity] = tick;
@@ -750,6 +1439,156 @@ class World {
 
   bool isAlive(Entity entity) => _entities.contains(entity);
 
+  /// Creates or replaces a directed relation between two live entities.
+  T? setRelation<T>(
+    RelationKey<T> relation,
+    Entity source,
+    Entity target,
+    T value,
+  ) {
+    _requireStructuralMutationAllowed();
+    _requireAlive(source);
+    _requireAlive(target);
+    final targets =
+        (_relations[relation] ??= <Entity, Map<Entity, Object?>>{})[source] ??=
+            <Entity, Object?>{};
+    final hadPrevious = targets.containsKey(target);
+    final previous = targets[target];
+    targets[target] = value;
+    return hadPrevious ? previous as T : null;
+  }
+
+  bool hasRelation<T>(RelationKey<T> relation, Entity source, Entity target) =>
+      _relations[relation]?[source]?.containsKey(target) ?? false;
+
+  T? getRelation<T>(RelationKey<T> relation, Entity source, Entity target) =>
+      _relations[relation]?[source]?[target] as T?;
+
+  T? removeRelation<T>(RelationKey<T> relation, Entity source, Entity target) {
+    _requireStructuralMutationAllowed();
+    final sources = _relations[relation];
+    final targets = sources?[source];
+    if (targets == null || !targets.containsKey(target)) return null;
+    final previous = targets.remove(target) as T;
+    if (targets.isEmpty) sources!.remove(source);
+    if (sources!.isEmpty) _relations.remove(relation);
+    return previous;
+  }
+
+  /// Deterministically ordered outgoing relation targets.
+  List<Entity> relationTargets<T>(RelationKey<T> relation, Entity source) {
+    final result = _relations[relation]?[source]?.keys.toList() ?? <Entity>[];
+    result.sort((a, b) => a.id.compareTo(b.id));
+    return List<Entity>.unmodifiable(result);
+  }
+
+  /// Deterministically ordered sources pointing at [target].
+  List<Entity> relationSources<T>(RelationKey<T> relation, Entity target) {
+    final result = <Entity>[
+      for (final source
+          in _relations[relation]?.entries ??
+              const <MapEntry<Entity, Map<Entity, Object?>>>[])
+        if (source.value.containsKey(target)) source.key,
+    ]..sort((a, b) => a.id.compareTo(b.id));
+    return List<Entity>.unmodifiable(result);
+  }
+
+  /// Stable source/target ordered snapshot of all edges for [relation].
+  List<RelationEdge<T>> relationEdges<T>(RelationKey<T> relation) {
+    final result =
+        <RelationEdge<T>>[
+          for (final source
+              in _relations[relation]?.entries ??
+                  const <MapEntry<Entity, Map<Entity, Object?>>>[])
+            for (final target in source.value.entries)
+              RelationEdge<T>(source.key, target.key, target.value as T),
+        ]..sort((a, b) {
+          final source = a.source.id.compareTo(b.source.id);
+          return source != 0 ? source : a.target.id.compareTo(b.target.id);
+        });
+    return List<RelationEdge<T>>.unmodifiable(result);
+  }
+
+  /// Breadth-first traversal through outgoing edges, excluding [source].
+  List<Entity> relationReachable<T>(
+    RelationKey<T> relation,
+    Entity source, {
+    int? maxDepth,
+  }) {
+    _requireAlive(source);
+    if (maxDepth != null && maxDepth < 0) {
+      throw ArgumentError.value(maxDepth, 'maxDepth', 'must not be negative');
+    }
+    final visited = <Entity>{source};
+    var frontier = <Entity>[source];
+    final result = <Entity>[];
+    var depth = 0;
+    while (frontier.isNotEmpty && (maxDepth == null || depth < maxDepth)) {
+      final next = <Entity>[];
+      for (final current in frontier) {
+        for (final target in relationTargets(relation, current)) {
+          if (visited.add(target)) {
+            result.add(target);
+            next.add(target);
+          }
+        }
+      }
+      frontier = next;
+      depth++;
+    }
+    return List<Entity>.unmodifiable(result);
+  }
+
+  /// Returns the shortest directed path, including both endpoints.
+  List<Entity>? relationPath<T>(
+    RelationKey<T> relation,
+    Entity source,
+    Entity target,
+  ) {
+    _requireAlive(source);
+    _requireAlive(target);
+    if (source == target) return List<Entity>.unmodifiable(<Entity>[source]);
+    final previous = <Entity, Entity?>{source: null};
+    final queue = <Entity>[source];
+    for (var cursor = 0; cursor < queue.length; cursor++) {
+      final current = queue[cursor];
+      for (final next in relationTargets(relation, current)) {
+        if (previous.containsKey(next)) continue;
+        previous[next] = current;
+        if (next == target) {
+          final path = <Entity>[target];
+          Entity? step = current;
+          while (step != null) {
+            path.add(step);
+            step = previous[step];
+          }
+          return List<Entity>.unmodifiable(path.reversed);
+        }
+        queue.add(next);
+      }
+    }
+    return null;
+  }
+
+  void _removeAllRelations(Entity entity) {
+    final emptyRelations = <Object>[];
+    for (final relation in _relations.entries) {
+      relation.value.remove(entity);
+      final emptySources = <Entity>[];
+      for (final source in relation.value.entries) {
+        source.value.remove(entity);
+        if (source.value.isEmpty) emptySources.add(source.key);
+      }
+      for (final source in emptySources) {
+        relation.value.remove(source);
+      }
+      if (relation.value.isEmpty) emptyRelations.add(relation.key);
+    }
+    for (final relation in emptyRelations) {
+      _relations.remove(relation);
+    }
+  }
+
   /// Returns a read-oriented view over one live entity.
   EntityRef entity(Entity entity) {
     _requireAlive(entity);
@@ -774,19 +1613,39 @@ class World {
       for (final key in location.archetype.key.keys)
         (key, location.archetype.columns[key]![location.row]),
     ];
+    _removeAllRelations(entity);
     _leaveArchetype(entity);
-    for (final (key, component) in removedComponents) {
+    for (final (key, _) in removedComponents) {
       _recordRemoved(key, entity);
-      _notifyRemoved(key, entity, component);
     }
-    _entities.remove(entity);
-    _notifyEntity(entity, spawned: false);
-    final nextGeneration = entity.generation + 1;
-    if (nextGeneration <= maxEntityGeneration) {
-      _entityGenerations[entity.index] = nextGeneration;
-      _freeEntityIndices.add(entity.index);
-    } else {
-      _entityGenerations.remove(entity.index);
+    Object? firstError;
+    StackTrace? firstStackTrace;
+    try {
+      for (final (key, component) in removedComponents) {
+        _notifyRemoved(key, entity, component);
+      }
+    } catch (error, stackTrace) {
+      firstError = error;
+      firstStackTrace = stackTrace;
+    } finally {
+      _entities.remove(entity);
+      _memoryOwners.remove(entity);
+      final nextGeneration = entity.generation + 1;
+      if (nextGeneration <= maxEntityGeneration) {
+        _entityGenerations[entity.index] = nextGeneration;
+        _freeEntityIndices.add(entity.index);
+      } else {
+        _entityGenerations.remove(entity.index);
+      }
+      try {
+        _notifyEntity(entity, spawned: false);
+      } catch (error, stackTrace) {
+        firstError ??= error;
+        firstStackTrace ??= stackTrace;
+      }
+    }
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError, firstStackTrace!);
     }
   }
 
@@ -1263,17 +2122,19 @@ class World {
     }
   }
 
-  /// Observes immediate lifecycle changes for one runtime component key.
+  /// Observes lifecycle changes for one runtime component key.
   WorldObserver observeRuntime(
     RuntimeComponentKey key, {
     void Function(World, Entity, Object?)? onAdd,
     void Function(World, Entity, Object?, Object?)? onReplace,
     void Function(World, Entity, Object?)? onRemove,
+    ObserverOptions options = const ObserverOptions(),
   }) => observeComponentKey(
     key,
     onAdd: onAdd,
     onReplace: onReplace,
     onRemove: onRemove,
+    options: options,
   );
 
   /// Observes a native [Type] or runtime component key discovered at runtime.
@@ -1282,6 +2143,7 @@ class World {
     void Function(World, Entity, Object?)? onAdd,
     void Function(World, Entity, Object?, Object?)? onReplace,
     void Function(World, Entity, Object?)? onRemove,
+    ObserverOptions options = const ObserverOptions(),
   }) {
     if (key is! Type && key is! RuntimeComponentKey) {
       throw ArgumentError.value(
@@ -1294,16 +2156,24 @@ class World {
       throw ArgumentError('At least one component observer is required');
     }
     final observer = _ComponentObservers(
+      options: options,
+      order: _nextObserverOrder++,
       onAdd: onAdd,
       onReplace: onReplace,
       onRemove: onRemove,
     );
     final observers = _componentObservers[key] ??= <_ComponentObservers>[];
     observers.add(observer);
+    observers.sort(
+      (a, b) => _compareObserverOrder(a.options, a.order, b.options, b.order),
+    );
     return WorldObserver(() {
+      observer
+        ..active = false
+        ..cancelled = true;
       observers.remove(observer);
       if (observers.isEmpty) _componentObservers.remove(key);
-    });
+    }, () => observer.active && !observer.cancelled);
   }
 
   /// Runtime component types currently attached to [entity].
@@ -1323,6 +2193,16 @@ class World {
       for (final key in location.archetype.key.keys)
         if (key is Type)
           key: location.archetype.columns[key]![location.row] as Object,
+    });
+  }
+
+  /// Immutable native/runtime component snapshot used by editor tooling.
+  Map<Object, Object?> componentValues(Entity entity) {
+    _requireAlive(entity);
+    final location = _entityLocations[entity]!;
+    return Map<Object, Object?>.unmodifiable({
+      for (final key in location.archetype.key.keys)
+        key: location.archetype.columns[key]![location.row],
     });
   }
 
@@ -1439,6 +2319,7 @@ class World {
     ComponentAddedObserver<T>? onAdd,
     ComponentReplacedObserver<T>? onReplace,
     ComponentRemovedObserver<T>? onRemove,
+    ObserverOptions options = const ObserverOptions(),
   }) => observeComponentKey(
     T,
     onAdd: onAdd == null
@@ -1451,19 +2332,34 @@ class World {
     onRemove: onRemove == null
         ? null
         : (world, entity, component) => onRemove(world, entity, component as T),
+    options: options,
   );
 
   /// Observes fully materialized spawns and completed despawns.
   WorldObserver observeEntities({
     EntityObserver? onSpawn,
     EntityObserver? onDespawn,
+    ObserverOptions options = const ObserverOptions(),
   }) {
     if (onSpawn == null && onDespawn == null) {
       throw ArgumentError('At least one entity observer is required');
     }
-    final observer = _EntityObservers(onSpawn: onSpawn, onDespawn: onDespawn);
+    final observer = _EntityObservers(
+      options: options,
+      order: _nextObserverOrder++,
+      onSpawn: onSpawn,
+      onDespawn: onDespawn,
+    );
     _entityObservers.add(observer);
-    return WorldObserver(() => _entityObservers.remove(observer));
+    _entityObservers.sort(
+      (a, b) => _compareObserverOrder(a.options, a.order, b.options, b.order),
+    );
+    return WorldObserver(() {
+      observer
+        ..active = false
+        ..cancelled = true;
+      _entityObservers.remove(observer);
+    }, () => observer.active && !observer.cancelled);
   }
 
   /// Reads component lifecycle changes since [cursor]'s previous call.
@@ -1738,6 +2634,11 @@ class World {
   Iterable<_WorldArchetype> _preparedArchetypes(ComponentQueryPlan plan) sync* {
     if (!identical(plan.world, this)) {
       throw ArgumentError('A component query plan belongs to another World');
+    }
+    if (plan._archetypeEpoch != _archetypeEpoch) {
+      plan._matches.clear();
+      plan._scanned = 0;
+      plan._archetypeEpoch = _archetypeEpoch;
     }
     if (plan._scanned < _archetypeIndex.length) {
       final start = plan._scanned;
@@ -2101,16 +3002,109 @@ class World {
     WorldCommand command, {
     String name = 'deferred command',
     CommandErrorHandler? onError,
-  }) => _commands.add(_QueuedWorldCommand(command, name, onError));
+    Iterable<Entity> reservations = const <Entity>[],
+  }) => _commands.add(
+    _QueuedWorldCommand(
+      command,
+      name,
+      onError,
+      Set<Entity>.unmodifiable(reservations),
+    ),
+  );
+
+  /// Runs [action] as an atomic world-storage transaction.
+  ///
+  /// Observer notifications are buffered until the outermost commit. Any
+  /// action, validation, or observer failure restores entity allocation,
+  /// archetypes, components, relations, and change history. Mutable native
+  /// component values require [cloneComponent] for independent rollback.
+  /// Nested calls behave as savepoints.
+  T transaction<T>(
+    WorldTransaction<T> action, {
+    WorldSnapshotCloner? cloneComponent,
+  }) {
+    if (_observerDepth != 0) {
+      throw StateError('Cannot start a world transaction inside an observer');
+    }
+    final commandsBefore = List<_QueuedWorldCommand>.of(_commands);
+    _commands.clear();
+    late final WorldSnapshot snapshot;
+    try {
+      snapshot = captureSnapshot(cloneComponent: cloneComponent);
+    } finally {
+      _commands.addAll(commandsBefore);
+    }
+    final notificationStart = _transactionNotifications.length;
+    _transactionDepth++;
+    var depthClosed = false;
+    try {
+      final result = action(this);
+      validateStorage();
+      _transactionDepth--;
+      depthClosed = true;
+      if (_transactionDepth == 0 && _transactionNotifications.isNotEmpty) {
+        final notifications = List<void Function()>.of(
+          _transactionNotifications,
+        );
+        _transactionNotifications.clear();
+        for (final notification in notifications) {
+          notification();
+        }
+      }
+      return result;
+    } catch (error, stackTrace) {
+      if (!depthClosed) _transactionDepth--;
+      if (_transactionNotifications.length > notificationStart) {
+        _transactionNotifications.removeRange(
+          notificationStart,
+          _transactionNotifications.length,
+        );
+      }
+      _commands.clear();
+      restoreSnapshot(snapshot);
+      _commands.addAll(commandsBefore);
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+  }
+
+  /// Flushes the current deferred-command queue as one atomic transaction.
+  ///
+  /// A failed group is discarded after rollback so a later [flush] does not
+  /// accidentally retry a partially invalid gameplay operation.
+  void flushTransactional({WorldSnapshotCloner? cloneComponent}) {
+    if (_commands.isEmpty) return;
+    final group = List<_QueuedWorldCommand>.of(_commands);
+    _commands.clear();
+    try {
+      transaction<void>((_) {
+        _commands.addAll(group);
+        flush();
+      }, cloneComponent: cloneComponent);
+    } catch (_) {
+      _commands.clear();
+      for (final entity in group.expand((command) => command.reservations)) {
+        _releaseReservation(entity);
+      }
+      rethrow;
+    }
+  }
 
   void flush() {
     while (_commands.isNotEmpty) {
       final commands = List<_QueuedWorldCommand>.of(_commands);
       _commands.clear();
       for (final queued in commands) {
+        final watch = Stopwatch()..start();
         try {
           queued.command(this);
+          watch.stop();
+          _recordCommand(
+            queued.name,
+            WorldCommandStatus.succeeded,
+            watch.elapsed,
+          );
         } catch (error, stackTrace) {
+          watch.stop();
           final directive = (queued.onError ?? _commandErrorHandler)?.call(
             CommandFailure(
               world: this,
@@ -2119,11 +3113,43 @@ class World {
               stackTrace: stackTrace,
             ),
           );
+          _recordCommand(
+            queued.name,
+            directive == CommandErrorDirective.continueFlushing
+                ? WorldCommandStatus.continued
+                : WorldCommandStatus.failed,
+            watch.elapsed,
+            error: error,
+          );
           if (directive != CommandErrorDirective.continueFlushing) {
             Error.throwWithStackTrace(error, stackTrace);
           }
         }
       }
+    }
+  }
+
+  void _recordCommand(
+    String name,
+    WorldCommandStatus status,
+    Duration elapsed, {
+    Object? error,
+  }) {
+    if (maxCommandHistory == 0) return;
+    _commandHistory.add(
+      WorldCommandRecord(
+        sequence: _nextCommandSequence++,
+        name: name,
+        status: status,
+        elapsed: elapsed,
+        error: error,
+      ),
+    );
+    if (_commandHistory.length > maxCommandHistory) {
+      _commandHistory.removeRange(
+        0,
+        _commandHistory.length - maxCommandHistory,
+      );
     }
   }
 
@@ -2226,16 +3252,21 @@ class World {
     return _ArchetypeKey(ordered);
   }
 
-  void _enterArchetype(
-    Entity entity,
-    Iterable<Object> keys, {
-    Map<Object, Object?> values = const <Object, Object?>{},
-  }) => _enterResolvedArchetype(entity, _resolveArchetype(keys), values);
-
   _WorldArchetype _resolveArchetype(Iterable<Object> keys) {
     final key = _archetypeKey(keys);
     final existing = _archetypes[key];
     if (existing != null) return existing;
+    final cleanupThreshold = memoryPolicy.reclaimWhenEmptyArchetypesReach;
+    if (cleanupThreshold != null && emptyArchetypeCount >= cleanupThreshold) {
+      reclaimEmptyArchetypes();
+      final reclaimedExisting = _archetypes[key];
+      if (reclaimedExisting != null) return reclaimedExisting;
+    }
+    _ensureBudget(
+      WorldMemoryBudget.archetypes,
+      _archetypeIndex.length + 1,
+      memoryPolicy.maxArchetypes,
+    );
     final archetype = _WorldArchetype(_nextArchetypeId++, key);
     _archetypes[key] = archetype;
     _archetypeIndex.add(archetype);
@@ -2295,6 +3326,13 @@ class World {
     final keys = <Object>{...current.key.keys};
     if (add != null && !keys.add(add)) return;
     if (remove != null && !keys.remove(remove)) return;
+    if (add != null) {
+      _ensureBudget(
+        WorldMemoryBudget.componentSlots,
+        componentSlotCount + 1,
+        memoryPolicy.maxComponentSlots,
+      );
+    }
     final values = <Object, Object?>{
       for (final key in current.key.keys)
         key: current.columns[key]![location.row],
@@ -2318,8 +3356,15 @@ class World {
   }
 
   void _replaceArchetype(Entity entity, Map<Object, Object?> values) {
+    final previous = _entityLocations[entity]?.archetype.key.keys.length ?? 0;
+    _ensureBudget(
+      WorldMemoryBudget.componentSlots,
+      componentSlotCount - previous + values.length,
+      memoryPolicy.maxComponentSlots,
+    );
+    final target = _resolveArchetype(values.keys);
     _leaveArchetype(entity);
-    _enterArchetype(entity, values.keys, values: values);
+    _enterResolvedArchetype(entity, target, values);
   }
 
   Object? _archetypeValue(Entity entity, Object key) {
@@ -2338,13 +3383,12 @@ class World {
   }
 
   void _notifyAdded(Object key, Entity entity, Object? component) {
-    _withObserverGuard(() {
-      for (final observer in List<_ComponentObservers>.of(
-        _componentObservers[key] ?? const [],
-      )) {
-        observer.onAdd?.call(this, entity, component);
-      }
-    });
+    _notifyComponent(
+      key,
+      entity,
+      ObserverEventKind.componentAdded,
+      (observer) => observer.onAdd?.call(this, entity, component),
+    );
   }
 
   void _notifyReplaced(
@@ -2353,31 +3397,149 @@ class World {
     Object? previous,
     Object? component,
   ) {
-    _withObserverGuard(() {
-      for (final observer in List<_ComponentObservers>.of(
-        _componentObservers[key] ?? const [],
-      )) {
-        observer.onReplace?.call(this, entity, previous, component);
-      }
-    });
+    _notifyComponent(
+      key,
+      entity,
+      ObserverEventKind.componentReplaced,
+      (observer) => observer.onReplace?.call(this, entity, previous, component),
+    );
   }
 
   void _notifyRemoved(Object key, Entity entity, Object? component) {
-    _withObserverGuard(() {
-      for (final observer in List<_ComponentObservers>.of(
-        _componentObservers[key] ?? const [],
-      )) {
-        observer.onRemove?.call(this, entity, component);
-      }
-    });
+    _notifyComponent(
+      key,
+      entity,
+      ObserverEventKind.componentRemoved,
+      (observer) => observer.onRemove?.call(this, entity, component),
+    );
   }
 
   void _notifyEntity(Entity entity, {required bool spawned}) {
-    _withObserverGuard(() {
-      for (final observer in List<_EntityObservers>.of(_entityObservers)) {
-        (spawned ? observer.onSpawn : observer.onDespawn)?.call(this, entity);
+    final invocations = <_ObserverInvocation>[];
+    for (final observer in List<_EntityObservers>.of(_entityObservers)) {
+      final callback = spawned ? observer.onSpawn : observer.onDespawn;
+      if (callback == null) continue;
+      invocations.add(
+        _ObserverInvocation(
+          options: observer.options,
+          entity: entity,
+          kind: spawned
+              ? ObserverEventKind.entitySpawned
+              : ObserverEventKind.entityDespawned,
+          isCancelled: () => observer.cancelled,
+          callback: () {
+            if (!observer.active || observer.cancelled) return;
+            if (!(observer.options.filter?.call(this, entity) ?? true)) return;
+            if (observer.options.once) {
+              observer.active = false;
+              _entityObservers.remove(observer);
+            }
+            callback(this, entity);
+          },
+        ),
+      );
+    }
+    _scheduleAndDeliverObservers(invocations);
+  }
+
+  void _notifyComponent(
+    Object key,
+    Entity entity,
+    ObserverEventKind kind,
+    void Function(_ComponentObservers observer) callback,
+  ) {
+    final observers = _componentObservers[key];
+    if (observers == null) return;
+    final invocations = <_ObserverInvocation>[];
+    for (final observer in List<_ComponentObservers>.of(observers)) {
+      final handlesKind = switch (kind) {
+        ObserverEventKind.componentAdded => observer.onAdd != null,
+        ObserverEventKind.componentReplaced => observer.onReplace != null,
+        ObserverEventKind.componentRemoved => observer.onRemove != null,
+        _ => false,
+      };
+      if (!handlesKind) continue;
+      invocations.add(
+        _ObserverInvocation(
+          options: observer.options,
+          entity: entity,
+          kind: kind,
+          componentKey: key,
+          isCancelled: () => observer.cancelled,
+          callback: () {
+            if (!observer.active || observer.cancelled) return;
+            if (!(observer.options.filter?.call(this, entity) ?? true)) return;
+            if (observer.options.once) {
+              observer.active = false;
+              observers.remove(observer);
+              if (observers.isEmpty) _componentObservers.remove(key);
+            }
+            callback(observer);
+          },
+        ),
+      );
+    }
+    _scheduleAndDeliverObservers(invocations);
+  }
+
+  void _scheduleAndDeliverObservers(List<_ObserverInvocation> invocations) {
+    if (_transactionDepth > 0) {
+      final snapshot = List<_ObserverInvocation>.of(invocations);
+      _transactionNotifications.add(
+        () => _scheduleAndDeliverObservers(snapshot),
+      );
+      return;
+    }
+    final immediate = <_ObserverInvocation>[];
+    final deferred = <_ObserverInvocation>[];
+    for (final invocation in invocations) {
+      (invocation.options.deferred ? deferred : immediate).add(invocation);
+    }
+    if (deferred.isNotEmpty) {
+      defer(
+        (_) => _deliverObserverInvocations(deferred),
+        name: 'deliver ${deferred.length} deferred observers',
+      );
+    }
+    _deliverObserverInvocations(immediate);
+  }
+
+  void _deliverObserverInvocations(List<_ObserverInvocation> invocations) {
+    Object? firstError;
+    StackTrace? firstStackTrace;
+    for (final invocation in invocations) {
+      if (invocation.isCancelled()) continue;
+      try {
+        _withObserverGuard(invocation.callback);
+      } catch (error, stackTrace) {
+        ObserverErrorDirective directive;
+        try {
+          directive =
+              invocation.options.onError?.call(
+                ObserverFailure(
+                  world: this,
+                  entity: invocation.entity,
+                  kind: invocation.kind,
+                  componentKey: invocation.componentKey,
+                  error: error,
+                  stackTrace: stackTrace,
+                ),
+              ) ??
+              ObserverErrorDirective.propagate;
+        } catch (handlerError, handlerStackTrace) {
+          firstError ??= handlerError;
+          firstStackTrace ??= handlerStackTrace;
+          continue;
+        }
+        if (directive == ObserverErrorDirective.propagate) {
+          firstError ??= error;
+          firstStackTrace ??= stackTrace;
+        }
       }
-    });
+    }
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError, firstStackTrace!);
+    }
   }
 
   void _withObserverGuard(void Function() callback) {

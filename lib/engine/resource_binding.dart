@@ -69,6 +69,16 @@ class NativeResourceBindingRegistry {
     _byType[binding.resourceType] = binding;
   }
 
+  bool unregister(NativeResourceBinding binding) {
+    if (!identical(_byName[binding.name], binding) ||
+        !identical(_byType[binding.resourceType], binding)) {
+      return false;
+    }
+    _byName.remove(binding.name);
+    _byType.remove(binding.resourceType);
+    return true;
+  }
+
   NativeResourceBinding? byName(String name) => _byName[name];
   NativeResourceBinding? byType(Type type) => _byType[type];
 }

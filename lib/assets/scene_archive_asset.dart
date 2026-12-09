@@ -14,8 +14,12 @@ import 'assets.dart';
 class SceneArchiveAsset {
   SceneArchiveAsset(Map<String, Object?> archive)
     : archive = _freezeMap(archive) {
+    final archiveVersion = archive['version'];
     if (archive['format'] != SceneArchive.format ||
-        archive['version'] != SceneArchive.version ||
+        archiveVersion is! num ||
+        archiveVersion.toInt() != archiveVersion ||
+        archiveVersion <= 0 ||
+        archiveVersion > SceneArchive.version ||
         archive['entities'] is! List) {
       throw const FormatException('Unsupported Node scene archive asset');
     }
@@ -118,6 +122,7 @@ class SceneArchiveSpawner implements DisposableResource {
     final targetTree = tree ?? context.resources.get<SceneTree>();
     final archive = SceneArchive(
       context.resources.get<SceneArchiveCodecRegistry>(),
+      context.resources.get<SceneArchiveMigrationRegistry>(),
     );
     final restored = archive.restore(
       context.world,

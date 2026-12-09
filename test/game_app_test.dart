@@ -98,6 +98,32 @@ class _LifecyclePlugin
   void cleanup(GameApp app) => log.add('cleanup:$name');
 }
 
+class _FailingFinishPlugin
+    implements GamePlugin, FinalizableGamePlugin, CleanableGamePlugin {
+  _FailingFinishPlugin({required this.failuresRemaining, this.log});
+
+  int failuresRemaining;
+  final List<String>? log;
+
+  @override
+  String get name => 'failing_finish';
+
+  @override
+  void build(GameApp app) => log?.add('build');
+
+  @override
+  void finish(GameApp app) {
+    log?.add('finish');
+    if (failuresRemaining > 0) {
+      failuresRemaining--;
+      throw StateError('finish failed');
+    }
+  }
+
+  @override
+  void cleanup(GameApp app) => log?.add('cleanup');
+}
+
 class _TrackedResource implements DisposableResource {
   int disposals = 0;
 
@@ -909,6 +935,31 @@ void main() {
       );
     },
   );
+
+  test('failed plugin finalization cannot be bypassed by retrying start', () {
+    final plugin = _FailingFinishPlugin(failuresRemaining: 1);
+    final app = GameApp()..addPlugin(plugin);
+
+    expect(app.start, throwsStateError);
+    expect(app.isStarted, isFalse);
+    expect(() => app.addPlugin(const _TestPlugin()), throwsStateError);
+
+    expect(app.start(), same(app));
+    expect(app.isStarted, isTrue);
+  });
+
+  test('dispose still cleans up when plugin finalization fails', () async {
+    final log = <String>[];
+    final app = GameApp()
+      ..addPlugin(_FailingFinishPlugin(failuresRemaining: 2, log: log));
+
+    await expectLater(app.dispose(), throwsStateError);
+
+    expect(app.isDisposed, isTrue);
+    expect(log, ['build', 'finish', 'cleanup']);
+    await app.dispose();
+    expect(log, ['build', 'finish', 'cleanup']);
+  });
 
   test(
     'shutdown releases every unique resource after a system error',

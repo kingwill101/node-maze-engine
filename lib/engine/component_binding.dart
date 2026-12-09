@@ -103,6 +103,37 @@ class NativeComponentBindingRegistry {
     _synchronizeRequirements();
   }
 
+  bool unregister(NativeComponentBinding binding) {
+    if (!identical(_byName[binding.name], binding) ||
+        !identical(_byType[binding.componentType], binding)) {
+      return false;
+    }
+    final dependents = <String>[
+      for (final candidate in _byName.values)
+        if (!identical(candidate, binding) &&
+            ((candidate.schema['requires'] as Map?)?.containsKey(
+                  binding.name,
+                ) ??
+                false))
+          candidate.name,
+    ];
+    if (dependents.isNotEmpty) {
+      throw StateError(
+        'Cannot unregister native component `${binding.name}`; required by '
+        '${dependents.join(', ')}',
+      );
+    }
+    _byName.remove(binding.name);
+    _byType.remove(binding.componentType);
+    _archiveExcluded.remove(binding.componentType);
+    if (binding is SceneArchiveComponentCodec) {
+      _archives?.unregister(binding as SceneArchiveComponentCodec);
+    }
+    _components?.unregisterType(binding.componentType);
+    _synchronizeRequirements();
+    return true;
+  }
+
   void attachArchiveRegistry(SceneArchiveCodecRegistry archives) {
     final previous = _archives;
     if (previous != null && !identical(previous, archives)) {

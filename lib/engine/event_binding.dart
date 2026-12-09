@@ -74,6 +74,16 @@ class NativeEventBindingRegistry {
     _byType[binding.eventType] = binding;
   }
 
+  bool unregister(NativeEventBinding binding) {
+    if (!identical(_byName[binding.name], binding) ||
+        !identical(_byType[binding.eventType], binding)) {
+      return false;
+    }
+    _byName.remove(binding.name);
+    _byType.remove(binding.eventType);
+    return true;
+  }
+
   NativeEventBinding? byName(String name) => _byName[name];
   NativeEventBinding? byType(Type type) => _byType[type];
 }

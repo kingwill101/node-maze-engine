@@ -113,6 +113,23 @@ class RuntimeComponentRegistry {
   RuntimeComponentDescriptor? descriptor(RuntimeComponentKey key) =>
       _descriptors[key];
 
+  /// Removes a runtime component descriptor when no registered descriptor
+  /// depends on it. Stored component values must be checked by the caller.
+  bool unregister(RuntimeComponentKey key) {
+    final blockers = <RuntimeComponentKey>[
+      for (final descriptor in _descriptors.values)
+        if (descriptor.key != key && descriptor.requires.containsKey(key))
+          descriptor.key,
+    ]..sort((a, b) => a.toString().compareTo(b.toString()));
+    if (blockers.isNotEmpty) {
+      throw StateError(
+        'Cannot unregister runtime component $key; required by '
+        '${blockers.join(', ')}',
+      );
+    }
+    return _descriptors.remove(key) != null;
+  }
+
   void register(
     RuntimeComponentKey key, {
     Object? defaults,
@@ -304,6 +321,20 @@ class ComponentRegistry {
       throw StateError('Component $type is already registered');
     }
     _descriptors[type] = ComponentDescriptor(type, requires: requires);
+  }
+
+  bool unregisterType(Type type) {
+    final blockers = <Type>[
+      for (final descriptor in _descriptors.values)
+        if (descriptor.type != type && descriptor.requires.containsKey(type))
+          descriptor.type,
+    ];
+    if (blockers.isNotEmpty) {
+      throw StateError(
+        'Cannot unregister component $type; required by ${blockers.join(', ')}',
+      );
+    }
+    return _descriptors.remove(type) != null;
   }
 
   /// Expands a bundle dependency-first while preserving explicit values.

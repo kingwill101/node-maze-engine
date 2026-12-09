@@ -135,6 +135,12 @@ class NodeEngineLuaLibrary extends Library {
       category: 'ecs',
       scope: AccessScope.private,
     ),
+    'command_flush_transactional': FunctionDoc(
+      summary: 'Applies queued structural ECS commands atomically, rolling back the group on failure.',
+      params: [],
+      category: 'ecs',
+      scope: AccessScope.private,
+    ),
     'get_component_value': FunctionDoc(
       summary: 'Reads a script-defined component field.',
       params: [
@@ -1843,6 +1849,30 @@ class NodeEngineLuaLibrary extends Library {
       ],
     ),
     TableDoc(
+      name: 'RelationEdge',
+      description: 'One directed entity relation and its optional payload.',
+      fields: [
+        FieldDoc(
+          key: 'source',
+          type: 'integer',
+          description: 'Source entity identifier.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'target',
+          type: 'integer',
+          description: 'Target entity identifier.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'value',
+          type: 'any',
+          description: 'Relation payload.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
       name: 'PrefabDefinition',
       description:
           'Inspectable entity template with inheritance and child composition.',
@@ -1893,6 +1923,112 @@ class NodeEngineLuaLibrary extends Library {
           key: 'components',
           type: 'ComponentBundle',
           description: 'Per-root component overrides.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PrefabInstanceInfo',
+      description: 'Tracked provenance for one live data-prefab instance.',
+      fields: [
+        FieldDoc(
+          key: 'entity',
+          type: 'integer',
+          description: 'Live entity id.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'prefab',
+          type: 'string',
+          description: 'Instantiated prefab name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'path',
+          type: 'string',
+          description: 'Registered scene path.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'revision',
+          type: 'integer',
+          description: 'Last applied registry revision.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'current_revision',
+          type: 'integer',
+          description: 'Current registry revision.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'stale',
+          type: 'boolean',
+          description: 'Whether this prefab or an ancestor changed.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'overrides',
+          type: 'ComponentBundle',
+          description: 'Explicit per-instance overrides.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'children',
+          type: '{[string]:integer}',
+          description: 'Tracked composed child entities.',
+          required: true,
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PrefabComponentDiff',
+      description: 'Three-way editor values for one changed component.',
+      fields: [
+        FieldDoc(
+          key: 'previous',
+          type: 'table|nil',
+          description: 'Previously applied prefab value.',
+        ),
+        FieldDoc(
+          key: 'current',
+          type: 'table|nil',
+          description: 'Current live component value.',
+        ),
+        FieldDoc(
+          key: 'prefab',
+          type: 'table|nil',
+          description: 'Value resolved from the current prefab.',
+        ),
+      ],
+    ),
+    TableDoc(
+      name: 'PrefabInstanceDiff',
+      description:
+          'Inspectable differences between a live entity and its prefab.',
+      fields: [
+        FieldDoc(
+          key: 'entity',
+          type: 'integer',
+          description: 'Live entity id.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'prefab',
+          type: 'string',
+          description: 'Prefab name.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'stale',
+          type: 'boolean',
+          description: 'Whether a relevant definition changed.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'components',
+          type: '{[string]:PrefabComponentDiff}',
+          description: 'Changed components by reflected name.',
+          required: true,
         ),
       ],
     ),
@@ -7249,9 +7385,38 @@ class NodeEngineLuaLibrary extends Library {
         ),
       ],
     ),
+    TableDoc(
+      name: 'HotReloadResult',
+      description: 'Completed application hot-reload transaction.',
+      fields: [
+        FieldDoc(
+          key: 'revision',
+          type: 'integer',
+          description: 'Monotonic reload revision.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'targets',
+          type: 'string[]',
+          description: 'Dependency-ordered target identifiers.',
+          required: true,
+        ),
+        FieldDoc(
+          key: 'microseconds',
+          type: 'integer',
+          description: 'Total coordinator execution time.',
+          required: true,
+        ),
+      ],
+    ),
   ];
 
   static const aliases = <AliasDoc>[
+    AliasDoc(
+      name: 'HotReloadKind',
+      type: '"asset"|"scene"|"prefab"|"script"|"material"|"shader"',
+      description: 'Asset-backed category accepted by HotReload.path.',
+    ),
     AliasDoc(
       name: 'ComponentBundle',
       type: '{[string]:table}',

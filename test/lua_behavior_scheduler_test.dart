@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:node/assets/assets.dart';
 import 'package:node/assets/scene_archive_asset.dart';
 import 'package:node/engine/app.dart';
+import 'package:node/engine/core_plugins.dart';
 import 'package:node/engine/events.dart';
 import 'package:node/engine/event_binding.dart';
 import 'package:node/engine/entity.dart';
@@ -21,6 +22,90 @@ import 'package:node/scripting/lua_behavior_runtime.dart';
 import 'package:node/scripting/lua_behavior_scheduler.dart';
 
 void main() {
+  test(
+    'busy fixed callbacks preserve every delta, input edge, and batch boundary',
+    () async {
+      final engine = EngineContext();
+      final scheduler = LuaBehaviorScheduler();
+      final entity = engine.world.create([ScriptProperties()]);
+      final runtime = _DelayedFixedRuntime(engine);
+      await scheduler.attach(
+        entity: entity,
+        runtime: runtime,
+        source: '''
+      Input.bind('fire', {'Space'})
+      function ready(entity)
+        entity_set_property(entity, 'steps', 0)
+        entity_set_property(entity, 'squared', 0)
+        entity_set_property(entity, 'edges', '')
+        entity_set_property(entity, 'order', '')
+      end
+      function fixed_update(entity, dt)
+        entity_set_property(entity, 'steps', entity_get_property(entity, 'steps') + 1)
+        entity_set_property(entity, 'squared', entity_get_property(entity, 'squared') + dt * dt)
+        entity_set_property(entity, 'edges', entity_get_property(entity, 'edges') .. tostring(Input.just_pressed('fire')) .. ',')
+        entity_set_property(entity, 'order', entity_get_property(entity, 'order') .. 'fixed,')
+      end
+      function update(entity, dt)
+        entity_set_property(entity, 'order', entity_get_property(entity, 'order') .. 'frame,')
+      end
+    ''',
+      );
+      final buttons = engine.resources.get<ButtonInput<String>>();
+      buttons.press('Space');
+      scheduler.fixedUpdate(.01);
+      await runtime.started.future;
+      buttons.release('Space');
+      buttons.clearTransitions();
+      scheduler.update(.1);
+      scheduler.fixedUpdate(.02);
+      scheduler.update(.2);
+      scheduler.update(.3);
+      buttons.press('Space');
+      scheduler.fixedUpdate(.03);
+      buttons.releaseAll();
+      buttons.clearTransitions();
+      expect(scheduler.diagnostics.pendingBatches, 4);
+      runtime.release.complete();
+      await scheduler.idle;
+      final values = engine.world.get<ScriptProperties>(entity).values;
+      expect(values['steps'], 3);
+      expect(values['squared'], closeTo(.0014, 1e-10));
+      expect(values['edges'], 'true,false,true,');
+      expect(values['order'], 'fixed,frame,fixed,frame,fixed,');
+      expect(scheduler.diagnostics.fixed.coalescedRequests, 0);
+      expect(scheduler.diagnostics.fixed.batches, 3);
+      await scheduler.clear();
+    },
+  );
+
+  test(
+    'behaviors complete in attachment order even when the first awaits',
+    () async {
+      final engine = EngineContext();
+      final scheduler = LuaBehaviorScheduler();
+      final first = engine.world.create();
+      final second = engine.world.create([ScriptProperties()]);
+      final delayed = _DelayedFixedRuntime(engine);
+      await scheduler.attach(entity: first, runtime: delayed, source: '');
+      await scheduler.attach(
+        entity: second,
+        runtime: LuaBehaviorRuntime(engine),
+        source: '''
+      function fixed_update(entity, dt) entity_set_property(entity, 'ran', true) end
+    ''',
+      );
+      scheduler.fixedUpdate(.02);
+      await delayed.started.future;
+      await Future<void>.delayed(Duration.zero);
+      expect(engine.world.get<ScriptProperties>(second).values['ran'], isNull);
+      delayed.release.complete();
+      await scheduler.idle;
+      expect(engine.world.get<ScriptProperties>(second).values['ran'], true);
+      await scheduler.clear();
+    },
+  );
+
   test('signals cross isolated entity Lua VMs on the next safe tick', () async {
     final engine = EngineContext();
     final scheduler = LuaBehaviorScheduler();
@@ -797,5 +882,19 @@ class _SerialProbeScheduler extends LuaBehaviorScheduler {
     } finally {
       _activeAttaches--;
     }
+  }
+}
+
+class _DelayedFixedRuntime extends LuaBehaviorRuntime {
+  _DelayedFixedRuntime(super.engine);
+  final started = Completer<void>();
+  final release = Completer<void>();
+  @override
+  Future<Object?> fixedUpdate(Entity entity, double delta) async {
+    if (!started.isCompleted) {
+      started.complete();
+      await release.future;
+    }
+    return super.fixedUpdate(entity, delta);
   }
 }

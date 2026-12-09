@@ -110,22 +110,28 @@ class _NodeSceneViewState extends State<NodeSceneView> {
   }
 
   void _onTick(Duration elapsed, double deltaSeconds) {
+    // A queued frame can arrive after the owner disposes or replaces its app,
+    // before Flutter has rebuilt and unmounted this scene view.
+    if (!mounted || widget.app.isDisposed) return;
     final lifecycle = widget.app.lifecycle;
     if (!lifecycle.exitRequested) {
       _exitDelivered = false;
       if (widget.advanceApp) widget.app.update(deltaSeconds);
     }
+    if (!mounted || widget.app.isDisposed) return;
     final exit = lifecycle.exit;
     if (exit != null && !_exitDelivered) {
       _exitDelivered = true;
       widget.onExitRequested?.call(exit);
     }
+    if (!mounted || widget.app.isDisposed) return;
     widget.onTick?.call(elapsed, deltaSeconds);
     if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.app.isDisposed) return const SizedBox.shrink();
     final extracted = SceneRenderPlugin.sceneOf(
       widget.app,
       subAppName: widget.renderSubAppName,

@@ -7,10 +7,12 @@ import '../scripting/lua_behavior_plugin.dart';
 import 'app.dart';
 import 'entity.dart';
 import 'hierarchy.dart';
+import 'hot_reload.dart';
 import 'plugin.dart';
 import 'system.dart';
 import 'schedule.dart';
 import 'time.dart';
+import 'tasks.dart';
 export 'hierarchy.dart';
 
 /// Per-render-frame timing information.
@@ -97,6 +99,12 @@ class ButtonInput<T extends Object> {
   bool justPressed(T button) => _justPressed.contains(button);
   bool justReleased(T button) => _justReleased.contains(button);
 
+  /// Independent input state, including this frame's transition edges.
+  ButtonInput<T> snapshot() => ButtonInput<T>()
+    .._pressed.addAll(_pressed)
+    .._justPressed.addAll(_justPressed)
+    .._justReleased.addAll(_justReleased);
+
   void press(T button) {
     if (_pressed.add(button)) _justPressed.add(button);
   }
@@ -149,6 +157,23 @@ class ActionInput {
   final Map<String, Set<String>> _bindings = <String, Set<String>>{};
   final Map<String, Map<String, double>> _axisBindings =
       <String, Map<String, double>>{};
+
+  /// Captures bindings, held buttons, transitions, and analog values for a tick.
+  ActionInput snapshot() {
+    final copy = ActionInput(buttons.snapshot(), AxisInput<String>());
+    for (final entry in axes.values.entries) {
+      copy.axes.set(entry.key, entry.value);
+    }
+    for (final entry in _bindings.entries) {
+      copy.bind(entry.key, entry.value);
+    }
+    for (final action in _axisBindings.entries) {
+      for (final axis in action.value.entries) {
+        copy.bindAxis(action.key, axis.key, scale: axis.value);
+      }
+    }
+    return copy;
+  }
 
   void bind(String action, Iterable<String> buttons) =>
       _bindings[action] = buttons.toSet();
@@ -403,6 +428,8 @@ class DefaultPlugins extends PluginGroup {
   DefaultPlugins()
     : super('node.default_plugins', [
         AssetPlugin(),
+        const HotReloadPlugin(),
+        const AsyncTaskPlugin(),
         SceneArchiveAssetPlugin(),
         AudioPlugin(),
         TimePlugin(),

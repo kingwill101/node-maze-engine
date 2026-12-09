@@ -9,9 +9,11 @@ import 'package:node/audio/audio_components.dart';
 import 'package:node/engine/app.dart';
 import 'package:node/engine/component_binding.dart';
 import 'package:node/engine/core_plugins.dart';
+import 'package:node/engine/deterministic_random.dart';
 import 'package:node/engine/entity.dart';
 import 'package:node/engine/event_binding.dart';
 import 'package:node/engine/events.dart';
+import 'package:node/engine/hot_reload.dart';
 import 'package:node/engine/system.dart';
 import 'package:node/engine/world.dart';
 import 'package:node/engine/resource_binding.dart';
@@ -30,12 +32,75 @@ import 'package:node/scene/flutter_scene_adapter.dart';
 import 'package:node/scene/picking.dart';
 import 'package:node/scene/path_registry.dart';
 import 'package:node/scripting/lua_behavior_runtime.dart';
+import 'package:node/scripting/lua_behavior_plugin.dart';
+import 'package:node/scripting/lua_behavior_scheduler.dart';
+import 'package:node/scripting/lua_behavior_component.dart';
 import 'package:node/scripting/lua_events.dart';
 import 'package:node/scripting/script_resources.dart';
 import 'package:scene/physics.dart' as scene_physics;
 import 'package:vector_math/vector_math.dart';
 
 void main() {
+  test('Lua authors, queries, and traverses ECS relations', () async {
+    final context = EngineContext();
+    final first = context.world.create();
+    final second = context.world.create();
+    final third = context.world.create();
+    final lua = LuaBehaviorRuntime(context);
+
+    await lua.load('''
+      assert(Relation.set("targets", ${first.id}, ${second.id}, { threat = 4 }) == nil)
+      Relation.set("targets", ${second.id}, ${third.id}, { threat = 2 })
+      assert(Relation.has("targets", ${first.id}, ${second.id}))
+      assert(Relation.get("targets", ${first.id}, ${second.id}).threat == 4)
+      local targets = Relation.targets("targets", ${first.id})
+      assert(#targets == 1 and targets[1] == ${second.id})
+      local sources = Relation.sources("targets", ${third.id})
+      assert(#sources == 1 and sources[1] == ${second.id})
+      local path = Relation.path("targets", ${first.id}, ${third.id})
+      assert(#path == 3 and path[2] == ${second.id})
+      local edges = Relation.edges("targets")
+      assert(#edges == 2 and edges[1].value.threat == 4)
+    ''');
+
+    expect(context.world.relationCount, 2);
+    expect(
+      lua.renderLuaLanguageServerAnnotations(),
+      contains('function Relation.reachable(name, source, max_depth)'),
+    );
+  });
+
+  test('Lua uses documented named deterministic random streams', () async {
+    final firstContext = EngineContext();
+    final first = LuaBehaviorRuntime(firstContext, randomSeed: 73);
+    await first.load('''
+      local value = Random.integer("level", 100000)
+      assert(value >= 0 and value < 100000)
+      assert(type(Random.number("weather")) == "number")
+      assert(type(Random.boolean("enemies")) == "boolean")
+    ''');
+    final checkpoint = firstContext.resources
+        .get<DeterministicRandomStreams>()
+        .captureState();
+
+    final secondContext = EngineContext();
+    final second = LuaBehaviorRuntime(secondContext, randomSeed: 73);
+    await second.load('''
+      Random.integer("level", 100000)
+      Random.number("weather")
+      Random.boolean("enemies")
+    ''');
+
+    expect(
+      secondContext.resources.get<DeterministicRandomStreams>().captureState(),
+      checkpoint,
+    );
+    expect(
+      first.renderLuaLanguageServerAnnotations(),
+      contains('function Random.integer(stream, max)'),
+    );
+  });
+
   test('Lua API publishes editor documentation through library builder', () {
     final lua = LuaBehaviorRuntime(EngineContext());
     final annotations = lua.renderLuaLanguageServerAnnotations();
@@ -134,6 +199,10 @@ void main() {
     );
     expect(annotations, contains('function SceneArchive.instance(instance)'));
     expect(annotations, contains('function SceneArchive.despawn(instance)'));
+    expect(annotations, contains('function SaveGame.save(slot, entities)'));
+    expect(annotations, contains('function SaveGame.restore(slot, options)'));
+    expect(annotations, contains('function SaveGame.export(slot)'));
+    expect(annotations, contains('function SaveGame.import(slot, data)'));
     expect(annotations, contains('---@class AssetDependency'));
     expect(annotations, contains('---@class TextAssetEvent'));
     expect(annotations, contains('---@alias AssetEventKind'));
@@ -303,6 +372,7 @@ void main() {
     expect(annotations, contains('---@alias SystemErrorHandler'));
     expect(annotations, contains('function App.set_error_handler('));
     expect(annotations, contains('function Commands.apply_deferred()'));
+    expect(annotations, contains('function Commands.apply_transactional()'));
     expect(annotations, contains('function Commands.spawn_batch(bundles)'));
     expect(annotations, contains('function Commands.add_batch(patches)'));
     expect(annotations, contains('function Commands.remove_batch(removals)'));
@@ -344,6 +414,14 @@ void main() {
     expect(annotations, contains('function Commands.add('));
     expect(annotations, contains('function Commands.set_error_handler('));
     expect(annotations, contains('function Prefab.instantiate('));
+    expect(annotations, contains('function Prefab.define_variant('));
+    expect(annotations, contains('function Prefab.variants('));
+    expect(annotations, contains('function Prefab.instance('));
+    expect(annotations, contains('function Prefab.instances('));
+    expect(annotations, contains('function Prefab.diff('));
+    expect(annotations, contains('function Prefab.propagate('));
+    expect(annotations, contains('---@class PrefabInstanceInfo'));
+    expect(annotations, contains('---@class PrefabInstanceDiff'));
     expect(annotations, contains('function Prefab.define_all('));
     expect(annotations, contains('function Prefab.load('));
     expect(annotations, contains('function Prefab.reload('));
@@ -381,6 +459,37 @@ void main() {
     expect(annotations, contains('function Input.axis2d('));
     expect(annotations, contains('---@alias ComponentLifecycle'));
     expect(annotations, contains('function Observer.add('));
+    expect(annotations, contains('function HotReload.path('));
+  });
+
+  test('Lua can invoke the shared application hot-reload pipeline', () async {
+    final source = MemoryAssetSource({'logic.lua': utf8.encode('return 1')});
+    final app = GameApp()
+      ..addPlugin(AssetPlugin(source: source))
+      ..addPlugin(const HotReloadPlugin())
+      ..start();
+    final assets = app.context.resources.get<AssetServer>();
+    final handle = assets.load<TextAsset>('logic.lua');
+    await assets.wait(handle);
+    source.assets['logic.lua'] = utf8.encode('return 2');
+    final root = app.context.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(app.context);
+    await lua.load('''
+      function ready(entity)
+        local result = HotReload.path('script', 'logic.lua')
+        Resource.insert('hot_reload_revision', result.revision)
+        Resource.insert('hot_reload_targets', result.targets)
+      end
+    ''');
+
+    await lua.ready(root);
+
+    expect(assets.get(handle)?.text, 'return 2');
+    expect(
+      app.context.resources.get<ScriptResources>().get('hot_reload_revision'),
+      1,
+    );
+    await app.dispose();
   });
 
   test('Lua can request application exit for its embedding host', () async {
@@ -3452,11 +3561,12 @@ void main() {
         cleanup = function() record('outer.cleanup') end,
       })
       function ready(entity)
-        local ok, message = pcall(function()
-          App.add_plugin('late', function() end)
-        end)
-        Resource.insert('plugins_sealed', not ok)
-        Resource.insert('plugins_sealed_error', tostring(message))
+        Resource.insert('late_plugin_loaded', App.load_plugin('late', {
+          name = 'late',
+          build = function() record('late.build') end,
+          finish = function() record('late.finish') end,
+          cleanup = function() record('late.cleanup') end,
+        }))
       end
     ''');
 
@@ -3464,25 +3574,96 @@ void main() {
     final resources = engine.resources.get<ScriptResources>();
     expect(
       resources.get('plugin_lifecycle'),
-      'outer.build,inner.build,inner.finish,outer.finish,',
+      'outer.build,inner.build,inner.finish,outer.finish,'
+      'late.build,late.finish,',
     );
-    expect(resources.get('plugins_sealed'), isTrue);
-    expect(
-      resources.get('plugins_sealed_error').toString(),
-      contains('Lua plugins are sealed before startup'),
-    );
+    expect(resources.get('late_plugin_loaded'), isTrue);
 
     await lua.exit(root);
     expect(
       resources.get('plugin_lifecycle'),
       'outer.build,inner.build,inner.finish,outer.finish,'
-      'outer.cleanup,inner.cleanup,',
+      'late.build,late.finish,late.cleanup,outer.cleanup,inner.cleanup,',
     );
     await lua.exit(root);
     expect(
       resources.get('plugin_lifecycle'),
       endsWith('outer.cleanup,inner.cleanup,'),
     );
+  });
+
+  test('Lua plugins dynamically unload and remove their systems', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      local feature = {
+        name = 'dynamic.feature',
+        build = function()
+          App.add_system('dynamic.counter', 'update', function()
+            Resource.insert('dynamic_runs',
+              (Resource.get('dynamic_runs') or 0) + 1)
+          end)
+        end,
+        finish = function() Resource.insert('dynamic_finished', true) end,
+        cleanup = function() Resource.insert('dynamic_cleaned', true) end,
+      }
+      function ready(entity)
+        App.load_plugin(feature.name, feature)
+      end
+      local unloaded = false
+      function update(entity, delta)
+        if not unloaded then
+          unloaded = true
+          local removed = App.unload_plugin(feature.name)
+          Resource.insert('dynamic_removed', removed[1])
+        end
+      end
+    ''');
+
+    await lua.ready(root);
+    await lua.update(root, .1);
+    await lua.update(root, .1);
+    final resources = engine.resources.get<ScriptResources>();
+    expect(resources.get('dynamic_finished'), isTrue);
+    expect(resources.get('dynamic_cleaned'), isTrue);
+    expect(resources.get('dynamic_removed'), 'dynamic.feature');
+    expect(resources.get('dynamic_runs'), 1);
+  });
+
+  test('Lua plugin unload protects live runtime components', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      function ready(entity)
+        App.load_plugin('dynamic.schema', function()
+          Component.define('dynamic_marker', {})
+        end)
+        Node.add_component(entity, 'dynamic_marker', {})
+      end
+      function update(entity, delta)
+        local ok, message = pcall(function()
+          App.unload_plugin('dynamic.schema')
+        end)
+        Resource.insert('schema_unload_blocked', not ok)
+        Resource.insert('schema_unload_error', tostring(message))
+        Node.remove_component(entity, 'dynamic_marker')
+        App.unload_plugin('dynamic.schema')
+        Resource.insert('schema_still_registered',
+          Component.has('dynamic_marker'))
+      end
+    ''');
+
+    await lua.ready(root);
+    await lua.update(root, .1);
+    final resources = engine.resources.get<ScriptResources>();
+    expect(resources.get('schema_unload_blocked'), isTrue);
+    expect(
+      resources.get('schema_unload_error').toString(),
+      contains('live entities use it'),
+    );
+    expect(resources.get('schema_still_registered'), isFalse);
   });
 
   test('Lua plugin groups configure immutable ordered feature sets', () async {
@@ -3850,6 +4031,42 @@ void main() {
       );
     },
   );
+
+  test('Lua transactional command flush rolls back a failed group', () async {
+    final engine = EngineContext();
+    final root = engine.world.create([ScriptProperties()]);
+    final lua = LuaBehaviorRuntime(engine);
+    await lua.load('''
+      Component.define('transaction_marker', { value = 0 })
+      function ready(host)
+        local spawned = Commands.spawn({
+          transaction_marker = { value = 1 },
+        })
+        Commands.add(999999, 'transaction_marker', { value = 2 })
+        local ok = pcall(Commands.apply_transactional)
+        entity_set_property(host, 'transaction_failed', not ok)
+        entity_set_property(host, 'spawn_survived', World.exists(spawned))
+        entity_set_property(host, 'pending_after_failure',
+          World.diagnostics().pending_commands)
+      end
+    ''');
+
+    await lua.ready(root);
+
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('transaction_failed', true),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('spawn_survived', false),
+    );
+    expect(
+      engine.world.get<ScriptProperties>(root).values,
+      containsPair('pending_after_failure', 0),
+    );
+    expect(engine.world.validateStorage().pendingCommands, 0);
+  });
 
   test('Lua batch-patches and unloads entity hierarchies', () async {
     final engine = EngineContext();
@@ -5278,6 +5495,9 @@ void main() {
         )
         entity_set_property(root, 'drone', drone)
         entity_set_property(root, 'prefabs', table.concat(Prefab.names(), ','))
+        local instance = Prefab.instance(drone)
+        entity_set_property(root, 'tracked_wings', #Prefab.instances('wing'))
+        entity_set_property(root, 'left_wing', instance.children.left_wing)
       end
     ''');
 
@@ -5321,6 +5541,83 @@ void main() {
         engine.world.get<ScriptProperties>(root).values['prefabs'],
         'drone,elite_drone,wing',
       );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['tracked_wings'],
+        2,
+      );
+      expect(
+        engine.world.get<ScriptProperties>(root).values['left_wing'],
+        leftWing.id,
+      );
+    },
+  );
+
+  test(
+    'Lua prefab variants diff and propagate without erasing overrides',
+    () async {
+      final engine = EngineContext();
+      final root = engine.world.create([ScriptProperties()]);
+      final tree = SceneTree()..register('/root', root);
+      final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+      await lua.load('''
+      Component.define('stats', { health = 10, damage = 1, armor = 0 })
+      Prefab.define('unit', {
+        components = { stats = { health = 20, damage = 2 } },
+      })
+      Prefab.define_variant('elite', 'unit', {
+        components = { stats = { health = 30 } },
+      })
+
+      function ready(root)
+        local customized = Prefab.instantiate(
+          'elite', '/root/customized', 0, 0, 0,
+          { stats = { health = 50 } }
+        )
+        local inherited = Prefab.instantiate('elite', '/root/inherited', 1, 0, 0)
+        Node.set_value(customized, 'stats', 'damage', 9)
+
+        Prefab.define('unit', {
+          components = { stats = { health = 25, damage = 4, armor = 7 } },
+        })
+        local before = Prefab.instance(customized)
+        local changes = Prefab.diff(customized)
+        local updated = Prefab.propagate('unit')
+        local after = Prefab.instance(customized)
+        local variants = Prefab.variants('unit')
+
+        entity_set_property(root, 'customized', customized)
+        entity_set_property(root, 'inherited', inherited)
+        entity_set_property(root, 'was_stale', before.stale)
+        entity_set_property(root, 'is_stale', after.stale)
+        entity_set_property(root, 'had_stats_diff', changes.components.stats ~= nil)
+        entity_set_property(root, 'updated_count', #updated)
+        entity_set_property(root, 'variant', variants[1])
+        entity_set_property(root, 'tracked_count', #Prefab.instances('elite'))
+      end
+    ''');
+
+      await lua.ready(root);
+
+      const stats = RuntimeComponentKey('node.lua', 'stats');
+      final properties = engine.world.get<ScriptProperties>(root).values;
+      final customized = Entity(properties['customized']! as int);
+      final inherited = Entity(properties['inherited']! as int);
+      expect(engine.world.getRuntime(customized, stats), {
+        'health': 50,
+        'damage': 9,
+        'armor': 7,
+      });
+      expect(engine.world.getRuntime(inherited, stats), {
+        'health': 30,
+        'damage': 4,
+        'armor': 7,
+      });
+      expect(properties, containsPair('was_stale', true));
+      expect(properties, containsPair('is_stale', false));
+      expect(properties, containsPair('had_stats_diff', true));
+      expect(properties, containsPair('updated_count', 2));
+      expect(properties, containsPair('variant', 'elite'));
+      expect(properties, containsPair('tracked_count', 2));
     },
   );
 
@@ -5375,7 +5672,7 @@ void main() {
       function update(root, delta)
         if phase == 0 then
           phase = 1
-          local loaded = Prefab.reload(catalog_handle)
+          local loaded = Prefab.reload(catalog_handle, true)
           local second = Prefab.instantiate('scout', '/root/second', 1, 0, 0)
           entity_set_property(root, 'reloaded_name', loaded.names[1])
           entity_set_property(root, 'second', second)
@@ -5405,6 +5702,14 @@ void main() {
       '''),
     );
     await lua.update(root, 0);
+
+    expect(
+      engine.world.getRuntime(
+        first,
+        const RuntimeComponentKey('node.lua', 'stats'),
+      ),
+      {'health': 20, 'damage': 7},
+    );
 
     final second = tree.getNode('/root/second')!;
     expect(
@@ -5449,6 +5754,151 @@ void main() {
     );
     await app.dispose();
   });
+
+  test(
+    'coordinated prefab reload propagates through attached Lua VMs',
+    () async {
+      final source = MemoryAssetSource({
+        'actors.prefabs.json': utf8.encode('''
+        {"version":1,"prefabs":{"scout":{"components":{"stats":{"health":12}}}}}
+      '''),
+      });
+      final app = GameApp()
+        ..addPlugin(AssetPlugin(source: source))
+        ..addPlugin(const HotReloadPlugin())
+        ..addPlugin(LuaBehaviorPlugin())
+        ..start();
+      final root = app.context.world.create([ScriptProperties()]);
+      final tree = app.context.resources.get<SceneTree>()
+        ..register('/root', root);
+      final runtime = LuaBehaviorRuntime(app.context, sceneTree: tree);
+      await app.context.resources.get<LuaBehaviorScheduler>().attach(
+        entity: root,
+        runtime: runtime,
+        source: '''
+        Component.define('stats', { health = 1 })
+        function ready(root)
+          Prefab.load('actors.prefabs.json')
+          Prefab.instantiate('scout', '/root/first', 0, 0, 0)
+        end
+        function signal_received(root, name, source, payload)
+          if name == 'spawn' then
+            Prefab.instantiate('scout', '/root/second', 1, 0, 0)
+          end
+        end
+      ''',
+      );
+      source.assets['actors.prefabs.json'] = utf8.encode('''
+      {"version":1,"prefabs":{"scout":{"components":{"stats":{"health":20}}}}}
+    ''');
+
+      await app.context.resources.get<HotReloadCoordinator>().reload([
+        HotReloadTarget.asset(
+          'actors.prefabs.json',
+          kind: HotReloadKind.prefab,
+        ),
+      ]);
+      await runtime.signalReceived(
+        root,
+        LuaSignal(name: 'spawn', source: root.id),
+      );
+      app.context.world.flush();
+
+      const stats = RuntimeComponentKey('node.lua', 'stats');
+      expect(
+        app.context.world.getRuntime(tree.getNode('/root/first')!, stats),
+        {'health': 20},
+      );
+      expect(
+        app.context.world.getRuntime(tree.getNode('/root/second')!, stats),
+        {'health': 20},
+      );
+      await app.dispose();
+    },
+  );
+
+  test('coordinated script reload waits for behavior replacement', () async {
+    String script(int version) =>
+        '''
+      function ready(entity)
+        entity_set_property(entity, 'script_version', $version)
+      end
+    ''';
+    final source = MemoryAssetSource({'behavior.lua': utf8.encode(script(1))});
+    final app = GameApp()
+      ..addPlugin(AssetPlugin(source: source))
+      ..addPlugin(const HotReloadPlugin())
+      ..addPlugin(LuaBehaviorPlugin())
+      ..start();
+    final entity = app.context.world.create([
+      ScriptProperties(),
+      const LuaBehaviorScript.asset('behavior.lua'),
+    ]);
+    final attachments = app.context.resources.get<LuaBehaviorAttachments>();
+    await attachments.synchronize(app.context);
+    expect(
+      app.context.world.get<ScriptProperties>(entity).values['script_version'],
+      1,
+    );
+    source.assets['behavior.lua'] = utf8.encode(script(2));
+
+    await app.context.resources.get<HotReloadCoordinator>().reload([
+      HotReloadTarget.asset('behavior.lua', kind: HotReloadKind.script),
+    ]);
+
+    expect(
+      app.context.world.get<ScriptProperties>(entity).values['script_version'],
+      2,
+    );
+    await app.dispose();
+  });
+
+  test(
+    'invalid coordinated script reload preserves asset and behavior',
+    () async {
+      const valid = '''
+      function ready(entity)
+        entity_set_property(entity, 'ready', true)
+      end
+      function update(entity, delta)
+        entity_set_property(entity, 'ticks',
+          (entity_get_property(entity, 'ticks') or 0) + 1)
+      end
+    ''';
+      final source = MemoryAssetSource({'behavior.lua': utf8.encode(valid)});
+      final app = GameApp()
+        ..addPlugin(AssetPlugin(source: source))
+        ..addPlugin(const HotReloadPlugin())
+        ..addPlugin(LuaBehaviorPlugin())
+        ..start();
+      final entity = app.context.world.create([
+        ScriptProperties(),
+        const LuaBehaviorScript.asset('behavior.lua'),
+      ]);
+      await app.context.resources.get<LuaBehaviorAttachments>().synchronize(
+        app.context,
+      );
+      source.assets['behavior.lua'] = utf8.encode('function broken(');
+
+      await expectLater(
+        app.context.resources.get<HotReloadCoordinator>().reload([
+          HotReloadTarget.asset('behavior.lua', kind: HotReloadKind.script),
+        ]),
+        throwsA(isA<HotReloadFailure>()),
+      );
+
+      final assets = app.context.resources.get<AssetServer>();
+      final handle = assets.load<TextAsset>('behavior.lua');
+      expect(assets.get(handle)?.text, valid);
+      app.update(1 / 60);
+      await app.context.resources.get<LuaBehaviorScheduler>().idle;
+      expect(
+        app.context.world.get<ScriptProperties>(entity).values['ticks'],
+        1,
+      );
+      await app.dispose();
+    },
+  );
 
   test('Lua command-buffers data prefab hierarchies from systems', () async {
     final engine = EngineContext();
@@ -5718,6 +6168,42 @@ void main() {
       ),
       {'stage': 4, 'active': false},
     );
+  });
+
+  test('Lua owns incremental save slots without Dart game glue', () async {
+    final engine = EngineContext();
+    final tree = SceneTree();
+    final root = engine.world.create([
+      ScriptProperties({'chapter': 4}),
+    ]);
+    tree.register('/root/hero', root);
+    final lua = LuaBehaviorRuntime(engine, sceneTree: tree);
+    await lua.load('''
+      function ready(entity)
+        local first = SaveGame.save('campaign', { entity })
+        assert(first.revision == 1)
+        entity_set_property(entity, 'chapter', 9)
+        local second = SaveGame.save('campaign', { entity })
+        assert(second.revision == 2 and second.increment_count == 1)
+
+        local portable = SaveGame.export('campaign')
+        assert(SaveGame.remove('campaign'))
+        SaveGame.import('restored', portable)
+        local slots = SaveGame.slots()
+        assert(#slots == 1 and slots[1].name == 'restored')
+        local entities = SaveGame.restore('restored', {
+          path_prefix = '/root/checkpoint',
+        })
+        entity_set_property(entity, 'loaded_entity', entities[1])
+      end
+    ''');
+
+    await lua.ready(root);
+
+    final values = engine.world.get<ScriptProperties>(root).values;
+    final restored = Entity((values['loaded_entity']! as num).toInt());
+    expect(engine.world.get<ScriptProperties>(restored).values['chapter'], 9);
+    expect(tree.getNode('/root/checkpoint/hero'), restored);
   });
 
   test(

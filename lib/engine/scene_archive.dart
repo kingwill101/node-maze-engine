@@ -8,6 +8,60 @@ import 'world.dart';
 
 typedef SceneArchiveEncoder<T extends Object> = Object? Function(T component);
 typedef SceneArchiveDecoder<T extends Object> = T Function(Object? data);
+typedef SceneArchiveMigration = Map<String, Object?> Function(
+  Map<String, Object?> archive,
+);
+
+/// Controls how restore handles native components whose plugin is unavailable.
+enum UnknownSceneComponentPolicy {
+  /// Retain the portable payload on the entity so a later save does not lose it.
+  preserve,
+
+  /// Ignore unavailable component payloads.
+  discard,
+
+  /// Reject the archive before mutating the world.
+  reject,
+}
+
+/// Portable native component payloads retained while their plugin is absent.
+class PreservedSceneComponents {
+  factory PreservedSceneComponents(Map<String, Object?> values) {
+    return PreservedSceneComponents._(
+      Map.unmodifiable(
+        (SceneArchive._portable(values)! as Map).cast<String, Object?>(),
+      ),
+    );
+  }
+
+  const PreservedSceneComponents._(this.values);
+
+  final Map<String, Object?> values;
+}
+
+/// Ordered archive-schema migrations supplied by games and plugins.
+class SceneArchiveMigrationRegistry {
+  final Map<int, SceneArchiveMigration> _migrations = {};
+
+  Iterable<int> get sourceVersions {
+    final result = _migrations.keys.toList(growable: false)..sort();
+    return result;
+  }
+
+  void register(int fromVersion, SceneArchiveMigration migration) {
+    if (fromVersion <= 0) {
+      throw ArgumentError.value(fromVersion, 'fromVersion', 'Must be positive');
+    }
+    if (_migrations.containsKey(fromVersion)) {
+      throw StateError(
+        'Scene archive migration $fromVersion -> ${fromVersion + 1} is already registered',
+      );
+    }
+    _migrations[fromVersion] = migration;
+  }
+
+  SceneArchiveMigration? from(int version) => _migrations[version];
+}
 
 /// Type-erased serialization contract installed by an engine plugin.
 abstract interface class SceneArchiveComponentCodec {
@@ -72,6 +126,16 @@ class SceneArchiveCodecRegistry {
     _byType[codec.componentType] = codec;
   }
 
+  bool unregister(SceneArchiveComponentCodec codec) {
+    if (!identical(_byName[codec.name], codec) ||
+        !identical(_byType[codec.componentType], codec)) {
+      return false;
+    }
+    _byName.remove(codec.name);
+    _byType.remove(codec.componentType);
+    return true;
+  }
+
   SceneArchiveComponentCodec? byName(String name) => _byName[name];
 }
 
@@ -86,12 +150,18 @@ class SceneArchiveRestoreResult {
 
 /// Versioned serialization for backend-neutral, script-authored scene data.
 class SceneArchive {
-  const SceneArchive([this.registry]);
+  const SceneArchive([
+    this.registry,
+    this.migrations,
+    this.unknownComponentPolicy = UnknownSceneComponentPolicy.preserve,
+  ]);
 
   final SceneArchiveCodecRegistry? registry;
+  final SceneArchiveMigrationRegistry? migrations;
+  final UnknownSceneComponentPolicy unknownComponentPolicy;
 
   static const format = 'node.scene';
-  static const version = 1;
+  static const version = 2;
 
   Map<String, Object?> capture(
     World world,
@@ -121,10 +191,8 @@ class SceneArchive {
     Map<Object?, Object?> archive, {
     String? pathPrefix,
   }) {
-    if (archive['format'] != format || archive['version'] != version) {
-      throw const FormatException('Unsupported Node scene archive');
-    }
-    final records = _list(archive['entities']);
+    final migrated = migrate(archive);
+    final records = _list(migrated['entities']);
     final normalizedPrefix = pathPrefix == null
         ? null
         : SceneTree.normalize(pathPrefix);
@@ -173,27 +241,72 @@ class SceneArchive {
       }
     }
     _validateHierarchy(pending);
-    final byLocalId = <int, Entity>{
-      for (final item in pending) item.localId: world.reserve(),
-    };
-    for (final item in pending) {
-      final entity = byLocalId[item.localId]!;
-      world.materialize(entity, item.components);
-      if (item.runtimeComponents.isNotEmpty) {
-        world.patchRuntime(entity, upsert: item.runtimeComponents);
+    final byLocalId = <int, Entity>{};
+    try {
+      return world.transaction((world) {
+        byLocalId.addAll({
+          for (final item in pending) item.localId: world.reserve(),
+        });
+        for (final item in pending) {
+          final entity = byLocalId[item.localId]!;
+          world.materialize(entity, item.components);
+          if (item.runtimeComponents.isNotEmpty) {
+            world.patchRuntime(entity, upsert: item.runtimeComponents);
+          }
+          if (item.path != null) tree.register(item.path!, entity);
+        }
+        for (final item in pending) {
+          final rawParent = item.record['parent'];
+          if (rawParent == null) continue;
+          setParentInWorld(
+            world,
+            byLocalId[item.localId]!,
+            byLocalId[_integer(rawParent, 'parent id')]!,
+          );
+        }
+        return SceneArchiveRestoreResult(Map.unmodifiable(byLocalId));
+      });
+    } catch (_) {
+      for (final entity in byLocalId.values) {
+        tree.unregister(entity);
       }
-      if (item.path != null) tree.register(item.path!, entity);
+      rethrow;
     }
-    for (final item in pending) {
-      final rawParent = item.record['parent'];
-      if (rawParent == null) continue;
-      setParentInWorld(
-        world,
-        byLocalId[item.localId]!,
-        byLocalId[_integer(rawParent, 'parent id')]!,
+  }
+
+  /// Returns a detached current-version archive, applying every required
+  /// migration without mutating the caller's data.
+  Map<String, Object?> migrate(Map<Object?, Object?> archive) {
+    var current = _stringMap(archive);
+    if (current['format'] != format) {
+      throw const FormatException('Unsupported Node scene archive format');
+    }
+    var currentVersion = _integer(current['version'], 'archive version');
+    if (currentVersion <= 0 || currentVersion > version) {
+      throw FormatException(
+        'Unsupported Node scene archive version $currentVersion',
       );
     }
-    return SceneArchiveRestoreResult(Map.unmodifiable(byLocalId));
+    while (currentVersion < version) {
+      final migration = migrations?.from(currentVersion);
+      if (migration == null && currentVersion != 1) {
+        throw FormatException(
+          'Missing scene archive migration $currentVersion -> ${currentVersion + 1}',
+        );
+      }
+      final migrated = migration == null
+          ? <String, Object?>{...current, 'version': currentVersion + 1}
+          : migration(_stringMap(current));
+      current = _stringMap(migrated);
+      if (current['format'] != format ||
+          current['version'] != currentVersion + 1) {
+        throw FormatException(
+          'Scene archive migration $currentVersion must produce version ${currentVersion + 1}',
+        );
+      }
+      currentVersion++;
+    }
+    return Map.unmodifiable(current);
   }
 
   Map<String, Object?> _captureEntity(
@@ -253,7 +366,9 @@ class SceneArchive {
           },
       ];
     }
-    final nativeComponents = <String, Object?>{};
+    final nativeComponents = <String, Object?>{
+      ...?world.maybeGet<PreservedSceneComponents>(entity)?.values,
+    };
     for (final codec
         in registry?.codecs ?? const <SceneArchiveComponentCodec>[]) {
       final component = world.maybeGetType(entity, codec.componentType);
@@ -306,14 +421,27 @@ class SceneArchive {
       yield ScriptComponents(values);
     }
     if (record['native_components'] case final raw?) {
+      final preserved = <String, Object?>{};
       for (final entry in _map(raw).entries) {
         final codec = registry?.byName(entry.key);
         if (codec == null) {
-          throw FormatException(
-            'No scene archive codec is registered for `${entry.key}`',
-          );
+          switch (unknownComponentPolicy) {
+            case UnknownSceneComponentPolicy.preserve:
+              preserved[entry.key] = _portable(entry.value);
+              continue;
+            case UnknownSceneComponentPolicy.discard:
+              continue;
+            case UnknownSceneComponentPolicy.reject:
+              throw FormatException(
+                'No scene archive codec is registered for `${entry.key}`',
+              );
+          }
+        } else {
+          yield codec.decode(_portable(entry.value));
         }
-        yield codec.decode(_portable(entry.value));
+      }
+      if (preserved.isNotEmpty) {
+        yield PreservedSceneComponents(preserved);
       }
     }
   }

@@ -4,6 +4,8 @@
 ---Generator: lualike.docs
 ---Schema: 2
 
+---@alias HotReloadKind "asset"|"scene"|"prefab"|"script"|"material"|"shader" Asset-backed category accepted by HotReload.path.
+
 ---@alias ComponentBundle {[string]:table} Component names mapped to reflected field values.
 
 ---@alias TimerClock "frame"|"fixed" Scaled clock driving a Lua timer.
@@ -310,6 +312,13 @@
 ---@field z? number # Z offset from the parent instance.
 ---@field components? ComponentBundle # Per-child component overrides.
 
+---@class RelationEdge
+---One directed entity relation and its optional payload.
+---
+---@field source integer # Source entity identifier.
+---@field target integer # Target entity identifier.
+---@field value any # Relation payload.
+
 ---@class PrefabDefinition
 ---Inspectable entity template with inheritance and child composition.
 ---
@@ -327,6 +336,33 @@
 ---@field y? number # Root Y position.
 ---@field z? number # Root Z position.
 ---@field components? ComponentBundle # Per-root component overrides.
+
+---@class PrefabInstanceInfo
+---Tracked provenance for one live data-prefab instance.
+---
+---@field entity integer # Live entity id.
+---@field prefab string # Instantiated prefab name.
+---@field path string # Registered scene path.
+---@field revision integer # Last applied registry revision.
+---@field current_revision integer # Current registry revision.
+---@field stale boolean # Whether this prefab or an ancestor changed.
+---@field overrides ComponentBundle # Explicit per-instance overrides.
+---@field children {[string]:integer} # Tracked composed child entities.
+
+---@class PrefabComponentDiff
+---Three-way editor values for one changed component.
+---
+---@field previous? table|nil # Previously applied prefab value.
+---@field current? table|nil # Current live component value.
+---@field prefab? table|nil # Value resolved from the current prefab.
+
+---@class PrefabInstanceDiff
+---Inspectable differences between a live entity and its prefab.
+---
+---@field entity integer # Live entity id.
+---@field prefab string # Prefab name.
+---@field stale boolean # Whether a relevant definition changed.
+---@field components {[string]:PrefabComponentDiff} # Changed components by reflected name.
 
 ---@class ComponentBatchPatch
 ---One entity and component bundle in a deferred batch patch.
@@ -1895,6 +1931,13 @@
 ---@field rolloff_factor? number # Attenuation curve steepness.
 ---@field doppler_factor? number # Doppler strength; zero disables it.
 
+---@class HotReloadResult
+---Completed application hot-reload transaction.
+---
+---@field revision integer # Monotonic reload revision.
+---@field targets string[] # Dependency-ordered target identifiers.
+---@field microseconds integer # Total coordinator execution time.
+
 ---@type table
 World = World or {}
 
@@ -2898,6 +2941,23 @@ function Assets.scope_release(scope) end
 function Assets.collect_unused() end
 
 ---@type table
+HotReload = HotReload or {}
+
+---@nodiscard
+---Reloads an asset-backed script, scene, prefab, material, or shader.
+---@param kind HotReloadKind # Reload target category.
+---@param path string # Logical asset path.
+function HotReload.path(kind, path) end
+
+---@nodiscard
+---Returns the latest application hot-reload revision.
+function HotReload.revision() end
+
+---@nodiscard
+---Reports whether the shared coordinator is applying a plan.
+function HotReload.is_reloading() end
+
+---@type table
 EnvironmentAssets = EnvironmentAssets or {}
 
 ---@async
@@ -3140,6 +3200,25 @@ function Timer.pause(name) end
 ---Resumes one timer.
 ---@param name string # Timer name.
 function Timer.resume(name) end
+
+---@type table
+Random = Random or {}
+
+---@nodiscard
+---Returns an integer in the range zero (inclusive) to max (exclusive).
+---@param stream string # Independent stream name.
+---@param max integer # Exclusive positive upper bound.
+function Random.integer(stream, max) end
+
+---@nodiscard
+---Returns a number in the range zero (inclusive) to one (exclusive).
+---@param stream string # Independent stream name.
+function Random.number(stream) end
+
+---@nodiscard
+---Returns a deterministic boolean from a named stream.
+---@param stream string # Independent stream name.
+function Random.boolean(stream) end
 
 ---@type table
 Event = Event or {}
@@ -3471,6 +3550,46 @@ function SceneArchive.encode(archive) end
 function SceneArchive.decode(source) end
 
 ---@type table
+SaveGame = SaveGame or {}
+
+---@nodiscard
+---Captures the world into a named incremental slot.
+---@param slot string # Save slot name.
+---@param entities? integer[]|nil # Optional entity selection.
+function SaveGame.save(slot, entities) end
+
+---@nodiscard
+---Restores a named slot into the current world.
+---@param slot string # Save slot name.
+---@param options? SceneArchiveRestoreOptions|nil # Optional path remapping.
+function SaveGame.restore(slot, options) end
+
+---@nodiscard
+---Materializes the current archive for a slot.
+---@param slot string # Save slot name.
+function SaveGame.data(slot) end
+
+---@nodiscard
+---Lists save slots and incremental storage diagnostics.
+function SaveGame.slots() end
+
+---@nodiscard
+---Deletes a named save slot.
+---@param slot string # Save slot name.
+function SaveGame.remove(slot) end
+
+---@nodiscard
+---Exports a portable checkpoint-and-delta slot.
+---@param slot string # Save slot name.
+function SaveGame.export(slot) end
+
+---@nodiscard
+---Imports and validates a portable save slot.
+---@param slot string # Destination slot name.
+---@param data table # Exported slot data.
+function SaveGame.import(slot, data) end
+
+---@type table
 Commands = Commands or {}
 
 ---Sets or clears the world fallback for deferred command failures.
@@ -3479,6 +3598,9 @@ function Commands.set_error_handler(handler) end
 
 ---Immediately applies all queued structural commands.
 function Commands.apply_deferred() end
+
+---Atomically applies all queued structural commands and rolls the group back if any command or observer fails.
+function Commands.apply_transactional() end
 
 ---@nodiscard
 ---Reserves an entity and queues materialization of its component bundle.
@@ -3571,6 +3693,25 @@ function App.configure_set(name, schedule, options) end
 ---@param plugin fun()|LuaPlugin # Builder or full lifecycle definition.
 ---@return boolean # True when installed; false when already present.
 function App.add_plugin(name, plugin) end
+
+---@nodiscard
+---Loads a plugin at runtime and immediately runs its finish hook.
+---@param name string # Stable plugin identity.
+---@param plugin fun()|LuaPlugin # Builder or full lifecycle definition.
+function App.load_plugin(name, plugin) end
+
+---@nodiscard
+---Cleans up a plugin and removes its owned systems, sets, schedules, components, and modules.
+---@param name string # Installed plugin identity.
+---@param cascade? boolean|nil # Also unload dependent plugins.
+function App.unload_plugin(name, cascade) end
+
+---@nodiscard
+---Unloads and replaces an installed plugin.
+---@param name string # Stable plugin identity.
+---@param plugin fun()|LuaPlugin # Replacement plugin.
+---@param cascade? boolean|nil # Also unload dependent plugins.
+function App.reload_plugin(name, plugin, cascade) end
 
 ---@nodiscard
 ---Tests whether a Lua plugin is installed.
@@ -3695,6 +3836,69 @@ function PluginGroup.add_after(group, target, plugin) end
 function PluginGroup.members(group) end
 
 ---@type table
+Relation = Relation or {}
+
+---@nodiscard
+---Creates or replaces a directed relation edge.
+---@param name string # Relation type name.
+---@param source integer # Live source entity.
+---@param target integer # Live target entity.
+---@param value any # Edge payload.
+function Relation.set(name, source, target, value) end
+
+---@nodiscard
+---Removes a directed relation edge.
+---@param name string # Relation type name.
+---@param source integer # Source entity.
+---@param target integer # Target entity.
+function Relation.remove(name, source, target) end
+
+---@nodiscard
+---Tests whether a directed edge exists.
+---@param name string # Relation type name.
+---@param source integer # Source entity.
+---@param target integer # Target entity.
+function Relation.has(name, source, target) end
+
+---@nodiscard
+---Reads an edge payload, or nil when absent.
+---@param name string # Relation type name.
+---@param source integer # Source entity.
+---@param target integer # Target entity.
+function Relation.get(name, source, target) end
+
+---@nodiscard
+---Returns stable outgoing targets.
+---@param name string # Relation type name.
+---@param source integer # Source entity.
+function Relation.targets(name, source) end
+
+---@nodiscard
+---Returns stable incoming sources.
+---@param name string # Relation type name.
+---@param target integer # Target entity.
+function Relation.sources(name, target) end
+
+---@nodiscard
+---Returns stable source, target, and value edge records.
+---@param name string # Relation type name.
+function Relation.edges(name) end
+
+---@nodiscard
+---Traverses outgoing edges breadth-first.
+---@param name string # Relation type name.
+---@param source integer # Traversal origin.
+---@param max_depth? integer|nil # Optional depth limit.
+function Relation.reachable(name, source, max_depth) end
+
+---@nodiscard
+---Returns a shortest directed path or nil.
+---@param name string # Relation type name.
+---@param source integer # Path origin.
+---@param target integer # Path destination.
+function Relation.path(name, source, target) end
+
+---@type table
 Prefab = Prefab or {}
 
 ---Registers a named prefab factory or data template.
@@ -3706,6 +3910,12 @@ function Prefab.define(name, definition) end
 ---Tests whether a prefab is registered.
 ---@param name string # Prefab name.
 function Prefab.has(name) end
+
+---Defines a named variant inheriting from a base prefab.
+---@param name string # New variant name.
+---@param base string # Existing base prefab.
+---@param definition PrefabDefinition # Variant overrides.
+function Prefab.define_variant(name, base, definition) end
 
 ---@nodiscard
 ---Instantiates a prefab under a scene path.
@@ -3727,6 +3937,31 @@ function Prefab.names() end
 function Prefab.inspect(name) end
 
 ---@nodiscard
+---Returns every direct or inherited variant.
+---@param name string # Base prefab name.
+function Prefab.variants(name) end
+
+---@nodiscard
+---Returns tracked provenance for a live prefab instance.
+---@param entity integer # Live prefab entity.
+function Prefab.instance(entity) end
+
+---@nodiscard
+---Returns tracked live prefab entities.
+---@param name? string # Optional exact prefab name.
+function Prefab.instances(name) end
+
+---@nodiscard
+---Compares a live instance with its current prefab.
+---@param entity integer # Live prefab entity.
+function Prefab.diff(entity) end
+
+---@nodiscard
+---Three-way merges a prefab revision into tracked instances.
+---@param name string # Changed base or variant name.
+function Prefab.propagate(name) end
+
+---@nodiscard
 ---Atomically registers a named table of data prefabs.
 ---@param definitions {[string]:PrefabDefinition} # Prefab definitions keyed by name.
 function Prefab.define_all(definitions) end
@@ -3739,7 +3974,8 @@ function Prefab.load(path) end
 ---@nodiscard
 ---Reloads a previously loaded JSON prefab catalog.
 ---@param handle integer # Text asset handle returned by load.
-function Prefab.reload(handle) end
+---@param propagate? boolean # Live-update tracked instances after validation.
+function Prefab.reload(handle, propagate) end
 
 ---@nodiscard
 ---Reserves and command-buffers a data-prefab hierarchy.

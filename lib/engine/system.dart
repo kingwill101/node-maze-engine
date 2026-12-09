@@ -9,6 +9,72 @@ abstract interface class EngineSystem {
   void update(EngineContext context, double deltaSeconds);
 }
 
+/// A system whose pure worker phase may execute concurrently in an isolate.
+///
+/// [prepare] snapshots all ECS input on the main isolate. [execute] must only
+/// use that sendable snapshot and return a sendable result. [apply] merges the
+/// result into the live world at a deterministic schedule boundary.
+abstract class ParallelEngineSystem implements EngineSystem {
+  const ParallelEngineSystem();
+
+  Object? prepare(EngineContext context, double deltaSeconds);
+  FutureOr<Object?> execute(Object? input);
+  void apply(EngineContext context, Object? output);
+
+  /// Disable only for cooperative web work or deliberately async I/O work.
+  bool get useIsolate => true;
+
+  @override
+  void update(EngineContext context, double deltaSeconds) {
+    throw StateError(
+      'ParallelEngineSystem requires runParallel/updateParallel execution',
+    );
+  }
+}
+
+typedef ParallelPrepare<I> = I Function(
+  EngineContext context,
+  double deltaSeconds,
+);
+typedef ParallelExecute<I, O> = FutureOr<O> Function(I input);
+typedef ParallelApply<O> = void Function(EngineContext context, O output);
+
+/// Typed functional adapter for worker-safe parallel systems.
+final class WorkerSystem<I, O> extends ParallelEngineSystem {
+  const WorkerSystem({
+    required ParallelPrepare<I> prepare,
+    required ParallelExecute<I, O> execute,
+    required ParallelApply<O> apply,
+    bool isolate = true,
+  }) : this._(prepare, execute, apply, isolate);
+
+  const WorkerSystem._(
+    this._prepare,
+    this._execute,
+    this._apply,
+    this._isolate,
+  );
+
+  final ParallelPrepare<I> _prepare;
+  final ParallelExecute<I, O> _execute;
+  final ParallelApply<O> _apply;
+  final bool _isolate;
+
+  @override
+  bool get useIsolate => _isolate;
+
+  @override
+  I prepare(EngineContext context, double deltaSeconds) =>
+      _prepare(context, deltaSeconds);
+
+  @override
+  FutureOr<O> execute(Object? input) => _execute(input as I);
+
+  @override
+  void apply(EngineContext context, Object? output) =>
+      _apply(context, output as O);
+}
+
 /// Explicit schedule synchronization point for queued structural mutations.
 ///
 /// Systems ordered after this marker observe commands emitted by systems

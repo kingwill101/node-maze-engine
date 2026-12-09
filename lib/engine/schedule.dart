@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'system.dart';
 import 'resources.dart';
+import 'task_executor.dart';
 
 abstract interface class ScheduleKey {
   String get name;
@@ -240,6 +241,27 @@ typedef _ScheduleGraph = ({
   Map<SystemConfig, int> indegree,
 });
 
+final class _ParallelWork {
+  const _ParallelWork(this.config, this.system, this.input, this.watch);
+  final SystemConfig config;
+  final ParallelEngineSystem system;
+  final Object? input;
+  final Stopwatch watch;
+}
+
+final class _ParallelOutcome {
+  const _ParallelOutcome.success(this.work, this.output)
+    : error = null,
+      stackTrace = null;
+  const _ParallelOutcome.failure(this.work, this.error, this.stackTrace)
+    : output = null;
+
+  final _ParallelWork work;
+  final Object? output;
+  final Object? error;
+  final StackTrace? stackTrace;
+}
+
 RunCondition resourceExists<T extends Object>() =>
     (context) => context.resources.contains<T>();
 
@@ -336,7 +358,7 @@ class EngineSchedule {
   Iterable<SystemConfig> get systems => List.unmodifiable(_systems);
   Iterable<SystemSetConfig> get sets => List.unmodifiable(_sets.values);
 
-  void add(SystemConfig config) {
+  SystemConfig add(SystemConfig config) {
     final snapshot = config._snapshot();
     if (snapshot.label != null &&
         _systems.any((system) => system.label == snapshot.label)) {
@@ -347,6 +369,44 @@ class EngineSchedule {
       _sets.putIfAbsent(set, () => SystemSetConfig(name: set));
     }
     _compiled = null;
+    return snapshot;
+  }
+
+  /// Removes one exact registration and disposes its initialized local state.
+  Future<bool> remove(SystemConfig config) async {
+    if (!_systems.remove(config)) return false;
+    if (_initializedLocals.remove(config) && config.system is LocalSystem) {
+      await (config.system as LocalSystem).disposeLocal(_localStates[config]);
+    }
+    _localStates.remove(config);
+    _diagnostics.remove(config);
+    for (final set in config.inSets) {
+      if (!_configuredSets.contains(set) &&
+          !_systems.any((candidate) => candidate.inSets.contains(set))) {
+        _sets.remove(set);
+      }
+    }
+    _compiled = null;
+    return true;
+  }
+
+  bool removeUninitialized(SystemConfig config) {
+    if (_initializedLocals.contains(config)) {
+      throw StateError('System ${_systemName(config)} has initialized state');
+    }
+    final removed = _systems.remove(config);
+    if (removed) {
+      _localStates.remove(config);
+      _diagnostics.remove(config);
+      for (final set in config.inSets) {
+        if (!_configuredSets.contains(set) &&
+            !_systems.any((candidate) => candidate.inSets.contains(set))) {
+          _sets.remove(set);
+        }
+      }
+      _compiled = null;
+    }
+    return removed;
   }
 
   void configureSet(SystemSetConfig config) {
@@ -357,6 +417,14 @@ class EngineSchedule {
     }
     _sets[snapshot.name] = snapshot;
     _compiled = null;
+  }
+
+  bool removeSet(String name) {
+    if (_systems.any((system) => system.inSets.contains(name))) return false;
+    final removed = _sets.remove(name) != null;
+    _configuredSets.remove(name);
+    if (removed) _compiled = null;
+    return removed;
   }
 
   void run(
@@ -377,6 +445,247 @@ class EngineSchedule {
         _maxElapsed = scheduleWatch.elapsed;
       }
     }
+  }
+
+  /// Runs conflict-free schedule layers concurrently where systems explicitly
+  /// implement [ParallelEngineSystem]. Ordinary systems remain on the main
+  /// isolate but overlap worker phases when their declared accesses permit it.
+  Future<void> runParallel(
+    EngineContext context,
+    double deltaSeconds, {
+    String diagnosticName = 'schedule',
+  }) async {
+    _diagnosticName = diagnosticName;
+    final scheduleWatch = Stopwatch()..start();
+    try {
+      await _runParallel(context, deltaSeconds);
+    } finally {
+      scheduleWatch.stop();
+      _runs++;
+      _lastElapsed = scheduleWatch.elapsed;
+      _totalElapsed += scheduleWatch.elapsed;
+      if (scheduleWatch.elapsed > _maxElapsed) {
+        _maxElapsed = scheduleWatch.elapsed;
+      }
+    }
+  }
+
+  Future<void> _runParallel(EngineContext context, double deltaSeconds) async {
+    final plan = compile();
+    if (ambiguityDetection == ScheduleAmbiguityDetection.error &&
+        plan.ambiguities.isNotEmpty) {
+      final conflict = plan.ambiguities.first;
+      throw StateError(
+        'Unordered system ambiguity between '
+        '${_systemName(conflict.first)} and ${_systemName(conflict.second)}: '
+        '${conflict.reason}',
+      );
+    }
+    final setConditions = <String, bool>{
+      for (final entry in _sets.entries)
+        entry.key: entry.value.runIf?.call(context) ?? true,
+    };
+    for (final batch in plan.batches) {
+      final workers = <_ParallelWork>[];
+      final main = <SystemConfig>[];
+      for (final config in batch) {
+        final diagnostic = _diagnostics.putIfAbsent(
+          config,
+          () => _MutableSystemDiagnostic(_systemName(config)),
+        );
+        final enabled =
+            config.inSets.every((set) => setConditions[set] ?? true) &&
+            (config.runIf?.call(context) ?? true);
+        if (!enabled) {
+          diagnostic.skips++;
+          continue;
+        }
+        final system = config.system;
+        if (system is ParallelEngineSystem) {
+          final watch = Stopwatch()..start();
+          try {
+            workers.add(
+              _ParallelWork(
+                config,
+                system,
+                system.prepare(context, deltaSeconds),
+                watch,
+              ),
+            );
+          } catch (error, stackTrace) {
+            watch.stop();
+            _completeDiagnostic(diagnostic, watch.elapsed, failed: true);
+            if (!_continueAfterFailure(
+              context,
+              config,
+              deltaSeconds,
+              error,
+              stackTrace,
+            )) {
+              Error.throwWithStackTrace(error, stackTrace);
+            }
+          }
+        } else {
+          main.add(config);
+        }
+      }
+
+      final pending = <Future<_ParallelOutcome>>[
+        for (final work in workers) _executeWorker(work),
+      ];
+      Object? mainError;
+      StackTrace? mainStackTrace;
+      for (final config in main) {
+        try {
+          _runMainSystem(context, deltaSeconds, config);
+        } catch (error, stackTrace) {
+          mainError ??= error;
+          mainStackTrace ??= stackTrace;
+          break;
+        }
+      }
+      final outcomes = await Future.wait(pending);
+      if (mainError != null) {
+        for (final outcome in outcomes) {
+          final work = outcome.work;
+          work.watch.stop();
+          _completeDiagnostic(
+            _diagnostics[work.config]!,
+            work.watch.elapsed,
+            failed: outcome.error != null,
+          );
+        }
+        Error.throwWithStackTrace(mainError, mainStackTrace!);
+      }
+      Object? workerError;
+      StackTrace? workerStackTrace;
+      for (final outcome in outcomes) {
+        final work = outcome.work;
+        final diagnostic = _diagnostics[work.config]!;
+        var failed = outcome.error != null;
+        if (workerError != null) {
+          work.watch.stop();
+          _completeDiagnostic(diagnostic, work.watch.elapsed, failed: failed);
+          continue;
+        }
+        if (outcome.error != null) {
+          if (!_continueAfterFailure(
+            context,
+            work.config,
+            deltaSeconds,
+            outcome.error!,
+            outcome.stackTrace!,
+          )) {
+            workerError = outcome.error;
+            workerStackTrace = outcome.stackTrace;
+          }
+        } else {
+          try {
+            work.system.apply(context, outcome.output);
+          } catch (error, stackTrace) {
+            failed = true;
+            if (!_continueAfterFailure(
+              context,
+              work.config,
+              deltaSeconds,
+              error,
+              stackTrace,
+            )) {
+              workerError = error;
+              workerStackTrace = stackTrace;
+            }
+          }
+        }
+        work.watch.stop();
+        _completeDiagnostic(diagnostic, work.watch.elapsed, failed: failed);
+      }
+      if (workerError != null) {
+        Error.throwWithStackTrace(workerError, workerStackTrace!);
+      }
+    }
+  }
+
+  Future<_ParallelOutcome> _executeWorker(_ParallelWork work) async {
+    try {
+      final system = work.system;
+      final input = work.input;
+      final output = system.useIsolate
+          ? await runTaskIsolated(() => system.execute(input))
+          : await Future<Object?>.sync(() => system.execute(input));
+      return _ParallelOutcome.success(work, output);
+    } catch (error, stackTrace) {
+      return _ParallelOutcome.failure(work, error, stackTrace);
+    }
+  }
+
+  void _runMainSystem(
+    EngineContext context,
+    double deltaSeconds,
+    SystemConfig config,
+  ) {
+    final diagnostic = _diagnostics[config]!;
+    final watch = Stopwatch()..start();
+    var failed = false;
+    try {
+      final system = config.system;
+      if (system is LocalSystem) {
+        if (_initializedLocals.add(config)) {
+          _localStates[config] = system.createLocalState();
+        }
+        system.updateWithLocal(context, deltaSeconds, _localStates[config]);
+      } else {
+        system.update(context, deltaSeconds);
+      }
+    } catch (error, stackTrace) {
+      failed = true;
+      if (!_continueAfterFailure(
+        context,
+        config,
+        deltaSeconds,
+        error,
+        stackTrace,
+      )) {
+        Error.throwWithStackTrace(error, stackTrace);
+      }
+    } finally {
+      watch.stop();
+      _completeDiagnostic(diagnostic, watch.elapsed, failed: failed);
+    }
+  }
+
+  bool _continueAfterFailure(
+    EngineContext context,
+    SystemConfig config,
+    double deltaSeconds,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    final handler =
+        config.onError ??
+        context.resources.maybeGet<FallbackSystemErrorHandler>()?.handler;
+    return handler?.call(
+          SystemFailure(
+            context: context,
+            system: config.system,
+            name: _systemName(config),
+            deltaSeconds: deltaSeconds,
+            error: error,
+            stackTrace: stackTrace,
+          ),
+        ) ==
+        SystemErrorDirective.continueSchedule;
+  }
+
+  void _completeDiagnostic(
+    _MutableSystemDiagnostic diagnostic,
+    Duration elapsed, {
+    required bool failed,
+  }) {
+    diagnostic.runs++;
+    if (failed) diagnostic.failures++;
+    diagnostic.lastElapsed = elapsed;
+    diagnostic.totalElapsed += elapsed;
+    if (elapsed > diagnostic.maxElapsed) diagnostic.maxElapsed = elapsed;
   }
 
   void _run(EngineContext context, double deltaSeconds) {
@@ -724,6 +1033,8 @@ class Schedules {
   final Map<ScheduleKey, EngineSchedule> _values = {};
   final Set<ScheduleKey> _active = {};
 
+  bool isActive(ScheduleKey label) => _active.contains(label);
+
   Iterable<ScheduleKey> get labels => List.unmodifiable(_values.keys);
 
   bool contains(ScheduleKey label) => _values.containsKey(label);
@@ -749,6 +1060,15 @@ class Schedules {
     return value;
   }
 
+  Future<EngineSchedule?> remove(ScheduleKey label) async {
+    if (_active.contains(label)) {
+      throw StateError('Cannot remove active schedule ${label.name}');
+    }
+    final removed = _values.remove(label);
+    if (removed != null) await removed.dispose();
+    return removed;
+  }
+
   void run(ScheduleKey label, EngineContext context, double deltaSeconds) {
     final schedule = get(label);
     if (!_active.add(label)) {
@@ -756,6 +1076,27 @@ class Schedules {
     }
     try {
       schedule.run(context, deltaSeconds, diagnosticName: label.name);
+    } finally {
+      _active.remove(label);
+    }
+  }
+
+  /// Runs [label] using its conflict-free worker batches.
+  Future<void> runParallel(
+    ScheduleKey label,
+    EngineContext context,
+    double deltaSeconds,
+  ) async {
+    final schedule = get(label);
+    if (!_active.add(label)) {
+      throw StateError('Recursive schedule execution: ${label.name}');
+    }
+    try {
+      await schedule.runParallel(
+        context,
+        deltaSeconds,
+        diagnosticName: label.name,
+      );
     } finally {
       _active.remove(label);
     }

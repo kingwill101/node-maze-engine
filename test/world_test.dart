@@ -474,6 +474,34 @@ void main() {
     expect(world.validateStorage().reservedEntities, 0);
   });
 
+  test('failed immediate batch reservation returns every entity slot', () {
+    final world = World(maxEntityIndex: 1);
+
+    expect(() => world.createBatch([const [], const []]), throwsStateError);
+    expect(world.validateStorage().entities, 0);
+    expect(world.validateStorage().reservedEntities, 0);
+
+    final entity = world.create();
+    expect(entity.index, 1);
+    expect(world.isAlive(entity), isTrue);
+  });
+
+  test('failed deferred batch reservation returns every entity slot', () {
+    final world = World(maxEntityIndex: 1);
+
+    expect(
+      () => Commands(world).spawnBatch([const [], const []]),
+      throwsStateError,
+    );
+    expect(world.validateStorage().entities, 0);
+    expect(world.validateStorage().reservedEntities, 0);
+    expect(world.validateStorage().pendingCommands, 0);
+
+    expect(world.isAlive(Commands(world).spawn()), isFalse);
+    world.flush();
+    expect(world.validateStorage().entities, 1);
+  });
+
   test('batch materialization validates its complete shape first', () {
     final world = World();
     final first = world.reserve();
@@ -1217,6 +1245,24 @@ void main() {
       'remove:3.0',
       'despawn',
     ]);
+  });
+
+  test('throwing removal observers cannot corrupt entity storage', () {
+    final world = World();
+    final entity = world.create([Position(1), Velocity(2)]);
+    world.observe<Position>(
+      onRemove: (_, _, _) => throw StateError('observer failed'),
+    );
+
+    expect(() => world.destroy(entity), throwsStateError);
+
+    expect(world.isAlive(entity), isFalse);
+    final diagnostics = world.validateStorage();
+    expect(diagnostics.entities, 0);
+    expect(diagnostics.packedRows, 0);
+    final replacement = world.create();
+    expect(replacement.index, entity.index);
+    expect(replacement.generation, entity.generation + 1);
   });
 
   test('observers cancel and defer structural reactions safely', () {
