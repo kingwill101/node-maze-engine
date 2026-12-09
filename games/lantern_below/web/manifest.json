@@ -1,0 +1,35 @@
+{
+    "name": "Lantern Below",
+    "short_name": "Lantern Below",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#112b32",
+    "theme_color": "#112b32",
+    "description": "Bring a little light back to an underground garden.",
+    "orientation": "any",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
