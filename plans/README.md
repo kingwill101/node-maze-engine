@@ -6,8 +6,8 @@ earlier plans. Each plan is a proposal until its acceptance checks are met.
 
 ## Order
 
-1. [00 — Baseline and capability audit](00-baseline-audit.md)
-2. [01 — Opt-in LuaLike Zig runtime](01-lualike-zig-runtime.md)
+1. [x] [00 — Baseline and capability audit](00-baseline-audit.md)
+2. [~] [01 — Opt-in LuaLike Zig runtime](01-lualike-zig-runtime.md)
 3. [02 — Lua-first game CLI](02-game-cli.md)
 4. [03 — Scheduler and parallel execution](03-scheduling-and-parallelism.md)
 5. [04 — Query, data access, and storage](04-query-and-storage.md)
