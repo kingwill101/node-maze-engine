@@ -64,16 +64,17 @@ before cached `Children` data is rebuilt. Lua's `State.spawn`, `State.scope`,
 and `Commands.despawn_recursive` share this exact ownership behavior.
 
 `GameApp` is the only application runtime. Games, plugins, and tests register
-their systems directly into named schedules; there is no parallel system-list
-execution path.
+their systems directly into named schedules. Hosts may use synchronous
+`update()` or asynchronous `updateParallel()`; both execute the same compiled
+schedule graph and preserve the same deterministic fixed-step boundaries.
 
 Systems may declare component and resource access with `SystemAccess`. An
 `EngineSchedule` can report every write/read, write/write, resource, or
 exclusive-world ambiguity that lacks a transitive ordering path. Strict
 schedules use `ScheduleAmbiguityDetection.error` to reject these graphs before
 any system executes; deliberate overlaps can name `allowAmbiguousWith`
-exceptions. This metadata establishes the safety contract needed for future
-parallel executors without coupling systems to a particular scheduler.
+exceptions. This metadata is the safety contract used by the parallel
+executor.
 `EngineSchedule.executionBatches` and `GameApp.executionPlan` expose the
 deterministic conflict-free layers. Lua provides the same diagnostic through
 `App.schedule_plan`, returning arrays of system names for editor tooling.
@@ -81,6 +82,21 @@ Native ordering, batches, and ambiguity results are produced together as an
 immutable `CompiledSchedulePlan`. The schedule reuses that plan for execution
 and per-frame diagnostics, invalidating it only when a system is added or a set
 is configured.
+
+Worker-safe systems implement `ParallelEngineSystem`, or use the typed
+`WorkerSystem<I, O>` adapter. Its three phases enforce the world boundary:
+`prepare` snapshots ECS input on the main isolate, `execute` receives only
+sendable data and runs in a Dart isolate on native platforms, and `apply`
+merges its sendable result on the main isolate. Independent systems in one
+compiled batch overlap; results are always applied in stable schedule order.
+Conflicting component/resource access and explicit ordering split work into
+later batches, so a later `prepare` observes every earlier `apply`. Ordinary
+systems stay on the main isolate but may run while a conflict-free worker batch
+is in flight. Web uses the same API with cooperative futures because browser
+Dart does not expose `dart:isolate`. Structural world access is never shared
+with a worker; deferred commands and `ApplyDeferredSystem` remain deterministic
+main-world synchronization points. `runScheduleParallel()` exposes the same
+mode for manually driven schedules.
 Every schedule also retains measured execution diagnostics. `GameApp`
 exposes completed schedule runs and last/total/maximum elapsed time, while each
 registered system reports runs, condition skips, failures, and the same timing
@@ -317,10 +333,11 @@ retains only entity ticks and bounded removal records rather than duplicating
 values in sparse maps. `World.locationOf` exposes an ephemeral `(archetypeId,
 row)` snapshot for diagnostics; Lua provides the same data through
 `World.location(entity)`. Arbitrary `QueryFilter`/Lua queries select matching
-layouts before visiting their packed entity rows. `World.archetypes` and
-Lua's `World.archetypes()` expose stable layout IDs, component sets, live row
-counts, inactive historical layouts, and cached add/remove edge counts for
-diagnostics. Lua-defined component
+layouts before visiting their packed entity rows. `World.archetypes` and Lua's
+`World.archetypes()` expose layout IDs, component sets, live row counts,
+inactive layouts, and cached add/remove edge counts for diagnostics. IDs remain
+stable until explicit or policy-driven empty-archetype reclamation; callers
+should treat them as ephemeral diagnostic handles like row locations. Lua-defined component
 names receive stable `RuntimeComponentKey` identities in the same index and
 store their individual values through `World.addRuntime`; native and runtime
 keys can therefore participate in one mixed structural query. Runtime keys use
@@ -391,10 +408,22 @@ matching Bevy's cached-query behavior. `World.prepareComponentQuery` plus
 `queryPrepared`/`queryRowsPrepared` exposes the same optimization to custom
 native tooling; plan diagnostics report scanned layouts, matching layouts, and
 refresh passes. Plans reject reuse with a different world.
-The world maintains an append-only archetype-ID index, so refresh starts by
-directly indexing the first unseen layout rather than linearly skipping old map
-entries. `archetypeChecks` and `lastRefreshChecks` expose the actual predicate
-work, independently of the total layouts known to the plan.
+Between reclamation passes the world maintains an append-only archetype-ID
+index, so refresh starts by directly indexing the first unseen layout rather
+than linearly skipping old map entries. Reclamation advances an internal epoch;
+prepared plans rebuild their match list on first use instead of retaining
+removed layouts or missing compacted ones. `archetypeChecks` and
+`lastRefreshChecks` expose the predicate work independently of total layouts.
+
+`WorldMemoryPolicy` applies deterministic limits to live-plus-reserved entities,
+known archetypes, and packed component slots. `WorldMemoryBudgetExceeded`
+reports the failed budget without partially mutating storage, and batch
+creation runs transactionally. Empty layouts can be reclaimed explicitly or
+at a configurable threshold. Logical `WorldMemoryOwner` labels provide
+per-game, plugin, or streamed-chunk entity and component-slot accounting; labels
+participate in snapshots and disappear on despawn. Hot component types may opt
+into bounded `ComponentPool<T>` reuse with a reset callback. These metrics count
+portable storage units instead of guessing Dart heap byte sizes.
 Lua runtimes canonicalize named structural filters into the same prepared
 plans, including `any_of` branches. Repeating `World.query_rows` or running a
 system therefore reuses its archetype match cache while newly introduced Lua
@@ -740,8 +769,10 @@ The Lua surface includes `App`, `System`, `World`, `Commands`, `Component`,
 `fixed_update` callbacks remain compatible and run alongside registered
 systems.
 `LuaBehaviorScheduler.update` and `fixedUpdate` drive those schedules through
-one serialized dispatcher. Each clock accumulates independently while a VM is
-busy, signals are delivered at the next safe dispatch, and deferred commands
+one serialized dispatcher. Every fixed request retains its own delta and
+submission-time input snapshot while a VM is busy. Only adjacent pending frame
+requests coalesce; they cannot cross a fixed request. Behaviors complete in
+attachment order, signals are delivered at the next safe dispatch, and deferred commands
 flush after every completed behavior batch. Frame-driven presentation logic
 therefore does not need to masquerade as deterministic simulation.
 `LuaBehaviorScheduler.diagnostics` snapshots request and coalescing counts,
@@ -766,6 +797,86 @@ marked installed until its build succeeds.
 Lua `LuaPlugin.dependencies` provides the same declarative composition model.
 Dependencies install before the owning builder, remain idempotent when shared,
 participate in cycle detection, and appear in `App.plugins()` completion order.
+Both plugin layers support explicit runtime loading, dependency-aware unload,
+and replacement. Native `GameApp.unloadPlugin` tracks Dart systems, system
+sets, schedules, sub-apps, resources, and reflected bindings. Lua
+`App.unload_plugin` tracks script systems, sets, schedules, runtime components,
+and required modules. Unload preflights live storage, active schedules, and
+cross-plugin graph references before invoking cleanup or mutating registries.
+
+## Unified hot reload
+
+`HotReloadPlugin` installs one `HotReloadCoordinator` shared by game code,
+tools, and Lua. A reload is expressed as dependency-linked
+`HotReloadTarget`s, allowing a script asset to reload before a prefab catalog,
+a scene before its material cache, or a replacement plugin before state
+migration. The coordinator topologically validates the complete plan before
+running any target.
+
+Every driver may return a compensating action. The coordinator captures a
+world snapshot at the flushed boundary, applies targets in dependency order,
+validates native and runtime component graphs, compiles every schedule, then
+runs registered state migrations. A failure unwinds compensating actions in
+reverse and restores the world snapshot. `HotReloadEvent` exposes started,
+applying, migration, completion, rollback, and failure phases; retained
+`HotReloadReport`s expose revision, target order, and elapsed time. Successful
+report history is bounded, while `HotReloadDiagnostics` retains revision,
+active state, completion/failure totals, and the last structured failure.
+
+Built-in drivers cover dependency-aware asset paths (including scripts,
+scenes, and prefab catalogs), dynamic plugin replacement, system-graph
+callbacks, and state migration. `SceneShaderMaterialRegistry` adds atomic
+shader/FMAT reload plus cache checkpoints and can register material and shader
+drivers with the coordinator. Failed asset edits retain the last usable value
+and dependency graph instead of poisoning the cache. Custom engine extensions
+register another named driver without modifying the coordinator.
+
+## Editor and debugging surface
+
+`EditorPlugin` installs a backend-neutral `EditorSession`. It deliberately
+contains no Flutter widgets, so an in-game overlay, DevTools extension, or
+remote web editor can consume the same immutable inspection values. The
+session inventories entities with native and runtime Lua components,
+resources, memory owners, and archetype locations. `EditorQuery` previews
+mixed component-key filters with explicit result limits, and `editEntity`
+applies live component replacements/removals inside a world transaction.
+
+`inspectSchedule` exposes stable system nodes, declared ordering edges,
+conflict-free execution batches, access declarations, sets, and ambiguities
+for graph visualization. The world retains a bounded `WorldCommandRecord`
+history containing command names, outcomes, errors, and timings while also
+exposing the pending queue. `stepFrame` temporarily advances a paused app by
+one frame after capturing a `WorldSnapshot`; `rewind` restores that checkpoint
+and discards newer timeline branches. Checkpoint and command histories are
+bounded and can be cleared explicitly by editor hosts.
+
+## Networking and replication
+
+`NetworkingPlugin` installs a transport-neutral `NetworkRuntime`, reflects the
+`network_identity` component for both Dart and Lua, and owns cleanup of an
+attached transport. `NetworkTransport` carries typed replication/RPC messages;
+the included synchronous `InMemoryNetworkHub` is suitable for tests, local
+multiplayer, and authoritative simulations, while WebSocket or WebRTC adapters
+can implement the same interface without changing gameplay code.
+
+`NetworkReplicator` maintains an independent baseline per peer and emits stable
+entity spawn, despawn, component update/removal, ownership, and authority
+deltas. Capture accepts an interest filter for spatial/chunk visibility.
+Application is transactional, enforces configurable authority policy, rejects
+forged senders, and publishes typed lifecycle events only after the world
+commit succeeds. Message sequences suppress duplicates, transport envelopes
+cannot spoof their sender, failed sends reset the peer baseline for a complete
+resynchronization, and packets may carry acknowledgement sequence numbers.
+
+Native components opt in through `ReplicatedComponentCodec`; Lua/runtime
+components opt in directly in their component schema with
+`replicate = true`. The registry discovers these runtime components and uses
+portable deep values, so ordinary Lua gameplay state needs no Dart codec.
+`NetworkRpcRegistry` provides named reliable/unreliable RPC dispatch with
+optional entity targets. `NetworkInterpolationBuffer` supplies bounded,
+time-ordered render interpolation, while `NetworkPrediction` records world
+checkpoints and inputs, restores authoritative state, replays unacknowledged
+inputs, and restores both world and history if reconciliation fails.
 
 `DefaultPlugins` is the reusable baseline and currently installs:
 
@@ -791,12 +902,13 @@ Platform adapters feed stable button codes into `ButtonInput<String>` before
 `GameApp.update`. Game code consumes named actions through `ActionInput`, so
 keyboard, controller and touch mappings do not leak into gameplay systems.
 
-The application seals plugin installation before its first startup schedule.
-This gives finalizers a complete plugin graph, rejects ambiguous late plugin
-registration, and guarantees exactly-once shutdown even when widget owners
-call `dispose` repeatedly. Shutdown systems run while ECS resources are still
-available; plugin cleanup then unwinds dependencies before disposable native
-resources are released.
+The application seals ordinary `addPlugin` composition before its first startup
+schedule. This gives initial finalizers a complete plugin graph. Explicit
+`loadPlugin`, `unloadPlugin`, and `reloadPlugin` calls provide the checked
+runtime mutation boundary and run dynamic finish hooks immediately. Shutdown
+remains exactly once even when widget owners call `dispose` repeatedly;
+shutdown systems run while ECS resources are available, then plugin cleanup
+unwinds dependencies before disposable native resources are released.
 
 Each isolated Lua VM exposes matching `Time` clocks and named `Timer` values.
 Timers select `frame` or `fixed` time, preserve repeating-timer overshoot, can

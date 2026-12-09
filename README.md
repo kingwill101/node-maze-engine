@@ -96,14 +96,38 @@ instantiate these portable ECS scenes under remapped `SceneTree` paths without
 adding Dart glue for each scene. The scene spawner assigns stable instance IDs
 for inspection and deterministic one-call teardown during world streaming.
 
+`HotReloadPlugin` coordinates dependency-ordered reload plans across assets,
+Lua scripts, scenes, prefab catalogs, plugins, system graphs, materials, and
+shaders. It validates schedules and component graphs before commit, supports
+state-migration hooks, emits lifecycle diagnostics, and restores the world plus
+driver checkpoints when a reload fails. Lua uses the documented `HotReload`
+namespace while editor hosts use `HotReloadCoordinator` directly.
+
+For tooling, opt into `EditorPlugin`. Its widget-independent `EditorSession`
+provides entity/resource inspectors, mixed component query previews, atomic
+live editing, schedule graph data, bounded command history, and snapshot-based
+single-frame stepping/rewind for Flutter overlays or remote web editors.
+
+`NetworkingPlugin` adds transport-neutral authoritative replication, per-peer
+interest/delta tracking, targeted RPCs, interpolation buffers, and rollback
+prediction/reconciliation. Lua components opt in with `replicate = true`;
+native hot-path components register explicit codecs.
+
 The ECS core includes typed components, generational entities, archetype-indexed
 structural queries, change detection, fixed and frame schedules, an event bus,
 Godot-style behavior lifecycle contracts, and a Lua-first authoring bridge.
+`GameApp.updateParallel()` executes explicitly worker-safe systems through
+conflict-free schedule batches: ECS input is snapshotted on the main isolate,
+pure work runs in Dart isolates on native platforms (cooperative futures on
+web), and results merge back in deterministic order. Ordinary systems continue
+to run on the main world, so games opt into parallelism only where data transfer
+and CPU cost justify it.
 Typed and reflected events can be broadcast or routed to one entity while
 remaining in the same independently-cursored retained stream; Lua systems use
 `event_target = 'self'` for entity-local reactions without bespoke Dart glue.
-`World.archetypes()` exposes stable layout diagnostics to Lua editors and
-profilers without leaking storage implementation details. Lua-defined
+`World.archetypes()` exposes layout diagnostics to Lua editors and profilers
+without leaking storage implementation details. IDs remain stable between
+optional empty-archetype reclamation passes. Lua-defined
 components have independent runtime keys and values in those layouts, rather
 than collapsing every script component into one structural blob. They share
 the native world's change ticks, bounded removal history, observers, and
@@ -139,6 +163,12 @@ Repeated single-component moves reuse cached reciprocal archetype edges; their
 counts are visible through Dart and Lua archetype diagnostics.
 `World.validateStorage()` and Lua `World.diagnostics()` verify the complete
 packed table and return a profiling snapshot for tests and editor tooling.
+`WorldMemoryPolicy` bounds entities, archetypes, and packed component slots;
+empty layouts can be reclaimed automatically, logical owners expose per-plugin
+usage, and `ComponentPool<T>` provides explicit bounded reuse for hot types.
+Lua data prefabs support named inherited variants, tracked nested-instance
+provenance, editor-facing three-way diffs, and live propagation that updates
+unchanged authored fields without erasing explicit or gameplay overrides.
 
 `PhysicsPlugin` binds ECS entities to Flutter Scene's pluggable
 `PhysicsSimulation` contract. `PhysicsBody3d` and `PhysicsCollider3d` support
@@ -262,7 +292,7 @@ future Lua chapters can opt into it with `camera = 'first_person'`.
 
 `assets/lua/ghost.lua` demonstrates entity behavior scripts with `ready` and
 `fixed_update` callbacks. `LuaBehaviorScheduler` serializes independent frame
-and fixed clocks, accumulating callbacks that arrive while a VM is busy, and
+and fixed clocks, preserving individual fixed requests while a VM is busy, and
 can attach the same lifecycle to other entity types without adding
 script-specific logic to the game loop. Failed callbacks emit typed, targeted
 ECS events and detach safely by default instead of repeating as unhandled

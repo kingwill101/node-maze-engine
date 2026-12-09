@@ -30,6 +30,22 @@ final app = GameApp()
 ```
 
 Disposing the app clears every attached VM through its shutdown lifecycle.
+Fixed requests retain individual deltas and input snapshots in FIFO order even
+when a callback awaits. Three queued 1/60-second requests still invoke three
+1/60-second callbacks. Native input transitions cleared at the end of a frame
+remain available to that frame's queued Lua dispatch. Behaviors complete in
+attachment order; only adjacent pending frame requests coalesce, taking the
+latest input snapshot. Input binding and injection writes still update the
+live host input as well as the current dispatch snapshot.
+
+This does not make asynchronous Lua a synchronous barrier inside native
+`GameApp.update`. A native system after the Lua driver can still run before
+Lua completes. Hosts needing a settled simulation step should await
+`LuaBehaviorScheduler.idle` before advancing another frame or extracting results.
+Scrapwake's host demonstrates that pattern with fixed 1/60-second steps and a
+bounded wall-time accumulator. Cross-platform physics, randomness, and external
+I/O require their own determinism contracts.
+
 Games therefore do not need scheduler driver or cleanup systems of their own.
 Callback failures become entity-targeted `LuaBehaviorFailure` events. By
 default the scheduler invokes `exit`, flushes cleanup commands, and detaches
@@ -127,16 +143,75 @@ shared definitions install once, and duplicate dependency edges are rejected.
 Cycles fail with the complete plugin chain. `App.has_plugin(name)` tests one identity and
 `App.plugins()` returns successful installations in deterministic completion
 order. Like native plugin building, Lua installation is a composition boundary,
-not a mutation transaction; a failing builder aborts script loading.
+and a failing builder rolls back the systems, sets, schedules, runtime
+components, and module-cache ownership registered by that builder.
 
 A function remains the compact build-only form. A `LuaPlugin` table adds
 optional `finish` and `cleanup` hooks. Finish hooks run in successful
 installation-completion order after the complete graph has built and before
-startup. Plugin registration is sealed at that boundary. Cleanup hooks run
+startup. After startup, `App.load_plugin` installs a plugin dynamically and
+runs its finish hook immediately. `App.unload_plugin(name, cascade)` rejects
+live component storage, active schedules, external ordering references, and
+dependents unless cascading was requested; successful unload removes owned
+systems, sets, schedules, runtime component schemas, and unshared required
+modules. `App.reload_plugin` replaces the same identity. Cleanup hooks run
 exactly once in reverse order after shutdown systems and the script's `exit`
 callback; cleanup continues through every hook and then reports the first
 failure. This matches native finalization and cleanup without forcing reusable
 plugins to coordinate through global lifecycle callbacks.
+
+## Application hot reload
+
+`DefaultPlugins` includes `HotReloadPlugin`, so Lua can route asset-backed
+changes through the same coordinator as Dart tooling:
+
+```lua
+local result = HotReload.path('script', 'scripts/enemies.lua')
+print(result.revision, result.microseconds)
+
+HotReload.path('prefab', 'prefabs/castle.prefab.lua')
+HotReload.path('scene', 'levels/moon_gate.scene.json')
+```
+
+Accepted path kinds are `asset`, `script`, `scene`, `prefab`, `material`, and
+`shader`. The returned targets are in dependency order. Lua-specific module,
+prefab-propagation, and plugin replacement remain available through
+`Module.reload`, `Prefab.reload`, and `App.reload_plugin`; host tooling can
+combine those operations with Dart targets and state migrations in one
+`HotReloadCoordinator` plan. `HotReload.revision()` and
+`HotReload.is_reloading()` expose coordinator state to HUDs and editor tools.
+
+## Replicated Lua components
+
+When `NetworkingPlugin` is installed, a Lua-defined component opts into the
+shared replication registry by setting `replicate = true` in its schema:
+
+```lua
+Component.define('combat_state', {
+  health = 100,
+  shield = 0,
+}, {
+  replicate = true,
+  fields = {
+    health = { type = 'integer', min = 0 },
+    shield = { type = 'integer', min = 0 },
+  },
+})
+
+local actor = World.spawn({
+  Component.new('network_identity', {
+    id = 'actor:42',
+    authority = 'server',
+    owner = 'player:7',
+  }),
+  Component.new('combat_state'),
+})
+```
+
+The engine discovers opted-in runtime components automatically and transfers
+their portable table values as component deltas. Keep renderer caches, editor
+selection, and other local-only data unmarked. Native performance-critical
+components use a Dart `ReplicatedComponentCodec` instead.
 
 Games can package a conventional feature suite and derive configurations
 without mutating the original group:
@@ -458,6 +533,37 @@ local scout = Prefab.instantiate(
 )
 ```
 
+Prefab instances retain provenance for editor inspection and live iteration.
+`Prefab.define_variant` creates an explicit inherited variant, while
+`Prefab.variants(base)` discovers direct and transitive descendants.
+`Prefab.instance(entity)` reports the source, explicit overrides, composed
+children, and whether a relevant definition changed. `Prefab.diff(entity)`
+returns previous, live, and newly resolved values per changed component.
+
+`Prefab.propagate(name)` updates instances of that prefab and every descendant
+variant. It uses a three-way merge: unchanged prefab-authored fields receive
+new defaults, while explicit instance overrides and fields changed by gameplay
+remain intact. Nested child entities are tracked as their own prefab instances,
+so changes to a child prefab can be propagated independently.
+
+```lua
+Prefab.define_variant('armored_scout', 'flying_enemy', {
+  components = { health = { current = 45 } },
+})
+
+local scout = Prefab.instantiate('armored_scout', '/root/scout', 4, 1, 7, {
+  health = { current = 60 }, -- retained during propagation
+})
+
+Prefab.define('flying_enemy', {
+  components = { health = { current = 25, maximum = 30 } },
+})
+
+local preview = Prefab.diff(scout)
+local updated = Prefab.propagate('flying_enemy')
+assert(not Prefab.instance(scout).stale)
+```
+
 Data prefabs can live outside behavior source in a versioned JSON catalog. This
 is the preferred boundary for editor-authored actors, pickups, effects, and
 level pieces because it uses the normal typed asset cache and can be reloaded
@@ -486,6 +592,9 @@ local scout = Prefab.instantiate('scout', '/root/scout', 4, 0, 7)
 -- Development/editor refresh through the same retained text-asset handle.
 local refreshed = Prefab.reload(catalog.handle)
 ```
+
+Pass `true` as the second argument to `Prefab.reload` to propagate the
+successfully validated catalog revision to tracked live instances immediately.
 
 `Json.encode(value)` and `Json.decode(source)` are also available for other
 portable data pipelines. Values crossing this API must be JSON-compatible.
@@ -543,11 +652,13 @@ function signal_received(entity, signal_name, source, payload) end
 
 The shared `LuaBehaviorScheduler` drives `update` and `fixed_update` on
 independent clocks without allowing callbacks to overlap. If a VM is still
-busy, elapsed time is accumulated for the next callback of that clock.
+busy, fixed requests queue individually with their captured input. Adjacent
+pending frame requests may accumulate time into one callback; fixed requests
+separate those frame batches.
 Use `update` for presentation, camera, and HUD reactions; use `fixed_update`
 for deterministic simulation.
 
-Native hosts inspect `LuaBehaviorScheduler.diagnostics` to see whether either
+Native hosts inspect `LuaBehaviorScheduler.diagnostics` to see whether the frame
 clock is coalescing requests, how much simulation time has been submitted and
 dispatched, and the last/total/maximum wall time of completed VM batches. This
 complements per-VM `App.schedule_diagnostics`: the scheduler snapshot measures
